@@ -20,7 +20,7 @@ import javax.annotation.Nullable;
 /**
  * The server's side of a shot (D28, D45, D65): the weapon's charge, heat, lock and reload live in its tag and are read
  * and written only here. A shot needs the weapon valid, not locked, not reloading, off cooldown and with charge; it
- * spawns the lance, adds heat, spends charge and wear, and locks the weapon with extra wear when the heat reaches the
+ * spawns the lance, is heard, adds heat, spends charge and wear, and locks the weapon with extra wear when the heat reaches the
  * capacity. An empty weapon starts its reload (the sheet's Recharge in ticks) and is full when it ends.
  */
 public final class Firing {
@@ -179,6 +179,7 @@ public final class Firing {
         bolt.push(pushOf(spec));
         bolt.fly(look.scale(WeaponsConfig.BOLT_SPEED.get()));
         level.addFreshEntity(bolt);
+        com.mrgregles.bsp_weapons.registry.ModSounds.play(shooter, com.mrgregles.bsp_weapons.registry.ModSounds.WEAPON_FIRE);
         t.putLong(LAST_SHOT, now);
         if (WeaponEnergy.holdsEnergy(stack)) WeaponEnergy.setStored(stack, WeaponEnergy.stored(stack) - WeaponEnergy.perShot());
         else t.putInt(CHARGE, charge(stack) - 1);
@@ -188,6 +189,7 @@ public final class Firing {
             heat = cap;
             t.putLong(LOCKED_UNTIL, now + WeaponsConfig.OVERHEAT_LOCK_TICKS.get());
             wear(stack, shooter, WeaponsConfig.OVERHEAT_DURABILITY.get());
+            com.mrgregles.bsp_weapons.registry.ModSounds.play(shooter, com.mrgregles.bsp_weapons.registry.ModSounds.WEAPON_OVERHEAT);
         }
         t.putDouble(HEAT, heat);
         t.putLong(HEAT_AT, now);

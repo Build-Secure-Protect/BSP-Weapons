@@ -31,6 +31,7 @@ public final class ClientSetup {
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_ASSEMBLER_ENTITY.get(), WeaponAssemblerRenderer::new);
         });
         modBus.addListener(WeaponHud::register);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> PlanTab.forget());
     }
 
     private static Object tintTag;

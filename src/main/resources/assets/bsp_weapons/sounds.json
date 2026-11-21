@@ -64,5 +64,27 @@
         "pitch": 0.7
       }
     ]
+  },
+  "weapon_fire": {
+    "subtitle": "subtitles.bsp_weapons.weapon_fire",
+    "sounds": [
+      {
+        "name": "minecraft:entity.shulker.shoot",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "weapon_overheat": {
+    "subtitle": "subtitles.bsp_weapons.weapon_overheat",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.8
+      }
+    ]
   }
 }

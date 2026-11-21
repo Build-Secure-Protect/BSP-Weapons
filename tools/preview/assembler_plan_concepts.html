@@ -1,0 +1,371 @@
+<title>Assembler PLAN Tab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: header; three options, each the PLAN tab drawn at the game's 300 x 232 pixels (shown at 2x, clickable) beside its notes; then the points to decide. BSP dark-board look, single theme by choice. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  header { max-width: 1240px; margin: 0 auto 16px; display: grid; gap: 6px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0; color: var(--gold); text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 80ch; }
+  .two { max-width: 1240px; margin: 0 auto 16px; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+  .one { max-width: 1240px; margin: 0 auto 16px; }
+  @media (max-width: 1000px) { .two { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--dim); min-width: 0; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 4px; flex-wrap: wrap; }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 0; color: var(--violet); }
+  .head small { font-family: var(--pixel); font-size: 17px; color: var(--muted); }
+  .screen { padding: 10px 14px 14px; display: grid; gap: 8px; }
+  .screen canvas { width: 100%; height: auto; max-width: 600px; image-rendering: pixelated; border: 1px solid var(--dim); touch-action: manipulation; }
+  .screen p { margin: 0; color: var(--muted); max-width: 70ch; }
+  .details { padding: 10px 14px 14px; display: grid; gap: 8px; align-content: start; color: var(--muted); }
+  .details b { color: var(--text); font-weight: 500; }
+  .details h3 { font-family: var(--pixel); font-weight: 400; font-size: 22px; margin: 6px 0 0; color: var(--teal); }
+  .details ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+  .points { padding: 4px 14px 14px; }
+  .points ol { margin: 0; padding-left: 22px; display: grid; gap: 7px; color: var(--muted); max-width: 95ch; }
+  .points li::marker { color: var(--gold); font-family: var(--pixel); }
+  .points b { color: var(--text); font-weight: 500; }
+</style>
+
+<header>
+  <h1>THE ASSEMBLER'S PLAN TAB</h1>
+  <p>Three ways to plan a weapon on the Weapon Assembler without spending anything (D19): choose a Core, parts and materials from lists and watch the sheet change. Each screen below is drawn at the game's own 300 x 232 pixels and works: click it. The numbers are worked from the mod's real data (14 part types, 104 materials, 5 bands, the tier and roll multipliers) by the same steps the server uses. Letter shapes are a stand-in, but every string is laid out at the game font's true widths, so what fits here fits in game.</p>
+</header>
+
+<div class="two">
+  <section class="card">
+    <div class="head"><h2>A: RAIL PLANNER</h2><small>the BUILD layout, with ghost parts</small></div>
+    <div class="screen">
+      <canvas data-option="A" width="600" height="464"></canvas>
+      <p>Click a slot on the rail, then step through its types and materials with the arrows (or the mouse wheel over a line). Click the Core to raise its tier and ROLL to change the assumed roll.</p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="details">
+      <h3>WHAT IT IS</h3>
+      <ul>
+        <li><b>The same screen as BUILD.</b> Slots sit where they do now; in PLAN they hold ghosts drawn with broken frames, so nobody mistakes a plan for real items.</li>
+        <li><b>One part at a time.</b> The chosen slot's type and material are two stepper lines under the rail, with the material's band and how many you carry.</li>
+        <li><b>Bars as on BUILD</b>, teal for the plan, with a gold mark where the weapon in the BUILD slots stands.</li>
+        <li><b>Your inventory stays</b> at the foot, and the stacks of the chosen material light up.</li>
+      </ul>
+      <h3>STRONG AND WEAK</h3>
+      <ul>
+        <li>Nothing new to learn, and the least code: no scrolling lists.</li>
+        <li>Weak: 104 materials through one stepper is slow, and you never see two choices side by side.</li>
+        <li>Only six stats fit, as on BUILD.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<div class="two">
+  <section class="card">
+    <div class="head"><h2>B: FOUR COLUMNS</h2><small>every slot's lists at once</small></div>
+    <div class="screen">
+      <canvas data-option="B" width="600" height="464"></canvas>
+      <p>Each column is one slot: its part types on top, its materials below (wheel to scroll). Click the chosen type again to leave the slot empty. Core tier and roll are the chips along the top.</p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="details">
+      <h3>WHAT IT IS</h3>
+      <ul>
+        <li><b>The whole plan in view.</b> Barrel, Cell, Grip and Optic each have a column; nothing is hidden behind a selection.</li>
+        <li><b>The inventory is hidden on this tab</b>, which frees the foot for the weapon's picture, the status line and six full-size bars with the change against the BUILD weapon in green or red.</li>
+        <li><b>Type names drop the slot's word</b> where the column already says it ("Focused" under BARREL).</li>
+      </ul>
+      <h3>STRONG AND WEAK</h3>
+      <ul>
+        <li>Fastest to compare: two clicks change any two parts.</li>
+        <li>Weak: columns are 70 pixels, so long material names are cut ("Unobtainium-Al..."), and only four materials show per column at a time.</li>
+        <li>A pattern with five or six slots (a later weapon class) would need narrower columns or a second page.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<div class="two">
+  <section class="card">
+    <div class="head"><h2>C: SHEET FIRST</h2><small>loadout, one long list, ten stats</small></div>
+    <div class="screen">
+      <canvas data-option="C" width="600" height="464"></canvas>
+      <p>Click a row of the loadout on the left; the middle list shows its choices (wheel to scroll). The right side is the full sheet: the thin mark on each bar is where it stood before your last change.</p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="details">
+      <h3>WHAT IT IS</h3>
+      <ul>
+        <li><b>The loadout as seven rows</b>: pattern, Core, the four parts, the roll. One is chosen; its choices fill a list eighteen rows tall with full names and each material's band.</li>
+        <li><b>Ten stats instead of six</b>, each with its number, a bar, a mark for the value before the last change and the difference in green or red (red when a lower-is-better stat rises).</li>
+        <li><b>A shopping line</b> at the foot: the ingots and gems the Fabricator needs for these parts.</li>
+        <li><b>The inventory is hidden on this tab.</b></li>
+      </ul>
+      <h3>STRONG AND WEAK</h3>
+      <ul>
+        <li>Best at answering "what does this change do": the whole sheet and the difference are always in view.</li>
+        <li>Takes any number of slots, so later weapon classes need no new layout.</li>
+        <li>Weak: one more click than B (row, then choice), and the most drawing code.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<div class="one">
+  <section class="card">
+    <div class="head"><h2>POINTS TO DECIDE</h2><small>"all defaults" takes the first sentence of each</small></div>
+    <div class="points">
+      <ol>
+        <li><b>Layout.</b> Default: C, Sheet first. Others: A, Rail planner; B, Four columns.</li>
+        <li><b>The inventory on PLAN.</b> Default: hidden while PLAN is open (B and C need the room; your items are untouched). Other: kept at the foot, which only A has room for.</li>
+        <li><b>Where a plan starts.</b> Default: from what is in the BUILD slots (the finished weapon if one is in the output), and empty slots start empty. Other: always from an empty plan.</li>
+        <li><b>How long a plan is kept.</b> Default: on your own client until you leave the world, one plan per player, never sent to the server. Others: forgotten when the screen closes; saved with the machine for everyone who opens it.</li>
+        <li><b>Rolls in the plan.</b> Default: one switch for the whole plan (Normal, Rare, Epic, S) applied to every part and the weapon, starting at Normal. Other: a roll per part.</li>
+        <li><b>Which materials are listed.</b> Default: every material the server allows for that slot, lowest band first, with the ones you carry marked. Other: only what you carry.</li>
+        <li><b>What the bars compare against.</b> Default: the value before your last change (C) or the BUILD weapon (A, B). Other: no comparison.</li>
+        <li><b>Augment chips.</b> Default: not planned here; they belong to the Enhancer. Other: chip rows in the plan too.</li>
+        <li><b>The shopping line.</b> Default: shown (what the Fabricator needs for the planned parts). Other: left out.</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var D = {"base":{"DAMAGE":4.0,"PIERCING":0,"RANGE":24,"FIRE_RATE":2.5,"CHARGE_TIME":0,"CAPACITY":24,"RECHARGE":60,"SPREAD":2.0,"ZOOM":1,"HEAT_CAP":50,"BLOCK_DAMAGE":0,"RICOCHETS":0,"DURABILITY":300},"types":{"emp_cell":{"kind":"CELL","name":"EMP Cell","mods":{"DAMAGE":[0,-30],"CAPACITY":[0,10]},"cost":2},"energy_cell":{"kind":"CELL","name":"Energy Cell","mods":{},"cost":2},"focused_barrel":{"kind":"BARREL","name":"Focused Barrel","mods":{"RANGE":[0,20],"SPREAD":[0,-30]},"cost":3},"heavy_grip":{"kind":"GRIP","name":"Heavy Grip","mods":{"SPREAD":[0,-20],"FIRE_RATE":[0,-8],"DURABILITY":[120,0]},"cost":2},"holo_sight":{"kind":"OPTIC","name":"Holo Sight","mods":{"ZOOM":[1,0],"SPREAD":[0,-10]},"cost":1},"iron_sight":{"kind":"OPTIC","name":"Iron Sight","mods":{},"cost":1},"light_grip":{"kind":"GRIP","name":"Light Grip","mods":{"FIRE_RATE":[0,12],"SPREAD":[0,10],"DURABILITY":[-60,0]},"cost":2},"magazine":{"kind":"CELL","name":"Magazine","mods":{"CAPACITY":[0,20],"RECHARGE":[0,15]},"cost":2},"overcharge_cell":{"kind":"CELL","name":"Overcharge Cell","mods":{"DAMAGE":[0,12],"RECHARGE":[0,30],"CAPACITY":[0,-25]},"cost":2},"pulse_barrel":{"kind":"BARREL","name":"Pulse Barrel","mods":{"FIRE_RATE":[0,25],"DAMAGE":[0,-10]},"cost":3},"scatter_barrel":{"kind":"BARREL","name":"Scatter Barrel","mods":{"DAMAGE":[0,15],"SPREAD":[0,80],"RANGE":[0,-35]},"cost":3},"scope":{"kind":"OPTIC","name":"Scope","mods":{"ZOOM":[3,0],"SPREAD":[0,-25],"FIRE_RATE":[0,-10]},"cost":1},"standard_grip":{"kind":"GRIP","name":"Standard Grip","mods":{},"cost":2},"thermal_barrel":{"kind":"BARREL","name":"Thermal Barrel","mods":{"DAMAGE":[0,5],"HEAT_CAP":[-10,0]},"cost":3}},"bands":{"1":{"BARREL":{"DAMAGE":[0,0],"RANGE":[0,0]},"CELL":{"CAPACITY":[0,0],"RECHARGE":[0,0.0]},"GRIP":{"FIRE_RATE":[0,0.0],"SPREAD":[0,0.0]},"OPTIC":{"ZOOM":[0,0.0],"SPREAD":[0,0.0]},"ANY":{"DURABILITY":[0,0],"HEAT_CAP":[0,0]}},"2":{"BARREL":{"DAMAGE":[0,8],"RANGE":[0,8]},"CELL":{"CAPACITY":[0,8],"RECHARGE":[0,-4.8]},"GRIP":{"FIRE_RATE":[0,4.0],"SPREAD":[0,-4.8]},"OPTIC":{"ZOOM":[0,4.0],"SPREAD":[0,-3.2]},"ANY":{"DURABILITY":[60,0],"HEAT_CAP":[6,0]}},"3":{"BARREL":{"DAMAGE":[0,16],"RANGE":[0,16]},"CELL":{"CAPACITY":[0,16],"RECHARGE":[0,-9.6]},"GRIP":{"FIRE_RATE":[0,8.0],"SPREAD":[0,-9.6]},"OPTIC":{"ZOOM":[0,8.0],"SPREAD":[0,-6.4]},"ANY":{"DURABILITY":[140,0],"HEAT_CAP":[12,0]}},"4":{"BARREL":{"DAMAGE":[0,26],"RANGE":[0,26]},"CELL":{"CAPACITY":[0,26],"RECHARGE":[0,-15.6]},"GRIP":{"FIRE_RATE":[0,13.0],"SPREAD":[0,-15.6]},"OPTIC":{"ZOOM":[0,13.0],"SPREAD":[0,-10.4]},"ANY":{"DURABILITY":[260,0],"HEAT_CAP":[20,0]}},"5":{"BARREL":{"DAMAGE":[0,38],"RANGE":[0,38]},"CELL":{"CAPACITY":[0,38],"RECHARGE":[0,-22.8]},"GRIP":{"FIRE_RATE":[0,19.0],"SPREAD":[0,-22.8]},"OPTIC":{"ZOOM":[0,19.0],"SPREAD":[0,-15.2]},"ANY":{"DURABILITY":[420,0],"HEAT_CAP":[30,0]}}},"mats":[{"id":"bronze","name":"Bronze","band":1,"colour":"#B87333","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"DURABILITY":[40,0]}}},{"id":"cast_iron","name":"Cast Iron","band":1,"colour":"#4D4F52","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"HEAT_CAP":[8,0]}}},{"id":"copper","name":"Copper","band":1,"colour":"#C47A4A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"RECHARGE":[0,-8]}}},{"id":"gold","name":"Gold","band":1,"colour":"#F2D14A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"FIRE_RATE":[0,8]},"BARREL":{"DURABILITY":[-40,0]}}},{"id":"iron","name":"Iron","band":1,"colour":"#B8B8B8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,0]},"GRIP":{"DURABILITY":[40,0]}}},{"id":"lapis","name":"Lapis","band":1,"colour":"#2A4AC8","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,4]}}},{"id":"quartz","name":"Quartz","band":1,"colour":"#F0E8E0","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,6]}}},{"id":"tin","name":"Tin","band":1,"colour":"#D5D9DD","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"SPREAD":[0,-6]}}},{"id":"zinc","name":"Zinc","band":1,"colour":"#C9CFC4","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"FIRE_RATE":[0,6]}}},{"id":"aluminum","name":"Aluminium","band":2,"colour":"#CFD6D9","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"SPREAD":[0,-8]}}},{"id":"amethyst","name":"Amethyst","band":2,"colour":"#B07AE8","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,10]}}},{"id":"brass","name":"Brass","band":2,"colour":"#D4A84B","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"FIRE_RATE":[0,6],"SPREAD":[0,-4]}}},{"id":"certus_quartz","name":"Certus Quartz","band":2,"colour":"#C8E8F0","kinds":["OPTIC"],"own":{"OPTIC":{"SPREAD":[0,-6]}}},{"id":"chromium","name":"Chromium","band":2,"colour":"#C4D0D8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{}},{"id":"compressed_iron","name":"Compressed Iron","band":2,"colour":"#9CA3AD","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"DURABILITY":[100,0]}}},{"id":"conductive_alloy","name":"Conductive Alloy","band":2,"colour":"#B0B0B8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"RECHARGE":[0,-10]}}},{"id":"constantan","name":"Constantan","band":2,"colour":"#C98A5E","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"HEAT_CAP":[12,0]},"CELL":{"HEAT_CAP":[8,0]}}},{"id":"copper_alloy","name":"Copper Alloy","band":2,"colour":"#C98A4A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"RECHARGE":[0,-6]}}},{"id":"electrum","name":"Electrum","band":2,"colour":"#E8D27A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"RECHARGE":[0,-10]}}},{"id":"fluorite","name":"Fluorite","band":2,"colour":"#C8F0C8","kinds":["OPTIC"],"own":{}},{"id":"graphite","name":"Graphite","band":2,"colour":"#4A4A4A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"HEAT_CAP":[12,0]}}},{"id":"invar","name":"Invar","band":2,"colour":"#AEB6A6","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"HEAT_CAP":[12,0]}}},{"id":"lead","name":"Lead","band":2,"colour":"#5B5F73","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"HEAT_CAP":[10,0]},"GRIP":{"FIRE_RATE":[0,-4]}}},{"id":"lithium","name":"Lithium","band":2,"colour":"#E8E8D0","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"CAPACITY":[0,10]}}},{"id":"manasteel","name":"Manasteel","band":2,"colour":"#4AA8E8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"RECHARGE":[0,-8]}}},{"id":"nickel","name":"Nickel","band":2,"colour":"#C8C2A2","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"DURABILITY":[60,0]}}},{"id":"osmium","name":"Osmium","band":2,"colour":"#8FA7BF","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,6]},"GRIP":{"DURABILITY":[40,0]}}},{"id":"pig_iron","name":"Pig Iron","band":2,"colour":"#E0A8A0","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{}},{"id":"prismarine","name":"Prismarine","band":2,"colour":"#6AC8B8","kinds":["OPTIC"],"own":{}},{"id":"redstone_alloy","name":"Redstone Alloy","band":2,"colour":"#C83A3A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"FIRE_RATE":[0,8]}}},{"id":"rose_gold","name":"Rose Gold","band":2,"colour":"#E8A0A0","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"FIRE_RATE":[0,6]}}},{"id":"silver","name":"Silver","band":2,"colour":"#DDE6EE","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"RECHARGE":[0,-8]},"BARREL":{"RANGE":[0,6]}}},{"id":"slimesteel","name":"Slimesteel","band":2,"colour":"#6EC8C8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"SPREAD":[0,-6]}}},{"id":"steel","name":"Steel","band":2,"colour":"#8C949F","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,4]},"GRIP":{"DURABILITY":[80,0]}}},{"id":"tetrium","name":"Tetrium","band":2,"colour":"#6B4FA3","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,6]}}},{"id":"yellorium","name":"Yellorium","band":2,"colour":"#D8D83A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"CAPACITY":[0,8]}}},{"id":"amethyst_bronze","name":"Amethyst Bronze","band":3,"colour":"#B97AC8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"OPTIC":{"ZOOM":[0,8]}}},{"id":"cinderslime","name":"Cinderslime","band":3,"colour":"#E06A3A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"HEAT_CAP":[14,0]}}},{"id":"cobalt","name":"Cobalt","band":3,"colour":"#3A6FD8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"FIRE_RATE":[0,10]}}},{"id":"cyanite","name":"Cyanite","band":3,"colour":"#3AB8E8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"HEAT_CAP":[14,0]}}},{"id":"dark_steel","name":"Dark Steel","band":3,"colour":"#3A3A44","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"DURABILITY":[160,0]},"BARREL":{"PIERCING":[0,6]}}},{"id":"diamond","name":"Diamond","band":3,"colour":"#6AF0E8","kinds":["OPTIC"],"own":{"OPTIC":{"SPREAD":[0,-12]}}},{"id":"elementium","name":"Elementium","band":3,"colour":"#E88AD8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"SPREAD":[0,-10]}}},{"id":"emerald","name":"Emerald","band":3,"colour":"#3AD86A","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,8]}}},{"id":"ender_crystal","name":"Ender Crystal","band":3,"colour":"#3AD8A8","kinds":["OPTIC"],"own":{}},{"id":"energetic_alloy","name":"Energetic Alloy","band":3,"colour":"#E88A2A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"CAPACITY":[0,14]}}},{"id":"fluix","name":"Fluix","band":3,"colour":"#A05AE8","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,8],"SPREAD":[0,-6]}}},{"id":"gobber","name":"Gobber","band":3,"colour":"#A8D83A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{}},{"id":"hslasteel","name":"HSLA Steel","band":3,"colour":"#7F8790","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"DURABILITY":[140,0]}}},{"id":"hepatizon","name":"Hepatizon","band":3,"colour":"#6B4A6E","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,8]}}},{"id":"inanite","name":"Inanite","band":3,"colour":"#8A3A3A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{}},{"id":"knightslime","name":"Knightslime","band":3,"colour":"#E08AC8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{}},{"id":"lumium","name":"Lumium","band":3,"colour":"#F2E88A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"OPTIC":{"ZOOM":[0,12]}}},{"id":"magnatite","name":"Magnatite","band":3,"colour":"#5C7FB8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"RANGE":[0,8],"PIERCING":[0,6]}}},{"id":"molybdenum","name":"Molybdenum","band":3,"colour":"#8A8F99","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"HEAT_CAP":[14,0]}}},{"id":"nethersteel","name":"Nethersteel","band":3,"colour":"#6B3A3A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"HEAT_CAP":[16,0],"DAMAGE":[0,4]}}},{"id":"peridot","name":"Peridot","band":3,"colour":"#9AD83A","kinds":["OPTIC"],"own":{}},{"id":"platinum","name":"Platinum","band":3,"colour":"#D9E6F2","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"RECHARGE":[0,-12]}}},{"id":"pulsating_alloy","name":"Pulsating Alloy","band":3,"colour":"#6ADA8A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"RECHARGE":[0,-12]}}},{"id":"pulsating_crystal","name":"Pulsating Crystal","band":3,"colour":"#6AE88A","kinds":["OPTIC"],"own":{}},{"id":"queens_slime","name":"Queens Slime","band":3,"colour":"#C8B04A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{}},{"id":"refined_glowstone","name":"Refined Glowstone","band":3,"colour":"#F0C84A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"OPTIC":{"ZOOM":[0,10]},"CELL":{"RECHARGE":[0,-8]}}},{"id":"ruby","name":"Ruby","band":3,"colour":"#E83A4A","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,6]}}},{"id":"sapphire","name":"Sapphire","band":3,"colour":"#3A6AE8","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,12]}}},{"id":"signalum","name":"Signalum","band":3,"colour":"#E0552E","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"FIRE_RATE":[0,10]}}},{"id":"sky_steel","name":"Sky Steel","band":3,"colour":"#A8C8E8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"SPREAD":[0,-10]}}},{"id":"soularium","name":"Soularium","band":3,"colour":"#7A5A3A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{}},{"id":"stainlesssteel","name":"Stainless Steel","band":3,"colour":"#C7CDD3","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"HEAT_CAP":[12,0]}}},{"id":"titanium","name":"Titanium","band":3,"colour":"#A9B3B8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"SPREAD":[0,-8],"DURABILITY":[100,0]}}},{"id":"uranium","name":"Uranium","band":3,"colour":"#7FB84A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,10]}}},{"id":"vanadium","name":"Vanadium","band":3,"colour":"#9AA6A0","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{}},{"id":"xychorium","name":"Xychorium","band":3,"colour":"#8AC8E8","kinds":["OPTIC"],"own":{}},{"id":"allthemodium","name":"Allthemodium","band":4,"colour":"#F2C94A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,12]},"GRIP":{"DURABILITY":[240,0]}}},{"id":"blutonium","name":"Blutonium","band":4,"colour":"#3A5AE8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"CAPACITY":[0,14]}}},{"id":"charged_magnatite","name":"Charged Magnatite","band":4,"colour":"#6E7CFF","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"CAPACITY":[0,12]}}},{"id":"enderium","name":"Enderium","band":4,"colour":"#1F8A7A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"RANGE":[0,16]}}},{"id":"insanite","name":"Insanite","band":4,"colour":"#B83A8A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{}},{"id":"iridium","name":"Iridium","band":4,"colour":"#E6E6F2","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"PIERCING":[0,12]},"GRIP":{"DURABILITY":[160,0]}}},{"id":"knightmetal","name":"Knightmetal","band":4,"colour":"#7A9A4A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"PIERCING":[0,10]},"GRIP":{"DURABILITY":[180,0]}}},{"id":"magentite","name":"Magentite","band":4,"colour":"#E83AB8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"RECHARGE":[0,-14]}}},{"id":"mana_diamond","name":"Mana Diamond","band":4,"colour":"#5AD8F0","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,14]}}},{"id":"manyullyn","name":"Manyullyn","band":4,"colour":"#8A4FB0","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,12]}}},{"id":"gobber_nether","name":"Nether Gobber","band":4,"colour":"#E86A3A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{}},{"id":"netherite","name":"Netherite","band":4,"colour":"#4A3F44","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"PIERCING":[0,10]},"GRIP":{"DURABILITY":[200,0]}}},{"id":"plutonium","name":"Plutonium","band":4,"colour":"#8AE83A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,14]}}},{"id":"refined_obsidian","name":"Refined Obsidian","band":4,"colour":"#4A3B6B","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"PIERCING":[0,10]},"GRIP":{"DURABILITY":[200,0]}}},{"id":"soulsteel","name":"Soulsteel","band":4,"colour":"#3A5A6B","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"PIERCING":[0,12]}}},{"id":"superconductive","name":"Superconductive Alloy","band":4,"colour":"#4AD6FF","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"RECHARGE":[0,-18]}}},{"id":"terrasteel","name":"Terrasteel","band":4,"colour":"#5AD86A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,12]}}},{"id":"titaniumcarbide","name":"Titanium Carbide","band":4,"colour":"#5C6B74","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"PIERCING":[0,8]},"GRIP":{"DURABILITY":[240,0]}}},{"id":"vanadiumsteel","name":"Vanadium Steel","band":4,"colour":"#8E9AA0","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"DURABILITY":[220,0]}}},{"id":"vibrant_alloy","name":"Vibrant Alloy","band":4,"colour":"#A8D83A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"CAPACITY":[0,16],"RECHARGE":[0,-10]}}},{"id":"vibrant_crystal","name":"Vibrant Crystal","band":4,"colour":"#A8E83A","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,12]}}},{"id":"dragonstone","name":"Dragonstone","band":5,"colour":"#E85AC8","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,18],"SPREAD":[0,-12]}}},{"id":"gobber_end","name":"End Gobber","band":5,"colour":"#C8A8F0","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{}},{"id":"end_steel","name":"End Steel","band":5,"colour":"#D8D8A8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"PIERCING":[0,12]},"GRIP":{"DURABILITY":[300,0]}}},{"id":"illyrium","name":"Illyrium","band":5,"colour":"#19D3B0","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,8]},"CELL":{"CAPACITY":[0,8]},"GRIP":{"FIRE_RATE":[0,4]},"OPTIC":{"ZOOM":[0,8]}}},{"id":"ludicrite","name":"Ludicrite","band":5,"colour":"#E8E83A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"CAPACITY":[0,16],"RECHARGE":[0,-12]}}},{"id":"ridiculite","name":"Ridiculite","band":5,"colour":"#E83A3A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,10]}}},{"id":"unobtainium","name":"Unobtainium","band":5,"colour":"#C86AE8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"PIERCING":[0,14]},"GRIP":{"DURABILITY":[400,0]}}},{"id":"unobtainium_allthemodium_alloy","name":"Unobtainium-Allthemodium Alloy","band":5,"colour":"#E0A0E8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,10],"PIERCING":[0,10]}}},{"id":"unobtainium_vibranium_alloy","name":"Unobtainium-Vibranium Alloy","band":5,"colour":"#8AE8E0","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"CAPACITY":[0,14],"RECHARGE":[0,-10]}}},{"id":"vibranium","name":"Vibranium","band":5,"colour":"#3AD8C8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"CAPACITY":[0,16]},"BARREL":{"RANGE":[0,12]}}},{"id":"vibranium_allthemodium_alloy","name":"Vibranium-Allthemodium Alloy","band":5,"colour":"#A8E8A0","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,8],"RANGE":[0,10]}}}],"adv":{" ":4,"!":2,"\"":4,"#":6,"$":6,"%":6,"&":6,"'":2,"(":4,")":4,"*":4,"+":6,",":2,"-":6,".":2,"/":6,"0":6,"1":6,"2":6,"3":6,"4":6,"5":6,"6":6,"7":6,"8":6,"9":6,":":2,";":2,"<":5,"=":6,">":5,"?":6,"@":7,"A":6,"B":6,"C":6,"D":6,"E":6,"F":6,"G":6,"H":6,"I":4,"J":6,"K":6,"L":6,"M":6,"N":6,"O":6,"P":6,"Q":6,"R":6,"S":6,"T":6,"U":6,"V":6,"W":6,"X":6,"Y":6,"Z":6,"[":4,"\\":6,"]":4,"^":6,"_":6,"`":3,"a":6,"b":6,"c":6,"d":6,"e":6,"f":5,"g":6,"h":6,"i":2,"j":6,"k":5,"l":3,"m":6,"n":6,"o":6,"p":6,"q":6,"r":6,"s":6,"t":4,"u":6,"v":6,"w":6,"x":6,"y":6,"z":6,"{":4,"|":2,"}":4,"~":7,"\u00d7":6,"\u00b7":2}};
+  var C = { panel: '#10151C', slot: '#0C0E12', dim: '#2A2F3A', muted: '#9AA3B5', text: '#E6EBF2', teal: '#19D3B0', gold: '#FFD23A', violet: '#B58CFF', red: '#FF6B5C', faint: '#3A4150', line: '#1A1F27', green: '#6FD08C', gun: '#2E343D' };
+  var KINDS = ['BARREL', 'CELL', 'GRIP', 'OPTIC'];
+  var LOWER = { CHARGE_TIME: 1, RECHARGE: 1, SPREAD: 1 };
+  var TIER = [1.0, 1.25, 1.55, 1.9, 2.3], TIER_COL = ['#9AA3B5', '#19D3B0', '#4DA3FF', '#B58CFF', '#FFD23A'], ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+  var ROLLS = ['Normal', 'Rare', 'Epic', 'S Tier'], ROLL_W = [1.0, 1.10, 1.20, 1.35], ROLL_P = [1.0, 1.05, 1.10, 1.15], ROLL_COL = ['#9AA3B5', '#4DA3FF', '#B58CFF', '#FFD23A'];
+  var STAT_NAME = { DAMAGE: 'Damage', PIERCING: 'Armour piercing', RANGE: 'Range', FIRE_RATE: 'Fire rate', CAPACITY: 'Capacity', RECHARGE: 'Recharge', SPREAD: 'Spread', ZOOM: 'Zoom', HEAT_CAP: 'Heat capacity', DURABILITY: 'Durability' };
+  var STAT_MAX = { DAMAGE: 20, PIERCING: 75, RANGE: 160, FIRE_RATE: 12, CAPACITY: 100, RECHARGE: 120, SPREAD: 6, ZOOM: 6, HEAT_CAP: 200, DURABILITY: 2000 };
+  var SIX = ['DAMAGE', 'PIERCING', 'RANGE', 'FIRE_RATE', 'HEAT_CAP', 'DURABILITY'];
+  var TEN = ['DAMAGE', 'PIERCING', 'RANGE', 'FIRE_RATE', 'CAPACITY', 'RECHARGE', 'SPREAD', 'ZOOM', 'HEAT_CAP', 'DURABILITY'];
+  var MAT = {}; D.mats.forEach(function (m) { MAT[m.id] = m; });
+  var TYPES = {}; KINDS.forEach(function (k) { TYPES[k] = Object.keys(D.types).filter(function (t) { return D.types[t].kind === k; }); });
+  var MATS = {}; KINDS.forEach(function (k) { MATS[k] = D.mats.filter(function (m) { return m.kinds.indexOf(k) >= 0; }); });
+  var CARRIED = { iron: 12, tetrium: 6, steel: 4, magnatite: 3 };
+
+  // the sheet, by the server's steps: base, the Core's tier, each part's changes kept by its roll, then the weapon's roll
+  function compute(plan) {
+    var s = {}, k;
+    for (k in D.base) s[k] = LOWER[k] ? D.base[k] / TIER[plan.tier - 1] : D.base[k] * TIER[plan.tier - 1];
+    KINDS.forEach(function (kind) {
+      var p = plan.parts[kind]; if (!p) return;
+      var mat = MAT[p.mat], band = D.bands[String(mat.band)] || {}, m = {};
+      [D.types[p.type].mods, band[kind], band.ANY, mat.own[kind]].forEach(function (src) { for (var st in (src || {})) { m[st] = m[st] || [0, 0]; m[st][0] += src[st][0]; m[st][1] += src[st][1]; } });
+      for (var st in m) { var after = ((s[st] || 0) + m[st][0]) * (1 + m[st][1] / 100); s[st] = (s[st] || 0) + (after - (s[st] || 0)) * ROLL_P[plan.roll]; }
+    });
+    for (k in s) { s[k] = Math.max(0, LOWER[k] ? s[k] / ROLL_W[plan.roll] : s[k] * ROLL_W[plan.roll]); }
+    s.PIERCING = Math.min(75, s.PIERCING || 0); s.RANGE = Math.min(160, s.RANGE || 0);
+    return s;
+  }
+  function number(st, v) { if (st === 'PIERCING') return Math.round(v) + '%'; if (st === 'DAMAGE' || st === 'FIRE_RATE' || st === 'SPREAD') return v.toFixed(1); return String(Math.round(v)); }
+  function startPlan() { return { tier: 2, roll: 0, parts: { BARREL: { type: 'focused_barrel', mat: 'tetrium' }, CELL: { type: 'energy_cell', mat: 'steel' }, GRIP: { type: 'standard_grip', mat: 'magnatite' }, OPTIC: { type: 'iron_sight', mat: 'tetrium' } } }; }
+  var BUILD = compute(startPlan());
+  function missing(plan) { var m = KINDS.filter(function (k) { return !plan.parts[k]; }); return m.length ? 'Needs a ' + m[0].toLowerCase() + '.' : ''; }
+  function shopping(plan) { var n = {}; KINDS.forEach(function (k) { var p = plan.parts[k]; if (p) n[p.mat] = (n[p.mat] || 0) + D.types[p.type].cost; }); return Object.keys(n).map(function (id) { return n[id] + ' ' + MAT[id].name; }).join(', '); }
+  function shortType(t, kind) { var n = D.types[t].name, w = kind.charAt(0) + kind.slice(1).toLowerCase(); return n.slice(-w.length - 1) === ' ' + w ? n.slice(0, -w.length - 1) : n; }
+
+  // text at the game font's widths: each glyph takes its true advance, the letter shape is a stand-in
+  function tw(s) { var w = 0; for (var i = 0; i < s.length; i++) w += D.adv[s[i]] || 6; return w; }
+  function cut(s, w) { if (tw(s) <= w) return s; var room = w - tw('...'), out = ''; for (var i = 0; i < s.length && tw(out + s[i]) <= room; i++) out += s[i]; return out + '...'; }
+  function txt(ctx, s, x, y, colour, scale) {
+    scale = scale || 1; ctx.fillStyle = colour || C.text; ctx.font = '11px VT323, monospace'; ctx.textBaseline = 'alphabetic';
+    for (var i = 0; i < s.length; i++) { var a = D.adv[s[i]] || 6; ctx.save(); ctx.translate(x, y + 7.5 * scale); ctx.scale(a / 4.4 * scale, 1.2 * scale); ctx.fillText(s[i], 0, 0); ctx.restore(); x += a * scale; }
+    return x;
+  }
+  function rect(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
+  function frame(ctx, x, y, w, h, c) { rect(ctx, x, y, w, 1, c); rect(ctx, x, y + h - 1, w, 1, c); rect(ctx, x, y, 1, h, c); rect(ctx, x + w - 1, y, 1, h, c); }
+  function dashed(ctx, x, y, w, h, c) { for (var i = 0; i < w; i += 4) { rect(ctx, x + i, y, 2, 1, c); rect(ctx, x + i, y + h - 1, 2, 1, c); } for (i = 0; i < h; i += 4) { rect(ctx, x, y + i, 1, 2, c); rect(ctx, x + w - 1, y + i, 1, 2, c); } }
+  function shade(hex, f) { var n = parseInt(hex.slice(1), 16), r = Math.min(255, Math.round((n >> 16) * f)), g = Math.min(255, Math.round(((n >> 8) & 255) * f)), b = Math.min(255, Math.round((n & 255) * f)); return 'rgb(' + r + ',' + g + ',' + b + ')'; }
+
+  // 16 x 16 part icons in the material's colour
+  function icon(ctx, kind, x, y, colour, alpha) {
+    ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha; var d = shade(colour, 0.6), l = shade(colour, 1.25);
+    if (kind === 'BARREL') { rect(ctx, x + 1, y + 6, 14, 4, colour); rect(ctx, x + 1, y + 6, 14, 1, l); rect(ctx, x + 1, y + 9, 14, 1, d); rect(ctx, x + 13, y + 5, 2, 6, C.gold); rect(ctx, x + 1, y + 5, 2, 6, d); }
+    else if (kind === 'CELL') { rect(ctx, x + 4, y + 3, 8, 11, colour); rect(ctx, x + 4, y + 3, 1, 11, l); rect(ctx, x + 11, y + 3, 1, 11, d); rect(ctx, x + 6, y + 1, 4, 2, C.gold); rect(ctx, x + 6, y + 6, 4, 5, C.teal); }
+    else if (kind === 'GRIP') { rect(ctx, x + 4, y + 2, 9, 3, colour); for (var i = 0; i < 9; i++) rect(ctx, x + 5 - Math.floor(i / 3), y + 5 + i, 5, 1, i % 3 === 1 ? d : colour); rect(ctx, x + 4, y + 2, 9, 1, l); }
+    else if (kind === 'OPTIC') { rect(ctx, x + 2, y + 5, 12, 5, colour); rect(ctx, x + 2, y + 5, 12, 1, l); rect(ctx, x + 12, y + 4, 2, 7, d); rect(ctx, x + 13, y + 6, 1, 3, C.teal); rect(ctx, x + 5, y + 10, 2, 3, d); rect(ctx, x + 9, y + 10, 2, 3, d); }
+    else if (kind === 'CORE') { for (var r = 0; r < 6; r++) { rect(ctx, x + 7 - r, y + 2 + r, 2 + r * 2, 1, colour); rect(ctx, x + 7 - r, y + 13 - r, 2 + r * 2, 1, d); } rect(ctx, x + 6, y + 6, 4, 4, '#FFFFFF'); }
+    else if (kind === 'ENGRAM') { rect(ctx, x + 2, y + 3, 12, 10, C.gun); frame(ctx, x + 2, y + 3, 12, 10, C.gold); rect(ctx, x + 5, y + 6, 6, 1, C.teal); rect(ctx, x + 5, y + 8, 4, 1, C.teal); rect(ctx, x + 5, y + 10, 5, 1, C.teal); }
+    ctx.restore();
+  }
+  // the pistol side on, each part in its material's colour; a missing part is a broken outline
+  function pistol(ctx, plan, x, y, u) {
+    function part(kind, bx, by, bw, bh) { var p = plan.parts[kind]; if (!p) { dashed(ctx, x + bx * u, y + by * u, bw * u, bh * u, C.faint); return; } var c = MAT[p.mat].colour; rect(ctx, x + bx * u, y + by * u, bw * u, bh * u, c); rect(ctx, x + bx * u, y + by * u, bw * u, u, shade(c, 1.25)); rect(ctx, x + bx * u, y + (by + bh - 1) * u, bw * u, u, shade(c, 0.6)); }
+    rect(ctx, x + 2 * u, y + 4 * u, 14 * u, 4 * u, C.gun); rect(ctx, x + 2 * u, y + 4 * u, 14 * u, u, '#4A5363');
+    rect(ctx, x + 7 * u, y + 5 * u, 3 * u, 2 * u, TIER_COL[plan.tier - 1]);
+    part('BARREL', 16, 4, 9, 3); part('OPTIC', 6, 1, 8, 2); part('CELL', 9, 8, 4, 5); part('GRIP', 2, 8, 4, 7);
+    if (plan.parts.BARREL) rect(ctx, x + 24 * u, y + 5 * u, u, u, C.teal);
+  }
+
+  // one stage per canvas: its own plan, its own hit regions
+  function Stage(canvas, draw) {
+    var self = this; this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.plan = startPlan(); this.prev = compute(this.plan); this.regs = []; this.draw = draw; this.ui = { sel: 'BARREL', scroll: {} };
+    function at(ev) { var r = canvas.getBoundingClientRect(); return { x: (ev.clientX - r.left) / r.width * 300, y: (ev.clientY - r.top) / r.height * 232 }; }
+    function find(p, key) { for (var i = self.regs.length - 1; i >= 0; i--) { var g = self.regs[i]; if (g[key] && p.x >= g.x && p.x < g.x + g.w && p.y >= g.y && p.y < g.y + g.h) return g; } return null; }
+    canvas.addEventListener('click', function (ev) { var g = find(at(ev), 'click'); if (g) { g.click(); self.render(); } });
+    canvas.addEventListener('wheel', function (ev) { var g = find(at(ev), 'wheel'); if (g) { ev.preventDefault(); g.wheel(ev.deltaY > 0 ? 1 : -1); self.render(); } }, { passive: false });
+    canvas.addEventListener('mousemove', function (ev) { canvas.style.cursor = find(at(ev), 'click') ? 'pointer' : 'default'; });
+  }
+  Stage.prototype.hit = function (x, y, w, h, click, wheel) { this.regs.push({ x: x, y: y, w: w, h: h, click: click, wheel: wheel }); };
+  Stage.prototype.change = function (fn) { this.prev = compute(this.plan); fn(this.plan); };
+  Stage.prototype.render = function () {
+    var ctx = this.ctx; this.regs = []; ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.imageSmoothingEnabled = false;
+    rect(ctx, 0, 0, 300, 232, C.panel); frame(ctx, 0, 0, 300, 232, C.dim);
+    txt(ctx, 'WEAPON ASSEMBLER', 6, 6, C.gold); rect(ctx, 6, 18, 288, 1, C.dim);
+    frame(ctx, 214, 4, 40, 12, C.dim); txt(ctx, 'BUILD', 218, 6, C.faint);
+    rect(ctx, 256, 4, 40, 12, C.slot); frame(ctx, 256, 4, 40, 12, C.teal); txt(ctx, 'PLAN', 260, 6, C.teal);
+    this.draw(this, ctx, compute(this.plan));
+  };
+  function setPart(st, kind, key, value) { st.change(function (p) { if (!p.parts[kind]) p.parts[kind] = { type: TYPES[kind][0], mat: MATS[kind][0].id }; p.parts[kind][key] = value; }); }
+  function bar(ctx, x, y, w, h, value, max, colour) { rect(ctx, x, y, w, h, C.slot); frame(ctx, x, y, w, h, C.dim); rect(ctx, x + 1, y + 1, Math.round((w - 2) * Math.min(1, value / max)), h - 2, colour); }
+  function mark(ctx, x, y, w, h, value, max, colour) { rect(ctx, x + 1 + Math.round((w - 3) * Math.min(1, value / max)), y - 1, 1, h + 2, colour); }
+  function delta(st, now, was) { if (!was || Math.abs(now - was) < 0.005 * Math.max(1, was)) return null; var pct = Math.round((now - was) / was * 100); if (pct === 0) return null; var good = LOWER[st] ? now < was : now > was; return { text: (pct > 0 ? '+' : '') + pct + '%', colour: good ? C.green : C.red }; }
+  function stepper(st, ctx, x, y, w, label, colour, swatch, prev, next) {
+    function arrow(ax, dir, fn) { rect(ctx, ax, y, 12, 12, C.slot); frame(ctx, ax, y, 12, 12, C.dim); txt(ctx, dir < 0 ? '<' : '>', ax + 4, y + 2, C.teal); st.hit(ax, y, 12, 12, fn); }
+    arrow(x, -1, prev); arrow(x + w - 12, 1, next);
+    rect(ctx, x + 14, y, w - 28, 12, C.slot); frame(ctx, x + 14, y, w - 28, 12, C.line);
+    var tx = x + 18; if (swatch) { rect(ctx, tx, y + 3, 6, 6, swatch); tx += 9; }
+    txt(ctx, cut(label, x + w - 16 - tx), tx, y + 2, colour);
+    st.hit(x + 14, y, w - 28, 12, null, function (d) { (d > 0 ? next : prev)(); });
+  }
+  function cycle(list, current, d) { var i = list.indexOf(current); return list[(i + d + list.length) % list.length]; }
+
+  // A: the Rail, with ghosts
+  var SLOT_XY = { ENGRAM: [8, 48], CORE: [119, 48], BARREL: [160, 48], CELL: [119, 78], GRIP: [84, 78], OPTIC: [92, 20], ROLL: [186, 78], WEAPON: [218, 78] };
+  function drawA(st, ctx, sheet) {
+    var plan = st.plan, sel = st.ui.sel;
+    rect(ctx, 24, 55, 252, 4, C.gun); rect(ctx, 24, 55, 252, 1, '#4A5363'); rect(ctx, 26, 57, 248, 1, '#D9B23A');
+    Object.keys(SLOT_XY).forEach(function (k) {
+      var x = SLOT_XY[k][0], y = SLOT_XY[k][1], isPart = KINDS.indexOf(k) >= 0, on = isPart && sel === k;
+      rect(ctx, x, y, 18, 18, C.slot); dashed(ctx, x, y, 18, 18, on ? C.teal : C.faint);
+      txt(ctx, k, x, y + 19, on ? C.teal : C.muted);
+      if (isPart) { var p = plan.parts[k]; if (p) icon(ctx, k, x + 1, y + 1, MAT[p.mat].colour, 0.75); st.hit(x, y, 18, 18, function () { st.ui.sel = k; }); }
+      else if (k === 'CORE') { icon(ctx, 'CORE', x + 1, y + 1, TIER_COL[plan.tier - 1], 0.75); txt(ctx, ROMAN[plan.tier - 1], x + 20, y + 5, TIER_COL[plan.tier - 1]); st.hit(x, y, 18, 18, function () { st.change(function (q) { q.tier = q.tier % 5 + 1; }); }); }
+      else if (k === 'ENGRAM') icon(ctx, 'ENGRAM', x + 1, y + 1, C.gold, 0.75);
+      else if (k === 'ROLL') { txt(ctx, ROLLS[plan.roll].charAt(0), x + 6, y + 5, ROLL_COL[plan.roll]); st.hit(x, y, 18, 18, function () { st.change(function (q) { q.roll = (q.roll + 1) % 4; }); }); }
+      else pistol(ctx, plan, x + 2, y + 3, 0.5);
+    });
+    txt(ctx, 'NOTHING IS SPENT', 200, 26, C.violet, 0.5);
+    // the chosen slot's two lines
+    var p = plan.parts[sel], types = TYPES[sel], mats = MATS[sel].map(function (m) { return m.id; });
+    txt(ctx, sel, 8, 101, C.teal, 0.5);
+    stepper(st, ctx, 8, 107, 164, p ? D.types[p.type].name : 'Empty', p ? C.text : C.faint, null, function () { setPart(st, sel, 'type', cycle(types, p ? p.type : types[0], -1)); }, function () { setPart(st, sel, 'type', cycle(types, p ? p.type : types[types.length - 1], 1)); });
+    stepper(st, ctx, 8, 121, 164, p ? MAT[p.mat].name : 'No material', p ? C.text : C.faint, p ? MAT[p.mat].colour : null, function () { setPart(st, sel, 'mat', cycle(mats, p ? p.mat : mats[0], -1)); }, function () { setPart(st, sel, 'mat', cycle(mats, p ? p.mat : mats[mats.length - 1], 1)); });
+    var why = missing(plan);
+    if (why) txt(ctx, why, 8, 137, C.red); else if (p) txt(ctx, 'Band ' + MAT[p.mat].band + ' · you carry ' + (CARRIED[p.mat] || 0), 8, 137, C.violet);
+    SIX.forEach(function (s, i) {
+      var y = 106 + i * 7; txt(ctx, STAT_NAME[s], 180, y, C.muted, 0.5);
+      bar(ctx, 220, y + 1, 48, 5, sheet[s], STAT_MAX[s], C.teal); mark(ctx, 220, y + 1, 48, 5, BUILD[s], STAT_MAX[s], C.gold);
+      txt(ctx, number(s, sheet[s]), 271, y, C.text, 0.5);
+    });
+    // the inventory stays: stacks of the chosen material light up
+    var inv = Object.keys(CARRIED), n = 0;
+    for (var row = 0; row < 4; row++) for (var col = 0; col < 9; col++) {
+      var x = 69 + col * 18, y = row < 3 ? 150 + row * 18 : 208; rect(ctx, x, y, 18, 18, C.slot); frame(ctx, x, y, 18, 18, C.line);
+      if (row === 0 && col < inv.length) { var id = inv[col], lit = p && p.mat === id; rect(ctx, x + 4, y + 6, 10, 6, MAT[id].colour); rect(ctx, x + 4, y + 6, 10, 1, shade(MAT[id].colour, 1.3)); txt(ctx, String(CARRIED[id]), x + 17 - tw(String(CARRIED[id])), y + 9, C.text); if (lit) frame(ctx, x, y, 18, 18, C.teal); n++; }
+    }
+  }
+
+  // shared: a scrolling list of rows
+  function list(st, ctx, key, x, y, w, rows, pitch, items, isOn, rowDraw, pick) {
+    var top = Math.max(0, Math.min(Math.max(0, items.length - rows), st.ui.scroll[key] || 0)); st.ui.scroll[key] = top;
+    for (var r = 0; r < rows && top + r < items.length; r++) (function (item, ry) {
+      var on = isOn(item); if (on) { rect(ctx, x, ry, w - 4, pitch, C.slot); frame(ctx, x, ry, w - 4, pitch, C.teal); }
+      rowDraw(item, x + 2, ry + 1, w - 8, on); st.hit(x, ry, w - 4, pitch, function () { pick(item); });
+    })(items[top + r], y + r * pitch);
+    if (items.length > rows) { var h = rows * pitch; rect(ctx, x + w - 3, y, 2, h, C.line); rect(ctx, x + w - 3, y + Math.round(h * top / items.length), 2, Math.max(4, Math.round(h * rows / items.length)), C.muted); }
+    st.hit(x, y, w, rows * pitch, null, function (d) { st.ui.scroll[key] = top + d * 2; });
+  }
+  function matRow(ctx, m, x, y, w, on, withBand) { rect(ctx, x, y + 1, 6, 6, m.colour); var room = w - 9 - (withBand ? 10 : 0) - (CARRIED[m.id] ? 5 : 0); var end = txt(ctx, cut(m.name, room), x + 9, y, on ? C.teal : C.text); if (CARRIED[m.id]) rect(ctx, end + 1, y + 3, 2, 2, C.gold); if (withBand) txt(ctx, String(m.band), x + w - 6, y, C.muted); }
+
+  // B: four columns
+  function drawB(st, ctx, sheet) {
+    var plan = st.plan;
+    txt(ctx, 'LASER PISTOL', 8, 23, C.text);
+    txt(ctx, 'CORE', 96, 25, C.muted, 0.5);
+    for (var t = 1; t <= 5; t++) (function (t) { var x = 110 + (t - 1) * 17, on = plan.tier === t; rect(ctx, x, 21, 16, 12, C.slot); frame(ctx, x, 21, 16, 12, on ? TIER_COL[t - 1] : C.line); txt(ctx, ROMAN[t - 1], x + 8 - tw(ROMAN[t - 1]) / 2, 23, on ? TIER_COL[t - 1] : C.faint); st.hit(x, 21, 16, 12, function () { st.change(function (q) { q.tier = t; }); }); })(t);
+    txt(ctx, 'ROLL', 206, 25, C.muted, 0.5);
+    for (var r = 0; r < 4; r++) (function (r) { var x = 220 + r * 18, on = plan.roll === r; rect(ctx, x, 21, 17, 12, C.slot); frame(ctx, x, 21, 17, 12, on ? ROLL_COL[r] : C.line); txt(ctx, ROLLS[r].charAt(0), x + 6, 23, on ? ROLL_COL[r] : C.faint); st.hit(x, 21, 17, 12, function () { st.change(function (q) { q.roll = r; }); }); })(r);
+    KINDS.forEach(function (kind, i) {
+      var x = 6 + i * 72, p = plan.parts[kind];
+      rect(ctx, x, 37, 70, 112, C.slot); frame(ctx, x, 37, 70, 112, C.line);
+      txt(ctx, kind, x + 3, 39, C.teal);
+      list(st, ctx, 't' + kind, x + 2, 49, 68, 4, 11, TYPES[kind], function (t) { return p && p.type === t; }, function (t, tx, ty, w, on) { txt(ctx, cut(shortType(t, kind), w), tx, ty, on ? C.teal : C.text); },
+        function (t) { if (p && p.type === t) st.change(function (q) { delete q.parts[kind]; }); else setPart(st, kind, 'type', t); });
+      rect(ctx, x + 3, 95, 64, 1, C.dim);
+      list(st, ctx, 'm' + kind, x + 2, 98, 68, 4, 11, MATS[kind], function (m) { return p && p.mat === m.id; }, function (m, tx, ty, w, on) { matRow(ctx, m, tx, ty, w, on, false); }, function (m) { setPart(st, kind, 'mat', m.id); });
+      txt(ctx, (MATS[kind].length) + ' materials', x + 3, 143, C.faint, 0.5);
+    });
+    pistol(ctx, plan, 14, 160, 3);
+    var why = missing(plan);
+    txt(ctx, why ? why : cut('Needs: ' + shopping(plan), 150), 8, 218, why ? C.red : C.violet);
+    SIX.forEach(function (s, i) {
+      var y = 154 + i * 10; txt(ctx, cut(STAT_NAME[s], 62), 160, y, C.muted);
+      bar(ctx, 224, y + 1, 36, 6, sheet[s], STAT_MAX[s], C.teal); mark(ctx, 224, y + 1, 36, 6, BUILD[s], STAT_MAX[s], C.gold);
+      var v = number(s, sheet[s]); txt(ctx, v, 294 - tw(v), y, C.text);
+      var d = delta(s, sheet[s], BUILD[s]); if (d) txt(ctx, d.text, 262, y + 5, d.colour, 0.5);
+    });
+  }
+
+  // C: sheet first
+  var ROWS = ['PATTERN', 'CORE', 'BARREL', 'CELL', 'GRIP', 'OPTIC', 'ROLL'];
+  function drawC(st, ctx, sheet) {
+    var plan = st.plan, sel = st.ui.sel;
+    ROWS.forEach(function (row, i) {
+      var y = 22 + i * 22, on = sel === row, p = plan.parts[row], value, colour = C.text, sub = '';
+      rect(ctx, 6, y, 112, 21, C.slot); frame(ctx, 6, y, 112, 21, on ? C.teal : C.line);
+      if (row === 'PATTERN') { icon(ctx, 'ENGRAM', 8, y + 2, C.gold); value = 'Laser Pistol'; }
+      else if (row === 'CORE') { icon(ctx, 'CORE', 8, y + 2, TIER_COL[plan.tier - 1]); value = 'Tier ' + ROMAN[plan.tier - 1]; colour = TIER_COL[plan.tier - 1]; }
+      else if (row === 'ROLL') { txt(ctx, ROLLS[plan.roll].charAt(0), 14, y + 6, ROLL_COL[plan.roll]); value = ROLLS[plan.roll]; colour = ROLL_COL[plan.roll]; }
+      else if (p) { icon(ctx, row, 8, y + 2, MAT[p.mat].colour); value = D.types[p.type].name; sub = MAT[p.mat].name; }
+      else { dashed(ctx, 8, y + 2, 16, 16, C.faint); value = 'Empty'; colour = C.faint; }
+      if (sub) { txt(ctx, cut(value, 88), 27, y + 2, colour); txt(ctx, cut(sub, 88), 27, y + 11, C.muted); }
+      else { txt(ctx, row, 27, y + 3, on ? C.teal : C.muted, 0.5); txt(ctx, cut(value, 88), 27, y + 10, colour); }
+      st.hit(6, y, 112, 21, function () { st.ui.sel = row; });
+    });
+    var why = missing(plan);
+    txt(ctx, why ? 'NOT COMPLETE' : 'THE FABRICATOR NEEDS', 6, 180, why ? C.red : C.violet, 0.5);
+    if (why) txt(ctx, why, 6, 187, C.red);
+    else { var words = shopping(plan).split(', '), lines = [''], k; for (k = 0; k < words.length; k++) { var add = (lines[lines.length - 1] ? ', ' : '') + words[k]; if (tw(lines[lines.length - 1] + add) > 112 && lines[lines.length - 1]) lines.push(words[k]); else lines[lines.length - 1] += add; } lines.slice(0, 3).forEach(function (l, n) { txt(ctx, cut(l, 112), 6, 187 + n * 10, C.text); }); }
+    txt(ctx, 'Nothing is spent.', 6, 220, C.faint);
+    // the middle list for the chosen row
+    rect(ctx, 122, 22, 86, 206, C.slot); frame(ctx, 122, 22, 86, 206, C.line);
+    var kind = KINDS.indexOf(sel) >= 0 ? sel : null;
+    if (sel === 'PATTERN') { txt(ctx, 'PATTERN', 125, 25, C.teal, 0.5); list(st, ctx, 'p', 124, 31, 84, 1, 11, ['Laser Pistol'], function () { return true; }, function (n, tx, ty, w, on) { txt(ctx, n, tx, ty, C.teal); }, function () {}); txt(ctx, 'More with each', 126, 48, C.faint); txt(ctx, 'weapon class.', 126, 58, C.faint); }
+    else if (sel === 'CORE') { txt(ctx, 'CORE TIER', 125, 25, C.teal, 0.5); list(st, ctx, 'c', 124, 31, 84, 5, 11, [1, 2, 3, 4, 5], function (t) { return plan.tier === t; }, function (t, tx, ty, w, on) { rect(ctx, tx, ty + 1, 6, 6, TIER_COL[t - 1]); txt(ctx, 'Tier ' + ROMAN[t - 1], tx + 9, ty, on ? C.teal : C.text); txt(ctx, 'x' + TIER[t - 1], tx + w - tw('x' + TIER[t - 1]), ty, C.muted); }, function (t) { st.change(function (q) { q.tier = t; }); }); }
+    else if (sel === 'ROLL') { txt(ctx, 'ASSUMED ROLL', 125, 25, C.teal, 0.5); list(st, ctx, 'r', 124, 31, 84, 4, 11, [0, 1, 2, 3], function (r) { return plan.roll === r; }, function (r, tx, ty, w, on) { rect(ctx, tx, ty + 1, 6, 6, ROLL_COL[r]); txt(ctx, ROLLS[r], tx + 9, ty, on ? C.teal : C.text); }, function (r) { st.change(function (q) { q.roll = r; }); }); txt(ctx, 'Set by the catalyst', 126, 80, C.faint, 0.5); txt(ctx, 'when you assemble.', 126, 86, C.faint, 0.5); }
+    else {
+      var p = plan.parts[kind];
+      txt(ctx, 'TYPE', 125, 25, C.teal, 0.5);
+      list(st, ctx, 't', 124, 31, 84, 4, 11, TYPES[kind], function (t) { return p && p.type === t; }, function (t, tx, ty, w, on) { txt(ctx, cut(D.types[t].name, w), tx, ty, on ? C.teal : C.text); }, function (t) { if (p && p.type === t) st.change(function (q) { delete q.parts[kind]; }); else setPart(st, kind, 'type', t); });
+      rect(ctx, 125, 77, 80, 1, C.dim); txt(ctx, 'MATERIAL', 125, 80, C.teal, 0.5); txt(ctx, 'BAND', 194, 80, C.muted, 0.5);
+      list(st, ctx, 'm' + kind, 124, 86, 84, 12, 11, MATS[kind], function (m) { return p && p.mat === m.id; }, function (m, tx, ty, w, on) { matRow(ctx, m, tx, ty, w, on, true); }, function (m) { setPart(st, kind, 'mat', m.id); });
+      rect(ctx, 126, 221, 2, 2, C.gold); txt(ctx, 'in your inventory', 130, 219, C.faint, 0.5);
+    }
+    // the sheet
+    TEN.forEach(function (s, i) {
+      var y = 22 + i * 18; txt(ctx, STAT_NAME[s], 212, y + 1, C.muted, 0.5);
+      var v = number(s, sheet[s]); txt(ctx, v, 294 - tw(v), y + 5, C.text);
+      var d = delta(s, sheet[s], st.prev[s]); if (d) txt(ctx, d.text, 212, y + 7, d.colour, 0.5);
+      bar(ctx, 212, y + 13, 82, 4, sheet[s], STAT_MAX[s], C.teal); mark(ctx, 212, y + 13, 82, 4, st.prev[s], STAT_MAX[s], C.text);
+    });
+    pistol(ctx, plan, 228, 205, 2);
+  }
+
+  var draws = { A: drawA, B: drawB, C: drawC }, stages = [];
+  Array.prototype.forEach.call(document.querySelectorAll('canvas[data-option]'), function (cv) { var st = new Stage(cv, draws[cv.getAttribute('data-option')]); if (cv.getAttribute('data-option') === 'C') { st.plan.parts.BARREL.mat = 'cobalt'; } stages.push(st); st.render(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { stages.forEach(function (s) { s.render(); }); });
+})();
+</script>

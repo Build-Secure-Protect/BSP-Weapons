@@ -41,6 +41,23 @@ public class FiringGameTests {
         return new ResourceLocation(BspWeapons.MODID, path);
     }
 
+    private record Heard(ResourceLocation sound, Vec3 at) {
+    }
+
+    private static final List<Heard> HEARD = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    static {
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.PlayLevelSoundEvent.AtPosition e) -> {
+            if (e.getSound() != null && !e.getLevel().isClientSide) HEARD.add(new Heard(e.getSound().value().getLocation(), e.getPosition()));
+        });
+    }
+
+    /** How often a sound of ours was played at this shooter's eyes. */
+    private static long heard(ServerPlayer p, String sound) {
+        Vec3 eyes = new Vec3(p.getX(), p.getEyeY(), p.getZ());
+        return HEARD.stream().filter(s -> s.sound().equals(id(sound)) && s.at().distanceToSqr(eyes) < 0.01).count();
+    }
+
     private static ItemStack pistol(int tier) {
         return pistol(tier, "energy_cell");
     }
@@ -89,7 +106,9 @@ public class FiringGameTests {
         h.assertTrue(Firing.shots(gun) == capacity - 1, "one shot spent");
         h.assertTrue(Firing.heat(gun, h.getLevel().getGameTime()) >= WeaponsConfig.SHOT_HEAT.get() - 1e-6, "heat added");
         h.assertTrue(gun.getDamageValue() == WeaponsConfig.WEAR_PER_SHOT.get(), "one point of wear");
+        h.assertTrue(heard(p, "weapon_fire") == 1 && heard(p, "weapon_overheat") == 0, "the shot is heard once at the shooter, and no overheat");
         h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.COOLDOWN, "the second shot waits for the cooldown");
+        h.assertTrue(heard(p, "weapon_fire") == 1, "a refused shot is silent");
         List<LaserBoltEntity> mine = bolts(h).stream().filter(b -> b.getOwner() == p).toList(); // other tests' lances may cross this box
         h.assertTrue(mine.size() == 1, "one lance of this shooter's: " + mine.size());
         h.assertTrue(mine.get(0).getDeltaMovement().x > 2, "the lance flies along the look at the config's speed");
@@ -113,6 +132,7 @@ public class FiringGameTests {
         int wearBefore = gun.getDamageValue();
         h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "the hot shot still fires");
         h.assertTrue(Firing.locked(gun, h.getLevel().getGameTime()), "and locks the weapon");
+        h.assertTrue(heard(p, "weapon_fire") == 1 && heard(p, "weapon_overheat") == 1, "the hot shot and the overheat are each heard once");
         h.assertTrue(gun.getDamageValue() == wearBefore + WeaponsConfig.WEAR_PER_SHOT.get() + WeaponsConfig.OVERHEAT_DURABILITY.get(), "the overheat costs durability: " + gun.getDamageValue());
         t.putLong(Firing.LAST_SHOT, 0);
         h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.LOCKED, "locked weapons do not fire");
@@ -125,6 +145,7 @@ public class FiringGameTests {
         h.assertTrue(Firing.reloading(gun, h.getLevel().getGameTime()), "and is reloading");
         h.assertTrue(t.getLong(Firing.RELOAD_UNTIL) - h.getLevel().getGameTime() == Math.round(sheet.get(Stat.RECHARGE)), "for the sheet's Recharge ticks");
         h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.RELOADING, "no shot while reloading");
+        h.assertTrue(heard(p, "weapon_fire") == 1 && heard(p, "weapon_overheat") == 1, "locked, empty and reloading are silent");
         t.putLong(Firing.RELOAD_UNTIL, h.getLevel().getGameTime() - 1);
         h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE && Firing.charge(gun) == Math.round(sheet.get(Stat.CAPACITY)) - 1, "full again after the reload, and fired");
         clear(h, p);

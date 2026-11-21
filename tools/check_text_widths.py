@@ -26,6 +26,11 @@ FONT_JAR = os.path.expanduser("~/.gradle/caches/forge_gradle/minecraft_repo/vers
 BOXES = [
     ("gui.assembler.title", (), 150, 1), ("gui.assembler.assemble", (), 52, 1), ("gui.assembler.take_apart", (), 122, 1),
     ("gui.assembler.build", (), 34, 1), ("gui.assembler.plan", (), 34, 1),
+    # the PLAN tab (client/PlanTab): row labels and heads at half scale (twice the box), values 88, list entries 76, the key 68
+    ("gui.assembler.plan.pattern", (), 176, 1), ("gui.assembler.plan.core", (), 176, 1), ("gui.assembler.plan.roll", (), 176, 1), ("gui.assembler.plan.tier", ("III",), 60, 1), ("gui.assembler.plan.empty", (), 88, 1),
+    ("gui.assembler.plan.core_tier", (), 152, 1), ("gui.assembler.plan.assumed_roll", (), 152, 1), ("gui.assembler.plan.roll_note", (), 152, 1), ("gui.assembler.plan.type", (), 76, 1), ("gui.assembler.plan.material", (), 76, 1),
+    ("gui.assembler.plan.band", (), 40, 1), ("gui.assembler.plan.carried", (), 142, 1), ("gui.assembler.plan.fabricator_needs", (), 224, 1), ("gui.assembler.plan.not_complete", (), 224, 1),
+    ("gui.assembler.plan.nothing_spent", (), 224, 1), ("gui.assembler.plan.from_build", (), 68, 1),
     ("gui.assembler.odds", ("70", "25", "5", "0"), 160, 1), ("gui.assembler.no_catalyst", (), 160, 1),
     ("slot.engram", (), 40, 1), ("slot.core", (), 40, 1), ("slot.barrel", (), 40, 1), ("slot.cell", (), 40, 1), ("slot.grip", (), 40, 1), ("slot.optic", (), 40, 1), ("slot.roll", (), 40, 1), ("slot.weapon", (), 36, 1), ("slot.part", (), 40, 1),
     ("gui.enhancer.title", (), 140, 1), ("gui.enhancer.fit", (), 30, 1), ("gui.enhancer.swap", (), 30, 1), ("gui.enhancer.remove", (), 44, 1), ("gui.enhancer.upgrade", (), 46, 1), ("gui.enhancer.repair", (), 40, 1),

@@ -69,6 +69,9 @@ def main():
     needed = {k for k in needed if not k.endswith(".")}
     for tab in ("parts", "chips", "engram", "more"):
         needed.add(f"gui.{MOD}.fabricator.tab.{tab}")
+    # the PLAN tab's words are built as key("tail") in client/PlanTab
+    for tail in re.findall(r'words\("([a-z_]+)"', (SRC / "client/PlanTab.java").read_text()):
+        needed.add(f"gui.{MOD}.assembler.plan.{tail}")
     # the machines' information pages are built as "jei." + MODID + ".info." + the machine's item name
     for machine in ("weapon_assembler", "weapon_enhancer", "weapon_fabricator"):
         needed.add(f"jei.{MOD}.info.{machine}")

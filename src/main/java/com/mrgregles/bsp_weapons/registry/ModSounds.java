@@ -13,8 +13,8 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 /**
- * The machines' sounds (D168). Each is the mod's own event with its own subtitle; which sample it plays, how loud and at
- * what pitch is in sounds.json (tools/gen_sounds.py).
+ * The machines' and the weapons' sounds (D168, D173). Each is the mod's own event with its own subtitle; which sample it
+ * plays, how loud and at what pitch is in sounds.json (tools/gen_sounds.py).
  */
 public final class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, BspWeapons.MODID);
@@ -30,6 +30,10 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> FABRICATOR_START = sound("fabricator_start");
     /** The Fabricator's product reaches OUT. */
     public static final RegistryObject<SoundEvent> FABRICATOR_DONE = sound("fabricator_done");
+    /** A weapon's shot, at the shooter. */
+    public static final RegistryObject<SoundEvent> WEAPON_FIRE = sound("weapon_fire");
+    /** A weapon's heat reaches its capacity and it locks. */
+    public static final RegistryObject<SoundEvent> WEAPON_OVERHEAT = sound("weapon_overheat");
 
     private ModSounds() {
     }
@@ -45,6 +49,11 @@ public final class ModSounds {
     /** From the server: every player near the machine hears it. */
     public static void play(Level level, BlockPos pos, RegistryObject<SoundEvent> sound) {
         if (!level.isClientSide) level.playSound(null, pos, sound.get(), SoundSource.BLOCKS, 1, 1);
+    }
+
+    /** From the server, at a living thing's eyes: it and every player near it hear it. */
+    public static void play(net.minecraft.world.entity.LivingEntity at, RegistryObject<SoundEvent> sound) {
+        if (!at.level().isClientSide) at.level().playSound(null, at.getX(), at.getEyeY(), at.getZ(), sound.get(), at.getSoundSource(), 1, 1);
     }
 
     /** On a client, at a point of the machine's look that only this client's clock knows. */

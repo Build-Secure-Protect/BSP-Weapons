@@ -345,3 +345,30 @@ Not testable headless, so to listen for in a client (turn on Options > Music & S
 - [ ] With OUT full the job waits and the finish is heard only when OUT is emptied and the product moves in.
 - [ ] A second player beside the machine hears all of it; the sounds fade by about sixteen blocks and follow the Blocks volume slider.
 - [ ] Say which of the six read wrong for the machine: each is one line in `tools/gen_sounds.py` (sample, volume, pitch).
+
+## 2026-11-21: the weapons' sounds (unreleased)
+
+Headless: 89 required GameTests in all; the `firing` batch now also checks that a shot is heard once at the shooter, that the shot which overheats the weapon is heard with one overheat sound, and that a shot refused for cooldown, lock, an empty magazine or a reload plays nothing.
+
+Not testable headless, so to listen for in a client (subtitles on):
+- [ ] Fire a Laser Pistol: one short shot sound per lance ("Laser fires"), in time with it, also when held down at the fire rate.
+- [ ] Fire until it overheats: a hiss as it locks ("Weapon overheats"); clicking while locked is silent.
+- [ ] A second player hears your shots from where you stand, fading by about sixteen blocks; they follow the Players volume slider.
+- [ ] Say if either sample reads wrong: each is one line in `tools/gen_sounds.py`.
+
+## 2026-11-21: the Weapon Assembler's PLAN tab (unreleased)
+
+Headless: 91 required GameTests in all. The new `plan` batch (2) checks what a plan starts from (an empty machine, the parts in the slots, a slot left empty, a finished weapon in the output with its roll), that planning moves and spends nothing in the machine, that a type or material the data does not allow for a slot is not taken, the tier's limits, that the plan's sheet is the calculator's for the same weapon and that an S plan rolls every part S, and what the Fabricator needs for it. The build's text check measures the tab's sixteen strings.
+
+Not testable headless, so to look at in a client:
+- [ ] Click PLAN: the slots and your inventory disappear and the tab draws over the whole screen; click BUILD: everything is back where it was, nothing moved.
+- [ ] With parts in the BUILD slots, PLAN opens showing them; with an empty machine it opens with every part row "Empty" and NOT COMPLETE in red.
+- [ ] Click each row: PATTERN lists the Laser Pistol, CORE the five tiers with their multipliers, a part row its types and under them its materials with a colour, a name and a band, ROLL the four rolls.
+- [ ] The mouse wheel moves the material list; its bar shows where you are; names too long end in "...".
+- [ ] Carry some ingots: those materials have a gold dot after their name.
+- [ ] Choose a type and a material: the row shows the part's own icon in the material's colour with both names, the bars move, each changed stat shows its difference (green better, red worse; a higher Spread or Recharge is red) and a thin mark where it stood before.
+- [ ] Click the chosen type again: the slot is empty, the status turns to NOT COMPLETE with the reason, and the weapon's picture at the foot of the sheet goes.
+- [ ] With every part chosen: THE FABRICATOR NEEDS lists each material with its count on at most two lines, and the finished weapon is drawn under the bars.
+- [ ] FROM BUILD takes the BUILD slots again. Close the screen and open it, and open another Assembler: the plan is still there. Leave the world and come back: it starts from the slots again.
+- [ ] Nothing of the tab overlaps or is cut at GUI scales 1 to 4, and the screen fits a 320 x 240 window at scale 1.
+- [ ] Shift-clicking or number keys while PLAN is open move no item.

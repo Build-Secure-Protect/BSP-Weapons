@@ -22,6 +22,7 @@ public class WeaponAssemblerMenu extends AbstractContainerMenu {
     private final WeaponAssemblerBlockEntity blockEntity;
     private final ContainerLevelAccess access;
     private final BlockPos pos;
+    private boolean slotsHidden;
 
     public WeaponAssemblerMenu(int windowId, Inventory inventory, BlockPos pos) {
         this(windowId, inventory, inventory.player.level().getBlockEntity(pos) instanceof WeaponAssemblerBlockEntity be ? be
@@ -46,10 +47,31 @@ public class WeaponAssemblerMenu extends AbstractContainerMenu {
                 public int getMaxStackSize() {
                     return slot == Assembly.OUTPUT ? 1 : super.getMaxStackSize();
                 }
+
+                @Override
+                public boolean isActive() {
+                    return !slotsHidden;
+                }
             });
         }
-        for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col + row * 9 + 9, INVENTORY_X + 1 + col * 18, INVENTORY_Y + 1 + row * 18));
-        for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, INVENTORY_X + 1 + col * 18, HOTBAR_Y + 1));
+        for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++) addSlot(new Shown(inventory, col + row * 9 + 9, INVENTORY_X + 1 + col * 18, INVENTORY_Y + 1 + row * 18));
+        for (int col = 0; col < 9; col++) addSlot(new Shown(inventory, col, INVENTORY_X + 1 + col * 18, HOTBAR_Y + 1));
+    }
+
+    /** On a client: the PLAN tab is open and draws over every slot, so none is shown or takes a click (D175). The items stay where they are. */
+    public void hideSlots(boolean hidden) {
+        slotsHidden = hidden;
+    }
+
+    private final class Shown extends Slot {
+        Shown(Inventory inventory, int index, int x, int y) {
+            super(inventory, index, x, y);
+        }
+
+        @Override
+        public boolean isActive() {
+            return !slotsHidden;
+        }
     }
 
     public WeaponAssemblerBlockEntity blockEntity() {

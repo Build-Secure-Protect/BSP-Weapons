@@ -22,7 +22,7 @@ import net.minecraftforge.items.ItemStackHandler;
 
 /**
  * The assembler's screen, the Rail layout (D52): slots where the parts go, the weapon's sheet as bars (D38), the roll
- * odds, ASSEMBLE and TAKE APART drawn as the mod's own keys (no vanilla button), BUILD and PLAN tabs (PLAN comes later).
+ * odds, ASSEMBLE and TAKE APART drawn as the mod's own keys (no vanilla button), BUILD and PLAN tabs (PLAN is {@link PlanTab}).
  * 256 x 232, which fits a 320 x 240 window at GUI scale 1. Text is cut to its box when it changes, not every frame.
  */
 public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssemblerMenu> {
@@ -62,10 +62,20 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         for (int i = 0; i < Assembly.SLOTS; i++) slotLabels[i] = slotLabel(i);
         for (int i = 0; i < BARS.length; i++) statNames[i] = Component.translatable("stat." + BspWeapons.MODID + "." + BARS[i].id()).getString();
         first = true;
+        plan = null; // its strings are cut for this font; made again when the tab is next opened
+        menu.hideSlots(planOpen);
         refresh();
     }
 
-    private boolean wasBusy;
+    @Override
+    public void removed() {
+        menu.hideSlots(false);
+        super.removed();
+    }
+
+    private boolean wasBusy, planOpen;
+    private PlanTab plan;
+    private static final int TAB_BUILD_X = 214, TAB_PLAN_X = 256, TAB_Y = 4, TAB_W = 40, TAB_H = 12;
 
     /** Recomputes the sheet, the status line, the odds and the bar strings when a slot's item, count or tag object changes. */
     private void refresh() {
@@ -128,9 +138,13 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         frame(g, x, y, imageWidth, imageHeight, DIM);
         g.drawString(font, title, x + 6, y + 6, GOLD, false);
         g.fill(x + 6, y + 18, x + 294, y + 19, DIM);
-        // tabs: BUILD on, PLAN not yet
-        tab(g, x + 214, y + 4, tabBuild, true);
-        tab(g, x + 256, y + 4, tabPlan, false);
+        tab(g, x + TAB_BUILD_X, y + TAB_Y, tabBuild, !planOpen);
+        tab(g, x + TAB_PLAN_X, y + TAB_Y, tabPlan, planOpen);
+        if (planOpen) {
+            if (plan == null) plan = new PlanTab(font, items, minecraft.player.getInventory());
+            plan.render(g, x, y, mouseX, mouseY);
+            return;
+        }
         // the rail
         g.fill(x + 24, y + 55, x + 276, y + 59, 0xFF2E343D);
         g.fill(x + 24, y + 55, x + 276, y + 56, 0xFF4A5363);
@@ -199,7 +213,7 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
     private void tab(GuiGraphics g, int x, int y, String label, boolean on) {
         if (on) g.fill(x, y, x + 40, y + 12, SLOT);
         frame(g, x, y, 40, 12, on ? TEAL : DIM);
-        g.drawString(font, Text.cut(font, label, 34), x + 4, y + 2, on ? TEAL : FAINT, false);
+        g.drawString(font, label, x + 4, y + 2, on ? TEAL : MUTED, false);
     }
 
     private static void slotBox(GuiGraphics g, int x, int y) {
@@ -207,7 +221,7 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         frame(g, x, y, 18, 18, 0xFF1A1F27);
     }
 
-    private static void frame(GuiGraphics g, int x, int y, int w, int h, int colour) {
+    static void frame(GuiGraphics g, int x, int y, int w, int h, int colour) {
         g.fill(x, y, x + w, y + 1, colour);
         g.fill(x, y + h - 1, x + w, y + h, colour);
         g.fill(x, y, x + 1, y + h, colour);
@@ -222,6 +236,12 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
+            if (hovered((int) mouseX, (int) mouseY, TAB_BUILD_X, TAB_Y, TAB_W, TAB_H) || hovered((int) mouseX, (int) mouseY, TAB_PLAN_X, TAB_Y, TAB_W, TAB_H)) {
+                planOpen = hovered((int) mouseX, (int) mouseY, TAB_PLAN_X, TAB_Y, TAB_W, TAB_H);
+                menu.hideSlots(planOpen);
+                return true;
+            }
+            if (planOpen) return plan != null && plan.click((int) mouseX - leftPos, (int) mouseY - topPos);
             if (hovered((int) mouseX, (int) mouseY, ASSEMBLE_X, ASSEMBLE_Y, ASSEMBLE_W, KEY_H) && canAssemble) {
                 WeaponsNetwork.CHANNEL.sendToServer(new AssemblerActionPacket(menu.pos(), AssemblerActionPacket.ASSEMBLE));
                 return true;
@@ -231,6 +251,12 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return planOpen || super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (planOpen && plan != null && plan.scroll((int) mouseX - leftPos, (int) mouseY - topPos, delta)) return true;
+        return super.mouseScrolled(mouseX, mouseY, delta);
     }
 }

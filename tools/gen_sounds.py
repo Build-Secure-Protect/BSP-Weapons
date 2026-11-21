@@ -19,6 +19,8 @@ SOUNDS = {
     "enhancer_land": ("minecraft:block.amethyst_block.chime", 1.0, 1.0, "Enhancer fits a piece"),
     "fabricator_start": ("minecraft:block.beacon.power_select", 0.6, 1.4, "Fabricator starts"),
     "fabricator_done": ("minecraft:entity.experience_orb.pickup", 0.5, 0.7, "Fabricator finishes"),
+    "weapon_fire": ("minecraft:entity.shulker.shoot", 0.7, 1.6, "Laser fires"),
+    "weapon_overheat": ("minecraft:block.fire.extinguish", 0.8, 0.8, "Weapon overheats"),
 }
 
 
