@@ -44,6 +44,11 @@ public class CoreItem extends Item {
         return TIER_COLOURS[Math.min(TIER_COLOURS.length, tierOf(stack)) - 1];
     }
 
+    /** A tier's glow; a tier past the last colour (a config with more than five tiers) glows like the last. */
+    public static int tierColour(int tier) {
+        return TIER_COLOURS[Math.max(1, Math.min(TIER_COLOURS.length, tier)) - 1];
+    }
+
     public static String roman(int tier) {
         return tier >= 1 && tier <= ROMAN.length ? ROMAN[tier - 1] : String.valueOf(tier);
     }

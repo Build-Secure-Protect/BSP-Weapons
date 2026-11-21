@@ -62,7 +62,6 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         for (int i = 0; i < Assembly.SLOTS; i++) slotLabels[i] = slotLabel(i);
         for (int i = 0; i < BARS.length; i++) statNames[i] = Component.translatable("stat." + BspWeapons.MODID + "." + BARS[i].id()).getString();
         first = true;
-        plan = null; // its strings are cut for this font; made again when the tab is next opened
         menu.hideSlots(planOpen);
         refresh();
     }
@@ -129,6 +128,7 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         renderBackground(g);
         super.render(g, mouseX, mouseY, partial);
         renderTooltip(g, mouseX, mouseY);
+        if (planOpen && plan != null) plan.tooltip(g, leftPos, topPos, mouseX, mouseY);
     }
 
     @Override
@@ -252,6 +252,12 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
             }
         }
         return planOpen || super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    /** With PLAN open no slot is under the pointer, and a release beside the window must not throw the item on the pointer out. */
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        return planOpen || super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override

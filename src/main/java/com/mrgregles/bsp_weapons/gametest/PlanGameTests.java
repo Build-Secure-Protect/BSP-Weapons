@@ -114,6 +114,8 @@ public class PlanGameTests {
         h.assertTrue(plan.tier() == 1, "no tier under I");
         plan.tier(99);
         h.assertTrue(plan.tier() == WeaponsConfig.tiers(), "no tier over the config's last");
+        h.assertTrue(com.mrgregles.bsp_weapons.item.CoreItem.tierColour(6) == com.mrgregles.bsp_weapons.item.CoreItem.TIER_COLOURS[4] && com.mrgregles.bsp_weapons.item.CoreItem.tierColour(0) == com.mrgregles.bsp_weapons.item.CoreItem.TIER_COLOURS[0]
+                && com.mrgregles.bsp_weapons.item.CoreItem.roman(6).equals("6"), "a sixth tier in the config has a colour and a name");
         plan.pattern(id("no_such_weapon"));
         h.assertTrue(plan.pattern().equals(PISTOL), "an unknown pattern is not taken");
         // the whole plan: its sheet is the calculator's for the same weapon, and the roll counts

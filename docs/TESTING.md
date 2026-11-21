@@ -372,3 +372,7 @@ Not testable headless, so to look at in a client:
 - [ ] FROM BUILD takes the BUILD slots again. Close the screen and open it, and open another Assembler: the plan is still there. Leave the world and come back: it starts from the slots again.
 - [ ] Nothing of the tab overlaps or is cut at GUI scales 1 to 4, and the screen fits a 320 x 240 window at scale 1.
 - [ ] Shift-clicking or number keys while PLAN is open move no item.
+- [ ] Hold the pointer over a material whose name ends in "...": its whole name shows (the two Unobtainium alloys read apart).
+- [ ] Pick an item up on BUILD, click PLAN, then click beside the window: the item stays on the pointer and is not thrown out.
+- [ ] Resize the game window with PLAN open: the chosen row, the list's place and the marks stay.
+- [ ] From an empty plan, choose a barrel that adds Armour piercing where there was none: the difference reads as the new number with a plus.

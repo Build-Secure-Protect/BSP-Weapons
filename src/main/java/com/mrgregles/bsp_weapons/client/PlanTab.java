@@ -65,7 +65,8 @@ final class PlanTab {
     private record Row(String label, String value, String sub, int colour, ItemStack icon, String glyph) {
     }
 
-    private record Entry(String label, int swatch, String right, boolean on, boolean carried, Runnable pick) {
+    /** One choice in a list; {@code full} is its whole name when the label had to be cut, shown under the pointer. */
+    private record Entry(String label, int swatch, String right, String full, boolean on, boolean carried, Runnable pick) {
     }
 
     private final List<Row> rows = new ArrayList<>();
@@ -118,8 +119,8 @@ final class PlanTab {
         ItemStack engram = ItemStack.EMPTY;
         for (RegistryObject<EngramItem> e : ModItems.ENGRAMS) if (e.get().pattern().equals(plan.pattern())) engram = new ItemStack(e.get());
         rows.add(new Row(words("pattern", VALUE_W * 2), Text.cut(font, patternName(plan.pattern()), VALUE_W), "", TEXT, engram, ""));
-        int tierColour = 0xFF000000 | CoreItem.TIER_COLOURS[plan.tier() - 1];
-        rows.add(new Row(words("core", VALUE_W * 2), words("tier", VALUE_W, CoreItem.ROMAN[plan.tier() - 1]), "", tierColour, ModItems.WEAPON_CORE.get().of(plan.tier()), ""));
+        int tierColour = 0xFF000000 | CoreItem.tierColour(plan.tier());
+        rows.add(new Row(words("core", VALUE_W * 2), words("tier", VALUE_W, CoreItem.roman(plan.tier())), "", tierColour, ModItems.WEAPON_CORE.get().of(plan.tier()), ""));
         for (PartKind kind : slots) {
             PartSpec p = plan.part(kind);
             String label = Text.cut(font, Component.translatable("slot." + BspWeapons.MODID + "." + kind.id()), VALUE_W * 2);
@@ -134,20 +135,20 @@ final class PlanTab {
         // the chosen row's choices
         if (chosen == 0) {
             topHead = words("pattern", ENTRY_W * 2);
-            WeaponData.patterns().keySet().stream().sorted().forEach(id -> top.add(new Entry(Text.cut(font, patternName(id), ENTRY_W), 0, "", id.equals(plan.pattern()), false, () -> change(() -> plan.pattern(id)))));
+            WeaponData.patterns().keySet().stream().sorted().forEach(id -> top.add(entry(patternName(id), ENTRY_W, 0, "", id.equals(plan.pattern()), false, () -> change(() -> plan.pattern(id)))));
         } else if (chosen == 1) {
             topHead = words("core_tier", ENTRY_W * 2);
             for (int t = 1; t <= WeaponsConfig.tiers(); t++) {
                 final int tier = t;
                 String mult = "x" + String.format(Locale.ROOT, "%.2f", WeaponsConfig.tierMultiplier(t));
-                top.add(new Entry(words("tier", ENTRY_W - 9 - font.width(mult) - 2, CoreItem.ROMAN[t - 1]), 0xFF000000 | CoreItem.TIER_COLOURS[t - 1], mult, plan.tier() == t, false, () -> change(() -> plan.tier(tier))));
+                top.add(new Entry(words("tier", ENTRY_W - 9 - font.width(mult) - 2, CoreItem.roman(t)), 0xFF000000 | CoreItem.tierColour(t), mult, "", plan.tier() == t, false, () -> change(() -> plan.tier(tier))));
             }
         } else if (chosen == slots.size() + 2) {
             topHead = words("assumed_roll", ENTRY_W * 2);
             note = words("roll_note", ENTRY_W * 2);
             for (Rarity r : Rarity.values()) {
                 String name = Component.translatable("rarity." + BspWeapons.MODID + "." + r.id()).getString();
-                top.add(new Entry(Text.cut(font, name, ENTRY_W - 9), ROLL_COLOURS[r.ordinal()], "", plan.roll() == r, false, () -> change(() -> plan.roll(r))));
+                top.add(entry(name, ENTRY_W - 9, ROLL_COLOURS[r.ordinal()], "", plan.roll() == r, false, () -> change(() -> plan.roll(r))));
             }
         } else {
             PartKind kind = slots.get(chosen - 2);
@@ -158,13 +159,13 @@ final class PlanTab {
             carriedNote = words("carried", ENTRY_W * 2 - 10);
             for (PartType t : Plan.typesFor(plan.pattern(), kind)) {
                 boolean on = p != null && p.type().equals(t.id());
-                top.add(new Entry(Text.cut(font, typeName(t.id()), ENTRY_W), 0, "", on, false, () -> change(() -> { if (on) plan.clear(kind); else plan.type(kind, t.id()); })));
+                top.add(entry(typeName(t.id()), ENTRY_W, 0, "", on, false, () -> change(() -> { if (on) plan.clear(kind); else plan.type(kind, t.id()); })));
             }
             Set<ResourceLocation> carried = carried(kind);
             for (WeaponMaterial m : Plan.materialsFor(kind)) {
                 boolean has = carried.contains(m.id());
                 String band = String.valueOf(m.band());
-                bottom.add(new Entry(Text.cut(font, materialName(m.id()), ENTRY_W - 9 - 10 - (has ? 5 : 0)), 0xFF000000 | m.colour(), band, p != null && p.material().equals(m.id()), has, () -> change(() -> plan.material(kind, m.id()))));
+                bottom.add(entry(materialName(m.id()), ENTRY_W - 9 - 10 - (has ? 5 : 0), 0xFF000000 | m.colour(), band, p != null && p.material().equals(m.id()), has, () -> change(() -> plan.material(kind, m.id()))));
             }
         }
         topScroll = clampScroll(topScroll, top.size(), bottom.isEmpty() ? ONE_ROWS : TOP_ROWS);
@@ -178,7 +179,7 @@ final class PlanTab {
             statFill[i] = (int) Math.round((SHEET_W - 2) * Math.min(1, now / STAT_MAX[i]));
             statMark[i] = 1 + (int) Math.round((SHEET_W - 3) * Math.min(1, was / STAT_MAX[i]));
             long pct = was == 0 ? 0 : Math.round((now - was) / was * 100);
-            statDelta[i] = pct == 0 ? "" : (pct > 0 ? "+" : "") + pct + "%";
+            statDelta[i] = was == 0 && now > 0 ? "+" + statValues[i] : pct == 0 ? "" : (pct > 0 ? "+" : "") + pct + "%";
             statDeltaColour[i] = (STATS[i].lowerIsBetter ? now < was : now > was) ? GREEN : RED;
         }
         // what is missing, or what the Fabricator needs
@@ -195,6 +196,11 @@ final class PlanTab {
         weapon = item == null ? ItemStack.EMPTY : item.of(plan.spec());
     }
 
+    private Entry entry(String name, int width, int swatch, String right, boolean on, boolean carried, Runnable pick) {
+        String label = Text.cut(font, name, width);
+        return new Entry(label, swatch, right, label.equals(name) ? "" : name, on, carried, pick);
+    }
+
     /** Words joined into at most two lines of the needs box; the last line is cut if more remains. */
     private List<String> wrap(List<String> pieces, String joint) {
         List<String> lines = new ArrayList<>();
@@ -202,7 +208,7 @@ final class PlanTab {
         for (int i = 0; i < pieces.size(); i++) {
             String add = (line.length() == 0 ? "" : joint) + pieces.get(i);
             if (line.length() > 0 && font.width(line + add) > NEEDS_W && lines.isEmpty()) {
-                lines.add(line.toString());
+                lines.add(Text.cut(font, line.toString(), NEEDS_W));
                 line = new StringBuilder(pieces.get(i));
             } else line.append(add);
         }
@@ -290,6 +296,20 @@ final class PlanTab {
         if (!weapon.isEmpty()) g.renderItem(weapon, x + SHEET_X + 33, y + 206);
     }
 
+    /** The whole name of a cut choice under the pointer, drawn last so it lies over the tab. */
+    void tooltip(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
+        int mx = mouseX - x, my = mouseY - y;
+        Entry e = at(mx, my, top, TOP_Y, bottom.isEmpty() ? ONE_ROWS : TOP_ROWS, topScroll);
+        if (e == null) e = at(mx, my, bottom, BOTTOM_Y, BOTTOM_ROWS, bottomScroll);
+        if (e != null && !e.full.isEmpty()) g.renderTooltip(font, Component.literal(e.full), mouseX, mouseY);
+    }
+
+    @Nullable
+    private static Entry at(int mx, int my, List<Entry> list, int top, int rows, int scroll) {
+        for (int r = 0; r < rows && scroll + r < list.size(); r++) if (inside(mx, my, LIST_X + 2, top + r * ENTRY, LIST_W - 8, ENTRY)) return list.get(scroll + r);
+        return null;
+    }
+
     private void entries(GuiGraphics g, int x, int y, List<Entry> list, int top, int rows, int scroll) {
         int lx = x + LIST_X + 2;
         for (int r = 0; r < rows && scroll + r < list.size(); r++) {
@@ -352,13 +372,9 @@ final class PlanTab {
     }
 
     private boolean pick(int mx, int my, List<Entry> list, int top, int rows, int scroll) {
-        for (int r = 0; r < rows && scroll + r < list.size(); r++) {
-            if (inside(mx, my, LIST_X + 2, top + r * ENTRY, LIST_W - 8, ENTRY)) {
-                list.get(scroll + r).pick.run();
-                return true;
-            }
-        }
-        return false;
+        Entry e = at(mx, my, list, top, rows, scroll);
+        if (e != null) e.pick.run();
+        return e != null;
     }
 
     /** The wheel over a list moves it two rows. */
