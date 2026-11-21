@@ -255,3 +255,36 @@ In game:
 - [ ] Break the machine mid-job: the motion ends with the block and the product drops.
 - [ ] Look at the machine with only the console half on screen: the bridge and tray pieces are still drawn.
 - [ ] With a shader pack (Oculus), if the pack uses one: the moving pieces are lit like the body.
+
+## 2026-11-21: the Weapon Enhancer's work in the world (unreleased)
+
+Headless: 3 GameTests in the `spire_look` batch (81 required in all): an empty machine tells clients no item, a refused operation starts nothing, a weapon in the socket is told and the other slots never, FIT tells one chip flying in and nothing out with the weapon as it then is, a block entity hearing that has the chip in flight, UPGRADE tells Core IV in and Core III out, REMOVE the chip out and nothing in, three seconds on only the weapon is told, and none once it is taken out; the ring is parked when idle and at both ends, stays between the socket and the arm, reaches the weapon's foot, and the drum makes one whole turn and ends square; chips fly at the drum, Cores at the hatch on the left, repair material at the hopper on the right, each operation flies in or out as it should (SWAP out then in with no overlap, UPGRADE both at once), nothing is in the air at either end, and the path runs from the port to the weapon's middle.
+
+Not tested in game or headless: everything drawn. The ring, the drum and its bays, the standing weapon, the lamp, the flights and the sparks are client code that no headless test runs, and none of it has been seen in a client: the pieces' places against the body, the weapon's stance and size in the socket (worked out from the Laser Pistol's model alone), the flown items' size, and the look under a shader pack are all unchecked. The printer's moving pieces are drawn by the same shared code since this change and need their own look again.
+
+In game:
+- [ ] A placed, empty Weapon Enhancer looks as before from every side: the gold ring under the arm with a teal mark on each side, the drum on top with its gold cap and four dark bays, no gap or doubled piece. Its item in the hotbar and in hand still shows the ring and a drum with three chips.
+- [ ] Place one facing each of the four ways: the ring and drum sit in the same place on the machine each time.
+- [ ] Put a Laser Pistol in WEAPON and close the screen: it stands in the socket barrel up under the clamp, about three quarters of a block tall, inside the ring's opening. Take it out: the socket is empty.
+- [ ] A pistol with one, two and three chips: the drum's front, right and left bays light in those chips' colours in that order; the back bay stays dark.
+- [ ] FIT a chip and step back: the ring runs down the pistol and back twice, the drum turns once and ends square, the socket's lamp and the ring's marks glow, the chip drops from the drum into the pistol with sparks where it enters, and its bay lights.
+- [ ] REMOVE: the chip rises from the pistol to the drum and its bay goes dark. SWAP: the old chip leaves, then the new one comes.
+- [ ] UPGRADE: the new Core arcs in from the left side's hatch while the old one arcs out to it. REPAIR: an ingot arcs in from the right side's hopper.
+- [ ] A refused operation (FIT with no charge): nothing moves.
+- [ ] A second player who never opened the screen sees the weapon, the bays and the motion.
+- [ ] Break the machine with a weapon in it: the standing weapon goes with the block and the item drops.
+- [ ] Look at the machine with only its upper half on screen: the ring and drum are still drawn.
+- [ ] The Weapon Fabricator again: idle and during a job its bridge, head and product look as they did before this change.
+
+## 2026-11-21: audit of the animations, the JEI pages and engram loot (unreleased)
+
+Headless: 82 required GameTests in all. Added or widened: the Enhancer's SWAP and REPAIR tell their items (coolant in and piercing out; one ingot in), REMOVE tells the fitted chip, and the flight survives a save; a block entity hearing a printer's job is half way by its own clock half way through, waits at the end, shows the product leaving for the tray when it hears the machine has stopped and a bare tray two seconds later; the printer's nozzle is never inside what stands finished and the head stays inside the block's height; a broken block's and a killed creature's drops are no container roll, so they never hold an engram.
+
+Changed by the audit, each still unseen in a client:
+- [ ] The moving pieces' textures: every face of the bridge, head, ring and drum shows the same pixel size as the body beside it, with no stretched stripes on the front, left or underside.
+- [ ] The Enhancer's ring where it crosses the spine's dark face plate, parked and running: a steady gold bar with its teal mark, no flicker.
+- [ ] The Fabricator's parked bridge where its ends meet the two back posts: no shimmer.
+- [ ] During a job the head rises a step with each finished layer and never sinks into the product; it comes down to its parked height only beside its parking place. A Weapon Core job lifts it highest, to the top of the frame.
+- [ ] A block set on top of the Fabricator's tower: the bridge, head and product stay lit like the body.
+- [ ] The drum's right bay: the chip's tip sits to the back, as on the item.
+- [ ] Break a chest block from any mod many times: no engram ever drops from the breaking itself.

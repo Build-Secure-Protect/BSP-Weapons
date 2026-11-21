@@ -7,7 +7,7 @@
     "minecraft:chests/stronghold_*",
     "minecraft:chests/bastion_*",
     "minecraft:chests/end_city_treasure",
-    "betterstrongholds:*",
+    "betterstrongholds:chests/*",
     "bsp_weapons:*"
   ],
   "engrams": [

@@ -50,17 +50,28 @@ public class JobLookGameTests {
         h.assertTrue(!working.contains("Items") && !working.contains("Job"), "and still not the slots");
         // a block entity that hears the tag shows that product, and none once it hears the machine has stopped
         WeaponFabricatorBlockEntity heard = new WeaponFabricatorBlockEntity(be.getBlockPos(), be.getBlockState());
+        heard.setLevel(h.getLevel());
         heard.load(working);
-        h.assertTrue(ItemStack.matches(heard.shown(), be.state().product()), "the hearer shows the barrel");
+        ItemStack barrel = be.state().product().copy();
+        h.assertTrue(ItemStack.matches(heard.shown(), barrel), "the hearer shows the barrel");
+        h.assertTrue(heard.shownProgress(0) == 0 && heard.landed().isEmpty(), "at the job's start, with nothing on the tray");
+        int half = Fabricating.ticks() / 2;
+        h.runAfterDelay(half, () -> {
+            float p = heard.shownProgress(0);
+            h.assertTrue(Math.abs(p - half / (float) Fabricating.ticks()) < 0.05f, "half way by its own clock the hearer is half way: " + p);
+        });
+        h.runAfterDelay(Fabricating.ticks() + 3 + JobLook.LANDING + JobLook.LYING + 1, () -> h.assertTrue(heard.landed().isEmpty(), "two seconds on the tray is bare"));
         h.assertTrue(JobLook.of(heard.shown()) == JobLook.Build.PART, "as a part's build");
         h.runAfterDelay(Fabricating.ticks() + 3, () -> {
             CompoundTag stopped = be.getUpdateTag();
             h.assertTrue(!stopped.getBoolean("Working") && !stopped.contains("Product"), "after the job: nothing is told");
             h.assertTrue(!be.items().getStackInSlot(Fabricating.OUT).isEmpty(), "the product is in OUT at once, whatever the tray shows");
+            h.assertTrue(heard.shownProgress(0) == 1, "left unheard, the hearer waits at the end");
             heard.load(stopped);
             h.assertTrue(heard.shown().isEmpty(), "the hearer shows nothing on the bed");
-            h.succeed();
+            h.assertTrue(ItemStack.matches(heard.landed(), barrel) && heard.landedFor(0) == 0, "and the barrel starting for the tray");
         });
+        h.runAfterDelay(Fabricating.ticks() + 3 + JobLook.LANDING + JobLook.LYING + 2, h::succeed);
     }
 
     @GameTest(template = EMPTY, batch = "job_look")
@@ -72,20 +83,23 @@ public class JobLookGameTests {
         h.assertTrue(JobLook.of(new ItemStack(ModItems.ENERGY_ROUND.get(), 8)) == JobLook.Build.STACK && JobLook.of(new ItemStack(ModItems.CATALYST_ITEMS.get(0).get())) == JobLook.Build.STACK, "rounds and catalysts as a stack");
         for (JobLook.Build b : JobLook.Build.values()) {
             h.assertTrue(JobLook.done(b, 0) == 0 && JobLook.done(b, 1) == b.steps, b + ": nothing stands at the start, everything at the end");
-            h.assertTrue(JobLook.headX(b, 0) == JobLook.PARKED_X && JobLook.headZ(b, 0) == JobLook.PARKED_Z, b + ": parked at the start");
-            h.assertTrue(JobLook.headX(b, 1) == JobLook.PARKED_X && JobLook.headZ(b, 1) == JobLook.PARKED_Z, b + ": parked at the end");
+            h.assertTrue(JobLook.headX(b, 0) == JobLook.PARKED_X && JobLook.headZ(b, 0) == JobLook.PARKED_Z && JobLook.headY(b, 0) == JobLook.PARKED_Y, b + ": parked at the start");
+            h.assertTrue(JobLook.headX(b, 1) == JobLook.PARKED_X && JobLook.headZ(b, 1) == JobLook.PARKED_Z && JobLook.headY(b, 1) == JobLook.PARKED_Y, b + ": parked at the end");
             int last = 0;
             for (int i = 0; i <= 400; i++) {
                 float p = i / 400f, x = JobLook.headX(b, p), z = JobLook.headZ(b, p);
                 h.assertTrue(x >= 6 && x + 2 <= 26 && z >= 3 && z + 2 <= 14, b + " at " + p + ": the head stays between the posts, got " + x + ", " + z);
                 int done = JobLook.done(b, p);
+                float y = JobLook.headY(b, p);
+                h.assertTrue(y >= JobLook.BED_Y + 1 && y + 5 <= 16, b + " at " + p + ": the head stays over the bed and inside the block's height, nozzle at " + y);
+                if (b != JobLook.Build.ENGRAM) h.assertTrue(y >= JobLook.BED_Y + done || z >= 10.25f, b + " at " + p + ": the nozzle is never inside what stands finished (nozzle " + y + ", " + done + " steps, z " + z + ")");
                 h.assertTrue(done >= last && done <= b.steps, b + " at " + p + ": steps only ever add");
                 last = done;
             }
         }
         Vec3 from = JobLook.landing(0), to = JobLook.landing(1);
         h.assertTrue(from.y < 9 && from.x > 6 && from.x < 26, "the product leaves from the bed");
-        h.assertTrue(to.x > 28 && to.x < 31 && to.z > 12 && to.z < 15 && to.y > 11 && to.y < 12.5, "and ends in the tray at the back right, got " + to);
+        h.assertTrue(to.x > 28 && to.x < 31 && to.z > 12 && to.z < 15 && to.y >= 11 && to.y < 12.5, "and ends in the tray at the back right, got " + to);
         h.succeed();
     }
 

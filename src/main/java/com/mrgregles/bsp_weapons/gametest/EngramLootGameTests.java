@@ -13,6 +13,7 @@ import net.minecraft.util.GsonHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -101,6 +102,21 @@ public class EngramLootGameTests {
             h.assertTrue(!common.add(rl("minecraft:entities/zombie"), loot, random, true, 1.0) && loot.isEmpty(), "a table that is no chest's gets nothing");
             h.assertTrue(!common.add(rl("minecraft:chests/stronghold_library"), loot, random, true, 1.0) && loot.isEmpty(), "the ordinary modifier adds nothing to a rare table");
         }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "engram_loot")
+    public void a_broken_blocks_or_a_killed_creatures_drops_are_no_container_roll_whatever_the_table_is_called(GameTestHelper h) {
+        Vec3 here = Vec3.atCenterOf(h.absolutePos(new net.minecraft.core.BlockPos(1, 2, 1)));
+        LootParams chest = new LootParams.Builder(h.getLevel()).withParameter(LootContextParams.ORIGIN, here).create(LootContextParamSets.CHEST);
+        LootParams block = new LootParams.Builder(h.getLevel()).withParameter(LootContextParams.ORIGIN, here).withParameter(LootContextParams.TOOL, ItemStack.EMPTY)
+                .withParameter(LootContextParams.BLOCK_STATE, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState()).create(LootContextParamSets.BLOCK);
+        var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(h.getLevel());
+        LootParams kill = new LootParams.Builder(h.getLevel()).withParameter(LootContextParams.ORIGIN, here).withParameter(LootContextParams.THIS_ENTITY, zombie)
+                .withParameter(LootContextParams.DAMAGE_SOURCE, h.getLevel().damageSources().generic()).create(LootContextParamSets.ENTITY);
+        h.assertTrue(EngramLootModifier.containerRoll(new LootContext.Builder(chest).create(null)), "a chest's roll is a container's");
+        h.assertTrue(!EngramLootModifier.containerRoll(new LootContext.Builder(block).create(null)), "a broken block's drops are not, so breaking a chest block gives no engram");
+        h.assertTrue(!EngramLootModifier.containerRoll(new LootContext.Builder(kill).create(null)), "a killed creature's drops are not");
         h.succeed();
     }
 

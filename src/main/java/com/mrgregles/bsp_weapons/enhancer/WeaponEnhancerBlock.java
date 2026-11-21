@@ -120,6 +120,14 @@ public class WeaponEnhancerBlock extends HorizontalDirectionalBlock implements E
         return new WeaponEnhancerBlockEntity(pos, state);
     }
 
+    /** A client throws the sparks of an operation; the server has nothing to tick. */
+    @Nullable
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        if (!level.isClientSide || type != ModBlocks.WEAPON_ENHANCER_ENTITY.get()) return null;
+        return (lvl, pos, st, be) -> ((WeaponEnhancerBlockEntity) be).clientTick();
+    }
+
     static void drop(Level level, BlockPos pos, ItemStack stack) {
         if (!stack.isEmpty()) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);
     }

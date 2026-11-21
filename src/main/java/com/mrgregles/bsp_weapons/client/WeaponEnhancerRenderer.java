@@ -1,0 +1,154 @@
+package com.mrgregles.bsp_weapons.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.mrgregles.bsp_weapons.data.WeaponData;
+import com.mrgregles.bsp_weapons.enhancer.SpireLook;
+import com.mrgregles.bsp_weapons.enhancer.WeaponEnhancerBlock;
+import com.mrgregles.bsp_weapons.enhancer.WeaponEnhancerBlockEntity;
+import com.mrgregles.bsp_weapons.item.WeaponItem;
+import com.mrgregles.bsp_weapons.parts.Augment;
+import com.mrgregles.bsp_weapons.parts.FittedChip;
+import com.mrgregles.bsp_weapons.parts.WeaponSpec;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/**
+ * The Spire's moving pieces (R16 to R19): the weapon standing barrel up in the socket, the ring parked under the arm or
+ * running the weapon's length, the drum with a bay lit for each of the weapon's first three chips, turning while the
+ * machine works, the seat lamp, and the item of the operation flying in or out. The body is the block's baked model; these
+ * are a {@link VoxelPen}'s boxes in the model's voxels (see {@link SpireLook}) and the items' own models.
+ */
+public class WeaponEnhancerRenderer implements BlockEntityRenderer<WeaponEnhancerBlockEntity> {
+    private static final int WHITE = VoxelPen.WHITE;
+    /** The standing weapon's height in voxels: the socket to the clamp. */
+    private static final float WEAPON_SCALE = 16 * 0.3f, FLOWN_SCALE = 6;
+    private final ItemRenderer items;
+    private final VoxelPen pen = new VoxelPen();
+
+    public WeaponEnhancerRenderer(BlockEntityRendererProvider.Context context) {
+        items = context.getItemRenderer();
+    }
+
+    @Override
+    public void render(WeaponEnhancerBlockEntity be, float partial, PoseStack stack, MultiBufferSource buffers, int packedLight, int overlay) {
+        if (be.getLevel() == null) return;
+        Direction facing = be.getBlockState().getValue(WeaponEnhancerBlock.FACING);
+        float p = be.progress(partial);
+        boolean working = p >= 0;
+        int operation = be.lastOperation();
+        ItemStack weapon = be.weaponShown();
+        int seed = (int) be.getBlockPos().asLong();
+
+        stack.pushPose();
+        stack.translate(0.5, 0, 0.5);
+        stack.mulPose(Axis.YP.rotationDegrees(-facing.toYRot()));
+        stack.translate(-0.5, 0, -0.5);
+        stack.scale(1 / 16f, 1 / 16f, 1 / 16f);
+        pen.begin(buffers, stack, packedLight, facing.getAxis() == Direction.Axis.X);
+
+        float y = SpireLook.ringY(p);                                              // the ring: a gold frame with a teal mark on each side
+        pen.box(3, y, 0, 7, y + 1, 1, pen.gold, WHITE, false);
+        pen.box(7, y, 0, 9, y + 1, 1, pen.teal, WHITE, working);
+        pen.box(9, y, 0, 13, y + 1, 1, pen.gold, WHITE, false);
+        float back = 8.97f;                                                        // the back bar runs in the spine's face plate: a hair proud, so it shows
+        pen.box(3, y, back, 7, y + 1, 10, pen.gold, WHITE, false);
+        pen.box(7, y, back, 9, y + 1, 10, pen.teal, WHITE, working);
+        pen.box(9, y, back, 13, y + 1, 10, pen.gold, WHITE, false);
+        pen.box(3, y, 1, 4, y + 1, 4, pen.gold, WHITE, false);
+        pen.box(3, y, 4, 4, y + 1, 6, pen.teal, WHITE, working);
+        pen.box(3, y, 6, 4, y + 1, 9, pen.gold, WHITE, false);
+        pen.box(12, y, 1, 13, y + 1, 4, pen.gold, WHITE, false);
+        pen.box(12, y, 4, 13, y + 1, 6, pen.teal, WHITE, working);
+        pen.box(12, y, 6, 13, y + 1, 9, pen.gold, WHITE, false);
+        if (working) pen.box(6.97f, 6.97f, 3.97f, 9.03f, 8.03f, 6.03f, pen.teal, WHITE, true); // the seat lamp
+
+        stack.pushPose();                                                          // the drum, about its own axis
+        stack.translate(SpireLook.DRUM_X, 0, 16 - SpireLook.DRUM_Z);
+        stack.mulPose(Axis.YP.rotationDegrees(SpireLook.drumTurn(p)));
+        pen.frame(stack, 0);
+        drum(weapon);
+        stack.popPose();
+        pen.frame(stack, 16);
+
+        if (!weapon.isEmpty()) {                                                   // the weapon, muzzle up, its top to the spine
+            stack.pushPose();
+            stack.translate(SpireLook.HEART.x, SpireLook.HEART.y, 16 - SpireLook.HEART.z);
+            stack.mulPose(Axis.XP.rotationDegrees(-90));
+            stack.scale(WEAPON_SCALE, WEAPON_SCALE, WEAPON_SCALE);
+            items.renderStatic(weapon, ItemDisplayContext.NONE, pen.light, OverlayTexture.NO_OVERLAY, stack, buffers, be.getLevel(), seed);
+            stack.popPose();
+        }
+        if (working) {
+            float in = SpireLook.flightIn(operation, p), out = SpireLook.flightOut(operation, p);
+            Vec3 port = SpireLook.port(operation);
+            if (in >= 0 && !be.flownIn().isEmpty()) fly(be, be.flownIn(), SpireLook.path(port, SpireLook.HEART, in, operation), SpireLook.size(in), 360 * in, stack, buffers, seed);
+            if (out >= 0 && !be.flownOut().isEmpty()) fly(be, be.flownOut(), SpireLook.path(SpireLook.HEART, port, out, operation), SpireLook.size(1 - out), -360 * out, stack, buffers, seed);
+        }
+        stack.popPose();
+    }
+
+    private void fly(WeaponEnhancerBlockEntity be, ItemStack item, Vec3 at, float size, float turn, PoseStack stack, MultiBufferSource buffers, int seed) {
+        if (size <= 0) return;
+        stack.pushPose();
+        stack.translate(at.x, at.y, 16 - at.z);
+        stack.mulPose(Axis.YP.rotationDegrees(turn));
+        stack.scale(FLOWN_SCALE * size, FLOWN_SCALE * size, FLOWN_SCALE * size);
+        items.renderStatic(item, ItemDisplayContext.FIXED, pen.light, OverlayTexture.NO_OVERLAY, stack, buffers, be.getLevel(), seed);
+        stack.popPose();
+    }
+
+    /** The drum about its axis: a gunmetal body with its corners cut, a gold cap, and a bay in each side (front, right, left; the back one is always empty). */
+    private void drum(ItemStack weapon) {
+        WeaponSpec spec = WeaponItem.specOf(weapon);
+        List<FittedChip> chips = spec == null ? List.of() : spec.augments();
+        pen.box(-2, 28, -2, 2, 31, 2, pen.gunmetal, WHITE, false);
+        pen.box(-2, 31, -2, 2, 32, -1, pen.gold, WHITE, false);                   // the cap
+        pen.box(-2, 31, 1, 2, 32, 2, pen.gold, WHITE, false);
+        pen.box(-2, 31, -1, -1, 32, 1, pen.gold, WHITE, false);
+        pen.box(1, 31, -1, 2, 32, 1, pen.gold, WHITE, false);
+        pen.box(-1, 31, -1, 1, 32, 1, pen.dark, WHITE, false);
+        for (int side = 0; side < 4; side++) {
+            int colour = side < 3 && side < chips.size() ? colourOf(chips.get(side)) : -1;
+            for (int part = 0; part < 5; part++) {
+                // along the side: a cheek, the bay's two voxels, a cheek; the bay holds a chip's base, crystal and tip, or a dark floor
+                float a0 = part == 0 ? -2 : part == 4 ? 1 : -1, a1 = part == 0 ? -1 : part == 4 ? 2 : part == 3 ? 0 : 1;
+                if (part == 3 && side == 1) { a0 = 0; a1 = 1; }                    // the right bay's tip sits to the back, as the item's drum has it
+                float y0 = 28, y1 = 31;
+                var sprite = pen.gunmetal;
+                int tint = WHITE;
+                boolean lit = false;
+                if (part == 1) {
+                    y1 = 29;
+                    if (colour < 0) sprite = pen.dark;
+                } else if (part == 2) {
+                    if (colour < 0) continue;
+                    y0 = 29; y1 = 30; sprite = pen.glow; tint = colour; lit = true;
+                } else if (part == 3) {
+                    if (colour < 0) continue;
+                    y0 = 30; sprite = pen.glow; tint = colour; lit = true;
+                }
+                switch (side) {
+                    case 0 -> pen.box(a0, y0, -3, a1, y1, -2, sprite, tint, lit);   // front
+                    case 1 -> pen.box(2, y0, a0, 3, y1, a1, sprite, tint, lit);     // right
+                    case 2 -> pen.box(-3, y0, a0, -2, y1, a1, sprite, tint, lit);   // left
+                    default -> pen.box(a0, y0, 2, a1, y1, 3, sprite, tint, lit);    // back
+                }
+            }
+        }
+    }
+
+    private static int colourOf(FittedChip chip) {
+        Augment augment = WeaponData.augment(chip.augment());
+        return augment == null ? Augment.DEFAULT_COLOUR : augment.colour();
+    }
+}

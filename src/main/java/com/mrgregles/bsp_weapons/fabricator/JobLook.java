@@ -18,8 +18,10 @@ import net.minecraft.world.phys.Vec3;
  * 16 at the back, sixteen to a block.
  */
 public final class JobLook {
-    /** The parked bridge's z and the parked head's x, as the item's model shows them. */
-    public static final float PARKED_Z = 12, PARKED_X = 23;
+    /** The parked bridge's z, the parked head's x and the underside of its nozzle, as the item's model shows them. */
+    public static final float PARKED_Z = 12, PARKED_X = 23, PARKED_Y = 9;
+    /** The top of the bed, where a product's first step lies. */
+    public static final float BED_Y = 7;
     /** Ticks the finished product flies to the tray, and ticks it then lies there (R25: two seconds). */
     public static final int LANDING = 12, LYING = 40;
     /** The engram's glyph, a dot at a time, on the Slate's ten by ten grid. */
@@ -69,6 +71,16 @@ public final class JobLook {
         return Mth.lerp(out(p), PARKED_Z, workZ(build, p));
     }
 
+    /**
+     * The underside of the nozzle at progress {@code p}: a voxel over the step being made, so it rises with the work and
+     * never sinks into what stands finished; it leaves and regains its parked height only near its parking place, clear of
+     * every product.
+     */
+    public static float headY(Build build, float p) {
+        float work = build == Build.ENGRAM ? BED_Y + 1 : BED_Y + 1 + Math.min(done(build, p), build.steps - 1);
+        return Mth.lerp(Mth.clamp(out(p) * 4, 0, 1), PARKED_Y, work);
+    }
+
     private static float workX(Build build, float p) {
         if (build == Build.ENGRAM) return SLATE_X + dot(p, 0) - 0.5f;
         float within = (p * build.steps) % 1;
@@ -91,7 +103,7 @@ public final class JobLook {
     /** Where the finished product is {@code e} (0 to 1) of the way from the bed to the tray, lifting over the console on the way. */
     public static Vec3 landing(float e) {
         float s = e * e * (3 - 2 * e);
-        return new Vec3(Mth.lerp(s, 16, 29.5f), Mth.lerp(s, 8, 11.6f) + Mth.sin(Mth.PI * s) * 5, Mth.lerp(s, 7.5f, 13.5f));
+        return new Vec3(Mth.lerp(s, 16, 29.5f), Mth.lerp(s, 8, 11.3f) + Mth.sin(Mth.PI * s) * 5, Mth.lerp(s, 7.5f, 13.5f));
     }
 
     /** A voxel position of a machine at {@code pos} facing {@code facing}, in the world. */

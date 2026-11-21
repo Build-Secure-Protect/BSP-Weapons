@@ -10,6 +10,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraftforge.common.loot.IGlobalLootModifier;
 import net.minecraftforge.common.loot.LootModifier;
@@ -87,8 +88,14 @@ public class EngramLootModifier extends LootModifier {
         return true;
     }
 
+    /** Whether a roll is a container's loot and not what a broken block or a killed creature drops, whatever its table is called. */
+    public static boolean containerRoll(LootContext context) {
+        return !context.hasParam(LootContextParams.BLOCK_STATE) && !context.hasParam(LootContextParams.DAMAGE_SOURCE);
+    }
+
     @Override
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> loot, LootContext context) {
+        if (!containerRoll(context)) return loot;
         add(context.getQueriedLootTableId(), loot, context.getRandom(), WeaponsConfig.ENGRAM_LOOT.get(), rare ? WeaponsConfig.RARE_ENGRAM_CHANCE.get() : WeaponsConfig.ENGRAM_CHANCE.get());
         return loot;
     }

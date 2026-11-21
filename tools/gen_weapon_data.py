@@ -298,7 +298,7 @@ def write(folder, items, root=None):
 # table whose path holds "chests/", whatever mod it is from; the rare one to strongholds, bastions and end cities, which the
 # ordinary one leaves alone. The chances are in the server config. chests/engrams is a loot table of our own for packs that
 # hand engrams out through another mod instead (docs/LOOT.md); neither modifier adds to it. ----------------------------------
-RARE_TABLES = ["minecraft:chests/stronghold_*", "minecraft:chests/bastion_*", "minecraft:chests/end_city_treasure", "betterstrongholds:*"]
+RARE_TABLES = ["minecraft:chests/stronghold_*", "minecraft:chests/bastion_*", "minecraft:chests/end_city_treasure", "betterstrongholds:chests/*"]
 
 
 def loot_modifiers():

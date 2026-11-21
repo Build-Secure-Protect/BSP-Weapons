@@ -27,6 +27,7 @@ public final class ClientSetup {
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerEntityRenderer(ModEntities.LASER_BOLT.get(), LaserBoltRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_FABRICATOR_ENTITY.get(), WeaponFabricatorRenderer::new);
+            e.registerBlockEntityRenderer(ModBlocks.WEAPON_ENHANCER_ENTITY.get(), WeaponEnhancerRenderer::new);
         });
         modBus.addListener(WeaponHud::register);
     }

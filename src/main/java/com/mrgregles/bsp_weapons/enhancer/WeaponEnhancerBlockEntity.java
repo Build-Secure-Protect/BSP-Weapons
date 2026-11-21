@@ -2,9 +2,11 @@ package com.mrgregles.bsp_weapons.enhancer;
 
 import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.WeaponsConfig;
+import com.mrgregles.bsp_weapons.fabricator.JobLook;
 import com.mrgregles.bsp_weapons.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -18,6 +20,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
@@ -28,7 +32,8 @@ import javax.annotation.Nullable;
 /**
  * The enhancer's inventory (see {@link Enhancing} for the slots), its Forge Energy store (D75; capacity and intake from
  * the config, exposed on every side, never giving charge out) and the working state the Spire's look reads: which
- * operation ran last and until when the ring runs (R17, R19).
+ * operation ran last and until when the ring runs (R17, R19). Clients are told the weapon standing in the socket (R16, R18)
+ * and, while the machine works, the one item flying in and the one flying out; never the other slots.
  */
 public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvider {
     /** Ticks the machine shows as working after an operation: about three seconds. */
@@ -37,6 +42,7 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
+            if (slot == Enhancing.WEAPON) sync(); // the weapon stands in the socket for all to see
         }
 
         @Override
@@ -49,6 +55,8 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
     private long workingUntil;
     private int lastOperation = -1;
     private int lastStep = -1;
+    private ItemStack flownIn = ItemStack.EMPTY, flownOut = ItemStack.EMPTY, shownWeapon = ItemStack.EMPTY;
+    private float lastProgress = -1;
 
     public WeaponEnhancerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.WEAPON_ENHANCER_ENTITY.get(), pos, state);
@@ -73,6 +81,67 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
 
     public boolean working() {
         return level != null && level.getGameTime() < workingUntil;
+    }
+
+    /** Runs an operation by its packet number on this machine; a success starts the look, with the item that went in and the item that came out. */
+    public Enhancing.Report run(int action, int socket) {
+        ItemStack in = switch (action) {
+            case Enhancing.FIT, Enhancing.SWAP -> items.getStackInSlot(Enhancing.CHIP_IN).copyWithCount(1);
+            case Enhancing.OP_UPGRADE -> items.getStackInSlot(Enhancing.CORE).copyWithCount(1);
+            case Enhancing.OP_REPAIR -> items.getStackInSlot(Enhancing.REPAIR).copyWithCount(1);
+            default -> ItemStack.EMPTY;
+        };
+        Enhancing.Report report = Enhancing.run(action, items, energy, socket);
+        if (!report.ok()) return report;
+        flownIn = in;
+        flownOut = switch (action) {
+            case Enhancing.REMOVE, Enhancing.SWAP -> items.getStackInSlot(Enhancing.CHIP_IN).copyWithCount(1);
+            case Enhancing.OP_UPGRADE -> items.getStackInSlot(Enhancing.CORE).copyWithCount(1);
+            default -> ItemStack.EMPTY;
+        };
+        startWorking(action);
+        return report;
+    }
+
+    /** The weapon in the socket, as the server holds it or a client last heard it. */
+    public ItemStack weaponShown() {
+        return level != null && level.isClientSide ? shownWeapon : items.getStackInSlot(Enhancing.WEAPON);
+    }
+
+    /** The item flying into the weapon during the operation under way; empty for an operation that brings none. */
+    public ItemStack flownIn() {
+        return flownIn;
+    }
+
+    /** The item flying out of the weapon during the operation under way. */
+    public ItemStack flownOut() {
+        return flownOut;
+    }
+
+    /** The operation's progress for the look, 0 to 1 by the world's clock, or -1 when idle. */
+    public float progress(float partial) {
+        if (level == null) return -1;
+        float left = workingUntil - level.getGameTime() - partial;
+        return left <= 0 || left > WORKING_TICKS ? -1 : 1 - left / WORKING_TICKS;
+    }
+
+    /** One client tick: sparks at the weapon's middle when the incoming item reaches it. */
+    public void clientTick() {
+        if (level == null) return;
+        float p = progress(0), lands = SpireLook.landsAt(lastOperation);
+        if (lands > 0 && lastProgress >= 0 && lastProgress < lands && p >= lands) {
+            Vec3 at = JobLook.world(worldPosition, getBlockState().getValue(WeaponEnhancerBlock.FACING), SpireLook.HEART.x, SpireLook.HEART.y, SpireLook.HEART.z);
+            for (int i = 0; i < 8; i++) {
+                level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, (level.random.nextDouble() - 0.5) * 0.6, level.random.nextDouble() * 0.4, (level.random.nextDouble() - 0.5) * 0.6);
+            }
+        }
+        lastProgress = p;
+    }
+
+    /** Both spaces, so the ring and drum are drawn while only one half is in view. */
+    @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(worldPosition).expandTowards(0, 1, 0).inflate(0.5, 0, 0.5);
     }
 
     /** After an operation: the look runs for {@link #WORKING_TICKS} and clients hear of it. */
@@ -123,6 +192,8 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
         tag.putInt("Energy", energy.getEnergyStored());
         tag.putLong("WorkingUntil", workingUntil);
         tag.putInt("LastOperation", lastOperation);
+        if (!flownIn.isEmpty()) tag.put("In", flownIn.save(new CompoundTag())); // so an operation cut short by a stop still shows its item afterwards
+        if (!flownOut.isEmpty()) tag.put("Out", flownOut.save(new CompoundTag()));
     }
 
     @Override
@@ -132,15 +203,24 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
         if (tag.contains("Energy")) energy.set(tag.getInt("Energy"));
         workingUntil = tag.getLong("WorkingUntil");
         lastOperation = tag.contains("LastOperation") ? tag.getInt("LastOperation") : -1;
+        flownIn = ItemStack.of(tag.getCompound("In"));
+        flownOut = ItemStack.of(tag.getCompound("Out"));
+        if (!tag.contains("Items")) shownWeapon = ItemStack.of(tag.getCompound("Weapon")); // what a client hears, not a save
     }
 
-    /** What clients get: the charge and the working state, not the items (the menu carries those). */
+    /** What clients get: the charge, the working state, the weapon in the socket and, while the machine works, the items in flight; not the other slots (the menu carries those). */
     @Override
     public CompoundTag getUpdateTag() {
         CompoundTag tag = new CompoundTag();
         tag.putInt("Energy", energy.getEnergyStored());
         tag.putLong("WorkingUntil", workingUntil);
         tag.putInt("LastOperation", lastOperation);
+        ItemStack weapon = items.getStackInSlot(Enhancing.WEAPON);
+        if (!weapon.isEmpty()) tag.put("Weapon", weapon.save(new CompoundTag()));
+        if (working()) {
+            if (!flownIn.isEmpty()) tag.put("In", flownIn.save(new CompoundTag()));
+            if (!flownOut.isEmpty()) tag.put("Out", flownOut.save(new CompoundTag()));
+        }
         return tag;
     }
 

@@ -29,9 +29,8 @@ public record EnhancerActionPacket(BlockPos pos, int action, int socket) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
             if (player == null || !(player.containerMenu instanceof WeaponEnhancerMenu menu) || !menu.pos().equals(pos) || !menu.stillValid(player)) return;
-            Enhancing.Report report = Enhancing.run(action, menu.blockEntity().items(), menu.blockEntity().energy(), socket);
+            Enhancing.Report report = menu.blockEntity().run(action, socket);
             if (report.message() != null) player.displayClientMessage(report.message(), true);
-            if (report.ok()) menu.blockEntity().startWorking(action);
         });
         ctx.get().setPacketHandled(true);
     }

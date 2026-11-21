@@ -13,6 +13,8 @@ When a chest's loot is rolled there is a chance of one engram more in it, never 
 
 `engramLoot = false` turns both off.
 
+Only a container's loot counts: what a broken block or a killed creature drops never holds an engram, whatever its loot table is called.
+
 Lootr's chests roll the same loot tables, once for each player who opens them, so each player has their own chance.
 
 Every engram is as likely as the next; today there is one, the Laser Pistol Engram.
