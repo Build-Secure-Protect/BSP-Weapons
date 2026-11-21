@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src/main/java/com/mrgregles/bsp_weapons"
 LANG = ROOT / "src/main/resources/assets/bsp_weapons/lang/en_us.json"
 DATA = ROOT / "src/main/resources/data/bsp_weapons/weapons"
+SOUNDS = ROOT / "src/main/resources/assets/bsp_weapons/sounds.json"
 MOD = "bsp_weapons"
 
 
@@ -71,6 +72,18 @@ def main():
     # the machines' information pages are built as "jei." + MODID + ".info." + the machine's item name
     for machine in ("weapon_assembler", "weapon_enhancer", "weapon_fabricator"):
         needed.add(f"jei.{MOD}.info.{machine}")
+    # every sound event the code registers has an entry in sounds.json (tools/gen_sounds.py), and every entry a subtitle
+    sounds = json.loads(SOUNDS.read_text())
+    registered = set(re.findall(r'\bsound\("([a-z_]+)"\)', (SRC / "registry/ModSounds.java").read_text()))
+    odd = 0
+    for name in sorted(registered ^ set(sounds)):
+        print("SOUND   ", name, "is registered without an entry in sounds.json" if name in registered else "is in sounds.json but not registered")
+        odd += 1
+    for name, entry in sounds.items():
+        if entry.get("subtitle") != f"subtitles.{MOD}.{name}":
+            print("SOUND   ", name, "has no subtitle of its own")
+            odd += 1
+        needed.add(f"subtitles.{MOD}.{name}")
     missing = sorted(k for k in needed if k not in lang)
     unused = sorted(k for k in lang if k not in needed and not k.startswith("itemGroup.") and k != f"{MOD}.name" and k != f"item.{MOD}.weapon_core")
     bad = 0
@@ -83,7 +96,7 @@ def main():
     for k in unused:
         print("unused ", k)
     print(f"{len(needed)} keys used, {len(missing)} missing, {len(unused)} unused")
-    return 1 if missing or bad else 0
+    return 1 if missing or bad or odd else 0
 
 
 if __name__ == "__main__":

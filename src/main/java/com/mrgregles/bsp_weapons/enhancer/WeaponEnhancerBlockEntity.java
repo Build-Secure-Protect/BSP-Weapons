@@ -125,12 +125,13 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
         return left <= 0 || left > WORKING_TICKS ? -1 : 1 - left / WORKING_TICKS;
     }
 
-    /** One client tick: sparks at the weapon's middle when the incoming item reaches it. */
+    /** One client tick: sparks and a sound at the weapon's middle when the incoming item reaches it. */
     public void clientTick() {
         if (level == null) return;
         float p = progress(0), lands = SpireLook.landsAt(lastOperation);
         if (lands > 0 && lastProgress >= 0 && lastProgress < lands && p >= lands) {
             Vec3 at = JobLook.world(worldPosition, getBlockState().getValue(WeaponEnhancerBlock.FACING), SpireLook.HEART.x, SpireLook.HEART.y, SpireLook.HEART.z);
+            com.mrgregles.bsp_weapons.registry.ModSounds.playHere(level, at, com.mrgregles.bsp_weapons.registry.ModSounds.ENHANCER_LAND);
             for (int i = 0; i < 8; i++) {
                 level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, (level.random.nextDouble() - 0.5) * 0.6, level.random.nextDouble() * 0.4, (level.random.nextDouble() - 0.5) * 0.6);
             }
@@ -151,6 +152,7 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
         lastOperation = operation;
         setChanged();
         sync();
+        com.mrgregles.bsp_weapons.registry.ModSounds.play(level, worldPosition, com.mrgregles.bsp_weapons.registry.ModSounds.ENHANCER_WORK);
     }
 
     /** Charge changes are saved at once; clients hear of them at every twentieth of the store, not every tick. */

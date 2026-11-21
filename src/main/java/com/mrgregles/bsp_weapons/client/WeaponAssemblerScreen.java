@@ -65,9 +65,13 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         refresh();
     }
 
+    private boolean wasBusy;
+
     /** Recomputes the sheet, the status line, the odds and the bar strings when a slot's item, count or tag object changes. */
     private void refresh() {
-        boolean changed = first;
+        boolean busy = menu.blockEntity().working();
+        boolean changed = first || busy != wasBusy;
+        wasBusy = busy;
         for (int i = 0; i < Assembly.SLOTS; i++) {
             ItemStack s = items.getStackInSlot(i);
             if (s.getItem() != lastItems[i] || s.getCount() != lastCounts[i] || s.getTag() != lastTags[i]) {
@@ -92,6 +96,11 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         }
         canAssemble = status.isEmpty() && !sheetFromOutput && items.getStackInSlot(Assembly.OUTPUT).isEmpty();
         canTake = Assembly.cannotTakeApart(items) == null;
+        if (busy) { // the arms are at work on the last operation: both keys wait
+            status = Text.cut(font, Assembly.BUSY, STATUS_W);
+            canAssemble = false;
+            canTake = false;
+        }
         int bw = BARS_W - 40 - 22;
         for (int i = 0; i < BARS.length; i++) {
             double v = sheet.get(BARS[i]);

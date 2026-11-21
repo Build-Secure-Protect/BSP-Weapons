@@ -100,6 +100,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         if (why == null) {
             setChanged();
             sync();
+            com.mrgregles.bsp_weapons.registry.ModSounds.play(level, worldPosition, com.mrgregles.bsp_weapons.registry.ModSounds.FABRICATOR_START);
         }
         return why;
     }
@@ -109,7 +110,10 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         if (!state.working()) return;
         boolean placed = Fabricating.tick(state, items);
         setChanged();
-        if (placed) sync();
+        if (placed) {
+            sync();
+            if (level != null) com.mrgregles.bsp_weapons.registry.ModSounds.play(level, worldPosition, com.mrgregles.bsp_weapons.registry.ModSounds.FABRICATOR_DONE);
+        }
     }
 
     /** Charge changes are saved at once; clients hear of them at every twentieth of the store, not every tick. */

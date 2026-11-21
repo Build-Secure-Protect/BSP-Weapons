@@ -290,5 +290,11 @@
   "stat.bsp_weapons.heat_cap": "Heat capacity",
   "stat.bsp_weapons.block_damage": "Block damage",
   "stat.bsp_weapons.ricochets": "Ricochets",
-  "stat.bsp_weapons.durability": "Durability"
+  "stat.bsp_weapons.durability": "Durability",
+  "subtitles.bsp_weapons.assembler_work": "Assembler arms move",
+  "subtitles.bsp_weapons.assembler_weld": "Assembler welds",
+  "subtitles.bsp_weapons.enhancer_work": "Enhancer spins up",
+  "subtitles.bsp_weapons.enhancer_land": "Enhancer fits a piece",
+  "subtitles.bsp_weapons.fabricator_start": "Fabricator starts",
+  "subtitles.bsp_weapons.fabricator_done": "Fabricator finishes"
 }

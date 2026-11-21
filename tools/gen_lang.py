@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gen_sounds  # noqa: E402
 import gen_weapon_data  # noqa: E402
 
 LANG = Path(__file__).resolve().parent.parent / "src/main/resources/assets/bsp_weapons/lang/en_us.json"
@@ -199,6 +200,8 @@ for name, _ in gen_weapon_data.MATERIALS:
     KEYS[f"material.{MOD}.{name}"] = title(name)
 for stat, text in STAT_NAMES.items():
     KEYS[f"stat.{MOD}.{stat}"] = text
+for name, (_, _, _, text) in gen_sounds.SOUNDS.items():
+    KEYS[f"subtitles.{MOD}.{name}"] = text
 
 
 def main():

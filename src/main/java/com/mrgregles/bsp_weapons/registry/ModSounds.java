@@ -1,0 +1,54 @@
+package com.mrgregles.bsp_weapons.registry;
+
+import com.mrgregles.bsp_weapons.BspWeapons;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+/**
+ * The machines' sounds (D168). Each is the mod's own event with its own subtitle; which sample it plays, how loud and at
+ * what pitch is in sounds.json (tools/gen_sounds.py).
+ */
+public final class ModSounds {
+    public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, BspWeapons.MODID);
+    /** The Assembler's arms start on an operation. */
+    public static final RegistryObject<SoundEvent> ASSEMBLER_WORK = sound("assembler_work");
+    /** A tip of the Assembler's arms touches the work, with its sparks. */
+    public static final RegistryObject<SoundEvent> ASSEMBLER_WELD = sound("assembler_weld");
+    /** The Enhancer's ring starts on an operation. */
+    public static final RegistryObject<SoundEvent> ENHANCER_WORK = sound("enhancer_work");
+    /** The piece flying into the weapon in the Enhancer reaches it, with its sparks. */
+    public static final RegistryObject<SoundEvent> ENHANCER_LAND = sound("enhancer_land");
+    /** The Fabricator starts a job. */
+    public static final RegistryObject<SoundEvent> FABRICATOR_START = sound("fabricator_start");
+    /** The Fabricator's product reaches OUT. */
+    public static final RegistryObject<SoundEvent> FABRICATOR_DONE = sound("fabricator_done");
+
+    private ModSounds() {
+    }
+
+    private static RegistryObject<SoundEvent> sound(String name) {
+        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(BspWeapons.MODID, name)));
+    }
+
+    public static void register(IEventBus modBus) {
+        SOUNDS.register(modBus);
+    }
+
+    /** From the server: every player near the machine hears it. */
+    public static void play(Level level, BlockPos pos, RegistryObject<SoundEvent> sound) {
+        if (!level.isClientSide) level.playSound(null, pos, sound.get(), SoundSource.BLOCKS, 1, 1);
+    }
+
+    /** On a client, at a point of the machine's look that only this client's clock knows. */
+    public static void playHere(Level level, Vec3 at, RegistryObject<SoundEvent> sound) {
+        if (level.isClientSide) level.playLocalSound(at.x, at.y, at.z, sound.get(), SoundSource.BLOCKS, 1, 1, false);
+    }
+}

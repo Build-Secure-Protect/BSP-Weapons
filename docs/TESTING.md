@@ -301,3 +301,47 @@ Not testable headless, so to look at in a client:
 - [ ] The lamps show on the pistol standing in the Weapon Enhancer, on a pistol in an item frame and on the ground, and as a fleck of colour in the hotbar.
 - [ ] Another player holding a chipped pistol: the corner lamps show from the side.
 - [ ] With `tierAugmentSlots` raised in the server config: chips five and six light the corners at the block's foot, seven and eight the middle pads.
+
+## 2026-11-21: the Weapon Assembler's motion (unreleased)
+
+Headless: 86 required GameTests in all. The `assembler_look` batch (2) checks that an operation's result is in the slots at once and the machine is busy for sixty ticks, that a second operation in that time is refused and spends nothing, that clients hear every slot but the catalyst and, while the arms work, the weapon made or taken apart, that a save keeps an operation under way, and the maths of the arms (folded at rest where the item's model has them, two dips whose tips meet over the weapon without crossing and stay inside the dome), of the parts closing and opening, and of the lamp.
+
+Not testable headless, so to look at in a client:
+- [ ] A placed, idle Weapon Assembler looks as before from every side: both arms folded over the dome, no gap at the shoulders and no doubled piece. Its item in the hotbar and in hand still shows the arms.
+- [ ] Place one facing each of the four ways: the arms, lamp and weapon sit in the same place on the machine each time.
+- [ ] The console's lamp breathes teal slowly when idle.
+- [ ] Put a Laser Pistol in the output and close the screen: it lies flat on the lit plate under the dome, muzzle towards the console, seen through the glass from the front and from above. Take it out: the plate is bare.
+- [ ] ASSEMBLE and step back: the Core and four parts appear apart above the plate and close together as they sink, the arms dip twice with sparks at their tips, the lamp is gold, and at about two seconds the parts become the finished pistol on the plate. The weapon is in the output slot from the first moment.
+- [ ] While the arms work both keys are grey and the status line reads "The arms are at work."; a click does nothing. After three seconds the keys work again.
+- [ ] TAKE APART: the pistol on the plate opens into its parts, which rise, drift apart and fade; the Core and parts are in their slots from the first moment.
+- [ ] The parts under the dome are the weapon's own (a Heavy Grip shows as a Heavy Grip) in their materials' colours.
+- [ ] A second player who never opened the screen sees the weapon on the plate and the motion.
+- [ ] The arms pass through the dome's glass top as they dip; say if that reads badly.
+- [ ] Look at the machine with only the console half on screen: the arms are still drawn.
+
+## 2026-11-21: the Weapon Assembler's hologram (unreleased)
+
+Headless: 86 required GameTests in all; the `assembler_look` batch now also checks what the hologram shows (five loose pieces with every slot filled, four and no barrel with the barrel out, the finished weapon whole and no loose piece once it is made) and that its turning figure stays over the console, in front of the panel and under the block's top.
+
+Not testable headless, so to look at in a client:
+- [ ] An empty Weapon Assembler: no hologram, only the panel's teal checker.
+- [ ] Put a Core in: a small Core of teal light appears over the console and turns slowly. Add the parts one at a time: each appears at its place in the weapon (barrel ahead, grip and cell below, optic above), leaving a gap where the frame will be.
+- [ ] Take the barrel out: the hologram loses its barrel.
+- [ ] ASSEMBLE: the hologram becomes the whole pistol. Take the weapon out: the hologram is gone.
+- [ ] The figure is see-through, one colour, bright in the dark, and keeps the model's light and dark so its shape reads. Say if it should be more or less solid.
+- [ ] It never touches the panel behind it, the desk under it or the dome beside it as it turns.
+- [ ] Look through the hologram at the dome's glass and at water behind the machine: say if either disappears or flickers.
+- [ ] A second player who never opened the screen sees it.
+
+## 2026-11-21: the machines' sounds (unreleased)
+
+Headless: 89 required GameTests in all. The new `machine_sounds` batch (3) checks that the server plays the Assembler's sound once for ASSEMBLE and once for TAKE APART, the Enhancer's once for an operation, the Fabricator's start once for MAKE and its finish once when the product reaches OUT, each at the machine's block, and that a refused operation or a press while the arms work plays nothing. The build's text check now also fails when a registered sound has no entry in `sounds.json` or no subtitle.
+
+Not testable headless, so to listen for in a client (turn on Options > Music & Sounds > Show Subtitles):
+- [ ] ASSEMBLE and TAKE APART: the arms are heard at once ("Assembler arms move"), then a short hiss at each of the two dips with the sparks ("Assembler welds"), two tips at a time.
+- [ ] A refused ASSEMBLE, and a click while the arms work: silence.
+- [ ] The Enhancer's FIT, SWAP, UPGRADE and REPAIR: the ring is heard starting ("Enhancer spins up") and a chime as the piece reaches the weapon ("Enhancer fits a piece"). REMOVE brings no piece in, so it has no chime.
+- [ ] The Fabricator's MAKE: a tone at the start ("Fabricator starts"), nothing while it prints, a low ding when the product is in OUT ("Fabricator finishes"), also with the screen closed.
+- [ ] With OUT full the job waits and the finish is heard only when OUT is emptied and the product moves in.
+- [ ] A second player beside the machine hears all of it; the sounds fade by about sixteen blocks and follow the Blocks volume slider.
+- [ ] Say which of the six read wrong for the machine: each is one line in `tools/gen_sounds.py` (sample, volume, pitch).

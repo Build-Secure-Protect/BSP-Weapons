@@ -20,8 +20,9 @@ GLOW = "machine_glow"  # the display grid's brighter pixels, unlit: drawn with t
 ROLE_TEXTURE[GLOW] = "part_teal"
 
 
-def machine():
-    """Front is +z (south). x 0..31 across both spaces, y 0..23, z 0..15."""
+def machine(parked=True):
+    """Front is +z (south). x 0..31 across both spaces, y 0..23, z 0..15. parked=True adds the two arms' moving pieces folded
+    (upper arm, elbow, forearm, tip), as the item shows them; the placed block leaves them to its renderer."""
     b = Part("weapon_assembler")
     # the base: feet, vents, a gold seam at the top
     b.fill(0, 0, 0, 31, 7, 15, GUNMETAL).fill(0, 0, 0, 31, 0, 15, DARK).fill(0, 7, 0, 31, 7, 15, GOLD).fill(1, 1, 1, 30, 6, 14, GUNMETAL)
@@ -61,8 +62,10 @@ def machine():
     # the two arms, folded: posts, gold shoulder rings, upper arms back, forearms down
     for ax in (2, 12):
         b.fill(ax, 19, 2, ax + 1, 20, 3, GUNMETAL).fill(ax - 1, 21, 1, ax + 2, 21, 4, GOLD).cut(ax, 21, 2, ax + 1, 21, 3)
-        b.fill(ax, 22, 2, ax + 1, 23, 3, GUNMETAL).fill(ax, 22, 4, ax + 1, 23, 9, GUNMETAL).fill(ax, 21, 9, ax + 1, 21, 9, GOLD)
-        b.fill(ax, 15, 9, ax + 1, 20, 9, GUNMETAL).fill(ax, 14, 9, ax + 1, 14, 9, TEAL)
+        b.fill(ax, 22, 2, ax + 1, 23, 3, GUNMETAL)
+        if parked:
+            b.fill(ax, 22, 4, ax + 1, 23, 9, GUNMETAL).fill(ax, 21, 9, ax + 1, 21, 9, GOLD)
+            b.fill(ax, 15, 9, ax + 1, 20, 9, GUNMETAL).fill(ax, 14, 9, ax + 1, 14, 9, TEAL)
     return b
 
 
@@ -188,7 +191,9 @@ def main():
     m = machine()
     data, n = block_model(m, False)
     glass, ng = block_model(m, True)
-    (models / "weapon_assembler.json").write_text(json.dumps(data, indent=2) + "\n")
+    (models / "weapon_assembler_parked.json").write_text(json.dumps(data, indent=2) + "\n")
+    bare, _ = block_model(machine(parked=False), False)
+    (models / "weapon_assembler.json").write_text(json.dumps(bare, indent=2) + "\n")
     (models / "weapon_assembler_glass.json").write_text(json.dumps(glass, indent=2) + "\n")
     (models / "weapon_assembler_part.json").write_text(json.dumps({"textures": {"particle": "bsp_weapons:item/part_gunmetal"}, "elements": []}, indent=2) + "\n")
     # the front is the model's south face: south needs no turn, west a quarter, north a half, east three quarters; the glass is a second part
@@ -204,7 +209,7 @@ def main():
     n += ng
     (states / "weapon_assembler_part.json").write_text(json.dumps({"variants": {"": {"model": "bsp_weapons:block/weapon_assembler_part"}}}, indent=2) + "\n")
     (item_models / "weapon_assembler.json").write_text(json.dumps({
-        "parent": "bsp_weapons:block/weapon_assembler",
+        "parent": "bsp_weapons:block/weapon_assembler_parked",
         "display": {
             "gui": gui_transform(m),
             "ground": {"scale": [0.15, 0.15, 0.15], "translation": [-1, 2, 0]},

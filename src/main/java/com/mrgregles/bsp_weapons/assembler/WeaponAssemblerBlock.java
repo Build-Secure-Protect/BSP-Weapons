@@ -123,6 +123,13 @@ public class WeaponAssemblerBlock extends HorizontalDirectionalBlock implements 
         return new WeaponAssemblerBlockEntity(pos, state);
     }
 
+    @Nullable
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        if (!level.isClientSide || type != ModBlocks.WEAPON_ASSEMBLER_ENTITY.get()) return null;
+        return (lvl, pos, st, be) -> ((WeaponAssemblerBlockEntity) be).clientTick();
+    }
+
     /** Drops every item in the machine; called when it is broken. */
     static void drop(Level level, BlockPos pos, ItemStack stack) {
         if (!stack.isEmpty()) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), stack);

@@ -165,7 +165,7 @@ tasks.register('checkLang', Exec) {
     group = 'verification'
     description = 'Checks the client code against the language file (tools/check_lang.py).'
     commandLine 'python3', 'tools/check_lang.py'
-    inputs.files(fileTree('src/main/java'), fileTree('src/main/resources/data/bsp_weapons/weapons'), 'src/main/resources/assets/bsp_weapons/lang/en_us.json', 'tools/check_lang.py')
+    inputs.files(fileTree('src/main/java'), fileTree('src/main/resources/data/bsp_weapons/weapons'), 'src/main/resources/assets/bsp_weapons/lang/en_us.json', 'src/main/resources/assets/bsp_weapons/sounds.json', 'tools/check_lang.py')
     outputs.upToDateWhen { true }
 }
 // Every string a screen draws must fit the box it is drawn in, measured with the game's own glyph widths (tools/check_text_widths.py).

@@ -29,6 +29,10 @@ import java.util.List;
  * slot (a catalyst), 7 the finished weapon.
  */
 public final class Assembly {
+    /** The two operations, as the action packet numbers them. */
+    public static final int OP_ASSEMBLE = 0, OP_TAKE_APART = 1;
+    /** What a click gets while the arms are still at work on the last operation. */
+    public static final String BUSY = "The arms are at work.";
     public static final int ENGRAM = 0, CORE = 1, FIRST_PART = 2, ROLL = 6, OUTPUT = 7, SLOTS = 8;
 
     private Assembly() {

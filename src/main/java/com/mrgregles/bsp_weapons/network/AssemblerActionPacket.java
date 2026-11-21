@@ -12,7 +12,7 @@ import java.util.function.Supplier;
 
 /** A click on ASSEMBLE or TAKE APART; the server checks the player has that assembler's screen open and runs the rule. */
 public record AssemblerActionPacket(BlockPos pos, int action) {
-    public static final int ASSEMBLE = 0, TAKE_APART = 1;
+    public static final int ASSEMBLE = Assembly.OP_ASSEMBLE, TAKE_APART = Assembly.OP_TAKE_APART;
 
     public void encode(FriendlyByteBuf buf) {
         buf.writeBlockPos(pos);
@@ -27,7 +27,7 @@ public record AssemblerActionPacket(BlockPos pos, int action) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
             if (player == null || !(player.containerMenu instanceof WeaponAssemblerMenu menu) || !menu.pos().equals(pos) || !menu.stillValid(player)) return;
-            String why = action == ASSEMBLE ? Assembly.assemble(menu.blockEntity().items(), player.getRandom()) : Assembly.takeApart(menu.blockEntity().items());
+            String why = menu.blockEntity().run(action, player.getRandom());
             if (why != null) player.displayClientMessage(Component.literal(why), true);
         });
         ctx.get().setPacketHandled(true);
