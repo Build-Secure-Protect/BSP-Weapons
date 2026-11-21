@@ -1,0 +1,279 @@
+<title>Chip Stud Concepts</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: header; one control bar that drives all three options; three cards side by side, each a turntable of the Laser Pistol with its studs, the view in the hand and the hotbar icons; the questions. BSP dark-board look, single theme by choice. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  header, .notes, .bar, .three { max-width: 1320px; margin: 0 auto 16px; }
+  header, .notes { display: grid; gap: 6px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0; color: var(--gold); text-wrap: balance; }
+  header p, .notes p { margin: 0; color: var(--muted); max-width: 80ch; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--dim); align-items: center; }
+  .group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .k { font-family: var(--pixel); font-size: 17px; color: var(--muted); margin-right: 4px; }
+  button { font-family: var(--pixel); font-size: 17px; line-height: 1; color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 4px 8px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+  button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+  button:disabled { color: var(--dim); cursor: default; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 1000px) { .three { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--dim); min-width: 0; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 6px; flex-wrap: wrap; }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 0; }
+  .head h2 span { color: var(--gold); margin-right: 8px; }
+  .head small { font-family: var(--pixel); font-size: 17px; color: var(--muted); }
+  .stage { position: relative; background: var(--slot); aspect-ratio: 3 / 2; max-width: 100%; overflow: hidden; border-top: 1px solid var(--dim); border-bottom: 1px solid var(--dim); cursor: grab; touch-action: pan-y; }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .stage .grid { position: absolute; inset: 0; background-image: linear-gradient(var(--dim) 1px, transparent 1px), linear-gradient(90deg, var(--dim) 1px, transparent 1px); background-size: 32px 32px; opacity: 0.3; pointer-events: none; }
+  .views { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--dim); align-items: start; }
+  .views h3 { font-family: var(--pixel); font-weight: 400; font-size: 19px; line-height: 1; margin: 0 0 6px; color: var(--teal); }
+  .hand { display: block; width: 100%; max-width: 100%; aspect-ratio: 8 / 5; background: linear-gradient(#22303C, #141B22 60%, #1B2218); border: 1px solid var(--dim); }
+  .slots { display: flex; gap: 8px; align-items: flex-end; }
+  .slots canvas { background: #8B8B8B; border: 2px solid; border-color: #373737 #FFFFFF #FFFFFF #373737; }
+  .blurb { margin: 0; padding: 10px 14px 14px; color: var(--muted); display: grid; gap: 6px; }
+  .blurb b { color: var(--text); font-weight: 500; }
+  .notes h2 { font-family: var(--pixel); font-weight: 400; font-size: 26px; margin: 0; color: var(--violet); }
+  .notes ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; color: var(--muted); max-width: 90ch; }
+  .notes b { color: var(--text); font-weight: 500; }
+</style>
+
+<header>
+  <h1>CHIP STUDS</h1>
+  <p>A fitted augment chip shown on the weapon itself (D79). Three places for it on the Laser Pistol, each drawn on the pistol's own voxels: turning, as it sits in the hand, and as the hotbar icon at two interface scales. The bar below drives all three at once. Drag a pistol to turn it.</p>
+</header>
+
+<div class="bar">
+  <div class="group" data-g="slots"><span class="k">CORE</span></div>
+  <div class="group" data-g="chips"><span class="k">CHIPS FITTED</span></div>
+  <div class="group" data-g="set"><span class="k">CHIP COLOURS</span></div>
+  <div class="group" data-g="burnt"><span class="k">LAST CHIP</span></div>
+</div>
+
+<div class="three">
+  <section class="card">
+    <div class="head"><h2><span>A</span>Rail Studs</h2><small>on both gold side rails</small></div>
+    <div class="stage" data-stage="0"><div class="grid"></div></div>
+    <div class="views">
+      <div><h3>IN THE HAND</h3><canvas class="hand" data-hand="0" width="320" height="200"></canvas></div>
+      <div><h3>HOTBAR</h3><div class="slots" data-slots="0"></div></div>
+    </div>
+    <div class="blurb">
+      <div><b>Where.</b> A seat is cut into each gold side rail ahead of the core for every slot the core gives. A fitted chip fills its seat with the augment's colour and stands one voxel proud, on both sides.</div>
+      <div><b>Reads as.</b> Bolted-on hardware. Other players see it best, since it is on the weapon's flanks.</div>
+      <div><b>Weakness.</b> A gold Piercing chip sits on a gold rail and nearly vanishes; try the second colour set.</div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="head"><h2><span>B</span>Spine Crystals</h2><small>plugged into the top channel</small></div>
+    <div class="stage" data-stage="1"><div class="grid"></div></div>
+    <div class="views">
+      <div><h3>IN THE HAND</h3><canvas class="hand" data-hand="1" width="320" height="200"></canvas></div>
+      <div><h3>HOTBAR</h3><div class="slots" data-slots="1"></div></div>
+    </div>
+    <div class="blurb">
+      <div><b>Where.</b> The frame's top channel between the core and the barrel takes a dark keyway per slot. A fitted chip stands in it as a small crystal on a gold collar, the Shard Key's own shape in miniature.</div>
+      <div><b>Reads as.</b> The chip item itself, plugged in. It changes the weapon's outline, and the shooter looks straight down on it.</div>
+      <div><b>Weakness.</b> The tallest of the three; a fourth chip crowds the barrel's clamp ring.</div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="head"><h2><span>C</span>Breech Lamps</h2><small>four corner lamps on the back block</small></div>
+    <div class="stage" data-stage="2"><div class="grid"></div></div>
+    <div class="views">
+      <div><h3>IN THE HAND</h3><canvas class="hand" data-hand="2" width="320" height="200"></canvas></div>
+      <div><h3>HOTBAR</h3><div class="slots" data-slots="2"></div></div>
+    </div>
+    <div class="blurb">
+      <div><b>Where.</b> The block at the back of the frame carries a lamp at each corner, set flush, wrapping from the back face onto the side. Top left is the first chip, then top right, lower left, lower right.</div>
+      <div><b>Reads as.</b> A status panel facing the shooter. Nothing sticks out, so the outline stays the pistol's.</div>
+      <div><b>Weakness.</b> The quietest of the three from the front or at a distance.</div>
+    </div>
+  </section>
+</div>
+
+<section class="notes">
+  <h2>WHAT TO PICK</h2>
+  <ol>
+    <li><b>The look.</b> A, B or C, or a mix such as "B's crystals with C's lamps as well".</li>
+    <li><b>Empty slots.</b> Default: a slot the core gives but no chip fills shows as a dark seat, so a glance tells how many are free. Or: nothing shows until a chip is fitted.</li>
+    <li><b>A burnt-out chip.</b> Default: its stud stays in place, dark with a trace of its colour, as the LAST CHIP switch shows. Or: it looks the same as an empty seat.</li>
+    <li><b>Glow.</b> Default: fitted studs are drawn at full brightness in the dark, like the core's glow. Or: they take the world's light like the metal.</li>
+    <li><b>More than four chips.</b> Default: the weapon shows the first four; a config that gives more slots still works, the extra chips just have no stud. Or: draw more seats.</li>
+  </ol>
+  <p>At the hotbar's size a stud is about one pixel at interface scale 4 and less below that, so on any of the three the icon gains a fleck of colour and no more. The tooltip line "Chips 2/3" stays as it is.</p>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = window.THREE;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var GUN = 0x2E343D, GOLD = 0xD9B23A, DARK = 0x14181E, TEAL = 0x19D3B0, SEAT = 0x07090C;
+  var MAT_BARREL = 0xC9CED6, MAT_CELL = 0xD98A4E, MAT_GRIP = 0x7C8794, MAT_OPTIC = 0xC9CED6;
+  var CORES = [{ name: 'I', slots: 1, glow: 0x9AA3B5 }, { name: 'III', slots: 2, glow: 0x4DA3FF }, { name: 'V', slots: 3, glow: 0xFFD23A }, { name: 'V, S ROLL', slots: 4, glow: 0xFFD23A }];
+  var SETS = [
+    { name: 'MIXED', title: 'Overcharge, Stabiliser, Extended Cell, Knockback', c: [0xFF6B5C, 0x4DA3FF, 0xB58CFF, 0xFF9A3A] },
+    { name: 'GOLD AND TEAL', title: 'Piercing, Quick Draw, Coolant, Piercing', c: [0xFFD23A, 0x19D3B0, 0x8AE8FF, 0xFFD23A] }
+  ];
+  var state = { core: 2, chips: 2, set: 0, burnt: false };
+
+  function hash(x, y, z) { var h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; }
+  function Vox() { this.cubes = {}; }
+  /** A box of voxels in one colour; {@code glow} draws it unlit, as the game's full-bright faces. */
+  Vox.prototype.fill = function (x0, y0, z0, x1, y1, z1, colour, glow) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) this.cubes[x + ',' + y + ',' + z] = [colour, !!glow]; return this; };
+  Vox.prototype.cut = function (x0, y0, z0, x1, y1, z1) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) delete this.cubes[x + ',' + y + ',' + z]; return this; };
+  var CUBE = new T.BoxGeometry(1, 1, 1);
+  Vox.prototype.group = function () {
+    var self = this, g = new T.Group(), lit = [], glow = [], m = new T.Matrix4();
+    Object.keys(this.cubes).forEach(function (k) { (self.cubes[k][1] ? glow : lit).push(k); });
+    [[lit, new T.MeshLambertMaterial({ color: 0xFFFFFF }), [1, 0.85, 0.7]], [glow, new T.MeshBasicMaterial({ color: 0xFFFFFF }), [1, 0.86, 1]]].forEach(function (set) {
+      if (!set[0].length) return;
+      var im = new T.InstancedMesh(CUBE, set[1], set[0].length);
+      set[0].forEach(function (k, i) {
+        var p = k.split(',').map(Number), h = hash(p[0], p[1], p[2]);
+        m.makeTranslation(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5); im.setMatrixAt(i, m);
+        im.setColorAt(i, new T.Color(self.cubes[k][0]).multiplyScalar(h < 0.5 ? set[2][0] : (h < 0.82 ? set[2][1] : set[2][2])));
+      });
+      im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; g.add(im);
+    });
+    return g;
+  };
+
+  // ---- the Laser Pistol, voxel for voxel as tools/gen_part_models.py builds it: forward is +z, up is +y -------------------------------
+  function pistol(option) {
+    var p = new Vox(), core = CORES[state.core], z, i;
+    p.fill(-2, 0, -10, 1, 3, 12, GUN).cut(-1, 3, -10, 0, 3, 12);                                   // the Spine Rail frame
+    for (z = -8; z <= 12; z += 4) p.cut(-2, 3, z, 1, 3, z);
+    p.fill(-3, 1, -9, -3, 2, 11, GOLD).fill(2, 1, -9, 2, 2, 11, GOLD).fill(-2, 0, -12, 1, 5, -10, GUN).fill(-1, 6, -12, 0, 6, -11, GOLD);
+    p.fill(-2, -2, -4, 1, -1, -1, DARK).cut(-1, -2, -3, 0, -1, -2).fill(-1, -2, -3, 0, -1, -3, GOLD);
+    p.fill(-3, 4, -4, 2, 7, -4, GOLD).fill(-3, 4, 1, 2, 7, 1, GOLD).cut(-2, 5, -4, 1, 7, -4).cut(-2, 5, 1, 1, 7, 1); // the core
+    p.fill(-2, 4, -3, 1, 7, 0, core.glow, true).fill(-2, 4, -3, 1, 4, 0, GUN).fill(-2, 7, -3, 1, 7, 0, GUN).fill(-1, 7, -2, 0, 7, -1, core.glow, true);
+    p.fill(-2, 1, 13, 1, 4, 24, MAT_BARREL).fill(-1, 2, 25, 0, 3, 25, TEAL, true);               // the focused barrel
+    p.fill(-3, 0, 23, 2, 5, 23, GOLD).cut(-2, 1, 23, 1, 4, 23).fill(-3, 0, 13, 2, 5, 14, GOLD).cut(-2, 1, 13, 1, 4, 14);
+    p.fill(-3, 1, 16, -3, 4, 16, MAT_BARREL).fill(-3, 1, 18, -3, 4, 18, MAT_BARREL).fill(2, 1, 16, 2, 4, 16, MAT_BARREL).fill(2, 1, 18, 2, 4, 18, MAT_BARREL).fill(-1, 5, 15, 0, 5, 21, DARK);
+    p.fill(-2, -6, -8, 1, -1, -3, MAT_CELL).fill(-2, -4, -7, -2, -2, -4, TEAL, true).fill(1, -4, -7, 1, -2, -4, TEAL, true).fill(-2, -6, -8, 1, -6, -3, DARK).fill(-2, -1, -3, 1, -1, -3, GOLD); // the energy cell
+    for (i = 0; i < 9; i++) p.fill(-2, -1 - i, -10 - (i >> 1), 1, -1 - i, -6 - (i >> 1), MAT_GRIP);   // the standard grip
+    [2, 5, 8].forEach(function (g) { var back = g >> 1; p.cut(-2, -1 - g, -6 - back, 1, -1 - g, -6 - back).fill(-2, -1 - g, -7 - back, 1, -1 - g, -7 - back, DARK); });
+    p.fill(-2, -10, -14, 1, -10, -10, DARK);
+    p.fill(-1, 4, -9, 0, 7, -6, DARK).fill(-1, 8, -10, 0, 10, -4, MAT_OPTIC).fill(-1, 8, -3, 0, 9, -3, TEAL, true); // the scope
+    p.fill(-1, 11, -9, 0, 11, -9, GOLD).fill(-2, 9, -7, -2, 9, -7, GOLD).fill(1, 9, -7, 1, 9, -7, GOLD);
+
+    for (i = 0; i < core.slots; i++) {
+      var fitted = i < state.chips, burnt = fitted && state.burnt && i === state.chips - 1;
+      var c = fitted ? SETS[state.set].c[i] : SEAT, glow = fitted && !burnt;
+      if (burnt) c = new T.Color(c).multiplyScalar(0.22).getHex();
+      if (option === 0) {                                                                         // A: a seat in each side rail, the chip a voxel proud
+        z = 4 + 2 * i;
+        p.fill(-3, 1, z, -3, 2, z, c, glow).fill(2, 1, z, 2, 2, z, c, glow);
+        if (fitted) p.fill(-4, 1, z, -4, 2, z, c, glow).fill(3, 1, z, 3, 2, z, c, glow);
+      } else if (option === 1) {                                                                  // B: a keyway in the top channel, the chip a crystal on a gold collar
+        z = 3 + 2 * i;
+        if (!fitted) p.fill(-1, 3, z, 0, 3, z, SEAT);
+        else { p.fill(-1, 3, z, 0, 3, z, GOLD).fill(-1, 4, z, 0, 5, z, c, glow); var tx = -1 + (i & 1); p.fill(tx, 6, z, tx, 6, z, c, glow); }
+      } else {                                                                                    // C: a lamp at each corner of the back block
+        var at = [[-2, 4], [1, 4], [-2, 2], [1, 2]][i];
+        p.fill(at[0], at[1], -12, at[0], at[1], -11, c, glow);
+      }
+    }
+    return p;
+  }
+  var CENTRE = new T.Vector3(-0.5, 0.5, 6.5);                                                     // the pistol's middle, the same for every option
+
+  function lights(scene) {
+    scene.add(new T.HemisphereLight(0xC9D6E8, 0x1A1F27, 0.85));
+    var key = new T.DirectionalLight(0xFFF3DC, 0.75); key.position.set(30, 50, 40); scene.add(key);
+    var rim = new T.DirectionalLight(0x19D3B0, 0.2); rim.position.set(-30, 10, -40); scene.add(rim);
+  }
+
+  // ---- the turntables -----------------------------------------------------------------------------------------------------------------
+  var stages = [], yaw = -0.9, dragging = false, lastX = 0;
+  [0, 1, 2].forEach(function (option) {
+    var el = document.querySelector('[data-stage="' + option + '"]');
+    var renderer = new T.WebGLRenderer({ antialias: false, alpha: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputEncoding = T.sRGBEncoding;
+    el.insertBefore(renderer.domElement, el.firstChild);
+    var scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 1.5, 0.1, 600);
+    camera.position.set(0, 28, 80); camera.lookAt(0, -1, 0);
+    lights(scene);
+    var holder = new T.Group(); scene.add(holder);
+    var st = { option: option, el: el, renderer: renderer, scene: scene, camera: camera, holder: holder, model: null };
+    el.addEventListener('pointerdown', function (ev) { dragging = true; lastX = ev.clientX; el.setPointerCapture(ev.pointerId); });
+    el.addEventListener('pointermove', function (ev) { if (!dragging) return; yaw += (ev.clientX - lastX) * 0.01; lastX = ev.clientX; });
+    el.addEventListener('pointerup', function () { dragging = false; });
+    el.addEventListener('pointercancel', function () { dragging = false; });
+    function resize() { var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(el); else window.addEventListener('resize', resize);
+    resize();
+    stages.push(st);
+  });
+
+  // ---- the stills: in the hand, and the hotbar icon at interface scales 2 and 4 --------------------------------------------------------
+  var still = new T.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
+  still.setPixelRatio(1); still.outputEncoding = T.sRGBEncoding;
+  var stillScene = new T.Scene(); lights(stillScene);
+  var stillHolder = new T.Group(); stillScene.add(stillHolder);
+  var handCamera = new T.PerspectiveCamera(34, 1.6, 0.1, 600), iconCamera = new T.OrthographicCamera(-28.6, 28.6, 28.6, -28.6, 0.1, 600);
+  handCamera.position.set(13, 12, -46); handCamera.lookAt(-5, 1, 14);                              // the eye, left of and above the right hand
+  iconCamera.position.set(40 * 0.707, 40 * 0.577, -40 * 0.707); iconCamera.lookAt(0, 0, 0);       // the item model's own gui rotation, 30 and 225 degrees
+  function draw(canvas, camera, w, h) {
+    still.setSize(w, h, false); still.render(stillScene, camera);
+    var ctx = canvas.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(still.domElement, 0, 0, w, h, 0, 0, canvas.width, canvas.height);
+  }
+  var slotCanvases = [0, 1, 2].map(function (option) {
+    var holder = document.querySelector('[data-slots="' + option + '"]');
+    return [32, 64].map(function (size) { var cv = document.createElement('canvas'); cv.width = size; cv.height = size; cv.style.width = size + 'px'; cv.style.height = size + 'px'; cv.title = 'interface scale ' + (size / 16); holder.appendChild(cv); return cv; });
+  });
+
+  function rebuild() {
+    stages.forEach(function (st) {
+      if (st.model) st.holder.remove(st.model);
+      st.model = pistol(st.option).group(); st.model.position.copy(CENTRE).negate(); st.holder.add(st.model);
+      var copy = pistol(st.option).group(); copy.position.copy(CENTRE).negate();
+      while (stillHolder.children.length) stillHolder.remove(stillHolder.children[0]);
+      stillHolder.add(copy);
+      draw(document.querySelector('[data-hand="' + st.option + '"]'), handCamera, 320, 200);
+      slotCanvases[st.option].forEach(function (cv) { draw(cv, iconCamera, cv.width, cv.height); });
+    });
+  }
+
+  // ---- the control bar ----------------------------------------------------------------------------------------------------------------
+  function buttons(key, labels, get, set, titles) {
+    var holder = document.querySelector('[data-g="' + key + '"]');
+    labels.forEach(function (label, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.id = key + '-' + i; b.textContent = label; if (titles) b.title = titles[i];
+      b.addEventListener('click', function () { set(i); refresh(); rebuild(); });
+      holder.appendChild(b);
+    });
+    return function () { Array.prototype.forEach.call(holder.querySelectorAll('button'), function (b, i) { b.setAttribute('aria-pressed', String(get() === i)); }); };
+  }
+  var syncs = [
+    buttons('slots', CORES.map(function (c) { return c.name + ' · ' + c.slots; }), function () { return state.core; }, function (i) { state.core = i; state.chips = Math.min(state.chips, CORES[i].slots); }, CORES.map(function (c) { return 'Tier ' + c.name + ': ' + c.slots + (c.slots === 1 ? ' slot' : ' slots'); })),
+    buttons('chips', ['0', '1', '2', '3', '4'], function () { return state.chips; }, function (i) { state.chips = Math.min(i, CORES[state.core].slots); }),
+    buttons('set', SETS.map(function (s) { return s.name; }), function () { return state.set; }, function (i) { state.set = i; }, SETS.map(function (s) { return s.title; })),
+    buttons('burnt', ['WORKING', 'BURNT OUT'], function () { return state.burnt ? 1 : 0; }, function (i) { state.burnt = i === 1; })
+  ];
+  function refresh() {
+    syncs.forEach(function (s) { s(); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-g="chips"] button'), function (b, i) { b.disabled = i > CORES[state.core].slots; });
+  }
+  refresh(); rebuild();
+
+  var last = performance.now() / 1000;
+  function loop() {
+    var now = performance.now() / 1000, dt = Math.min(0.05, now - last); last = now;
+    if (!dragging && !reduced) yaw += dt * 0.4;
+    stages.forEach(function (st) { st.holder.rotation.y = yaw; st.renderer.render(st.scene, st.camera); });
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+</script>

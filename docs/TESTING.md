@@ -288,3 +288,16 @@ Changed by the audit, each still unseen in a client:
 - [ ] A block set on top of the Fabricator's tower: the bridge, head and product stay lit like the body.
 - [ ] The drum's right bay: the chip's tip sits to the back, as on the item.
 - [ ] Break a chest block from any mod many times: no engram ever drops from the breaking itself.
+
+## 2026-11-21: breech lamps (unreleased)
+
+Headless: 84 required GameTests in all. The `chip_lamps` batch (2) checks that a weapon lights a lamp for each fitted chip and none for an empty slot, each in its augment's colour in fitting order, that taking the first chip out moves the others up, that no other tint changes, and that the generated pistol models have one model for each count from one to nine whose lamps, and only whose lamps, are full-bright on the tints the code colours.
+
+Not testable headless, so to look at in a client:
+- [ ] A Laser Pistol with no chip looks as before from every side, in the hand, in third person and in the hotbar.
+- [ ] FIT one chip at the Weapon Enhancer: a lamp in the chip's colour appears at the top left corner of the back block as the shooter sees it, running two pixels along the side. A second chip lights the top right, a third and fourth the pair below.
+- [ ] In a dark room the lamps stay at full colour while the metal around them goes dark.
+- [ ] REMOVE the first chip: the remaining chips' colours move up a place.
+- [ ] The lamps show on the pistol standing in the Weapon Enhancer, on a pistol in an item frame and on the ground, and as a fleck of colour in the hotbar.
+- [ ] Another player holding a chipped pistol: the corner lamps show from the side.
+- [ ] With `tierAugmentSlots` raised in the server config: chips five and six light the corners at the block's foot, seven and eight the middle pads.

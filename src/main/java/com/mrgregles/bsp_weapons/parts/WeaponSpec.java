@@ -17,7 +17,8 @@ import java.util.List;
 public record WeaponSpec(ResourceLocation pattern, int coreTier, List<PartSpec> parts, Rarity roll, List<FittedChip> augments) {
     public static final String TAG = "BspWeapon";
     public static final int MAX_PARTS = 16;
-    public static final int MAX_AUGMENTS = 8;
+    /** The most chips a tag holds: the config's ceiling of eight slots a tier and the S roll's one more ({@code SheetCalculator.augmentSlots}). */
+    public static final int MAX_AUGMENTS = 9;
 
     public WeaponSpec {
         parts = List.copyOf(parts);

@@ -16,7 +16,7 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.RegistryObject;
 
-/** Client-only wiring: the model tints (D48). Loaded on the client only; the server never touches this class. */
+/** Client-only wiring: the model tints (D48), the weapon's lamp models, the screens and renderers. Loaded on the client only; the server never touches this class. */
 public final class ClientSetup {
     private ClientSetup() {
     }
@@ -34,9 +34,9 @@ public final class ClientSetup {
 
     private static Object tintTag;
     private static long tintTick = Long.MIN_VALUE;
-    private static final int[] tints = new int[6];
+    private static final int[] tints = new int[WeaponItem.LAMP_TINT + WeaponItem.LAMPS];
 
-    /** A pistol has about two hundred tinted quads: the six colours are worked out once per stack and tick, not per quad. */
+    /** A pistol has about two hundred tinted quads: its colours are worked out once per stack and tick, not per quad. */
     private static int weaponTint(net.minecraft.world.item.ItemStack stack, int tint) {
         long now = WeaponItem.CLIENT_TIME.getAsLong();
         if (stack.getTag() != tintTag || now != tintTick) {
@@ -51,6 +51,10 @@ public final class ClientSetup {
             MenuScreens.register(ModBlocks.WEAPON_ASSEMBLER_MENU.get(), WeaponAssemblerScreen::new);
             MenuScreens.register(ModBlocks.WEAPON_ENHANCER_MENU.get(), WeaponEnhancerScreen::new);
             MenuScreens.register(ModBlocks.WEAPON_FABRICATOR_MENU.get(), WeaponFabricatorScreen::new);
+            // the weapon's model is picked by how many chips it carries: one model for each number of lit breech lamps
+            for (var w : ModItems.WEAPON_ITEMS) {
+                net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "chips"), (stack, level, entity, seed) -> WeaponItem.lampCount(stack));
+            }
         });
         WeaponItem.CLIENT_TIME = () -> { var level = net.minecraft.client.Minecraft.getInstance().level; return level == null ? 0 : level.getGameTime(); };
     }

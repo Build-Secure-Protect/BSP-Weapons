@@ -53,8 +53,8 @@ public final class SheetCalculator {
         return sheet;
     }
 
-    /** How many chips the weapon may carry: its core tier's slots, plus one for an S roll. */
+    /** How many chips the weapon may carry: its core tier's slots, plus one for an S roll, never more than a tag holds. */
     public static int augmentSlots(WeaponSpec spec) {
-        return WeaponsConfig.tierAugmentSlots(spec.coreTier()) + (spec.roll() == Rarity.S && WeaponsConfig.S_EXTRA_AUGMENT_SLOT.get() ? 1 : 0);
+        return Math.min(WeaponSpec.MAX_AUGMENTS, WeaponsConfig.tierAugmentSlots(spec.coreTier()) + (spec.roll() == Rarity.S && WeaponsConfig.S_EXTRA_AUGMENT_SLOT.get() ? 1 : 0));
     }
 }

@@ -5889,5 +5889,61 @@
         0.3
       ]
     }
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "bsp_weapons:chips": 1
+      },
+      "model": "bsp_weapons:item/laser_pistol_chips_1"
+    },
+    {
+      "predicate": {
+        "bsp_weapons:chips": 2
+      },
+      "model": "bsp_weapons:item/laser_pistol_chips_2"
+    },
+    {
+      "predicate": {
+        "bsp_weapons:chips": 3
+      },
+      "model": "bsp_weapons:item/laser_pistol_chips_3"
+    },
+    {
+      "predicate": {
+        "bsp_weapons:chips": 4
+      },
+      "model": "bsp_weapons:item/laser_pistol_chips_4"
+    },
+    {
+      "predicate": {
+        "bsp_weapons:chips": 5
+      },
+      "model": "bsp_weapons:item/laser_pistol_chips_5"
+    },
+    {
+      "predicate": {
+        "bsp_weapons:chips": 6
+      },
+      "model": "bsp_weapons:item/laser_pistol_chips_6"
+    },
+    {
+      "predicate": {
+        "bsp_weapons:chips": 7
+      },
+      "model": "bsp_weapons:item/laser_pistol_chips_7"
+    },
+    {
+      "predicate": {
+        "bsp_weapons:chips": 8
+      },
+      "model": "bsp_weapons:item/laser_pistol_chips_8"
+    },
+    {
+      "predicate": {
+        "bsp_weapons:chips": 9
+      },
+      "model": "bsp_weapons:item/laser_pistol_chips_9"
+    }
+  ]
 }

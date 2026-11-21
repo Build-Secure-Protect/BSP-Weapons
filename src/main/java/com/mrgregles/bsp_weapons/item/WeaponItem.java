@@ -39,6 +39,10 @@ public class WeaponItem extends Item {
     /** The stats the tooltip lists, in order. */
     public static final Stat[] SHOWN = {Stat.DAMAGE, Stat.PIERCING, Stat.RANGE, Stat.FIRE_RATE, Stat.CAPACITY, Stat.HEAT_CAP, Stat.DURABILITY};
     private static final PartKind[] TINTS = {PartKind.BARREL, PartKind.CELL, PartKind.GRIP, PartKind.OPTIC};
+    /** The breech lamps (D153 to D157): one for each fitted chip in fitting order, at most {@code LAMPS}; lamp i is tint {@code LAMP_TINT + i}. */
+    public static final int LAMPS = 9, LAMP_TINT = 6;
+    /** How much of its colour a burnt-out chip's lamp keeps. */
+    private static final double BURNT_SHARE = 0.22;
     private final ResourceLocation pattern;
 
     public WeaponItem(ResourceLocation pattern, Properties properties) {
@@ -84,7 +88,23 @@ public class WeaponItem extends Item {
         return spec.pattern().equals(item.pattern) ? spec : null; // a pistol's tag on a rifle item is no weapon
     }
 
-    /** The tint for an index: a slot's material colour, the core's tier colour for 4 (breathing red while locked), the glows for 5 (red while hot: D66). */
+    /** How many breech lamps the weapon's model lights: its fitted chips, whether or not they have points left. */
+    public static int lampCount(ItemStack stack) {
+        WeaponSpec spec = specOf(stack);
+        return spec == null ? 0 : Math.min(LAMPS, spec.augments().size());
+    }
+
+    /** A lamp's colour: its chip's augment's, dimmed to a trace when the chip is burnt out; white for a lamp with no chip. */
+    private static int lampColour(WeaponSpec spec, int lamp) {
+        if (lamp >= spec.augments().size()) return 0xFFFFFF;
+        com.mrgregles.bsp_weapons.parts.FittedChip chip = spec.augments().get(lamp);
+        com.mrgregles.bsp_weapons.parts.Augment a = WeaponData.augment(chip.augment());
+        int c = a == null ? com.mrgregles.bsp_weapons.parts.Augment.DEFAULT_COLOUR : a.colour();
+        if (!chip.burntOut()) return c;
+        return ((int) (((c >> 16) & 255) * BURNT_SHARE) << 16) | ((int) (((c >> 8) & 255) * BURNT_SHARE) << 8) | (int) ((c & 255) * BURNT_SHARE);
+    }
+
+    /** The tint for an index: a slot's material colour, the core's tier colour for 4 (breathing red while locked), the glows for 5 (red while hot: D66), a breech lamp's chip colour from 6. */
     public static int colourOf(ItemStack stack, int tint) {
         WeaponSpec spec = specOf(stack);
         if (spec == null) return PartItem.UNKNOWN_COLOUR;
@@ -104,6 +124,7 @@ public class WeaponItem extends Item {
             }
             return tierColour;
         }
+        if (tint >= LAMP_TINT && tint < LAMP_TINT + LAMPS) return lampColour(spec, tint - LAMP_TINT);
         if (tint < 0 || tint >= TINTS.length) return 0xFFFFFF;
         PartSpec p = spec.part(TINTS[tint]);
         WeaponMaterial m = p == null ? null : WeaponData.material(p.material());

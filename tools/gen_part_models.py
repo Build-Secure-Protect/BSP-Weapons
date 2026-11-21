@@ -225,8 +225,15 @@ def augment_chip():
     return c
 
 
-def weapon(name, part_list):
-    """An assembled weapon: the parts merged into one model, each slot's metal tinted on its own index, the core glow on 4."""
+# D153 to D157, R1 to R3: a breech lamp for each fitted chip on the frame's back block, in fitting order: (x0, x1, y), z from
+# -12. The six corner lamps run two voxels along the side; the three pads down the middle face the shooter only.
+LAMPS = [(-2, -2, 4), (1, 1, 4), (-2, -2, 2), (1, 1, 2), (-2, -2, 0), (1, 1, 0), (-1, 0, 3), (-1, 0, 1), (-1, 0, 5)]
+TINT_LAMP = 6  # lamp i takes tint 6 + i: its chip's colour
+
+
+def weapon(name, part_list, chips=0):
+    """An assembled weapon: the parts merged into one model, each slot's metal tinted on its own index, the core glow on 4,
+    and a lit lamp for each of its first {chips} chips."""
     w = Part(name)
     slot_of = {"focused_barrel": "mat_barrel", "energy_cell": "mat_cell", "standard_grip": "mat_grip", "scope": "mat_optic"}
     for part in part_list:
@@ -238,6 +245,8 @@ def weapon(name, part_list):
             elif role == TEAL:
                 role = "weapon_teal"
             w.cubes[(x, y, z)] = role
+    for i, (x0, x1, y) in enumerate(LAMPS[:chips]):
+        w.fill(x0, y, -12, x1, y, -11 if x0 == x1 else -12, f"lamp{i}")
     return w
 
 
@@ -245,6 +254,11 @@ ROLE_TEXTURE["core_glow"] = "part_glow"
 TINT["core_glow"] = TINT_CORE_IN_WEAPON
 ROLE_TEXTURE["weapon_teal"] = "part_glow"
 TINT["weapon_teal"] = 5
+LIT = set()  # roles drawn at full brightness whatever the light
+for i in range(len(LAMPS)):
+    ROLE_TEXTURE[f"lamp{i}"] = "part_glow"
+    TINT[f"lamp{i}"] = TINT_LAMP + i
+    LIT.add(f"lamp{i}")
 
 
 def frame():
@@ -308,7 +322,10 @@ def model(part, display=None):
             if role in TINT:
                 f["tintindex"] = TINT[role]
             faces[face] = f
-        elements.append({"from": [fx0, fy0, fz0], "to": [fx1, fy1, fz1], "faces": faces})
+        element = {"from": [fx0, fy0, fz0], "to": [fx1, fy1, fz1], "faces": faces}
+        if role in LIT:
+            element["forge_data"] = {"block_light": 15, "sky_light": 15}
+        elements.append(element)
     textures["particle"] = textures.get("part_metal", next(iter(textures.values())))
     gui_scale = round(min(1.4, 0.625 * 16 / max(1, extent)), 3)
     return {
@@ -373,10 +390,15 @@ def main():
     for name in ("lapis_catalyst", "magnatite_catalyst", "illyrium_catalyst", "allthemodium_catalyst"):
         (models_dir / f"{name}.json").write_text(json.dumps({"parent": "bsp_weapons:item/catalyst"}, indent=2) + "\n")
     print("catalyst item models: 4")
-    pistol = weapon("laser_pistol", [frame(), by_name["weapon_core"], by_name["focused_barrel"], by_name["energy_cell"], by_name["standard_grip"], by_name["scope"]])
-    data, n = model(pistol, WEAPON_DISPLAY)
-    (models_dir / "laser_pistol.json").write_text(json.dumps(data, indent=2) + "\n")
-    print(f"laser_pistol: {len(pistol.cubes)} voxels -> {n} cubes")
+    # the pistol once for each number of lit lamps; the item's "chips" property picks the model (the highest match wins)
+    pistol_parts = [frame(), by_name["weapon_core"], by_name["focused_barrel"], by_name["energy_cell"], by_name["standard_grip"], by_name["scope"]]
+    for chips in range(len(LAMPS) + 1):
+        pistol = weapon("laser_pistol", pistol_parts, chips)
+        data, n = model(pistol, WEAPON_DISPLAY)
+        if chips == 0:
+            data["overrides"] = [{"predicate": {"bsp_weapons:chips": c}, "model": f"bsp_weapons:item/laser_pistol_chips_{c}"} for c in range(1, len(LAMPS) + 1)]
+        (models_dir / ("laser_pistol.json" if chips == 0 else f"laser_pistol_chips_{chips}.json")).write_text(json.dumps(data, indent=2) + "\n")
+    print(f"laser_pistol: {len(pistol.cubes)} voxels -> {n} cubes with every lamp lit, {len(LAMPS) + 1} models")
 
 
 if __name__ == "__main__":

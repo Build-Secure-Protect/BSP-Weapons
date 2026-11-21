@@ -169,6 +169,10 @@ public class PartSystemGameTests {
         h.assertTrue(many.augments().size() == WeaponSpec.MAX_AUGMENTS, "chips are capped at " + WeaponSpec.MAX_AUGMENTS);
         h.assertTrue(many.augments().get(0).durability() == FittedChip.MAX_DURABILITY, "a chip's points are clamped at " + FittedChip.MAX_DURABILITY);
         h.assertTrue(!Validation.isValid(many), "a weapon with more chips than slots is refused");
+        // the most slots a config can give (eight a tier and the S roll's one) all survive the tag: no fitted chip is ever dropped
+        WeaponSpec nine = new WeaponSpec(spec.pattern(), spec.coreTier(), spec.parts(), spec.roll(), java.util.Collections.nCopies(8 + 1, new FittedChip(id("coolant"), Rarity.RARE, 4)));
+        h.assertTrue(WeaponSpec.fromTag(nine.toTag()).augments().size() == 9 && WeaponSpec.fromTag(nine.toTag()).equals(nine), "nine chips round-trip through the tag");
+        h.assertTrue(SheetCalculator.augmentSlots(nine) <= WeaponSpec.MAX_AUGMENTS && WeaponSpec.MAX_AUGMENTS == com.mrgregles.bsp_weapons.item.WeaponItem.LAMPS, "a weapon never has more slots than a tag holds, and every chip a tag holds has a lamp");
         // the old string list of chips reads as no chips at all
         CompoundTag old = spec.toTag();
         net.minecraft.nbt.ListTag strings = new net.minecraft.nbt.ListTag();
