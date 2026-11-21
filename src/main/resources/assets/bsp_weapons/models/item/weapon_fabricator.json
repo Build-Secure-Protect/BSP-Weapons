@@ -1,5 +1,5 @@
 {
-  "parent": "bsp_weapons:block/weapon_fabricator",
+  "parent": "bsp_weapons:block/weapon_fabricator_parked",
   "display": {
     "gui": {
       "rotation": [

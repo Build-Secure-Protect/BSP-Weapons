@@ -43,6 +43,8 @@ BOXES = [
     ("fabricate.no_job", (), 162, 2), ("fabricate.busy", (), 162, 2), ("fabricate.out_full", (), 162, 2), ("fabricate.no_material", ("3",), 162, 2), ("fabricate.not_a_material", ("Unobtainium-Allthemodium Alloy Ingot",), 162, 2),
     ("fabricate.wrong_kind", ("Unobtainium-Allthemodium Alloy", "barrel"), 162, 2), ("fabricate.too_few", ("3", "Unobtainium-Allthemodium Alloy Ingot", "2"), 162, 2), ("fabricate.need_material", ("4", "Prismarine Crystals"), 162, 2),
     ("fabricate.need_extra", ("2", "Redstone Dust"), 162, 2), ("fabricate.no_power", ("19,999", "20,000"), 162, 2),
+    # the recipe page (compat/Jei, 132 wide): the price line in 118
+    ("gui.fabricator.price", ("2,500", "4"), 118, 1),
 ]
 
 

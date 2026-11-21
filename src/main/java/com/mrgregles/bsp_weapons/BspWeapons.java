@@ -32,6 +32,7 @@ public class BspWeapons {
         ModItems.register(context.getModEventBus());
         com.mrgregles.bsp_weapons.registry.ModRecipes.register(context.getModEventBus());
         com.mrgregles.bsp_weapons.registry.ModEntities.register(context.getModEventBus());
+        com.mrgregles.bsp_weapons.registry.ModLoot.register(context.getModEventBus());
         WeaponsNetwork.register();
         MinecraftForge.EVENT_BUS.addListener(WeaponsNetwork::onDatapackSync);
         if (FMLEnvironment.dist == Dist.CLIENT) com.mrgregles.bsp_weapons.client.ClientSetup.register(context.getModEventBus());

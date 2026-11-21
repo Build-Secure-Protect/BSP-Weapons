@@ -6,11 +6,13 @@ import com.mrgregles.bsp_weapons.enhancer.MachineEnergy;
 import com.mrgregles.bsp_weapons.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.util.Mth;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -19,6 +21,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
@@ -32,8 +36,9 @@ import javax.annotation.Nullable;
  * The fabricator's inventory (see {@link Fabricating} for the slots), its Forge Energy store (D99, D114; capacity and
  * intake from the config, on every side, never giving charge out), its {@link Fabrication} (the chosen row and the job
  * under way, saved with the block, R30) and its item capability for pipes (D105): inputs go in from any side into their
- * slots, the product comes out of OUT from below. The server ticks the job; clients hear the charge at every twentieth and
- * whether the machine is working, for the look (R25).
+ * slots, the product comes out of OUT from below. The server ticks the job; clients hear the charge at every twentieth and,
+ * for the look (R25, R26), whether the machine is working, on what and for how long: they run the job's motion from that
+ * by their own clock, and show the product on the tray for a moment when the work stops.
  */
 public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProvider {
     private final ItemStackHandler items = new ItemStackHandler(Fabricating.SLOTS) {
@@ -55,6 +60,9 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
     private LazyOptional<IItemHandler> itemsOut = LazyOptional.of(() -> new Sided(false, true));
     private int lastStep = -1;
     private boolean workingSynced;
+    private ItemStack shown = ItemStack.EMPTY, landed = ItemStack.EMPTY;
+    private int shownLeft, shownTotal = 1;
+    private long shownAt = -1, landedAt = -1;
 
     public WeaponFabricatorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.WEAPON_FABRICATOR_ENTITY.get(), pos, state);
@@ -157,15 +165,78 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         if (tag.contains("Items")) items.deserializeNBT(tag.getCompound("Items"));
         if (tag.contains("Energy")) energy.set(tag.getInt("Energy"));
         if (tag.contains("Job")) state.load(tag.getCompound("Job"));
-        if (tag.contains("Working")) workingSynced = tag.getBoolean("Working");
+        if (tag.contains("Working")) heard(tag);
     }
 
-    /** What clients get: the charge and whether the machine works, not the items or the product (the menu carries those). */
+    /** A client hears the machine's state: a job's product and time, or that the work has stopped and the product lands. */
+    private void heard(CompoundTag tag) {
+        boolean was = workingSynced;
+        workingSynced = tag.getBoolean("Working");
+        if (workingSynced) {
+            shown = ItemStack.of(tag.getCompound("Product"));
+            shownTotal = Math.max(1, tag.getInt("TicksTotal"));
+            shownLeft = Mth.clamp(tag.getInt("TicksLeft"), 0, shownTotal);
+            shownAt = level == null ? -1 : level.getGameTime();
+            landed = ItemStack.EMPTY;
+        } else {
+            if (was && !shown.isEmpty() && level != null) {
+                landed = shown;
+                landedAt = level.getGameTime();
+            }
+            shown = ItemStack.EMPTY;
+        }
+    }
+
+    /** The product a client last heard is being made; empty when idle. */
+    public ItemStack shown() {
+        return shown;
+    }
+
+    /** The job's progress as a client sees it, 0 to 1, run on from what it last heard by the world's clock. */
+    public float shownProgress(float partial) {
+        if (!workingSynced || level == null) return 0;
+        if (shownAt < 0) shownAt = level.getGameTime();
+        return Mth.clamp(1 - (shownLeft - (level.getGameTime() - shownAt) - partial) / shownTotal, 0, 1);
+    }
+
+    /** The product on its way to the tray or lying on it (R25); empty once its two seconds are over. */
+    public ItemStack landed() {
+        if (!landed.isEmpty() && (level == null || level.getGameTime() - landedAt >= JobLook.LANDING + JobLook.LYING)) landed = ItemStack.EMPTY;
+        return landed;
+    }
+
+    /** Ticks since the work stopped and the product left the bed. */
+    public float landedFor(float partial) {
+        return level == null ? 0 : level.getGameTime() - landedAt + partial;
+    }
+
+    /** One client tick: a spark at the nozzle while the head is out over the work. */
+    public void clientTick() {
+        if (level == null || !workingSynced || shown.isEmpty()) return;
+        float p = shownProgress(0);
+        JobLook.Build build = JobLook.of(shown);
+        if (p >= 1 || JobLook.out(p) < 1 || level.random.nextInt(3) != 0) return;
+        Vec3 at = JobLook.world(worldPosition, getBlockState().getValue(WeaponFabricatorBlock.FACING), JobLook.headX(build, p) + 1, 9, JobLook.headZ(build, p) + 1);
+        level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, (level.random.nextDouble() - 0.5) * 0.4, 0.15 + level.random.nextDouble() * 0.2, (level.random.nextDouble() - 0.5) * 0.4);
+    }
+
+    /** The whole machine, both spaces, so the moving pieces are drawn while only the console's half is in view. */
+    @Override
+    public AABB getRenderBoundingBox() {
+        return new AABB(worldPosition).inflate(1, 0.25, 1);
+    }
+
+    /** What clients get: the charge, whether the machine works and, while it does, the product and its time; not the items in the slots (the menu carries those). */
     @Override
     public CompoundTag getUpdateTag() {
         CompoundTag tag = new CompoundTag();
         tag.putInt("Energy", energy.getEnergyStored());
         tag.putBoolean("Working", state.working());
+        if (state.working()) {
+            tag.put("Product", state.product().save(new CompoundTag()));
+            tag.putInt("TicksLeft", state.ticksLeft());
+            tag.putInt("TicksTotal", state.ticksTotal());
+        }
         return tag;
     }
 

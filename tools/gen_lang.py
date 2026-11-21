@@ -184,6 +184,11 @@ KEYS = {
     f"gui.{MOD}.fabricator.working": "Making %s: %s s left.",
     f"gui.{MOD}.fabricator.cost": "MAKE: %s FE, %s.",
     f"gui.{MOD}.fabricator.count": "%s × %s",
+    # WP-7e: the recipe pages (D128, D132)
+    f"jei.{MOD}.roll": "Optional: a catalyst here sets the rarity",
+    f"jei.{MOD}.info.weapon_assembler": "Builds a weapon from an Engram, a Weapon Core and one part for each slot the Engram names. A catalyst in ROLL is spent to set the weapon's roll. TAKE APART spends a catalyst and gives the Core and parts back.",
+    f"jei.{MOD}.info.weapon_enhancer": "Fits augment chips into a weapon's sockets and takes them out, raises the weapon to a higher Weapon Core, and repairs it with ingots or gems of a material its parts are made of. Runs on Forge Energy.",
+    f"jei.{MOD}.info.weapon_fabricator": "Makes weapon parts from ingots and gems, augment chips, Engrams from a Blank Engram, Weapon Cores, catalysts and Energy Rounds. A catalyst in ROLL is spent to set a part's or chip's roll. Runs on Forge Energy.",
 }
 AUGMENT_NAMES = {"quick_draw": "Quick-draw", "extended_cell": "Extended Cell"}
 for name in gen_weapon_data.AUGMENTS:

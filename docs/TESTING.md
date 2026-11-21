@@ -202,3 +202,56 @@ In game:
 - [ ] The Board: WEAPON and CHIP IN read whole under their slots; the keys sit clear below the slot labels; the status line runs the full width under both columns ("Socket 1 chosen: REMOVE takes Piercing Chip." whole); the gauge spans the right column; the Core line and chip rows sit in the wider column.
 - [ ] The Catalogue: the tabs read PARTS CHIPS ENGRAM MORE whole; ten rows in the list with a pixel between the chosen row's frame and its neighbours; "Laser Pistol Engram" whole in its row; MATERIAL reads whole under its slot; "×16" never touches the need's name; MAKE, its price and the progress bar sit on one row with the percentage inside the bar; the odds line and the two-row status sit under them clear of the inventory.
 - [ ] The hotbar and inventory: the Weapon Assembler, Weapon Enhancer and Weapon Fabricator icons fill their slots and sit centred, each recognisable as its machine (pod and console, spire, printer frame); in hand and on the ground they look as before.
+
+## 2026-11-19: WP-7e, the recipe pages and the creative tab's parts (unreleased)
+
+Headless: 4 GameTests in the `recipe_pages` batch (72 required in all): there is a page for every row of the catalogue, in its order, and none for a job this server cannot make or one that names nothing; a part's page runs its materials and its products in step (the right count of each material its kind takes, the part in that same material at a Normal roll, no gem on a barrel's page); a chip's page shows its gem, its redstone and the chip, a Core's, the engram's and the round's page their recipe, and only part and chip pages show catalysts, and only catalysts this server can make; the creative tab's parts are every part type in every material it can be made of, once each, at a Normal roll, in the part types' order.
+
+Not tested in game or headless: everything JEI and EMI draw or do (the plugin loading, the category, its slots, arrow and texts, the cycling and pinning, the tooltips, the click area, the information pages, the item list), the mod starting with JEI absent, and the creative tab's length in a client. The plugin is compiled against JEI 15.74.0.234.
+
+In game, with JEI:
+- [ ] The game starts and a world opens with JEI installed, and again with JEI (and EMI) removed; the log names no error from `bsp_weapons`.
+- [ ] JEI's item list shows every part in every material (search "focused barrel": one entry a material, each tinted), the seven chips and the Weapon Cores as separate entries. Hovering a part shows its rarity and material and what that material gives it; two materials of one part show different numbers.
+- [ ] The BSP-Weapons creative tab: machines, Blank Engram, engram, catalysts, round, chips and Cores first, then every part type in every material, barrels to optics. A part taken from it fits the Assembler.
+- [ ] Press R on a Tetrium Focused Barrel: the Weapon Fabricator category opens on one page with the dark board, "Focused Barrel" on top, three Tetrium Ingots in the first slot, a catalyst cycling in the second, a teal arrow filling over four seconds, the Tetrium barrel in OUT, and "800 FE · 4 s" under them. Neither slot cycles to another material.
+- [ ] Open the category from the Weapon Fabricator's item (R on the machine, or the category tab): the part pages cycle the material and the product together each second, always the same material in both.
+- [ ] Hover the catalyst slot on a part or chip page: the catalyst's own tooltip and, in violet, "Optional: a catalyst here sets the rarity". A Core, engram, catalyst or round page has no catalyst slot; a Core II page has no second slot.
+- [ ] Press U on a Lapis Catalyst: the part and chip pages are among its uses. Press R on a Piercing Chip: its page alone (a diamond, two redstone dust). Press R on a Tier III Weapon Core: the Core III page alone.
+- [ ] Without Allthemodium installed there is no page for Weapon Core IV, Core V or the Allthemodium Catalyst, and that catalyst never appears in a ROLL slot; with it installed they appear.
+- [ ] In the Fabricator's own screen, hovering the progress bar shows JEI's "Show Recipes" and a click opens the category; the rest of the screen behaves as before, and JEI's item list sits clear of the 300 px panel.
+- [ ] Press R on each machine's item: an Information page says what the machine does, the text wrapped inside JEI's page.
+- [ ] With EMI installed beside JEI: the same pages appear in EMI.
+- [ ] After `/reload` with a datapack that adds a material: JEI's pages show it (the creative tab lists it after rejoining).
+
+## 2026-11-19: WP-7f, engrams in loot (unreleased)
+
+Headless: 3 GameTests in the `engram_loot` batch (75 required in all): the two rule files load from the server's data and name the right tables (the ordinary one every chest table of Minecraft and of other mods but the rare ones and our own; the rare one strongholds, bastions, end cities and Better Strongholds; neither a mob's, a block's, fishing or archaeology); a roll keeps the chest's own loot and adds one engram at the chance given, never more, and nothing when engram loot is off or the table is not a chest's; 3,000 rolls each of the real dungeon, stronghold library and end city tables through the game's own loot code give engrams at about the config chances, and never two in one chest.
+
+Not tested in game or headless: a chest placed by world generation actually holding an engram, Lootr's per-player chests, other mods' structures in the full pack, a full chest, the Loot Integrations file in `docs/LOOT.md` (written from that mod's own data files, never run), Mohist.
+
+In game:
+- [ ] `/loot give @s loot minecraft:chests/stronghold_library` about thirty times: a few Laser Pistol Engrams among the books, never two from one command. The same with `minecraft:chests/simple_dungeon` gives one far more seldom.
+- [ ] Set `rareEngramChance = 1.0` in the world's `serverconfig/bsp_weapons-server.toml`: every stronghold, bastion and end city chest opened for the first time holds exactly one engram beside its usual loot. Set it back.
+- [ ] Set `engramLoot = false`: `/loot give @s loot minecraft:chests/end_city_treasure` gives no engram however often it is run.
+- [ ] A Lootr chest in a dungeon: two players each open it and each has their own roll.
+- [ ] A YUNG's Better Strongholds chest with `rareEngramChance = 1.0` holds an engram; a Better Dungeons chest with `engramChance = 1.0` holds one.
+- [ ] `/loot give @s loot minecraft:entities/zombie` and fishing never give an engram.
+- [ ] An engram from a chest goes in the Weapon Assembler's ENGRAM slot and works as a made one does.
+
+## 2026-11-19: the Weapon Fabricator's job in the world (unreleased)
+
+Headless: 3 GameTests in the `job_look` batch (78 required in all): an idle machine tells clients no product, a working one tells the product under way with its ticks left and in all and never the slots or the chosen row, a block entity hearing that shows the product as a part's build and nothing once the machine stops, and the product is in OUT when the job ends; every product has its build (part, chip, slate, Core, and rounds and catalysts as a stack), nothing stands at a job's start and everything at its end, steps only add, the head is parked at the start and the end and stays between the posts all the way, and the product's flight starts on the bed and ends in the tray; the model's voxels fall in the tower's or the console's space, front ahead of back, for all four facings.
+
+Not tested in game or headless: everything drawn. The bridge, the head, the growing product, the lamp, the sparks and the product on the tray are client code that no headless test runs, and none of it has been seen in a client: the pieces' places against the body, their shading and brightness against the baked model, the size and lie of the item on the tray, and the look under a shader pack are all unchecked.
+
+In game:
+- [ ] A placed, idle Weapon Fabricator looks as before from every side: the bridge across the back with the head near its right end, level with the rails, no gap or doubled piece, and shaded like the rest of the machine. Its item in the hotbar, in hand and on the ground still shows the bridge and head.
+- [ ] Place one facing each of the four ways: the bridge and head sit in the same place on the machine each time.
+- [ ] Make a Focused Barrel and step back: the head runs out from its corner, the bridge steps forward and back over the bed while the head sweeps left and right, sparks rise from the nozzle, the nozzle and the console's lamp glow in the dark, and the barrel grows in three layers in the material's colour (try iron, then Tetrium). Near the end the head runs home.
+- [ ] When the job ends the barrel itself rises from the bed, turns once, lands flat in the tray behind the console, lies there about two seconds and is gone; OUT holds it the whole time. Shift-click it out of OUT at once: the tray still shows it for its two seconds.
+- [ ] A chip grows as a gunmetal clasp, a crystal in a gold frame and a tip, lit in the augment's colour. An engram shows the Slate on the bed and the head visiting each teal dot as it is written. A Weapon Core grows as a four-high cube lit in its tier's colour. A catalyst and rounds grow as three small slabs.
+- [ ] Start a job, close the screen and walk away until the machine unloads, then come back mid-job: the product is as far along as the progress bar says.
+- [ ] A second player who never opened the screen sees the same motion.
+- [ ] Break the machine mid-job: the motion ends with the block and the product drops.
+- [ ] Look at the machine with only the console half on screen: the bridge and tray pieces are still drawn.
+- [ ] With a shader pack (Oculus), if the pack uses one: the moving pieces are lit like the body.

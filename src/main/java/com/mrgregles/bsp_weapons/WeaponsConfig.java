@@ -4,7 +4,7 @@ import net.minecraftforge.common.ForgeConfigSpec;
 
 import java.util.List;
 
-/** The server config: the multipliers of the layers (D7, D22, D29), the caps, firing, and the two powered machines' charges. Numbers the owner tunes. */
+/** The server config: the multipliers of the layers (D7, D22, D29), the caps, firing, the two powered machines' charges, and engrams in loot. Numbers the owner tunes. */
 public final class WeaponsConfig {
     public static final ForgeConfigSpec SPEC;
     public static final ForgeConfigSpec.ConfigValue<List<? extends Double>> TIER_MULTIPLIERS;
@@ -20,6 +20,9 @@ public final class WeaponsConfig {
     public static final ForgeConfigSpec.IntValue ENHANCER_CAPACITY, ENHANCER_MAX_RECEIVE, FIT_CHARGE, UPGRADE_CHARGE, REPAIR_CHARGE;
     public static final ForgeConfigSpec.DoubleValue REPAIR_SHARE;
     public static final ForgeConfigSpec.IntValue FABRICATOR_CAPACITY, FABRICATOR_MAX_RECEIVE, PART_CHARGE, CHIP_CHARGE, ENGRAM_CHARGE, CORE_CHARGE_PER_TIER, CATALYST_CHARGE, ROUND_CHARGE, OTHER_CHARGE, FABRICATE_TICKS;
+
+    public static final ForgeConfigSpec.BooleanValue ENGRAM_LOOT;
+    public static final ForgeConfigSpec.DoubleValue ENGRAM_CHANCE, RARE_ENGRAM_CHANCE;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -66,6 +69,11 @@ public final class WeaponsConfig {
         ROUND_CHARGE = b.comment("Forge Energy a batch of rounds draws.").defineInRange("roundCharge", 100, 0, 100000000);
         OTHER_CHARGE = b.comment("Forge Energy a fabricating recipe of any other kind draws.").defineInRange("otherCharge", 1000, 0, 100000000);
         FABRICATE_TICKS = b.comment("Ticks every job takes from its start to the product reaching OUT (D99: about four seconds).").defineInRange("fabricateTicks", 80, 1, 72000);
+        b.pop();
+        b.push("loot");
+        ENGRAM_LOOT = b.comment("Engrams turn up in chest loot (D32). False: none are added, for a pack that hands them out another way.").define("engramLoot", true);
+        ENGRAM_CHANCE = b.comment("The chance that an ordinary loot chest holds an engram (0.03 = three chests in a hundred).").defineInRange("engramChance", 0.03, 0.0, 1.0);
+        RARE_ENGRAM_CHANCE = b.comment("The chance that a stronghold, bastion or end city chest holds an engram.").defineInRange("rareEngramChance", 0.12, 0.0, 1.0);
         b.pop();
         SPEC = b.build();
     }

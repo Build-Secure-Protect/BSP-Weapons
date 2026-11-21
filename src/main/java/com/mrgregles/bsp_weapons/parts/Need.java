@@ -12,6 +12,9 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.tags.ITag;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Something the Weapon Fabricator asks for (D101, D102, D112 to D118): so many of an item, or so many of anything in an
  * item tag. Written in JSON as {@code {"tag": "forge:gems/diamond", "count": 1}} or {@code {"item": "minecraft:redstone",
@@ -73,6 +76,16 @@ public record Need(ResourceLocation id, boolean tag, int count) {
     /** The need as a recipe ingredient (for JEI and the recipe's ingredient list). */
     public Ingredient ingredient() {
         return tag ? Ingredient.of(tagKey()) : Ingredient.of(ForgeRegistries.ITEMS.getValue(id));
+    }
+
+    /** Every item on this server that meets the need, each as a stack of the count asked for (the recipe pages cycle through them). */
+    public List<ItemStack> stacks() {
+        if (!tag) return ForgeRegistries.ITEMS.containsKey(id) ? List.of(new ItemStack(ForgeRegistries.ITEMS.getValue(id), count)) : List.of();
+        ITag<Item> t = ForgeRegistries.ITEMS.tags() == null ? null : ForgeRegistries.ITEMS.tags().getTag(tagKey());
+        if (t == null || t.isEmpty()) return List.of();
+        List<ItemStack> out = new ArrayList<>();
+        for (Item item : t) out.add(new ItemStack(item, count));
+        return out;
     }
 
     /** A name for a sentence: the item's, or the tag's first item's, or the tag itself when nothing on this server is in it. */

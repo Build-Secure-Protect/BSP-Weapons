@@ -24,7 +24,10 @@ public final class ClientSetup {
     public static void register(IEventBus modBus) {
         modBus.addListener(ClientSetup::onItemColours);
         modBus.addListener(ClientSetup::onClientSetup);
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerEntityRenderer(ModEntities.LASER_BOLT.get(), LaserBoltRenderer::new));
+        modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
+            e.registerEntityRenderer(ModEntities.LASER_BOLT.get(), LaserBoltRenderer::new);
+            e.registerBlockEntityRenderer(ModBlocks.WEAPON_FABRICATOR_ENTITY.get(), WeaponFabricatorRenderer::new);
+        });
         modBus.addListener(WeaponHud::register);
     }
 

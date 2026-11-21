@@ -68,6 +68,9 @@ def main():
     needed = {k for k in needed if not k.endswith(".")}
     for tab in ("parts", "chips", "engram", "more"):
         needed.add(f"gui.{MOD}.fabricator.tab.{tab}")
+    # the machines' information pages are built as "jei." + MODID + ".info." + the machine's item name
+    for machine in ("weapon_assembler", "weapon_enhancer", "weapon_fabricator"):
+        needed.add(f"jei.{MOD}.info.{machine}")
     missing = sorted(k for k in needed if k not in lang)
     unused = sorted(k for k in lang if k not in needed and not k.startswith("itemGroup.") and k != f"{MOD}.name" and k != f"item.{MOD}.weapon_core")
     bad = 0

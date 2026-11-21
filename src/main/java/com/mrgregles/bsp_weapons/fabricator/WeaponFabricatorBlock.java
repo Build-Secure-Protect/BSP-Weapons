@@ -123,11 +123,12 @@ public class WeaponFabricatorBlock extends HorizontalDirectionalBlock implements
         return new WeaponFabricatorBlockEntity(pos, state);
     }
 
-    /** The job under way runs on the server's ticks (R30: with the screen closed too). */
+    /** The job under way runs on the server's ticks (R30: with the screen closed too); a client only throws the sparks. */
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != ModBlocks.WEAPON_FABRICATOR_ENTITY.get()) return null;
+        if (type != ModBlocks.WEAPON_FABRICATOR_ENTITY.get()) return null;
+        if (level.isClientSide) return (lvl, pos, st, be) -> ((WeaponFabricatorBlockEntity) be).clientTick();
         return (lvl, pos, st, be) -> ((WeaponFabricatorBlockEntity) be).serverTick();
     }
 

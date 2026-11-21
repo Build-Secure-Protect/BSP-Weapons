@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "entries": [
+    "bsp_weapons:engrams_common",
+    "bsp_weapons:engrams_rare"
+  ]
+}

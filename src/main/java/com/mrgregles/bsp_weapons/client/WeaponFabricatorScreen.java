@@ -52,7 +52,9 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
     private static final int TABS_X = 133, TABS_Y = 5, TAB_W = 40, TAB_STEP = 41, TAB_H = 12;
     private static final int LIST_X = 6, LIST_Y = 24, LIST_W = 124, LIST_H = 122, ROW_X = 10, ROW_Y = 29, ROW_W = 114, ROW_H = 11, ROWS = 10, BAR_X = 126, BAR_Y = 26, BAR_H = 118;
     private static final int RIGHT_X = 134, NAME_W = 150, NEEDS_Y = 38, GHOST_X = 166, NEED_TEXT_X = 202, NEED_W = 84;
-    private static final int PROGRESS_X = 252, PROGRESS_Y = 100, PROGRESS_W = 44, PROGRESS_H = 14, GAUGE_X = 290, GAUGE_Y = 24, GAUGE_W = 8, GAUGE_H = 40;
+    /** The progress bar's box; a click on it opens the machine's recipe pages where a recipe viewer is installed (D131). */
+    public static final int PROGRESS_X = 252, PROGRESS_Y = 100, PROGRESS_W = 44, PROGRESS_H = 14;
+    private static final int GAUGE_X = 290, GAUGE_Y = 24, GAUGE_W = 8, GAUGE_H = 40;
     private static final int MAKE_X = 134, MAKE_Y = 100, MAKE_W = 40, KEY_H = 14, PRICE_X = 180, ODDS_Y = 116, STATUS_Y = 126, STATUS_ROW = 10, STATUS_ROWS = 2, STATUS_W = 162, LABEL_W = 46;
     private static final String[] SLOT_KEYS = {"material", "roll", "extra", "out"};
     private final ItemStackHandler items;

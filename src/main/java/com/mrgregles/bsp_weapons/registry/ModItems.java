@@ -2,6 +2,7 @@ package com.mrgregles.bsp_weapons.registry;
 
 import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.data.WeaponData;
+import com.mrgregles.bsp_weapons.fabricator.Fabricating;
 import com.mrgregles.bsp_weapons.item.AugmentChipItem;
 import com.mrgregles.bsp_weapons.item.BlankEngramItem;
 import com.mrgregles.bsp_weapons.item.CatalystItem;
@@ -13,11 +14,13 @@ import com.mrgregles.bsp_weapons.item.WeaponItem;
 import net.minecraft.world.item.BlockItem;
 import com.mrgregles.bsp_weapons.parts.PartKind;
 import com.mrgregles.bsp_weapons.parts.Rarity;
+import com.mrgregles.bsp_weapons.parts.WeaponMaterial;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -100,8 +103,7 @@ public final class ModItems {
                     WeaponData.augments().values().stream().filter(Augment::available).sorted(java.util.Comparator.comparing(a -> a.id().toString()))
                             .forEach(a -> output.accept(AUGMENT_CHIP.get().of(a.id(), Rarity.NORMAL)));
                     for (int tier = 1; tier <= CoreItem.ROMAN.length; tier++) output.accept(WEAPON_CORE.get().of(tier));
-                    ResourceLocation iron = new ResourceLocation(BspWeapons.MODID, "iron");
-                    for (RegistryObject<PartItem> p : PARTS) output.accept(p.get().of(iron, Rarity.NORMAL));
+                    for (ItemStack part : tabParts()) output.accept(part);
                 })
                 .build());
     }
@@ -112,6 +114,22 @@ public final class ModItems {
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
         TABS.register(modBus);
+    }
+
+    /**
+     * The creative tab's parts (D127, D133): every part type in every material it can be made of on this server
+     * ({@link Fabricating#materialsFor}), at a Normal roll, type by type in tab order and material by id. A kind with no
+     * material known yet (the part data has not arrived) shows its parts in iron.
+     */
+    public static List<ItemStack> tabParts() {
+        List<ItemStack> out = new ArrayList<>();
+        ResourceLocation iron = new ResourceLocation(BspWeapons.MODID, "iron");
+        for (RegistryObject<PartItem> p : PARTS) {
+            List<WeaponMaterial> materials = Fabricating.materialsFor(p.get().kind());
+            if (materials.isEmpty()) out.add(p.get().of(iron, Rarity.NORMAL));
+            for (WeaponMaterial m : materials) out.add(p.get().of(m.id(), Rarity.NORMAL));
+        }
+        return out;
     }
 
     /** The weapon item of a pattern, or null. */

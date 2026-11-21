@@ -294,6 +294,34 @@ def write(folder, items, root=None):
     print(f"{folder}: {len(items)}")
 
 
+# ---- engrams in chest loot (D17, D32): two global loot modifiers of type bsp_weapons:engrams. The ordinary one adds to every
+# table whose path holds "chests/", whatever mod it is from; the rare one to strongholds, bastions and end cities, which the
+# ordinary one leaves alone. The chances are in the server config. chests/engrams is a loot table of our own for packs that
+# hand engrams out through another mod instead (docs/LOOT.md); neither modifier adds to it. ----------------------------------
+RARE_TABLES = ["minecraft:chests/stronghold_*", "minecraft:chests/bastion_*", "minecraft:chests/end_city_treasure", "betterstrongholds:*"]
+
+
+def loot_modifiers():
+    data = Path(__file__).resolve().parent.parent / "src/main/resources/data"
+    engrams = [f"bsp_weapons:{name}_engram" for name in PATTERNS]
+    mods = data / "bsp_weapons/loot_modifiers"
+    mods.mkdir(parents=True, exist_ok=True)
+    (mods / "engrams_common.json").write_text(json.dumps({
+        "type": "bsp_weapons:engrams", "conditions": [], "rare": False, "contains": "chests/", "except": RARE_TABLES + ["bsp_weapons:*"], "engrams": engrams}, indent=2) + "\n")
+    (mods / "engrams_rare.json").write_text(json.dumps({
+        "type": "bsp_weapons:engrams", "conditions": [], "rare": True, "tables": RARE_TABLES, "engrams": engrams}, indent=2) + "\n")
+    forge = data / "forge/loot_modifiers"
+    forge.mkdir(parents=True, exist_ok=True)
+    (forge / "global_loot_modifiers.json").write_text(json.dumps({"replace": False, "entries": ["bsp_weapons:engrams_common", "bsp_weapons:engrams_rare"]}, indent=2) + "\n")
+    chests = data / "bsp_weapons/loot_tables/chests"
+    chests.mkdir(parents=True, exist_ok=True)
+    (chests / "engrams.json").write_text(json.dumps({
+        "type": "minecraft:chest",
+        "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": e, "weight": 1} for e in engrams] + [{"type": "minecraft:empty", "weight": 9 * len(engrams)}]}],
+    }, indent=2) + "\n")
+    print("loot modifiers: 2 (+ the list in data/forge, + chests/engrams)")
+
+
 LOOT = Path(__file__).resolve().parent.parent / "src/main/resources/data/bsp_weapons/loot_tables/blocks"
 
 
@@ -327,6 +355,7 @@ def main():
     for name in ("tetrium", "magnatite", "charged_magnatite", "illyrium"):
         (ingot_tags / f"{name}.json").write_text(json.dumps({"replace": False, "values": [f"bsp_core:{name}_ingot"]}, indent=2) + "\n")
     print("forge ingot tags for BSP-Core's metals: 4")
+    loot_modifiers()
     write("bands", [(f"band_{n}", band(n)) for n in range(1, 6)])
     write("materials", MATERIALS)
     write("part_types", list(PART_TYPES.items()))

@@ -70,3 +70,11 @@ description='''${mod_description}'''
     versionRange="${mekanism_version_range}"
     ordering="NONE"
     side="BOTH"
+
+# Optional: the Weapon Fabricator's recipe pages.
+[[dependencies.${mod_id}]]
+    modId="jei"
+    mandatory=false
+    versionRange="${jei_version_range}"
+    ordering="NONE"
+    side="CLIENT"

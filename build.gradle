@@ -75,6 +75,12 @@ repositories {
         url = 'https://modmaven.dev/'
         content { includeGroup 'mekanism' }
     }
+    // JEI's api (the same Maven mirrors it).
+    maven {
+        name = 'JEI'
+        url = 'https://modmaven.dev/'
+        content { includeGroup 'mezz.jei' }
+    }
     // Dev-run-only jars, not shipped.
     flatDir { dirs 'libs' }
 }
@@ -105,6 +111,13 @@ dependencies {
     if (project.hasProperty('withMek')) {
         runtimeOnly fg.deobf("mekanism:Mekanism:${mekanism_version}")
     }
+
+    // JEI: optional, compile only against its api (the recipe pages in compat/Jei). -PwithJei on a run loads it.
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
+    if (project.hasProperty('withJei')) {
+        runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
+    }
 }
 
 tasks.named('processResources', ProcessResources).configure {
@@ -120,6 +133,7 @@ tasks.named('processResources', ProcessResources).configure {
             bsp_inventorysync_version_range: bsp_inventorysync_version_range,
             geckolib_version_range: geckolib_version_range,
             mekanism_version_range: mekanism_version_range,
+            jei_version_range: jei_version_range,
     ]
     inputs.properties replaceProperties
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {

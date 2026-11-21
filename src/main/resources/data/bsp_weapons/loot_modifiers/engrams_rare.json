@@ -1,0 +1,14 @@
+{
+  "type": "bsp_weapons:engrams",
+  "conditions": [],
+  "rare": true,
+  "tables": [
+    "minecraft:chests/stronghold_*",
+    "minecraft:chests/bastion_*",
+    "minecraft:chests/end_city_treasure",
+    "betterstrongholds:*"
+  ],
+  "engrams": [
+    "bsp_weapons:laser_pistol_engram"
+  ]
+}

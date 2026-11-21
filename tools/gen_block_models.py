@@ -100,10 +100,11 @@ def enhancer():
     return b
 
 
-def fabricator():
+def fabricator(parked=True):
     """The Weapon Fabricator, the Gantry Printer (D108; tools/preview/fabricator_refined.html): 32 x 16 x 16 from the tower
-    space, the bridge and head parked at the back, the bed bare, the gauge lit to four of six. Drawn with the front at z 0
-    as the page draws it and mirrored at the end so the front is the model's south face (+z) like the other machines'."""
+    space, the bed bare, the gauge lit to four of six. Drawn with the front at z 0 as the page draws it and mirrored at the
+    end so the front is the model's south face (+z) like the other machines'. parked=True adds the bridge and head parked
+    at the back, for the item; the placed block's model leaves them out, because the game draws them moving (R25)."""
     b = Part("weapon_fabricator")
     b.fill(0, 0, 0, 31, 5, 15, GUNMETAL).fill(0, 0, 0, 31, 0, 15, DARK).fill(0, 5, 0, 31, 5, 15, GOLD).fill(1, 5, 1, 30, 5, 14, LIGHT)   # the base, gold seam
     for z in range(2, 14, 3):
@@ -128,8 +129,10 @@ def fabricator():
     b.fill(28, 9, 1, 28, 9, 1, GOLD).fill(30, 9, 1, 30, 9, 1, RED)                                                                        # its two buttons
     b.fill(31, 8, 1, 31, 10, 1, GOLD).fill(31, 11, 1, 31, 11, 1, RED).fill(27, 9, 1, 27, 9, 1, GOLD)                                     # the lever and the job lamp
     b.fill(27, 6, 11, 31, 9, 15, GUNMETAL).fill(27, 10, 11, 31, 10, 15, GOLD).cut(28, 10, 12, 30, 10, 14).fill(28, 10, 12, 30, 10, 14, DARK)  # the tray, back right
-    b.fill(5, 13, 12, 26, 13, 13, GUNMETAL).fill(5, 13, 12, 26, 13, 12, GOLD).fill(5, 12, 12, 5, 12, 13, GUNMETAL).fill(26, 12, 12, 26, 12, 13, GUNMETAL)  # the bridge, parked at the back
-    b.fill(23, 10, 12, 24, 12, 13, GUNMETAL).fill(23, 13, 12, 24, 13, 13, GOLD).fill(23, 9, 12, 24, 9, 13, TEAL)                          # the head on it, nozzle down
+    if parked:
+        b.fill(5, 13, 12, 26, 13, 13, GUNMETAL).fill(5, 13, 12, 26, 13, 12, GOLD).fill(5, 12, 12, 5, 12, 13, GUNMETAL).fill(26, 12, 12, 26, 12, 13, GUNMETAL)  # the bridge, parked at the back
+    if parked:
+        b.fill(23, 10, 12, 24, 12, 13, GUNMETAL).fill(23, 13, 12, 24, 13, 13, GOLD).fill(23, 9, 12, 24, 9, 13, TEAL)                          # the head on it, nozzle down
     b.cubes = {(x, y, 15 - z): r for (x, y, z), r in b.cubes.items()}
     return b
 
@@ -238,7 +241,9 @@ def main():
     print(f"weapon_enhancer: {len(e.cubes)} voxels -> {ne} cubes; blockstates 2; item model 1")
     f = fabricator()
     data, nf = block_model(f, False)
-    (models / "weapon_fabricator.json").write_text(json.dumps(data, indent=2) + "\n")
+    (models / "weapon_fabricator_parked.json").write_text(json.dumps(data, indent=2) + "\n")
+    bare, nb = block_model(fabricator(parked=False), False)
+    (models / "weapon_fabricator.json").write_text(json.dumps(bare, indent=2) + "\n")
     (models / "weapon_fabricator_console.json").write_text(json.dumps({"textures": {"particle": "bsp_weapons:item/part_gunmetal"}, "elements": []}, indent=2) + "\n")
     variants = {}
     for facing, y in turns.items():
@@ -249,7 +254,7 @@ def main():
     (states / "weapon_fabricator.json").write_text(json.dumps({"variants": variants}, indent=2) + "\n")
     (states / "weapon_fabricator_console.json").write_text(json.dumps({"variants": {"": {"model": "bsp_weapons:block/weapon_fabricator_console"}}}, indent=2) + "\n")
     (item_models / "weapon_fabricator.json").write_text(json.dumps({
-        "parent": "bsp_weapons:block/weapon_fabricator",
+        "parent": "bsp_weapons:block/weapon_fabricator_parked",
         "display": {
             "gui": gui_transform(f),
             "ground": {"scale": [0.15, 0.15, 0.15], "translation": [-1, 2, 0]},
@@ -260,7 +265,7 @@ def main():
             "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [-2, 0, 0], "scale": [0.25, 0.25, 0.25]},
         },
     }, indent=2) + "\n")
-    print(f"weapon_fabricator: {len(f.cubes)} voxels -> {nf} cubes; blockstates 2; item model 1")
+    print(f"weapon_fabricator: {len(f.cubes)} voxels -> {nf} cubes parked, {nb} placed; blockstates 2; item model 1")
 
 
 if __name__ == "__main__":

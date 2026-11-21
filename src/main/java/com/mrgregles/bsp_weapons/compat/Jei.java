@@ -1,0 +1,202 @@
+package com.mrgregles.bsp_weapons.compat;
+
+import com.mrgregles.bsp_weapons.BspWeapons;
+import com.mrgregles.bsp_weapons.client.Text;
+import com.mrgregles.bsp_weapons.client.WeaponFabricatorScreen;
+import com.mrgregles.bsp_weapons.fabricator.Fabricating;
+import com.mrgregles.bsp_weapons.fabricator.RecipePage;
+import com.mrgregles.bsp_weapons.item.AugmentChipItem;
+import com.mrgregles.bsp_weapons.item.CoreItem;
+import com.mrgregles.bsp_weapons.item.PartItem;
+import com.mrgregles.bsp_weapons.registry.ModItems;
+import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
+import mezz.jei.api.gui.drawable.IDrawable;
+import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
+import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter;
+import mezz.jei.api.recipe.IFocusGroup;
+import mezz.jei.api.recipe.RecipeIngredientRole;
+import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.registration.IGuiHandlerRegistration;
+import mezz.jei.api.registration.IRecipeCatalystRegistration;
+import mezz.jei.api.registration.IRecipeCategoryRegistration;
+import mezz.jei.api.registration.IRecipeRegistration;
+import mezz.jei.api.registration.ISubtypeRegistration;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.registries.RegistryObject;
+
+import java.util.IdentityHashMap;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * The recipe pages for JEI (D106, D125 to D135), which EMI reads too. JEI finds this class by its annotation and only on a
+ * client that has JEI, so nothing else in the mod names it and a pack without JEI never loads it. One category, the Weapon
+ * Fabricator's, with a page per row of the machine's catalogue ({@link RecipePage}); parts, chips and Cores are told apart
+ * by material, augment and tier; the three machines each carry a page saying what they do; a click on the Catalogue's
+ * progress bar opens the category.
+ */
+@JeiPlugin
+public final class Jei implements IModPlugin {
+    public static final RecipeType<RecipePage> FABRICATING = RecipeType.create(BspWeapons.MODID, "fabricating", RecipePage.class);
+    private static final ResourceLocation UID = new ResourceLocation(BspWeapons.MODID, "jei");
+    private static final String[] MACHINES = {"weapon_assembler", "weapon_enhancer", "weapon_fabricator"};
+
+    private static final IIngredientSubtypeInterpreter<ItemStack> BY_MATERIAL = (stack, context) -> PartItem.materialOf(stack).toString();
+    private static final IIngredientSubtypeInterpreter<ItemStack> BY_AUGMENT = (stack, context) -> {
+        CompoundTag t = stack.getTag();
+        return t == null ? IIngredientSubtypeInterpreter.NONE : t.getString(AugmentChipItem.AUGMENT);
+    };
+    private static final IIngredientSubtypeInterpreter<ItemStack> BY_TIER = (stack, context) -> String.valueOf(CoreItem.tierOf(stack));
+
+    @Override
+    public ResourceLocation getPluginUid() {
+        return UID;
+    }
+
+    /** A part is its material, a chip its augment, a Core its tier (D130): rolls and wear do not make a different item to look up. */
+    @Override
+    public void registerItemSubtypes(ISubtypeRegistration registration) {
+        for (RegistryObject<PartItem> p : ModItems.PARTS) registration.registerSubtypeInterpreter(p.get(), BY_MATERIAL);
+        registration.registerSubtypeInterpreter(ModItems.AUGMENT_CHIP.get(), BY_AUGMENT);
+        registration.registerSubtypeInterpreter(ModItems.WEAPON_CORE.get(), BY_TIER);
+    }
+
+    @Override
+    public void registerCategories(IRecipeCategoryRegistration registration) {
+        registration.addRecipeCategories(new Category(registration.getJeiHelpers().getGuiHelper()));
+    }
+
+    @Override
+    public void registerRecipes(IRecipeRegistration registration) {
+        Level level = Minecraft.getInstance().level;
+        if (level != null) registration.addRecipes(FABRICATING, RecipePage.all(level));
+        registration.addIngredientInfo(ModItems.WEAPON_ASSEMBLER.get(), info(MACHINES[0]));
+        registration.addIngredientInfo(ModItems.WEAPON_ENHANCER.get(), info(MACHINES[1]));
+        registration.addIngredientInfo(ModItems.WEAPON_FABRICATOR.get(), info(MACHINES[2]));
+    }
+
+    private static Component info(String machine) {
+        return Component.translatable("jei." + BspWeapons.MODID + ".info." + machine);
+    }
+
+    @Override
+    public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+        registration.addRecipeCatalyst(new ItemStack(ModItems.WEAPON_FABRICATOR.get()), FABRICATING);
+    }
+
+    @Override
+    public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+        registration.addRecipeClickArea(WeaponFabricatorScreen.class, WeaponFabricatorScreen.PROGRESS_X, WeaponFabricatorScreen.PROGRESS_Y,
+                WeaponFabricatorScreen.PROGRESS_W, WeaponFabricatorScreen.PROGRESS_H, FABRICATING);
+    }
+
+    /**
+     * The Fabricator's page (D126): the Catalogue's job panel in small on the dark board. The product's name on top; MATERIAL,
+     * ROLL and the second slot in the machine's own order, each drawn only when the job uses it; a teal arrow filling over the
+     * job's time; OUT; the charge and time under them.
+     */
+    private static final class Category implements IRecipeCategory<RecipePage> {
+        private static final int W = 132, H = 52;
+        private static final int PANEL = 0xFF10151C, SLOT = 0xFF0C0E12, DIM = 0xFF2A2F3A, MUTED = 0xFF9AA3B5, TEXT = 0xFFE6EBF2, TEAL = 0xFF19D3B0;
+        private static final int SLOT_Y = 18, MATERIAL_X = 8, ROLL_X = 30, EXTRA_X = 52, OUT_X = 108, ARROW_X = 76, ARROW_Y = 20, ARROW_W = 20, NAME_Y = 5, PRICE_Y = 40, TEXT_X = 7, TEXT_W = W - 14;
+        private final IDrawable icon;
+        private final Component title = Component.translatable("block." + BspWeapons.MODID + ".weapon_fabricator");
+        /** The name and price lines of the pages drawn so far, worked out once a page. */
+        private final Map<RecipePage, String[]> lines = new IdentityHashMap<>();
+
+        Category(IGuiHelper gui) {
+            this.icon = gui.createDrawableItemStack(new ItemStack(ModItems.WEAPON_FABRICATOR.get()));
+        }
+
+        @Override
+        public RecipeType<RecipePage> getRecipeType() {
+            return FABRICATING;
+        }
+
+        @Override
+        public Component getTitle() {
+            return title;
+        }
+
+        @Override
+        public int getWidth() {
+            return W;
+        }
+
+        @Override
+        public int getHeight() {
+            return H;
+        }
+
+        @Override
+        public IDrawable getIcon() {
+            return icon;
+        }
+
+        @Override
+        public ResourceLocation getRegistryName(RecipePage page) {
+            return page.uid();
+        }
+
+        @Override
+        public void setRecipe(IRecipeLayoutBuilder builder, RecipePage page, IFocusGroup focuses) {
+            IRecipeSlotBuilder material = builder.addSlot(RecipeIngredientRole.INPUT, MATERIAL_X, SLOT_Y).addItemStacks(page.materials());
+            if (!page.catalysts().isEmpty()) {
+                builder.addSlot(RecipeIngredientRole.INPUT, ROLL_X, SLOT_Y).addItemStacks(page.catalysts())
+                        .addRichTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("jei." + BspWeapons.MODID + ".roll").withStyle(ChatFormatting.LIGHT_PURPLE)));
+            }
+            if (!page.extras().isEmpty()) builder.addSlot(RecipeIngredientRole.INPUT, EXTRA_X, SLOT_Y).addItemStacks(page.extras());
+            IRecipeSlotBuilder out = builder.addSlot(RecipeIngredientRole.OUTPUT, OUT_X, SLOT_Y).addItemStacks(page.outputs());
+            if (page.inStep() && page.materials().size() == page.outputs().size()) builder.createFocusLink(material, out);
+        }
+
+        @Override
+        public void draw(RecipePage page, IRecipeSlotsView slots, GuiGraphics g, double mouseX, double mouseY) {
+            Font font = Minecraft.getInstance().font;
+            String[] text = lines.get(page);
+            if (text == null) {
+                if (lines.size() > 256) lines.clear();
+                Level level = Minecraft.getInstance().level;
+                String name = level == null ? "" : Text.cut(font, Fabricating.name(page.job(), level), TEXT_W);
+                String price = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".fabricator.price",
+                        String.format(Locale.ROOT, "%,d", page.charge()), String.format(Locale.ROOT, "%.0f", page.ticks() / 20.0)), TEXT_W);
+                lines.put(page, text = new String[]{name, price});
+            }
+            g.fill(0, 0, W, H, PANEL);
+            g.fill(0, 0, W, 1, DIM);
+            g.fill(0, H - 1, W, H, DIM);
+            g.fill(0, 0, 1, H, DIM);
+            g.fill(W - 1, 0, W, H, DIM);
+            g.drawString(font, text[0], TEXT_X, NAME_Y, TEXT, false);
+            slot(g, MATERIAL_X);
+            if (!page.catalysts().isEmpty()) slot(g, ROLL_X);
+            if (!page.extras().isEmpty()) slot(g, EXTRA_X);
+            slot(g, OUT_X);
+            long span = Math.max(1, page.ticks()) * 50L;
+            int done = (int) ((System.currentTimeMillis() % span) * (ARROW_W + 1) / span);
+            for (int x = 0; x < ARROW_W; x++) {
+                int half = x < 14 ? 1 : ARROW_W - 1 - x;
+                g.fill(ARROW_X + x, ARROW_Y + 6 - half, ARROW_X + x + 1, ARROW_Y + 7 + half, x < done ? TEAL : DIM);
+            }
+            g.drawString(font, text[1], TEXT_X, PRICE_Y, MUTED, false);
+        }
+
+        private static void slot(GuiGraphics g, int x) {
+            g.fill(x - 1, SLOT_Y - 1, x + 17, SLOT_Y + 17, DIM);
+            g.fill(x, SLOT_Y, x + 16, SLOT_Y + 16, SLOT);
+        }
+    }
+}

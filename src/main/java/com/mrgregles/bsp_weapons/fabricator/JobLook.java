@@ -1,0 +1,103 @@
+package com.mrgregles.bsp_weapons.fabricator;
+
+import com.mrgregles.bsp_weapons.item.AugmentChipItem;
+import com.mrgregles.bsp_weapons.item.BlankEngramItem;
+import com.mrgregles.bsp_weapons.item.CoreItem;
+import com.mrgregles.bsp_weapons.item.EngramItem;
+import com.mrgregles.bsp_weapons.item.PartItem;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Where the Gantry Printer's moving pieces are at a moment of a job (R25, R26): plain maths with no client class in it, so
+ * the renderer, the spark particles and the tests read the same numbers. Positions are in the model's voxels as
+ * {@code tools/gen_block_models.py} draws the machine: x 0 to 32 from the tower to the console, y up, z 0 at the front and
+ * 16 at the back, sixteen to a block.
+ */
+public final class JobLook {
+    /** The parked bridge's z and the parked head's x, as the item's model shows them. */
+    public static final float PARKED_Z = 12, PARKED_X = 23;
+    /** Ticks the finished product flies to the tray, and ticks it then lies there (R25: two seconds). */
+    public static final int LANDING = 12, LYING = 40;
+    /** The engram's glyph, a dot at a time, on the Slate's ten by ten grid. */
+    public static final int[][] GLYPH = {{1, 1}, {3, 1}, {5, 1}, {7, 1}, {1, 3}, {3, 3}, {5, 3}, {1, 5}, {7, 5}, {1, 7}, {3, 7}, {5, 7}, {7, 7}, {7, 3}};
+    /** Where the Slate lies on the bed. */
+    public static final float SLATE_X = 11, SLATE_Z = 3;
+
+    /** What grows on the bed (R26), with the number of steps it grows in. */
+    public enum Build {
+        PART(3), CHIP(3), ENGRAM(GLYPH.length), CORE(4), STACK(3);
+
+        public final int steps;
+
+        Build(int steps) {
+            this.steps = steps;
+        }
+    }
+
+    private JobLook() {
+    }
+
+    public static Build of(ItemStack product) {
+        if (product.getItem() instanceof PartItem) return Build.PART;
+        if (product.getItem() instanceof AugmentChipItem) return Build.CHIP;
+        if (product.getItem() instanceof EngramItem || product.getItem() instanceof BlankEngramItem) return Build.ENGRAM;
+        if (product.getItem() instanceof CoreItem) return Build.CORE;
+        return Build.STACK;
+    }
+
+    /** How many of the build's steps stand finished at progress {@code p} (0 to 1): none at the start, all of them a little before the end. */
+    public static int done(Build build, float p) {
+        return Mth.clamp((int) Math.floor(p * (build.steps + 0.5f)), 0, build.steps);
+    }
+
+    /** How far the head has left its parking place: 0 parked, 1 at work; it runs out over the job's first sixteenth and home over its last. */
+    static float out(float p) {
+        return Mth.clamp(p * 16, 0, 1) * Mth.clamp((1 - p) * 16, 0, 1);
+    }
+
+    /** The head's x (its left edge; the head is two voxels square) at progress {@code p}. */
+    public static float headX(Build build, float p) {
+        return Mth.lerp(out(p), PARKED_X, workX(build, p));
+    }
+
+    /** The head's and the bridge's z (their front edge) at progress {@code p}. */
+    public static float headZ(Build build, float p) {
+        return Mth.lerp(out(p), PARKED_Z, workZ(build, p));
+    }
+
+    private static float workX(Build build, float p) {
+        if (build == Build.ENGRAM) return SLATE_X + dot(p, 0) - 0.5f;
+        float within = (p * build.steps) % 1;
+        return 10 + 11 * (0.5f - 0.5f * Mth.cos(within * Mth.PI * 8));
+    }
+
+    private static float workZ(Build build, float p) {
+        if (build == Build.ENGRAM) return SLATE_Z + dot(p, 1) - 0.5f;
+        float within = (p * build.steps) % 1;
+        return 5 + 2 * ((int) Math.floor(within * 8) % 4);
+    }
+
+    /** The glyph dot under the nozzle, gliding from each dot to the next as it is written. */
+    private static float dot(float p, int axis) {
+        float at = Mth.clamp(p * (GLYPH.length + 0.5f), 0, GLYPH.length - 1);
+        int i = (int) Math.floor(at), j = Math.min(GLYPH.length - 1, i + 1);
+        return Mth.lerp(Mth.clamp((at - i) * 2, 0, 1), GLYPH[i][axis], GLYPH[j][axis]);
+    }
+
+    /** Where the finished product is {@code e} (0 to 1) of the way from the bed to the tray, lifting over the console on the way. */
+    public static Vec3 landing(float e) {
+        float s = e * e * (3 - 2 * e);
+        return new Vec3(Mth.lerp(s, 16, 29.5f), Mth.lerp(s, 8, 11.6f) + Mth.sin(Mth.PI * s) * 5, Mth.lerp(s, 7.5f, 13.5f));
+    }
+
+    /** A voxel position of a machine at {@code pos} facing {@code facing}, in the world. */
+    public static Vec3 world(BlockPos pos, Direction facing, double x, double y, double z) {
+        double mx = x / 16 - 0.5, mz = (16 - z) / 16 - 0.5; // the model's front is its south face
+        double turn = Math.toRadians(-facing.toYRot()), cos = Math.cos(turn), sin = Math.sin(turn);
+        return new Vec3(pos.getX() + 0.5 + mx * cos + mz * sin, pos.getY() + y / 16, pos.getZ() + 0.5 - mx * sin + mz * cos);
+    }
+}
