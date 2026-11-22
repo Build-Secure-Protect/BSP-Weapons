@@ -44,7 +44,7 @@ public final class BlockDamage {
     private static final class Total {
         double amount;
         long first;
-        BlockState state;
+        Block block;
     }
 
     private static final Map<Key, Total> TOTALS = new HashMap<>();
@@ -73,7 +73,7 @@ public final class BlockDamage {
     /** The damage the block here has taken that still counts. */
     public static double taken(ServerLevel level, BlockPos pos, long now) {
         Total t = TOTALS.get(new Key(level.dimension(), pos.asLong()));
-        return t == null || expired(t, now) || t.state != level.getBlockState(pos) ? 0 : t.amount;
+        return t == null || expired(t, now) || t.block != level.getBlockState(pos).getBlock() ? 0 : t.amount;
     }
 
     private static boolean expired(Total t, long now) {
@@ -96,11 +96,11 @@ public final class BlockDamage {
             if (TOTALS.size() >= MAX_TRACKED) return Outcome.NONE;
             TOTALS.put(key, total = new Total());
             total.first = now;
-            total.state = state;
-        } else if (expired(total, now) || total.state != state) { // the seconds ran out, or another block stands here
+            total.block = state.getBlock();
+        } else if (expired(total, now) || total.block != state.getBlock()) { // the seconds ran out, or another block stands here (a door opened is the same door)
             total.amount = 0;
             total.first = now;
-            total.state = state;
+            total.block = state.getBlock();
         }
         total.amount += amount;
         double needed = needed(state);
@@ -109,10 +109,14 @@ public final class BlockDamage {
             level.destroyBlockProgress(cracks, pos, Math.max(0, Math.min(9, (int) (total.amount / needed * 10) - 1)));
             return Outcome.DAMAGED;
         }
+        ServerPlayer player = (ServerPlayer) shooter;
+        if (MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player))) { // another mod protects it: it stands, as damaged as it can be
+            total.amount = needed;
+            level.destroyBlockProgress(cracks, pos, 9);
+            return Outcome.NONE;
+        }
         TOTALS.remove(key);
         level.destroyBlockProgress(cracks, pos, -1);
-        ServerPlayer player = (ServerPlayer) shooter;
-        if (MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player))) return Outcome.NONE; // another mod protects it
         return level.destroyBlock(pos, !state.requiresCorrectToolForDrops(), player) ? Outcome.BROKEN : Outcome.NONE;
     }
 

@@ -93,15 +93,24 @@ public class BlockDamageGameTests {
         level.setBlockAndUpdate(swapped, Blocks.COBBLESTONE.defaultBlockState());
         h.assertTrue(BlockDamage.taken(level, swapped, now + 1) == 0 && BlockDamage.hit(level, swapped, 8, p, now + 1) == Outcome.DAMAGED && level.getBlockState(swapped).is(Blocks.COBBLESTONE) && BlockDamage.taken(level, swapped, now + 1) == 8,
                 "cobblestone set where the damaged stone stood has taken nothing, and one hit does not break it");
+        // but the same block in another state is the same block: a trapdoor opened between two hits keeps what it has taken
+        BlockPos hatch = place(h, 6, 2, 18, Blocks.OAK_TRAPDOOR);
+        h.assertTrue(BlockDamage.needed(level.getBlockState(hatch)) == 6 && BlockDamage.hit(level, hatch, 4, p, now) == Outcome.DAMAGED, "a trapdoor needs 6 and has taken 4");
+        level.setBlockAndUpdate(hatch, level.getBlockState(hatch).cycle(net.minecraft.world.level.block.TrapDoorBlock.OPEN));
+        h.assertTrue(BlockDamage.taken(level, hatch, now + 1) == 4 && BlockDamage.hit(level, hatch, 4, p, now + 1) == Outcome.BROKEN, "opened, it still has: the next 4 break it");
         // outside the world border nothing is broken
         var border = level.getWorldBorder();
         double size = border.getSize(), cx = border.getCenterX(), cz = border.getCenterZ();
         BlockPos outside = place(h, 6, 2, 16, Blocks.OAK_PLANKS);
-        border.setCenter(outside.getX() + 1000, outside.getZ());
-        border.setSize(10);
-        Outcome beyond = BlockDamage.hit(level, outside, 8, p, now);
-        border.setCenter(cx, cz);
-        border.setSize(size);
+        Outcome beyond;
+        try {
+            border.setCenter(outside.getX() + 1000, outside.getZ());
+            border.setSize(10);
+            beyond = BlockDamage.hit(level, outside, 8, p, now);
+        } finally { // the test world is kept: whatever happens, its border goes back
+            border.setCenter(cx, cz);
+            border.setSize(size);
+        }
         h.assertTrue(beyond == Outcome.NONE && level.getBlockState(outside).is(Blocks.OAK_PLANKS), "a block outside the world border stands: " + beyond);
         level.setBlockAndUpdate(swapped, Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(outside, Blocks.AIR.defaultBlockState());
@@ -157,6 +166,7 @@ public class BlockDamageGameTests {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(veto);
         try {
             h.assertTrue(BlockDamage.hit(level, wall, 100, p, now) == Outcome.NONE && level.getBlockState(wall).is(Blocks.OAK_PLANKS), "a refused block-break event keeps the block");
+            h.assertTrue(BlockDamage.taken(level, wall, now) == BlockDamage.needed(level.getBlockState(wall)), "which stays as damaged as a block can be, not whole again: " + BlockDamage.taken(level, wall, now));
         } finally {
             net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(veto);
         }

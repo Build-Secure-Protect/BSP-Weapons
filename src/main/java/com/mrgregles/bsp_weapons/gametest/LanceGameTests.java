@@ -146,6 +146,16 @@ public class LanceGameTests {
         h.assertTrue(rails.get(Stat.RANGE) == 400 && rails.get(Stat.CHARGE_TIME) > plain.get(Stat.CHARGE_TIME) * 1.15, "Longshot Rails: a longer charge, and a Range the cap holds at 400: " + rails);
         h.assertTrue(snap.get(Stat.CHARGE_TIME) < plain.get(Stat.CHARGE_TIME) * 0.75 && snap.get(Stat.DAMAGE) < plain.get(Stat.DAMAGE) && Firing.chargeTicks(snap) < Firing.chargeTicks(plain), "Snap Rails: a quicker charge for less Damage: " + snap);
         h.assertTrue(Math.abs(snap.get(Stat.DAMAGE) / plain.get(Stat.DAMAGE) - 0.85) < 1e-6, "and the Damage they cost is counted whole, not as the class's share of it: " + snap.get(Stat.DAMAGE) + " of " + plain.get(Stat.DAMAGE));
+        // at any tier, and beside a metal and rolls that add Damage: the gains take the class's share, the 15 % comes off the result whole
+        double snap5 = SheetCalculator.compute(spec(5, "snap_rails", "iron", Rarity.NORMAL, "iron_sight", Rarity.NORMAL, List.of())).get(Stat.DAMAGE);
+        h.assertTrue(Math.abs(snap5 / tier5 - 0.85) < 1e-6, "Snap Rails cost 15 % at Tier V too: " + snap5 + " of " + tier5);
+        for (var m : WeaponData.materials().values()) {
+            if (!m.id().getNamespace().equals(BspWeapons.MODID)) continue;
+            WeaponSpec with = spec(5, "snap_rails", m.id().getPath(), Rarity.NORMAL, "iron_sight", Rarity.S, List.of()), without = spec(5, "focused_barrel", m.id().getPath(), Rarity.NORMAL, "iron_sight", Rarity.S, List.of());
+            if (!Validation.isValid(with) || !Validation.isValid(without)) continue;
+            double a = SheetCalculator.compute(with).get(Stat.DAMAGE), b = SheetCalculator.compute(without).get(Stat.DAMAGE);
+            h.assertTrue(Math.abs(a / b - 0.85) < 1e-6, "Snap Rails of " + m.id().getPath() + " cost 15 % of what a plain barrel of it gives: " + a + " of " + b);
+        }
         h.assertTrue(scoped.get(Stat.ZOOM) >= 10 && scoped.get(Stat.SPREAD) < plain.get(Stat.SPREAD) && scoped.get(Stat.CHARGE_TIME) > plain.get(Stat.CHARGE_TIME), "Long Scope: Zoom 10, a tighter Spread, a longer charge: " + scoped);
         // from the hip and down the scope
         ItemStack gun = ModItems.weapon(LANCE).of(plain(1));
@@ -246,6 +256,21 @@ public class LanceGameTests {
                 new PartSpec(PartKind.GRIP, id("standard_grip"), id("iron"), Rarity.NORMAL), new PartSpec(PartKind.OPTIC, id("iron_sight"), id("iron"), Rarity.NORMAL)), Rarity.NORMAL, List.of()));
         h.assertTrue(WeaponEnergy.stored(energy) == WeaponEnergy.capacity(energy) && com.mrgregles.bsp_weapons.assembler.Assembly.loadedRounds(energy).isEmpty() && com.mrgregles.bsp_weapons.assembler.Assembly.loadedRounds(new ItemStack(net.minecraft.world.item.Items.STICK)).isEmpty(),
                 "an energy pistol is full of energy and holds no rounds to give back");
+        // through the machine: an energy pistol leaves full, a pistol with a Magazine empty
+        for (String cell : List.of("energy_cell", "magazine")) {
+            net.minecraftforge.items.ItemStackHandler bench = new net.minecraftforge.items.ItemStackHandler(com.mrgregles.bsp_weapons.assembler.Assembly.SLOTS);
+            bench.setStackInSlot(com.mrgregles.bsp_weapons.assembler.Assembly.ENGRAM, new ItemStack(ModItems.ENGRAMS.get(0).get()));
+            bench.setStackInSlot(com.mrgregles.bsp_weapons.assembler.Assembly.CORE, ModItems.WEAPON_CORE.get().of(1));
+            for (String[] part : new String[][]{{"focused_barrel"}, {cell}, {"standard_grip"}, {"iron_sight"}}) {
+                var item = ModItems.part(id(part[0]));
+                bench.setStackInSlot(com.mrgregles.bsp_weapons.assembler.Assembly.slotFor(item.kind()), item.of(id("iron"), Rarity.NORMAL));
+            }
+            String refused = com.mrgregles.bsp_weapons.assembler.Assembly.assemble(bench, net.minecraft.util.RandomSource.create(7));
+            ItemStack out = bench.getStackInSlot(com.mrgregles.bsp_weapons.assembler.Assembly.OUTPUT);
+            h.assertTrue(refused == null && WeaponItem.specOf(out) != null, "a pistol with a " + cell + " is assembled: " + refused);
+            if (cell.equals("energy_cell")) h.assertTrue(WeaponEnergy.holdsEnergy(out) && WeaponEnergy.stored(out) == WeaponEnergy.capacity(out) && WeaponEnergy.capacity(out) > 0, "with an Energy Cell it leaves the machine full");
+            else h.assertTrue(!WeaponEnergy.holdsEnergy(out) && Firing.charge(out) == 0 && Firing.sheetOf(out).get(Stat.CAPACITY) > 0, "with a Magazine it leaves the machine empty");
+        }
         // a reload that has run its time is settled in the hand, so the next press charges
         ServerPlayer p = TestPlayers.mockServerPlayer(h);
         ItemStack gun = ModItems.weapon(LANCE).of(plain(1)), pocketed = ModItems.weapon(LANCE).of(plain(1));
@@ -267,6 +292,42 @@ public class LanceGameTests {
         gun.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
         h.assertTrue(p.isUsingItem() && p.getUseItem() == gun, "and the first press after the reload starts the charge");
         p.stopUsingItem();
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "lance")
+    public void taking_a_loaded_weapon_apart_at_the_machine_drops_its_rounds_in_stacks_of_their_own_size(GameTestHelper h) {
+        net.minecraft.core.BlockPos rel = new net.minecraft.core.BlockPos(3, 2, 3);
+        h.setBlock(rel, com.mrgregles.bsp_weapons.registry.ModBlocks.WEAPON_ASSEMBLER.get());
+        if (!(h.getBlockEntity(rel) instanceof com.mrgregles.bsp_weapons.assembler.WeaponAssemblerBlockEntity machine)) throw new net.minecraft.gametest.framework.GameTestAssertException("the Assembler has its block entity");
+        net.minecraft.world.phys.AABB around = new net.minecraft.world.phys.AABB(h.absolutePos(rel)).inflate(3);
+        h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, around).forEach(net.minecraft.world.entity.Entity::discard);
+        // a rifle with a Magazine holds more rounds than one stack of them
+        ItemStack rifle = ModItems.weapon(RIFLE).of(new WeaponSpec(RIFLE, 5, List.of(
+                new PartSpec(PartKind.BARREL, id("focused_barrel"), id("iron"), Rarity.NORMAL), new PartSpec(PartKind.CELL, id("magazine"), id("iron"), Rarity.NORMAL),
+                new PartSpec(PartKind.GRIP, id("standard_grip"), id("iron"), Rarity.NORMAL), new PartSpec(PartKind.OPTIC, id("iron_sight"), id("iron"), Rarity.NORMAL),
+                new PartSpec(PartKind.STOCK, id("skeleton_stock"), id("iron"), Rarity.NORMAL)), Rarity.S, List.of()));
+        int capacity = (int) Math.round(Firing.sheetOf(rifle).get(Stat.CAPACITY));
+        rifle.getTag().putInt(Firing.CHARGE, capacity);
+        int most = ModItems.ENERGY_ROUND.get().getMaxStackSize();
+        h.assertTrue(capacity > most, "the rifle holds more than a stack of rounds: " + capacity + " against " + most);
+        machine.items().setStackInSlot(com.mrgregles.bsp_weapons.assembler.Assembly.OUTPUT, rifle);
+        machine.items().setStackInSlot(com.mrgregles.bsp_weapons.assembler.Assembly.ROLL, new ItemStack(ModItems.CATALYST_ITEMS.get(0).get()));
+        boolean rule = h.getLevel().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS);
+        String why;
+        try {
+            h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS).set(false, h.getLevel().getServer()); // the rule for block drops does not decide these
+            why = machine.run(com.mrgregles.bsp_weapons.assembler.Assembly.OP_TAKE_APART, net.minecraft.util.RandomSource.create(1));
+        } finally {
+            h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS).set(rule, h.getLevel().getServer());
+        }
+        h.assertTrue(why == null && machine.items().getStackInSlot(com.mrgregles.bsp_weapons.assembler.Assembly.OUTPUT).isEmpty(), "taken apart: " + why);
+        List<net.minecraft.world.entity.item.ItemEntity> drops = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, around);
+        int total = drops.stream().mapToInt(d -> d.getItem().getCount()).sum();
+        h.assertTrue(total == capacity && drops.stream().allMatch(d -> d.getItem().is(ModItems.ENERGY_ROUND.get()) && d.getItem().getCount() <= most), "every round comes back, none in a stack over " + most + ": " + drops.stream().map(d -> d.getItem().getCount()).toList() + " of " + capacity);
+        drops.forEach(net.minecraft.world.entity.Entity::discard);
+        for (int i = 0; i < com.mrgregles.bsp_weapons.assembler.Assembly.SLOTS; i++) machine.items().setStackInSlot(i, ItemStack.EMPTY);
+        h.setBlock(rel, net.minecraft.world.level.block.Blocks.AIR);
         h.succeed();
     }
 

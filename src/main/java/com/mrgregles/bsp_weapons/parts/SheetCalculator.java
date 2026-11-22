@@ -19,18 +19,35 @@ public final class SheetCalculator {
         Pattern pattern = WeaponData.pattern(spec.pattern());
         Sheet sheet = pattern == null ? new Sheet() : new Sheet(pattern.base());
         sheet.improve(WeaponsConfig.tierMultiplier(spec.coreTier()));
+        // a class may take only a share of the Damage its tier, parts and rolls add (D229). What a part's type or its metal takes
+        // away is kept out of that sum and comes off whole afterwards (D258, D264), so a loss is never thinned by the gains beside it
+        boolean shared = pattern != null && pattern.damageGrowth() < 1 && sheet.has(Stat.DAMAGE);
+        double losses = 1;
         for (PartSpec part : spec.parts()) {
             Modifiers m = partModifiers(part);
             if (m.isEmpty()) continue;
+            double before = sheet.get(Stat.DAMAGE), mult = WeaponsConfig.rarityPartMultiplier(part.rarity());
             Sheet after = m.apply(new Sheet(sheet));
-            sheet.blendTowards(after, WeaponsConfig.rarityPartMultiplier(part.rarity()));
+            sheet.blendTowards(after, mult);
+            if (!shared || !(before > 0)) continue;
+            Modifiers gains = Modifiers.NONE;
+            double loss = 1;
+            for (Modifiers piece : pieces(part)) {
+                double alone = damageWith(piece, before);
+                if (alone < before) loss *= Math.max(0, 1 + (alone / before - 1) * mult);
+                else gains = gains.plus(piece);
+            }
+            if (loss < 1) {
+                sheet.set(Stat.DAMAGE, before + (damageWith(gains, before) - before) * mult);
+                losses *= loss;
+            }
         }
         sheet.improve(WeaponsConfig.rarityWeaponMultiplier(spec.roll()));
-        // a class may take only a share of the Damage its tier, parts and rolls add (D229); what they take away counts whole (D258); chips then act on what that leaves
-        if (pattern != null && pattern.damageGrowth() < 1 && sheet.has(Stat.DAMAGE)) {
+        if (shared) {
             double base = pattern.base().get(Stat.DAMAGE);
             double change = sheet.get(Stat.DAMAGE) - base;
             if (change > 0) sheet.set(Stat.DAMAGE, base + change * pattern.damageGrowth());
+            sheet.set(Stat.DAMAGE, sheet.get(Stat.DAMAGE) * losses);
         }
         for (FittedChip chip : spec.augments()) {
             Augment a = WeaponData.augment(chip.augment());
@@ -39,6 +56,18 @@ public final class SheetCalculator {
             sheet.blendTowards(after, WeaponsConfig.rarityPartMultiplier(chip.rarity()));
         }
         return clamp(sheet);
+    }
+
+    /** A part's changes in the two pieces a loss of Damage is looked for in: its type's, and its metal's (the band's and the metal's own). */
+    private static java.util.List<Modifiers> pieces(PartSpec part) {
+        PartType type = WeaponData.partType(part.type());
+        WeaponMaterial material = WeaponData.material(part.material());
+        return java.util.List.of(type == null ? Modifiers.NONE : type.modifiers(),
+                material == null ? Modifiers.NONE : WeaponData.band(material.band()).forKind(part.kind()).plus(material.own(part.kind())));
+    }
+
+    private static double damageWith(Modifiers m, double damage) {
+        return (damage + m.flatOf(Stat.DAMAGE)) * (1 + m.percentOf(Stat.DAMAGE) / 100.0);
     }
 
     /** What one fitted part changes: its type's modifiers plus its material's for that kind (band defaults and own). */

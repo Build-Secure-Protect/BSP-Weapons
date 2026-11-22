@@ -87,7 +87,8 @@ public class WeaponAssemblerBlockEntity extends BlockEntity implements MenuProvi
         if (why != null || level == null) return why;
         if (action == Assembly.OP_TAKE_APART) {
             ItemStack rounds = Assembly.loadedRounds(before);
-            if (!rounds.isEmpty()) net.minecraft.world.level.block.Block.popResource(level, worldPosition.above(), rounds);
+            // in stacks of the round's own size, and whatever the game's rule for block drops says: these are the player's items
+            while (!rounds.isEmpty()) net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY() + 1, worldPosition.getZ(), rounds.split(rounds.getMaxStackSize()));
         }
         worked = action == Assembly.OP_ASSEMBLE ? items.getStackInSlot(Assembly.OUTPUT).copy() : before;
         workingUntil = level.getGameTime() + WORKING_TICKS;

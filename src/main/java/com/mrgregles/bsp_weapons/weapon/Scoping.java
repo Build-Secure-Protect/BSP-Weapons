@@ -38,7 +38,19 @@ public final class Scoping {
     /** The ticks between a player's asking and their shots being fired down the scope (D260): raising it takes half a second. */
     public static final int RAISE_TICKS = 10;
     /** Who is looking down a scope, and the game time they asked at. */
-    private static final Map<UUID, Long> SCOPED = new HashMap<>();
+    private static final Map<UUID, Raised> SCOPED = new HashMap<>();
+
+    /** When a player asked, and the weapon they were looking down then: another weapon has to be raised afresh. */
+    private record Raised(long since, ItemStack weapon) {
+    }
+
+    /** Starts the count again for a player who now looks down another weapon than the one they raised. */
+    private static void follow(Player player, long now) {
+        Raised r = SCOPED.get(player.getUUID());
+        if (r == null) return;
+        ItemStack weapon = scopeWeapon(player);
+        if (!weapon.isEmpty() && weapon != r.weapon()) SCOPED.put(player.getUUID(), new Raised(now, weapon));
+    }
 
     private Scoping() {
     }
@@ -69,8 +81,9 @@ public final class Scoping {
     /** The same at a given game time. Asking again while already looking changes nothing: the first asking is the one that counts. */
     public static boolean set(Player player, boolean on, long now) {
         if (on && may(player)) {
-            Long since = SCOPED.get(player.getUUID());
-            if (since == null || since > now) SCOPED.put(player.getUUID(), now);
+            Raised r = SCOPED.get(player.getUUID());
+            if (r == null || r.since() > now) SCOPED.put(player.getUUID(), new Raised(now, scopeWeapon(player)));
+            else follow(player, now);
         } else SCOPED.remove(player.getUUID());
         return SCOPED.containsKey(player.getUUID());
     }
@@ -90,8 +103,9 @@ public final class Scoping {
 
     public static boolean scoped(LivingEntity shooter, ItemStack weapon, long now) {
         if (!(shooter instanceof Player player) || !scoped(player) || scopeWeapon(player) != weapon) return false;
-        Long since = SCOPED.get(player.getUUID());
-        return since != null && now - since >= RAISE_TICKS;
+        follow(player, now);
+        Raised r = SCOPED.get(player.getUUID());
+        return r != null && now - r.since() >= RAISE_TICKS;
     }
 
     /**
@@ -121,18 +135,21 @@ public final class Scoping {
         MinecraftServer server = event.getServer();
         if (server.getTickCount() % GLINT_EVERY != 0) return;
         double range = WeaponsConfig.GLINT_RANGE.get();
+        java.util.List<ServerPlayer> changed = new java.util.ArrayList<>();
         for (Iterator<UUID> it = SCOPED.keySet().iterator(); it.hasNext(); ) {
             ServerPlayer scoped = server.getPlayerList().getPlayer(it.next());
             if (scoped == null || !may(scoped)) {
                 it.remove();
                 continue;
             }
+            changed.add(scoped);
             if (range <= 0) continue;
             for (ServerPlayer watcher : scoped.serverLevel().players()) {
                 if (watcher == scoped || watcher.distanceToSqr(scoped) > (range + 2) * (range + 2)) continue; // the cheap test first
                 if (sees(watcher, scoped)) WeaponsNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), new GlintPacket(scoped.getId(), scoped.getEyePosition()));
             }
         }
+        for (ServerPlayer p : changed) follow(p, p.level().getGameTime()); // after the walk: this may put a fresh entry in the map
     }
 
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {

@@ -85,6 +85,14 @@ public class ScopeGameTests {
         h.assertTrue(Scoping.RAISE_TICKS == 10 && !Scoping.scoped(p, scopedGun, t) && !Scoping.scoped(p, scopedGun, t + 9) && Scoping.scoped(p, scopedGun, t + 10), "a shot is fired down the scope ten ticks after the asking, not before");
         h.assertTrue(Scoping.set(p, true, t + 9) && Scoping.scoped(p, scopedGun, t + 10), "asking again while looking changes nothing");
         h.assertTrue(!Scoping.set(p, false) && Scoping.set(p, true, t - Scoping.RAISE_TICKS) && Scoping.scoped(p, scopedGun), "stopping and asking again starts the count again");
+        // another weapon with a scope, taken up while looking: it has to be raised in its turn
+        ItemStack second = pistol("scope");
+        p.setItemInHand(InteractionHand.MAIN_HAND, second);
+        h.assertTrue(Scoping.scoped(p) && !Scoping.scoped(p, second, t) && !Scoping.scoped(p, second, t + 9) && Scoping.scoped(p, second, t + 10), "a second scoped weapon is not fired down the scope until ten ticks after it is taken up");
+        p.setItemInHand(InteractionHand.MAIN_HAND, scopedGun);
+        h.assertTrue(!Scoping.scoped(p, scopedGun, t + 10) && Scoping.scoped(p, scopedGun, t + 20), "nor the first when it comes back");
+        Scoping.set(p, false);
+        Scoping.set(p, true, t - Scoping.RAISE_TICKS);
         h.assertTrue(!Scoping.scoped(p, holo) && !Scoping.scoped(p, scopedGun.copy()), "only the weapon in the hand is fired down the scope");
         h.assertTrue(!Scoping.set(p, false) && !Scoping.scoped(p), "and they can stop");
         // forgotten with the weapon: another slot, and asking again is needed
