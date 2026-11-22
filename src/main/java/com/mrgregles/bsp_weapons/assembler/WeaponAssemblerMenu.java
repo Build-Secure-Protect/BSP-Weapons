@@ -1,5 +1,6 @@
 package com.mrgregles.bsp_weapons.assembler;
 
+import com.mrgregles.bsp_weapons.parts.PartKind;
 import com.mrgregles.bsp_weapons.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
@@ -16,8 +17,8 @@ import net.minecraftforge.items.SlotItemHandler;
  * Optic above, the Barrel ahead, the Grip and Cell below, the roll slot and the output at the right. 256 x 232.
  */
 public class WeaponAssemblerMenu extends AbstractContainerMenu {
-    /** Slot positions on the screen, by {@link Assembly} slot number: engram, core, barrel, cell, grip, optic, roll, output. */
-    public static final int[][] SLOT_XY = {{8, 48}, {119, 48}, {160, 48}, {119, 78}, {84, 78}, {92, 20}, {186, 78}, {218, 78}};
+    /** Slot positions on the screen, by {@link Assembly} slot number: engram, core, barrel, cell, grip, optic, roll, output, stock. */
+    public static final int[][] SLOT_XY = {{8, 48}, {119, 48}, {160, 48}, {119, 78}, {84, 78}, {92, 20}, {186, 78}, {218, 78}, {50, 48}};
     public static final int INVENTORY_X = 69, INVENTORY_Y = 150, HOTBAR_Y = 208;
     private final WeaponAssemblerBlockEntity blockEntity;
     private final ContainerLevelAccess access;
@@ -40,7 +41,7 @@ public class WeaponAssemblerMenu extends AbstractContainerMenu {
             addSlot(new SlotItemHandler(items, i, SLOT_XY[i][0] + 1, SLOT_XY[i][1] + 1) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return slot != Assembly.OUTPUT && Assembly.fits(slot, stack);
+                    return slot != Assembly.OUTPUT && Assembly.fits(slot, stack) && (slot != Assembly.STOCK || Assembly.takes(items, PartKind.STOCK));
                 }
 
                 @Override
@@ -50,7 +51,7 @@ public class WeaponAssemblerMenu extends AbstractContainerMenu {
 
                 @Override
                 public boolean isActive() {
-                    return !slotsHidden;
+                    return !slotsHidden && (slot != Assembly.STOCK || Assembly.stockOffered(items));
                 }
             });
         }
@@ -97,7 +98,7 @@ public class WeaponAssemblerMenu extends AbstractContainerMenu {
         } else {
             boolean moved = false;
             for (int i = 0; i < Assembly.SLOTS && !moved; i++) {
-                if (i != Assembly.OUTPUT && Assembly.fits(i, stack)) moved = moveItemStackTo(stack, i, i + 1, false);
+                if (slots.get(i).mayPlace(stack)) moved = moveItemStackTo(stack, i, i + 1, false);
             }
             if (!moved) return ItemStack.EMPTY;
         }

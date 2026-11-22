@@ -376,3 +376,60 @@ Not testable headless, so to look at in a client:
 - [ ] Pick an item up on BUILD, click PLAN, then click beside the window: the item stays on the pointer and is not thrown out.
 - [ ] Resize the game window with PLAN open: the chosen row, the list's place and the marks stay.
 - [ ] From an empty plan, choose a barrel that adds Armour piercing where there was none: the difference reads as the new number with a plus.
+
+## 2026-11-22: stocks and the Assembler's Stock slot (unreleased)
+
+Headless: 94 required GameTests in all. The new `stock` batch (3) checks the three stock types (rifle only, their costs, listed by the Fabricator), that a stock is made of every metal a grip is and never a gem, the band's 0 to 12 % on Spread, the Assembler's ninth slot with every older slot where it was, an eight-slot save loading into nine slots with its items in place, that the pistol's Engram offers no Stock slot by hand or shift-click while a stock left in the slot can still be taken out, and, for a five-slot weapon put into the data for the check, that it needs a stock, each stock's effect on the sheet and the stock in a plan.
+
+No weapon has a Stock slot until the rifle itself is in, so in a client today:
+- [ ] The three stocks are in the creative tab in every metal, each with its own shape and its material's colour, and their tooltips list their changes.
+- [ ] The Fabricator's PARTS tab lists the three stocks with a stock glyph; a Skeleton Stock takes two ingots, a Braced Stock three; a gem is refused.
+- [ ] JEI shows the stocks' pages with the other parts.
+- [ ] An Assembler placed before this version still holds its Engram, parts, catalyst and weapon.
+- [ ] With the Laser Pistol's Engram in the Assembler no Stock slot is drawn, and a shift-clicked stock stays in your inventory.
+
+To look at once the rifle is in (the next task):
+- [ ] The Stock slot at the rail's rear, between ENGRAM and GRIP, and its label.
+- [ ] The PLAN tab's eight rows at 20 px with two lines of text in each, and the lines under them.
+
+## 2026-11-22: the Pulse Repeater Rifle (unreleased)
+
+Headless: 97 required GameTests in all. The new `rifle` batch (3) checks the rifle's five slots and sheet, its Engram and item, that it fires and that one without a stock does not, which stock and whose colour its model is told to show, building it at the Assembler (refused without a stock, the Stock slot open to a stock alone, a shift-click filling it, the stock used and returned by TAKE APART) and that it and its loose parts stay under the dome and in the hologram's space at the pistol's length.
+
+Not testable headless, so to look at in a client (the Engram is in the creative tab for now):
+- [ ] The Pulse Repeater Rifle Engram: the pistol's cartridge with two teal bars for its glyph.
+- [ ] Put the Engram in an Assembler: the STOCK slot appears at the rail's rear between ENGRAM and GRIP with its label; take the Engram out and it goes.
+- [ ] Build one with each of the three stocks: the rifle in the output shows that stock's shape, and each of its five parts in its own material's colour.
+- [ ] In the hand, first and third person: it is about half again as long as the pistol with voxels of the same size, the grip in the hand, not floating or sunk; say if its place needs moving.
+- [ ] In a slot its icon fits the box like the pistol's; on the ground and in an item frame it is the pistol's length.
+- [ ] Fit chips at the Enhancer: lamps light on the back block's sides (six) and its top (three); the rifle stands in the Spire's socket without poking through the ring or the base.
+- [ ] Under the Assembler's dome the finished rifle lies inside the glass; during ASSEMBLE its six pieces float in apart and close into it, the stock behind the grip.
+- [ ] The hologram shows the Core and parts at their places for the rifle, then the whole rifle, turning clear of the panel.
+- [ ] The PLAN tab with the rifle's Engram in: eight rows at 20 px, two lines of text in each part's row, the lines under them clear of the FROM BUILD key; "Pulse Repeater Rifle" is cut in its row.
+- [ ] It fires on a click and repeats while held, for now no faster than about five shots a second, and overheats quickly: both are the next task.
+- [ ] No pixel pattern on the rifle looks stretched or smeared (its model is drawn at three quarters size and held larger).
+
+## 2026-11-22: automatic fire, heat per weapon and the twin muzzles (unreleased)
+
+Headless: 100 required GameTests in all. The new `auto_fire` batch (3) checks that the rifle's data says automatic, 5 heat a shot and two muzzles and that the packet tells clients so, that a press fires the pistol once and holds nothing while a press on the rifle fires and holds it in use, that two seconds of the held button give sixteen shots without an overheat (and that the old 12 heat a shot would have locked it), the three-two-three-two tick wait behind eight shots a second, that nothing is carried over a pause, and that the rifle's lances start a muzzle gap apart, top first, turn about, while the pistol's start at one height.
+
+Not testable headless, so to try in a client:
+- [ ] Hold the use button with the rifle: a steady stream, eight shots a second (the sound and the lances keep pace), stopping the moment you let go.
+- [ ] While firing you walk at your usual speed, not a bow-drawer's crawl. You cannot sprint while the button is held: say if that should change.
+- [ ] The rifle does not dip and rise in the hand with each shot, and neither does the pistol now.
+- [ ] Hold it for about six seconds from cold: it overheats, hisses and locks; short bursts never do. The heat bar climbs slowly, not in jumps of a fifth.
+- [ ] The lances leave from two heights in turn; say if the gap reads too small or too large from the shooter's view and from the side.
+- [ ] The pistol fires as before: one shot a click, its repeat while held unchanged.
+- [ ] Switch to another hotbar slot while holding the button: the firing stops, unless that slot holds another Pulse Repeater Rifle, which takes over.
+- [ ] Build rifles with each of the three stocks and hold them in turn: the grip sits in the same place in the hand; only the stock behind it differs.
+- [ ] A second player sees and hears the stream.
+
+## 2026-11-22: the rifle's Engram: recipe and loot (unreleased)
+
+Headless: 100 required GameTests in all. The `fabricator` batch now checks the rifle's signature (six Magnatite), its Engram's recipe (the signature and a Blank Engram) and that the ENGRAM tab lists both weapons' Engrams; the `engram_loot` batch checks that both rules name both Engrams with weights 2 and 1, that of 3,000 engrams given about a third are the rifle's, that rules with no weights give each as often as the next, and that weights of nought give nothing.
+
+Not testable headless, so to look at in a client:
+- [ ] The Fabricator's ENGRAM tab lists the Pulse Repeater Rifle Engram; with a Blank Engram and six Magnatite it is made, and with five it is refused with the count it needs.
+- [ ] JEI shows the rifle Engram's page beside the pistol's, and the three stocks' pages with the parts.
+- [ ] In the pack, where Magnatite exists, the recipe shows; in a world without BSP-Core's metals it is not listed (as the pistol's is not without Tetrium).
+- [ ] Open loot chests in a test world with `engramChance` raised to 1: every chest holds one Engram, about two pistol's to each rifle's.

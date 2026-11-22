@@ -53,7 +53,34 @@ public final class AssemblerLook {
         return new Vec3(ARM_X[arm] + inward * FOREARM * Mth.sin(swing), SHOULDER_Y + elbowY - FOREARM * Mth.cos(swing), SHOULDER_Z - elbowForward);
     }
 
-    /** Where a part's middle lies from the weapon's middle, in the weapon's own voxels (x its width, y up, z forward), for the Laser Pistol's frame. */
+    private static final net.minecraft.resources.ResourceLocation RIFLE = new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "pulse_repeater_rifle");
+    /** The lengths the weapons are drawn to in voxels, and the model units the rifle's voxel takes (tools/gen_part_models.py: the rifle is 63 voxels with its longest stock, by which every rifle model is placed, and would overrun a model). */
+    public static final float PISTOL_LENGTH = 40, RIFLE_LENGTH = 63, RIFLE_UNIT = 0.75f;
+
+    /** A weapon's voxel under the dome and in the hologram as a share of the pistol's: every weapon lies as long as the pistol does. */
+    public static float voxel(@javax.annotation.Nullable net.minecraft.resources.ResourceLocation pattern) {
+        return RIFLE.equals(pattern) ? PISTOL_LENGTH / RIFLE_LENGTH : 1;
+    }
+
+    /** How much the weapon's own item model is scaled to lie at {@link #voxel}: its model is drawn at fewer units a voxel than a part's. */
+    public static float fit(@javax.annotation.Nullable net.minecraft.resources.ResourceLocation pattern) {
+        return RIFLE.equals(pattern) ? voxel(pattern) / RIFLE_UNIT : 1;
+    }
+
+    /** Where a part's middle lies from the weapon's middle, in that weapon's own voxels (x its width, y up, z forward). */
+    public static Vec3 place(@javax.annotation.Nullable net.minecraft.resources.ResourceLocation pattern, PartKind kind) {
+        if (!RIFLE.equals(pattern)) return place(kind);
+        return switch (kind) {
+            case CORE -> new Vec3(0, 6, -4.5);
+            case BARREL -> new Vec3(0, 2.5, 22);
+            case CELL -> new Vec3(0, -4, 2.5);
+            case GRIP -> new Vec3(0, -5, -15);
+            case OPTIC -> new Vec3(0, 8, -12);
+            case STOCK -> new Vec3(0, 0.5, -24.5);
+        };
+    }
+
+    /** The Laser Pistol's places, and those of any weapon without its own. */
     public static Vec3 place(PartKind kind) {
         return switch (kind) {
             case CORE -> new Vec3(0, 5, -7);
@@ -61,6 +88,7 @@ public final class AssemblerLook {
             case CELL -> new Vec3(0, -4, -11);
             case GRIP -> new Vec3(0, -6, -16);
             case OPTIC -> new Vec3(0, 7, -12);
+            case STOCK -> new Vec3(0, 1, -16); // the pistol has none; a weapon that has one has its own places
         };
     }
 

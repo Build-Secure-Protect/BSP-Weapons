@@ -7,11 +7,16 @@
         {
           "type": "minecraft:item",
           "name": "bsp_weapons:laser_pistol_engram",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "bsp_weapons:pulse_repeater_rifle_engram",
           "weight": 1
         },
         {
           "type": "minecraft:empty",
-          "weight": 9
+          "weight": 27
         }
       ]
     }

@@ -40,7 +40,7 @@ public final class WeaponsConfig {
         RANGE_CAP = b.comment("No weapon reaches further than this many blocks.").defineInRange("rangeCap", 160.0, 1.0, 1000.0);
         b.pop();
         b.push("firing");
-        SHOT_HEAT = b.comment("Heat one shot adds, against the weapon's heat capacity.").defineInRange("shotHeat", 12.0, 0.0, 1000.0);
+        SHOT_HEAT = b.comment("Heat one shot adds, against the weapon's heat capacity, for a weapon class whose data names no heat of its own.").defineInRange("shotHeat", 12.0, 0.0, 1000.0);
         HEAT_COOL_SECONDS = b.comment("Seconds a weapon takes to cool from its heat capacity to nothing.").defineInRange("heatCoolSeconds", 3.0, 0.1, 600.0);
         OVERHEAT_LOCK_TICKS = b.comment("Ticks a weapon is locked after overheating.").defineInRange("overheatLockTicks", 30, 1, 1200);
         OVERHEAT_DURABILITY = b.comment("Durability an overheat costs, on top of the wear per shot.").defineInRange("overheatDurability", 5, 0, 1000);

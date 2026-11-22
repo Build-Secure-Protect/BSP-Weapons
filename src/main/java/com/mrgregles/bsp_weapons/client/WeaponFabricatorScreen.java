@@ -291,6 +291,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
             case CELL -> "cell";
             case GRIP -> "grip";
             case OPTIC -> "optic";
+            case STOCK -> "stock";
             default -> "core";
         };
     }
@@ -428,6 +429,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
             case "barrel" -> { rect(g, x, y + 3, 8, 2, m); rect(g, x, y + 2, 1, 4, gold); rect(g, x + 7, y + 3, 1, 2, teal); }
             case "cell" -> { rect(g, x + 1, y + 1, 6, 6, m); rect(g, x + 2, y + 3, 1, 2, teal); rect(g, x + 5, y + 3, 1, 2, teal); rect(g, x + 1, y, 6, 1, gold); }
             case "grip" -> { rect(g, x + 2, y, 4, 2, m); rect(g, x + 2, y + 2, 3, 2, m); rect(g, x + 1, y + 4, 3, 2, m); rect(g, x, y + 6, 3, 2, m); }
+            case "stock" -> { rect(g, x, y + 1, 8, 2, m); rect(g, x, y + 3, 3, 2, m); rect(g, x, y + 5, 2, 2, m); rect(g, x + 7, y, 1, 4, gold); }
             case "optic" -> { rect(g, x, y + 3, 8, 3, m); rect(g, x + 7, y + 4, 1, 1, teal); rect(g, x + 3, y + 1, 2, 2, gold); }
             case "engram" -> { rect(g, x + 1, y, 6, 8, gun); rect(g, x + 2, y + 2, 4, 3, dark); rect(g, x + 3, y + 3, 2, 1, teal); rect(g, x + 2, y + 7, 1, 1, gold); rect(g, x + 4, y + 7, 1, 1, gold); rect(g, x + 6, y + 7, 1, 1, gold); }
             case "slate" -> { rect(g, x, y, 8, 8, gun); rect(g, x + 1, y + 1, 6, 6, dark); rect(g, x + 3, y + 1, 1, 6, light); rect(g, x + 1, y + 3, 6, 1, light); rect(g, x + 6, y + 6, 2, 2, gold); }

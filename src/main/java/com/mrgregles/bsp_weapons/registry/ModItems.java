@@ -40,12 +40,13 @@ public final class ModItems {
             {"focused_barrel", "BARREL"}, {"scatter_barrel", "BARREL"}, {"thermal_barrel", "BARREL"}, {"pulse_barrel", "BARREL"},
             {"energy_cell", "CELL"}, {"overcharge_cell", "CELL"}, {"magazine", "CELL"}, {"emp_cell", "CELL"},
             {"standard_grip", "GRIP"}, {"light_grip", "GRIP"}, {"heavy_grip", "GRIP"},
-            {"iron_sight", "OPTIC"}, {"scope", "OPTIC"}, {"holo_sight", "OPTIC"}
+            {"iron_sight", "OPTIC"}, {"scope", "OPTIC"}, {"holo_sight", "OPTIC"},
+            {"compact_stock", "STOCK"}, {"skeleton_stock", "STOCK"}, {"braced_stock", "STOCK"}
     };
     public static final List<RegistryObject<PartItem>> PARTS;
     public static final RegistryObject<CoreItem> WEAPON_CORE = ITEMS.register("weapon_core", () -> new CoreItem(new Item.Properties().stacksTo(16)));
     /** The weapon classes that are items, with their engrams; each name is a pattern data file and a weapon model. */
-    public static final String[] WEAPONS = {"laser_pistol"};
+    public static final String[] WEAPONS = {"laser_pistol", "pulse_repeater_rifle"};
     public static final String[] CATALYSTS = {"lapis_catalyst", "magnatite_catalyst", "illyrium_catalyst", "allthemodium_catalyst"};
     public static final List<RegistryObject<WeaponItem>> WEAPON_ITEMS;
     public static final List<RegistryObject<EngramItem>> ENGRAMS;

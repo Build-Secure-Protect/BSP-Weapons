@@ -174,15 +174,38 @@ def parts():
     o = Part("holo_sight").fill(-1, 4, -9, 0, 5, -6, DARK)
     o.fill(-2, 6, -6, 1, 9, -6, MAT).cut(-1, 7, -6, 0, 8, -6).fill(-1, 7, -6, 0, 8, -6, TEAL).fill(-1, 6, -8, 0, 6, -7, GOLD)       # a lit square frame
     out.append(o)
+    # D193: the three stocks. Each clamps behind a back block that ends at z = -15, so its ring is at z -17..-16.
+    def clamp(p):
+        return p.fill(-3, 0, -17, 2, 5, -16, GOLD).cut(-2, 1, -17, 1, 4, -16).fill(-2, 1, -17, 1, 4, -16, MAT)
+
+    s = clamp(Part("compact_stock"))
+    s.fill(-1, 2, -21, 0, 4, -18, MAT).fill(-1, -1, -21, 0, 1, -21, MAT).fill(-2, -2, -23, 1, 5, -22, DARK).fill(-2, 4, -23, 1, 4, -22, GOLD)
+    out.append(s)
+    s = clamp(Part("skeleton_stock"))
+    s.fill(-1, 3, -26, 0, 4, -18, MAT)
+    for i in range(9):
+        s.fill(-1, -(i // 2) - 1, -18 - i, 0, -(i // 2), -18 - i, MAT)                           # the lower strut
+    s.fill(-2, -5, -28, 1, 5, -27, DARK).fill(-2, 4, -28, 1, 4, -27, GOLD).fill(-2, -4, -28, 1, -4, -27, GOLD).fill(-1, 1, -26, 0, 2, -26, GOLD)
+    out.append(s)
+    s = clamp(Part("braced_stock"))
+    for z in range(-18, -28, -1):
+        s.fill(-2, -min(4, (-18 - z) // 2), z, 1, 4, z, MAT)                                      # a solid body, deeper towards the butt
+    s.fill(-1, 5, -26, 0, 5, -19, DARK).fill(-2, -1, -24, -2, 2, -21, DARK).fill(1, -1, -24, 1, 2, -21, DARK)
+    s.fill(-2, -5, -29, 1, 5, -28, DARK).fill(-2, 4, -29, 1, 4, -28, GOLD).fill(-2, -4, -29, 1, -4, -28, GOLD)
+    out.append(s)
     return out
 
 
-def engram():
-    """D61: the Data Chip. A gunmetal cartridge, gold contacts along one end, a notch, a teal glyph window."""
-    p = Part("laser_pistol_engram").fill(0, 0, 0, 7, 1, 9, GUNMETAL).cut(0, 0, 0, 0, 1, 0).fill(1, 1, 1, 6, 1, 8, LIGHT)
+def engram(name="laser_pistol_engram", twin=False):
+    """D61: the Data Chip. A gunmetal cartridge, gold contacts along one end, a notch, a teal glyph window; the rifle's glyph is two bars."""
+    p = Part(name).fill(0, 0, 0, 7, 1, 9, GUNMETAL).cut(0, 0, 0, 0, 1, 0).fill(1, 1, 1, 6, 1, 8, LIGHT)
     for x in (1, 3, 5):
         p.fill(x, 0, 9, x, 1, 9, GOLD).fill(x, 1, 8, x, 1, 8, GOLD)
-    p.fill(2, 2, 2, 5, 2, 5, DARK).fill(3, 2, 3, 4, 2, 4, TEAL).fill(2, 1, 6, 5, 1, 6, GOLD)
+    p.fill(2, 2, 2, 5, 2, 5, DARK).fill(2, 1, 6, 5, 1, 6, GOLD)
+    if twin:
+        p.fill(2, 2, 2, 5, 2, 2, TEAL).fill(2, 2, 4, 5, 2, 4, TEAL)
+    else:
+        p.fill(3, 2, 3, 4, 2, 4, TEAL)
     return p
 
 
@@ -261,6 +284,50 @@ for i in range(len(LAMPS)):
     LIT.add(f"lamp{i}")
 
 
+# ---- the Pulse Repeater Rifle (D183): two stacked barrels, a drum, a fore grip; the stock is whichever of the three is fitted ----
+RIFLE_STOCKS = ["compact_stock", "skeleton_stock", "braced_stock"]  # the item's "stock" property picks the model by this order
+# breech lamps on the back block: six on its sides (two voxels long), three on its top beside the cap; (x0, x1, y, z0, z1)
+RIFLE_LAMPS = [(-3, -3, 4, -15, -14), (2, 2, 4, -15, -14), (-3, -3, 2, -15, -14), (2, 2, 2, -15, -14), (-3, -3, 0, -15, -14), (2, 2, 0, -15, -14),
+               (-2, -2, 6, -14, -14), (1, 1, 6, -14, -14), (-1, 0, 6, -13, -13)]
+RIFLE_UNIT = 0.75  # model units a voxel: 62 voxels would overrun a model's 48 units, so the rifle is drawn at three quarters and held a third larger
+TINT_STOCK = 15
+
+
+def rifle(stock_part, chips=0):
+    w = Part("pulse_repeater_rifle")
+    w.fill(-2, 0, -12, 1, 3, 14, GUNMETAL).cut(-1, 3, -12, 0, 3, 14)                                   # the rail
+    for z in range(-10, 15, 4):
+        w.cut(-2, 3, z, 1, 3, z)
+    w.fill(-3, 1, -11, -3, 2, 13, GOLD).fill(2, 1, -11, 2, 2, 13, GOLD)
+    w.fill(-2, 0, -15, 1, 5, -13, GUNMETAL).fill(-1, 6, -15, 0, 6, -14, GOLD)                          # back block and cap
+    w.fill(-2, -2, -7, 1, -1, -4, DARK).cut(-1, -2, -6, 0, -1, -5).fill(-1, -2, -6, 0, -1, -6, GOLD)     # trigger
+    w.fill(-3, 4, -5, 2, 7, -5, GOLD).fill(-3, 4, 0, 2, 7, 0, GOLD).cut(-2, 5, -5, 1, 7, -5).cut(-2, 5, 0, 1, 7, 0)   # the Core's cradle
+    w.fill(-2, 4, -4, 1, 7, -1, "core_glow").fill(-2, 4, -4, 1, 4, -1, GUNMETAL).fill(-2, 7, -4, 1, 7, -1, GUNMETAL).fill(-1, 7, -3, 0, 7, -2, "core_glow")
+    w.fill(-1, 3, 15, 0, 5, 32, "mat_barrel").fill(-1, -1, 15, 0, 1, 32, "mat_barrel")                 # the two barrels and their bores
+    w.fill(-1, 4, 33, 0, 4, 33, "weapon_teal").fill(-1, 0, 33, 0, 0, 33, "weapon_teal")
+    for z in (15, 23, 31):                                                                            # three gold clamps
+        w.fill(-2, -2, z, 1, 6, z + 1, GOLD).fill(-1, 3, z, 0, 5, z + 1, "mat_barrel").fill(-1, -1, z, 0, 1, z + 1, "mat_barrel").fill(-1, 2, z, 0, 2, z + 1, DARK)
+    w.fill(-1, -7, 19, 0, -3, 21, DARK).fill(-1, -7, 18, 0, -7, 22, GUNMETAL)                          # fore grip
+    w.fill(-3, -8, 1, 2, -1, 8, "mat_cell").cut(-3, -8, 1, 2, -8, 1).cut(-3, -8, 8, 2, -8, 8).cut(-3, -1, 1, 2, -1, 1).cut(-3, -1, 8, 2, -1, 8)   # the drum
+    w.fill(-3, -6, 3, -3, -3, 6, "weapon_teal").fill(2, -6, 3, 2, -3, 6, "weapon_teal").fill(-3, -5, 4, -3, -4, 5, GOLD).fill(2, -5, 4, 2, -4, 5, GOLD).fill(-3, -8, 2, 2, -8, 7, DARK)
+    for i in range(9):                                                                                # the grip
+        w.fill(-2, -1 - i, -13 - i // 2, 1, -1 - i, -9 - i // 2, "mat_grip")
+    for groove in (2, 5, 8):
+        w.fill(-2, -1 - groove, -10 - groove // 2, 1, -1 - groove, -10 - groove // 2, DARK).cut(-2, -1 - groove, -9 - groove // 2, 1, -1 - groove, -9 - groove // 2)
+    w.fill(-2, -10, -17, 1, -10, -13, DARK)
+    w.fill(-1, 4, -11, 0, 5, -9, DARK).fill(-2, 6, -10, 1, 9, -10, "mat_optic").cut(-1, 7, -10, 0, 8, -10)   # ring sight and front post
+    w.fill(-1, 6, 10, 0, 7, 10, "mat_optic").fill(-1, 8, 10, 0, 8, 10, GOLD)
+    for (x, y, z), role in stock_part.cubes.items():
+        w.cubes[(x, y, z)] = "mat_stock" if role == MAT else role
+    for i, (x0, x1, y, z0, z1) in enumerate(RIFLE_LAMPS[:chips]):
+        w.fill(x0, y, z0, x1, y, z1, f"lamp{i}")
+    return w
+
+
+ROLE_TEXTURE["mat_stock"] = "part_metal"
+TINT["mat_stock"] = TINT_STOCK
+
+
 def frame():
     """The Spine Rail frame: fixed colours, never tinted."""
     f = Part("frame").fill(-2, 0, -10, 1, 3, 12, GUNMETAL).cut(-1, 3, -10, 0, 3, 12)
@@ -302,23 +369,28 @@ WEAPON_DISPLAY = {
 }
 
 
-def model(part, display=None):
+def model(part, display=None, unit=1.0, centre=None):
+    """unit: model units a voxel. Other than 1, the pixel pattern is taken from the voxels themselves, so it never stretches.
+    centre: another part whose bounds place this one, so models that differ in one piece keep everything else where it was."""
     boxes = part.boxes()
-    xs = [b[0] for b in boxes] + [b[3] + 1 for b in boxes]
-    ys = [b[1] for b in boxes] + [b[4] + 1 for b in boxes]
-    zs = [b[2] for b in boxes] + [b[5] + 1 for b in boxes]
+    measured = (centre or part).boxes()
+    xs = [b[0] for b in measured] + [b[3] + 1 for b in measured]
+    ys = [b[1] for b in measured] + [b[4] + 1 for b in measured]
+    zs = [b[2] for b in measured] + [b[5] + 1 for b in measured]
     # centre the part in the 16-unit model space
-    off = (8 - (min(xs) + max(xs)) / 2, 8 - (min(ys) + max(ys)) / 2, 8 - (min(zs) + max(zs)) / 2)
-    extent = max(max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs))
+    off = (8 - unit * (min(xs) + max(xs)) / 2, 8 - unit * (min(ys) + max(ys)) / 2, 8 - unit * (min(zs) + max(zs)) / 2)
+    extent = unit * max(max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs))
+    assert extent <= 48, f"{part.name}: {extent} model units long; a model holds 48"
     elements, textures = [], {}
     for (x0, y0, z0, x1, y1, z1, role) in boxes:
         tex = ROLE_TEXTURE[role]
         textures[tex] = f"bsp_weapons:item/{tex}"
-        fx0, fy0, fz0 = x0 + off[0], y0 + off[1], z0 + off[2]
-        fx1, fy1, fz1 = x1 + 1 + off[0], y1 + 1 + off[1], z1 + 1 + off[2]
+        fx0, fy0, fz0 = x0 * unit + off[0], y0 * unit + off[1], z0 * unit + off[2]
+        fx1, fy1, fz1 = (x1 + 1) * unit + off[0], (y1 + 1) * unit + off[1], (z1 + 1) * unit + off[2]
+        uv = (int(fx0), int(fy0), int(fz0), int(fx1), int(fy1), int(fz1)) if unit == 1 else (x0, y0, z0, x1 + 1, y1 + 1, z1 + 1)
         faces = {}
         for face in ("north", "south", "east", "west", "up", "down"):
-            f = {"uv": face_uv(face, int(fx0), int(fy0), int(fz0), int(fx1), int(fy1), int(fz1)), "texture": f"#{tex}"}
+            f = {"uv": face_uv(face, *uv), "texture": f"#{tex}"}
             if role in TINT:
                 f["tintindex"] = TINT[role]
             faces[face] = f
@@ -382,7 +454,7 @@ def main():
     print(f"textures: {len(TEXTURES) + 1}")
     all_parts = parts()
     by_name = {p.name: p for p in all_parts}
-    for part in all_parts + [engram(), catalyst(), energy_round(), augment_chip(), blank_engram()]:
+    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), catalyst(), energy_round(), augment_chip(), blank_engram()]:
         data, n = model(part)
         (models_dir / f"{part.name}.json").write_text(json.dumps(data, indent=2) + "\n")
         print(f"{part.name}: {len(part.cubes)} voxels -> {n} cubes, gui scale {data['display']['gui']['scale'][0]}")
@@ -399,6 +471,25 @@ def main():
             data["overrides"] = [{"predicate": {"bsp_weapons:chips": c}, "model": f"bsp_weapons:item/laser_pistol_chips_{c}"} for c in range(1, len(LAMPS) + 1)]
         (models_dir / ("laser_pistol.json" if chips == 0 else f"laser_pistol_chips_{chips}.json")).write_text(json.dumps(data, indent=2) + "\n")
     print(f"laser_pistol: {len(pistol.cubes)} voxels -> {n} cubes with every lamp lit, {len(LAMPS) + 1} models")
+    # the rifle once for each stock and each number of lit lamps; "stock" and "chips" pick the model (the last match wins, so
+    # the list runs stock by stock, lamps rising). It is held a third larger, so a voxel is the pistol's size in the hand (D192).
+    # in a slot, on the ground and in a frame it is fitted to the pistol's length instead
+    fit = 40 / (63 * RIFLE_UNIT)
+    display = {k: dict(v, scale=[round(c * (1 / RIFLE_UNIT if "person" in k else fit), 4) for c in v["scale"]]) for k, v in WEAPON_DISPLAY.items()}
+    def rifle_name(stock, chips):
+        return "pulse_repeater_rifle" if stock == 0 and chips == 0 else f"pulse_repeater_rifle_s{stock}_c{chips}"
+    overrides = [{"predicate": {"bsp_weapons:stock": st, "bsp_weapons:chips": c}, "model": f"bsp_weapons:item/{rifle_name(st, c)}"}
+                 for st in range(len(RIFLE_STOCKS)) for c in range(len(RIFLE_LAMPS) + 1) if (st, c) != (0, 0)]
+    longest = rifle(by_name["braced_stock"], len(RIFLE_LAMPS))  # every rifle model is placed by this one's bounds, so the grip stays in the hand whatever the stock
+    for st, stock_name in enumerate(RIFLE_STOCKS):
+        for chips in range(len(RIFLE_LAMPS) + 1):
+            r = rifle(by_name[stock_name], chips)
+            data, n = model(r, display, RIFLE_UNIT, longest)
+            if (st, chips) == (0, 0):
+                data["overrides"] = overrides
+            (models_dir / f"{rifle_name(st, chips)}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")  # thirty models: written close
+    zs = [z for (_, _, z) in r.cubes]
+    print(f"pulse_repeater_rifle: {len(r.cubes)} voxels -> {n} cubes with the Braced Stock and every lamp lit, {max(zs) - min(zs) + 1} voxels long, {len(overrides) + 1} models")
 
 
 if __name__ == "__main__":

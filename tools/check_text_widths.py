@@ -32,7 +32,7 @@ BOXES = [
     ("gui.assembler.plan.band", (), 40, 1), ("gui.assembler.plan.carried", (), 142, 1), ("gui.assembler.plan.fabricator_needs", (), 224, 1), ("gui.assembler.plan.not_complete", (), 224, 1),
     ("gui.assembler.plan.nothing_spent", (), 224, 1), ("gui.assembler.plan.from_build", (), 68, 1),
     ("gui.assembler.odds", ("70", "25", "5", "0"), 160, 1), ("gui.assembler.no_catalyst", (), 160, 1),
-    ("slot.engram", (), 40, 1), ("slot.core", (), 40, 1), ("slot.barrel", (), 40, 1), ("slot.cell", (), 40, 1), ("slot.grip", (), 40, 1), ("slot.optic", (), 40, 1), ("slot.roll", (), 40, 1), ("slot.weapon", (), 36, 1), ("slot.part", (), 40, 1),
+    ("slot.engram", (), 40, 1), ("slot.core", (), 40, 1), ("slot.barrel", (), 40, 1), ("slot.cell", (), 40, 1), ("slot.grip", (), 40, 1), ("slot.optic", (), 40, 1), ("slot.stock", (), 40, 1), ("slot.roll", (), 40, 1), ("slot.weapon", (), 36, 1), ("slot.part", (), 40, 1),
     ("gui.enhancer.title", (), 140, 1), ("gui.enhancer.fit", (), 30, 1), ("gui.enhancer.swap", (), 30, 1), ("gui.enhancer.remove", (), 44, 1), ("gui.enhancer.upgrade", (), 46, 1), ("gui.enhancer.repair", (), 40, 1),
     ("slot.chip_in", (), 36, 1), ("slot.repair", (), 36, 1),
     ("gui.enhancer.fit_cost", ("SWAP", "400"), 286, 1), ("gui.enhancer.upgrade_cost", ("UPGRADE", "2,000"), 286, 1), ("gui.enhancer.chosen", ("4", "Extended Cell Chip"), 286, 1), ("gui.enhancer.idle", (), 286, 1),

@@ -90,13 +90,15 @@ public class WeaponAssemblerRenderer implements BlockEntityRenderer<WeaponAssemb
             WeaponSpec spec = WeaponItem.specOf(be.worked());
             if (spec != null) {
                 float spread = AssemblerLook.spread(operation, p), size = AssemblerLook.partSize(operation, p);
-                part(be, ModItems.WEAPON_CORE.get().of(spec.coreTier()), PartKind.CORE, spread, size, stack, buffers, seed);
+                part(be, ModItems.WEAPON_CORE.get().of(spec.coreTier()), spec.pattern(), PartKind.CORE, spread, size, stack, buffers, seed);
                 for (PartSpec ps : spec.parts()) {
                     PartItem item = ModItems.part(ps.type());
-                    if (item != null) part(be, item.of(ps.material(), ps.rarity()), ps.kind(), spread, size, stack, buffers, seed);
+                    if (item != null) part(be, item.of(ps.material(), ps.rarity()), spec.pattern(), ps.kind(), spread, size, stack, buffers, seed);
                 }
             }
-        } else if (weapon.getItem() instanceof WeaponItem) {
+        } else if (weapon.getItem() instanceof WeaponItem lying) {
+            float fit = AssemblerLook.fit(lying.pattern());
+            stack.scale(fit, fit, fit);
             items.renderStatic(weapon, ItemDisplayContext.NONE, pen.light, OverlayTexture.NO_OVERLAY, stack, buffers, be.getLevel(), seed);
         }
         stack.popPose();
@@ -111,12 +113,22 @@ public class WeaponAssemblerRenderer implements BlockEntityRenderer<WeaponAssemb
             stack.translate(AssemblerLook.HOLO.x, AssemblerLook.HOLO.y, 16 - AssemblerLook.HOLO.z);
             stack.mulPose(Axis.YP.rotationDegrees(AssemblerLook.holoTurn(be.getLevel().getGameTime() + partial)));
             stack.scale(s, s, s);
-            if (!whole.isEmpty()) items.renderStatic(whole, ItemDisplayContext.NONE, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, stack, light, be.getLevel(), seed);
+            if (whole.getItem() instanceof WeaponItem shownWhole) {
+                float fit = AssemblerLook.fit(shownWhole.pattern());
+                stack.pushPose();
+                stack.scale(fit, fit, fit);
+                items.renderStatic(whole, ItemDisplayContext.NONE, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, stack, light, be.getLevel(), seed);
+                stack.popPose();
+            }
+            com.mrgregles.bsp_weapons.parts.Pattern planned = com.mrgregles.bsp_weapons.item.EngramItem.patternOf(be.shown(Assembly.ENGRAM));
+            net.minecraft.resources.ResourceLocation plannedId = planned == null ? null : planned.id();
+            float voxel = AssemblerLook.voxel(plannedId);
             for (ItemStack piece : loose) {
                 PartKind kind = piece.getItem() instanceof PartItem partItem ? partItem.kind() : PartKind.CORE;
-                Vec3 at = AssemblerLook.place(kind);
+                Vec3 at = AssemblerLook.place(plannedId, kind);
                 stack.pushPose();
-                stack.translate(at.x / 16, at.y / 16, at.z / 16);
+                stack.translate(at.x * voxel / 16, at.y * voxel / 16, at.z * voxel / 16);
+                stack.scale(voxel, voxel, voxel);
                 items.renderStatic(piece, ItemDisplayContext.NONE, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, stack, light, be.getLevel(), seed);
                 stack.popPose();
             }
@@ -126,10 +138,12 @@ public class WeaponAssemblerRenderer implements BlockEntityRenderer<WeaponAssemb
     }
 
     /** One loose part at its place in the weapon, pushed out and lifted by the spread. In this frame the weapon's x points down at the plate. */
-    private void part(WeaponAssemblerBlockEntity be, ItemStack item, PartKind kind, float spread, float size, PoseStack stack, MultiBufferSource buffers, int seed) {
+    private void part(WeaponAssemblerBlockEntity be, ItemStack item, net.minecraft.resources.ResourceLocation pattern, PartKind kind, float spread, float size, PoseStack stack, MultiBufferSource buffers, int seed) {
         if (size <= 0) return;
-        Vec3 at = AssemblerLook.place(kind);
-        float out = (1 + AssemblerLook.SPREAD * spread) / 16, lift = AssemblerLook.LIFT * spread / ITEM_SCALE;
+        Vec3 at = AssemblerLook.place(pattern, kind);
+        float voxel = AssemblerLook.voxel(pattern);
+        size *= voxel;
+        float out = voxel * (1 + AssemblerLook.SPREAD * spread) / 16, lift = AssemblerLook.LIFT * spread / ITEM_SCALE;
         stack.pushPose();
         stack.translate(at.x * out - lift, at.y * out, at.z * out);
         stack.scale(size, size, size);

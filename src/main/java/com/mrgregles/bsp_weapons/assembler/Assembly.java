@@ -33,17 +33,20 @@ public final class Assembly {
     public static final int OP_ASSEMBLE = 0, OP_TAKE_APART = 1;
     /** What a click gets while the arms are still at work on the last operation. */
     public static final String BUSY = "The arms are at work.";
-    public static final int ENGRAM = 0, CORE = 1, FIRST_PART = 2, ROLL = 6, OUTPUT = 7, SLOTS = 8;
+    public static final int ENGRAM = 0, CORE = 1, FIRST_PART = 2, ROLL = 6, OUTPUT = 7, STOCK = 8, SLOTS = 9;
+    /** The slots that hold parts. The Stock's came later and stands after the output, so machines placed before it keep their items where they were (D197). */
+    public static final int[] PART_SLOTS = {2, 3, 4, 5, STOCK};
 
     private Assembly() {
     }
 
     /** The slot a part of this kind goes in; the Core has its own slot. */
     public static int slotFor(PartKind kind) {
-        return kind == PartKind.CORE ? CORE : FIRST_PART + kind.ordinal() - 1;
+        return kind == PartKind.CORE ? CORE : kind == PartKind.STOCK ? STOCK : FIRST_PART + kind.ordinal() - 1;
     }
 
     public static PartKind kindOf(int slot) {
+        if (slot == STOCK) return PartKind.STOCK;
         if (slot < FIRST_PART || slot >= ROLL) return null;
         return PartKind.values()[slot - FIRST_PART + 1];
     }
@@ -121,6 +124,17 @@ public final class Assembly {
         }
         inv.setStackInSlot(OUTPUT, ItemStack.EMPTY);
         return null;
+    }
+
+    /** Whether the weapon the engram in the machine names has a slot of this kind; with no engram, or one of an unknown weapon, none. */
+    public static boolean takes(IItemHandlerModifiable inv, PartKind kind) {
+        Pattern pattern = EngramItem.patternOf(inv.getStackInSlot(ENGRAM));
+        return pattern != null && pattern.slots().contains(kind);
+    }
+
+    /** Whether the Stock slot is offered: the engram's weapon has a stock, or something still lies in the slot to be taken out (D197). */
+    public static boolean stockOffered(IItemHandlerModifiable inv) {
+        return takes(inv, PartKind.STOCK) || !inv.getStackInSlot(STOCK).isEmpty();
     }
 
     /** Whether a stack may go in a slot (the menu's rule and the hopper's, later). */

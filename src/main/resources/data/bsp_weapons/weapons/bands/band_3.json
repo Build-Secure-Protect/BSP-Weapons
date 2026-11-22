@@ -33,6 +33,11 @@
         "percent": -6.4
       }
     },
+    "STOCK": {
+      "SPREAD": {
+        "percent": -6
+      }
+    },
     "ANY": {
       "DURABILITY": {
         "flat": 140

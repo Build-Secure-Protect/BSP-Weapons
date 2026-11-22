@@ -84,7 +84,8 @@ public class WeaponEnhancerRenderer implements BlockEntityRenderer<WeaponEnhance
             stack.pushPose();
             stack.translate(SpireLook.HEART.x, SpireLook.HEART.y, 16 - SpireLook.HEART.z);
             stack.mulPose(Axis.XP.rotationDegrees(-90));
-            stack.scale(WEAPON_SCALE, WEAPON_SCALE, WEAPON_SCALE);
+            float fit = WEAPON_SCALE * (weapon.getItem() instanceof com.mrgregles.bsp_weapons.item.WeaponItem standing ? com.mrgregles.bsp_weapons.assembler.AssemblerLook.fit(standing.pattern()) : 1); // every weapon stands as tall as the pistol
+            stack.scale(fit, fit, fit);
             items.renderStatic(weapon, ItemDisplayContext.NONE, pen.light, OverlayTexture.NO_OVERLAY, stack, buffers, be.getLevel(), seed);
             stack.popPose();
         }

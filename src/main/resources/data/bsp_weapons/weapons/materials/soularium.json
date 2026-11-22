@@ -6,7 +6,8 @@
     "BARREL",
     "CELL",
     "GRIP",
-    "OPTIC"
+    "OPTIC",
+    "STOCK"
   ],
   "trait": "mob_bane"
 }

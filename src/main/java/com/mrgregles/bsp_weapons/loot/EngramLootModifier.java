@@ -24,7 +24,8 @@ import java.util.function.Supplier;
  * what it gives. Which tables is data ({@code data/<namespace>/loot_modifiers/}): {@code tables} are ids, or the start of an
  * id ending in {@code *}; {@code contains} is a piece of the path that marks a table whatever mod it is from
  * ({@code chests/}); {@code except} takes tables back out, written as {@code tables} are. {@code engrams} are the items one
- * is drawn from, each as likely as the next. {@code rare} picks which of the config's two chances applies: the ordinary one,
+ * is drawn from and {@code weights}, in the same order, how likely each is against the others (D191); an engram with no
+ * weight written counts 1. {@code rare} picks which of the config's two chances applies: the ordinary one,
  * or the one for strongholds, bastions and end cities. Lootr's chests roll the same tables, so they are covered.
  */
 public class EngramLootModifier extends LootModifier {
@@ -34,15 +35,22 @@ public class EngramLootModifier extends LootModifier {
             .and(Codec.STRING.listOf().optionalFieldOf("tables", List.of()).forGetter(m -> m.tables))
             .and(Codec.STRING.listOf().optionalFieldOf("except", List.of()).forGetter(m -> m.except))
             .and(ForgeRegistries.ITEMS.getCodec().listOf().fieldOf("engrams").forGetter(m -> m.engrams))
+            .and(Codec.INT.listOf().optionalFieldOf("weights", List.of()).forGetter(m -> m.weights))
             .apply(inst, EngramLootModifier::new)));
 
     private final boolean rare;
     private final String contains;
     private final List<String> tables, except;
     private final List<Item> engrams;
+    private final List<Integer> weights;
 
     public EngramLootModifier(LootItemCondition[] conditions, boolean rare, String contains, List<String> tables, List<String> except, List<Item> engrams) {
+        this(conditions, rare, contains, tables, except, engrams, List.of());
+    }
+
+    public EngramLootModifier(LootItemCondition[] conditions, boolean rare, String contains, List<String> tables, List<String> except, List<Item> engrams, List<Integer> weights) {
         super(conditions);
+        this.weights = List.copyOf(weights);
         this.rare = rare;
         this.contains = contains;
         this.tables = List.copyOf(tables);
@@ -56,6 +64,11 @@ public class EngramLootModifier extends LootModifier {
 
     public List<Item> engrams() {
         return engrams;
+    }
+
+    /** An engram's weight by its place in the list: what the data says, 1 where it says nothing, never less than 0. */
+    public int weight(int index) {
+        return index < weights.size() ? Math.max(0, weights.get(index)) : 1;
     }
 
     /** Whether this modifier adds to a loot table: not one of {@code except}, and either one of {@code tables} or a path holding {@code contains}. */
@@ -73,10 +86,18 @@ public class EngramLootModifier extends LootModifier {
         return false;
     }
 
-    /** The engram one roll adds: one of the list with the given chance, otherwise nothing. */
+    /** The engram one roll adds: with the given chance one of the list, picked by weight; otherwise nothing. */
     public ItemStack roll(RandomSource random, double chance) {
         if (engrams.isEmpty() || random.nextDouble() >= chance) return ItemStack.EMPTY;
-        return new ItemStack(engrams.get(random.nextInt(engrams.size())));
+        int total = 0;
+        for (int i = 0; i < engrams.size(); i++) total += weight(i);
+        if (total <= 0) return ItemStack.EMPTY;
+        int pick = random.nextInt(total);
+        for (int i = 0; i < engrams.size(); i++) {
+            pick -= weight(i);
+            if (pick < 0) return new ItemStack(engrams.get(i));
+        }
+        return ItemStack.EMPTY;
     }
 
     /** The rule on plain values: adds at most one engram to the loot of a table this modifier names, when engram loot is on. True when one was added. */

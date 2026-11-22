@@ -2,9 +2,12 @@ package com.mrgregles.bsp_weapons.parts;
 
 import java.util.Locale;
 
-/** The slots a pattern can ask for. The Core is special: it carries a tier, not a type and material. */
+/**
+ * The slots a pattern can ask for. The Core is special: it carries a tier, not a type and material. New kinds go at the
+ * end: the data packet sends a kind as its place in this list.
+ */
 public enum PartKind {
-    CORE, BARREL, CELL, GRIP, OPTIC;
+    CORE, BARREL, CELL, GRIP, OPTIC, STOCK;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

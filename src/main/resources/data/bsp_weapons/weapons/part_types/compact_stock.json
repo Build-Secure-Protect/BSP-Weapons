@@ -1,0 +1,15 @@
+{
+  "kind": "STOCK",
+  "modifiers": {
+    "RECHARGE": {
+      "percent": -15
+    },
+    "SPREAD": {
+      "percent": 10
+    }
+  },
+  "classes": [
+    "bsp_weapons:pulse_repeater_rifle"
+  ],
+  "cost": 2
+}

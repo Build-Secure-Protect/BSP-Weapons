@@ -17,7 +17,7 @@ Only a container's loot counts: what a broken block or a killed creature drops n
 
 Lootr's chests roll the same loot tables, once for each player who opens them, so each player has their own chance.
 
-Every engram is as likely as the next; today there is one, the Laser Pistol Engram.
+When a chest gives an engram, which one is drawn by weight: the Laser Pistol Engram counts 2 and the Pulse Repeater Rifle Engram 1, so of three engrams found about two are the pistol's and one the rifle's. The chance above is for any engram, so with the two weapons an ordinary chest holds the pistol's about 2 times in 100 and the rifle's about 1 time in 100.
 
 ## Changing which chests and which engrams
 
@@ -34,7 +34,8 @@ The two rules are data files, so a datapack can replace them:
   "tables": ["minecraft:chests/stronghold_*", "minecraft:chests/end_city_treasure"],
   "contains": "",
   "except": [],
-  "engrams": ["bsp_weapons:laser_pistol_engram"]
+  "engrams": ["bsp_weapons:laser_pistol_engram", "bsp_weapons:pulse_repeater_rifle_engram"],
+  "weights": [2, 1]
 }
 ```
 
@@ -43,6 +44,7 @@ The two rules are data files, so a datapack can replace them:
 - `contains`: a piece of a loot table's path that marks it whatever mod it is from (`chests/`); leave it empty to name tables only by `tables`.
 - `except`: tables taken back out, written as `tables` are. The ordinary rule lists the rare rule's tables here, so a chest is never rolled twice.
 - `engrams`: the items one is drawn from.
+- `weights`: how likely each engram is against the others, in the order of `engrams`; an engram with no weight written counts 1, and one at 0 is never given.
 - `conditions`: Forge's usual loot conditions, if a rule should apply only in some cases.
 
 A third rule needs its own file and a line in `data/forge/loot_modifiers/global_loot_modifiers.json`.

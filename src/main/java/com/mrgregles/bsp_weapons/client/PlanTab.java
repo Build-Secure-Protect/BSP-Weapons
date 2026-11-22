@@ -45,7 +45,9 @@ final class PlanTab {
     private static final int[] ROLL_COLOURS = {0xFF9AA3B5, 0xFF4DA3FF, 0xFFB58CFF, 0xFFFFD23A};
     private static final Stat[] STATS = {Stat.DAMAGE, Stat.PIERCING, Stat.RANGE, Stat.FIRE_RATE, Stat.CAPACITY, Stat.RECHARGE, Stat.SPREAD, Stat.ZOOM, Stat.HEAT_CAP, Stat.DURABILITY};
     private static final double[] STAT_MAX = {20, 75, 160, 12, 100, 120, 6, 6, 200, 2000};
-    static final int ROWS_X = 6, ROWS_Y = 22, ROW_W = 112, ROW_H = 21, ROW_PITCH = 22, VALUE_W = 88;
+    static final int ROWS_X = 6, ROW_W = 112, VALUE_W = 88;
+    /** Seven rows (a weapon of four slots) stand 22 px apart from y 22; more close up to 20 px from y 21, and the lines under them move down 3 px (D198). */
+    static final int MANY_ROWS = 8;
     static final int LIST_X = 122, LIST_Y = 22, LIST_W = 86, LIST_H = 206, ENTRY = 11, ENTRY_W = 76;
     static final int TOP_Y = 31, TOP_ROWS = 4, BOTTOM_Y = 86, BOTTOM_ROWS = 12, ONE_ROWS = 17;
     static final int SHEET_X = 212, SHEET_W = 82, STAT_PITCH = 18;
@@ -61,6 +63,7 @@ final class PlanTab {
     private Sheet before;
     private int chosen = 2, topScroll, bottomScroll;
     private boolean dirty = true;
+    private int rowsY = 22, rowH = 21, rowPitch = 22, underY = 180;
 
     private record Row(String label, String value, String sub, int colour, ItemStack icon, String glyph) {
     }
@@ -116,6 +119,11 @@ final class PlanTab {
         if (plan == null) return;
         List<PartKind> slots = plan.slots();
         chosen = Math.max(0, Math.min(slots.size() + 2, chosen));
+        boolean many = slots.size() + 3 >= MANY_ROWS;
+        rowsY = many ? 21 : 22;
+        rowH = many ? 19 : 21;
+        rowPitch = many ? 20 : 22;
+        underY = many ? 183 : 180;
         ItemStack engram = ItemStack.EMPTY;
         for (RegistryObject<EngramItem> e : ModItems.ENGRAMS) if (e.get().pattern().equals(plan.pattern())) engram = new ItemStack(e.get());
         rows.add(new Row(words("pattern", VALUE_W * 2), Text.cut(font, patternName(plan.pattern()), VALUE_W), "", TEXT, engram, ""));
@@ -246,24 +254,24 @@ final class PlanTab {
         // the loadout
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
-            int ry = y + ROWS_Y + i * ROW_PITCH;
+            int ry = y + rowsY + i * rowPitch, tight = rowH < 21 ? 1 : 0;
             boolean on = i == chosen;
-            g.fill(x + ROWS_X, ry, x + ROWS_X + ROW_W, ry + ROW_H, SLOT);
-            WeaponAssemblerScreen.frame(g, x + ROWS_X, ry, ROW_W, ROW_H, on ? TEAL : LINE);
-            if (!row.icon.isEmpty()) g.renderItem(row.icon, x + ROWS_X + 2, ry + 2);
+            g.fill(x + ROWS_X, ry, x + ROWS_X + ROW_W, ry + rowH, SLOT);
+            WeaponAssemblerScreen.frame(g, x + ROWS_X, ry, ROW_W, rowH, on ? TEAL : LINE);
+            if (!row.icon.isEmpty()) g.renderItem(row.icon, x + ROWS_X + 2, ry + 2 - tight);
             else if (!row.glyph.isEmpty()) g.drawString(font, row.glyph, x + ROWS_X + 10 - font.width(row.glyph) / 2, ry + 6, row.colour, false);
-            else WeaponAssemblerScreen.frame(g, x + ROWS_X + 2, ry + 2, 16, 16, FAINT);
+            else WeaponAssemblerScreen.frame(g, x + ROWS_X + 2, ry + 2 - tight, 16, 16, FAINT);
             if (row.sub.isEmpty()) {
-                small(g, row.label, x + ROWS_X + 21, ry + 3, on ? TEAL : MUTED);
-                g.drawString(font, row.value, x + ROWS_X + 21, ry + 10, row.colour, false);
+                small(g, row.label, x + ROWS_X + 21, ry + 3 - tight, on ? TEAL : MUTED);
+                g.drawString(font, row.value, x + ROWS_X + 21, ry + 10 - tight, row.colour, false);
             } else {
-                g.drawString(font, row.value, x + ROWS_X + 21, ry + 2, row.colour, false);
-                g.drawString(font, row.sub, x + ROWS_X + 21, ry + 11, MUTED, false);
+                g.drawString(font, row.value, x + ROWS_X + 21, ry + 2 - tight, row.colour, false);
+                g.drawString(font, row.sub, x + ROWS_X + 21, ry + 11 - tight, MUTED, false);
             }
         }
         // what it takes
-        small(g, needsHead, x + ROWS_X, y + 180, complete ? VIOLET : RED);
-        for (int i = 0; i < needs.size(); i++) g.drawString(font, needs.get(i), x + ROWS_X, y + 187 + i * 10, complete ? TEXT : RED, false);
+        small(g, needsHead, x + ROWS_X, y + underY, complete ? VIOLET : RED);
+        for (int i = 0; i < needs.size(); i++) g.drawString(font, needs.get(i), x + ROWS_X, y + underY + (underY > 180 ? 5 : 7) + i * 10, complete ? TEXT : RED, false);
         small(g, nothingSpent, x + ROWS_X, y + 208, FAINT);
         boolean over = inside(mouseX - x, mouseY - y, FROM_X, FROM_Y, FROM_W, KEY_H);
         g.fill(x + FROM_X, y + FROM_Y, x + FROM_X + FROM_W, y + FROM_Y + KEY_H, over ? 0xFF1A2129 : SLOT);
@@ -351,7 +359,7 @@ final class PlanTab {
     boolean click(int mx, int my) {
         if (dirty) rebuild();
         for (int i = 0; i < rows.size(); i++) {
-            if (inside(mx, my, ROWS_X, ROWS_Y + i * ROW_PITCH, ROW_W, ROW_H)) {
+            if (inside(mx, my, ROWS_X, rowsY + i * rowPitch, ROW_W, rowH)) {
                 chosen = i;
                 topScroll = bottomScroll = 0;
                 dirty = true;

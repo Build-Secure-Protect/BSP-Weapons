@@ -1,0 +1,338 @@
+<title>Pulse Repeater Rifle</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: header with the shared switches; the rifle turning beside its notes; the three stocks as loose parts beside theirs; the Assembler's BUILD and PLAN tabs with the fifth slot; the points to confirm. BSP dark-board look, single theme by choice. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  header, .wrap { max-width: 1240px; margin: 0 auto 16px; }
+  header { display: grid; gap: 6px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0; color: var(--gold); text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 85ch; }
+  .two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+  .half { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 1000px) { .two, .half { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--dim); min-width: 0; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 4px; flex-wrap: wrap; }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 0; color: var(--violet); }
+  .head small { font-family: var(--pixel); font-size: 17px; color: var(--muted); }
+  .stage { position: relative; background: var(--slot); aspect-ratio: 16 / 9; max-width: 100%; overflow: hidden; border-top: 1px solid var(--dim); border-bottom: 1px solid var(--dim); cursor: grab; touch-action: pan-y; }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .stage .grid { position: absolute; inset: 0; background-image: linear-gradient(var(--dim) 1px, transparent 1px), linear-gradient(90deg, var(--dim) 1px, transparent 1px); background-size: 32px 32px; opacity: 0.3; pointer-events: none; }
+  .tag { position: absolute; transform: translate(-50%, 0); font-family: var(--pixel); font-size: 16px; line-height: 1; color: var(--text); background: rgba(12,14,18,0.8); border: 1px solid var(--dim); padding: 2px 6px; pointer-events: none; white-space: nowrap; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 8px 0 0; align-items: center; }
+  .group { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .k { font-family: var(--pixel); font-size: 17px; color: var(--muted); margin-right: 4px; }
+  button { font-family: var(--pixel); font-size: 17px; line-height: 1; color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 4px 8px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+  button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+  .details { padding: 10px 14px 14px; display: grid; gap: 8px; align-content: start; color: var(--muted); }
+  .details b { color: var(--text); font-weight: 500; }
+  .details h3 { font-family: var(--pixel); font-weight: 400; font-size: 22px; margin: 6px 0 0; color: var(--teal); }
+  .details ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+  .details table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  .details th, .details td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--dim); vertical-align: top; }
+  .details th { color: var(--text); font-weight: 500; }
+  .screen { padding: 10px 14px 14px; display: grid; gap: 8px; }
+  .screen canvas { width: 100%; height: auto; max-width: 600px; image-rendering: pixelated; border: 1px solid var(--dim); }
+  .screen p { margin: 0; color: var(--muted); }
+  .points { padding: 4px 14px 14px; }
+  .points ol { margin: 0; padding-left: 22px; display: grid; gap: 7px; color: var(--muted); max-width: 100ch; }
+  .points li::marker { color: var(--gold); font-family: var(--pixel); }
+  .points b { color: var(--text); font-weight: 500; }
+</style>
+
+<header>
+  <h1>THE PULSE REPEATER RIFLE, REFINED</h1>
+  <p>Your picks of 21 November drawn in: the Twin Lance shape (D183), the name (D185), and a fifth slot, the Stock, with its own part types (D186, D187). The stock is now a part in its own material, so the rifle has five colours. Drag a model to turn it.</p>
+  <div class="controls">
+    <div class="group"><span class="k">STOCK</span><span data-g="stock"></span></div>
+    <div class="group"><span class="k">MATERIALS</span><span data-g="set"></span></div>
+    <div class="group"><span class="k">CORE</span><span data-g="tier"></span></div>
+    <div class="group"><span class="k">CHIPS</span><span data-g="chips"></span></div>
+    <div class="group"><span class="k">TURN</span><span data-g="spin"></span></div>
+  </div>
+</header>
+
+<div class="wrap two">
+  <section class="card">
+    <div class="head"><h2>THE RIFLE</h2><small data-length></small></div>
+    <div class="stage" data-stage="rifle"><div class="grid"></div></div>
+    <div class="details">
+      <ul>
+        <li><b>Two barrels in the Barrel's material</b>, clamped by three gold blocks. Shots leave the upper and the lower in turn.</li>
+        <li><b>The drum is the Cell</b>, with a lit ring on each side that drains as it empties. The fore grip under the barrels belongs to the frame.</li>
+        <li><b>The Stock clamps to the back block</b> at a gold ring, like every other part; without one the rifle is not complete.</li>
+        <li><b>Breech lamps</b> for fitted chips sit on the back block's sides, above and below the stock's clamp, where the pistol has them.</li>
+      </ul>
+    </div>
+  </section>
+  <section class="card">
+    <div class="details">
+      <h3>THREE STOCKS</h3>
+      <table>
+        <tr><th>Stock</th><th>What it changes</th><th>Costs</th></tr>
+        <tr><td><b>Compact Stock</b></td><td>Recharge 15 % quicker, Spread 10 % wider</td><td>2 ingots</td></tr>
+        <tr><td><b>Skeleton Stock</b></td><td>Spread 15 % tighter</td><td>2 ingots</td></tr>
+        <tr><td><b>Braced Stock</b></td><td>Spread 30 % tighter, Fire rate 8 % slower, Durability +60</td><td>3 ingots</td></tr>
+      </table>
+      <div class="stage" data-stage="stocks" style="aspect-ratio: 5 / 2; border: 1px solid var(--dim);"><div class="grid"></div></div>
+      <h3>HEAT AT EIGHT SHOTS A SECOND</h3>
+      <ul>
+        <li>Today every shot adds 12 heat, whatever the weapon. With the rifle's Heat capacity of 80 that is an overheat after about <b>one second</b> of held fire, nine shots.</li>
+        <li>Drawn here and proposed below: each weapon class sets its own heat per shot, the rifle 5. Held fire then overheats after about <b>six seconds</b>, 48 of the drum's 60 shots, and short bursts never do.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<div class="wrap half">
+  <section class="card">
+    <div class="head"><h2>BUILD, WITH A STOCK SLOT</h2><small>300 x 232 at 2x</small></div>
+    <div class="screen">
+      <canvas data-screen="build" width="600" height="464"></canvas>
+      <p>The Stock slot sits at the rail's rear, between the Engram and the Grip. It is drawn only while the Engram in the machine is for a weapon with a stock; with the pistol's Engram the screen is as it is today.</p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="head"><h2>PLAN, WITH EIGHT ROWS</h2><small>300 x 232 at 2x</small></div>
+    <div class="screen">
+      <canvas data-screen="plan" width="600" height="464"></canvas>
+      <p>A weapon with five part slots has eight loadout rows, so the rows close up from 22 to 20 pixels and the lines under them move down a little. The pistol keeps its seven rows at today's spacing.</p>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>POINTS TO CONFIRM</h2><small>"yes" takes every default as drawn</small></div>
+    <div class="points">
+      <ol>
+        <li><b>The stocks.</b> Default: the three drawn (Compact, Skeleton, Braced) with the effects and costs in the table. Other: different names, effects or a different number of them.</li>
+        <li><b>What a stock is made of.</b> Default: any metal a grip can be made of, never a gem; its material steadies the rifle a little more with each band (Spread 0 to 12 % tighter from band 1 to 5). Other: stocks take no bonus from their material beyond the colour.</li>
+        <li><b>Heat per shot.</b> Default: each weapon class sets its own, the rifle 5 and the pistol its present 12. Other: keep one figure for every weapon and raise the rifle's Heat capacity instead.</li>
+        <li><b>Twin muzzles.</b> Default: shots leave the upper and lower barrel in turn, which is a look only; both do the same damage. Other: every shot from the upper barrel.</li>
+        <li><b>The Assembler's Stock slot.</b> Default: at the rail's rear as drawn, shown only for an Engram whose weapon has a stock. Machines already placed keep their items.</li>
+        <li><b>The PLAN tab's rows.</b> Default: 20 pixels a row for a weapon with five slots, as drawn. Other: keep 22 and let the list scroll.</li>
+        <li><b>Making stocks.</b> Default: in the Fabricator's PARTS tab like every part, and they show in JEI with the others.</li>
+        <li><b>The other four slots.</b> Default: every existing barrel, cell, grip and optic type fits the rifle (D187). Say if any should be pistol-only.</li>
+        <li><b>The build, in four tasks with a stop after each.</b> Default: first the Stock (part kind, three part types, items, the Assembler's slot, the PLAN rows); then the rifle itself (its Engram, model, sheet, lamps); then held automatic fire with heat per class; then the Engram's recipe, loot and JEI.</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = window.THREE;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var GUNMETAL = 0x2E343D, GOLD = 0xD9B23A, DARK = 0x14181E;
+  var SETS = [
+    { name: 'MIXED', b: 0x6B4FA3, c: 0x8C949F, g: 0x5C7FB8, o: 0x6B4FA3, s: 0xB87333, title: 'Tetrium barrels and optic, Steel cell, Magnatite grip, Bronze stock' },
+    { name: 'IRON', b: 0xD8D8D8, c: 0xD8D8D8, g: 0xD8D8D8, o: 0xD8D8D8, s: 0xD8D8D8, title: 'every part Iron' },
+    { name: 'TOP', b: 0xB04BE0, c: 0xF2B233, g: 0x3FD6A6, o: 0x19D3B0, s: 0x4A3F44, title: 'Unobtainium barrels, Allthemodium cell, Vibranium grip, Illyrium optic, Netherite stock' }
+  ];
+  var TIERS = [0x9AA3B5, 0x19D3B0, 0x4DA3FF, 0xB58CFF, 0xFFD23A], ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+  var CHIPS = [0xFF6B5C, 0x4DA3FF, 0xFFD23A, 0xB58CFF, 0x6FD08C, 0xFF9F43];
+  var STOCKS = ['COMPACT', 'SKELETON', 'BRACED'], STOCK_NAMES = ['Compact Stock', 'Skeleton Stock', 'Braced Stock'];
+  var state = { stock: 1, set: 0, tier: 1, chips: 3, spin: !reduced };
+
+  function hash(x, y, z) { var h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; }
+  function Vox() { this.cubes = {}; }
+  Vox.prototype.fill = function (x0, y0, z0, x1, y1, z1, role) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) this.cubes[x + ',' + y + ',' + z] = role; return this; };
+  Vox.prototype.cut = function (x0, y0, z0, x1, y1, z1) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) delete this.cubes[x + ',' + y + ',' + z]; return this; };
+  function colourOf(role) {
+    var s = SETS[state.set];
+    if (typeof role === 'string' && role.length === 1 && s[role] != null) return [s[role], false];
+    if (role === 'core') return [TIERS[state.tier], true]; if (role === 'teal') return [0x19D3B0, true];
+    if (typeof role === 'string' && role.slice(0, 4) === 'lamp') { var i = Number(role.slice(4)); return i < state.chips ? [CHIPS[i], true] : [GUNMETAL, false]; }
+    return [role, false];
+  }
+  var box = new T.BoxGeometry(1, 1, 1);
+  Vox.prototype.group = function () {
+    var self = this, lit = [], glow = [], g = new T.Group(), m = new T.Matrix4(), c = new T.Color();
+    Object.keys(this.cubes).forEach(function (k) { (colourOf(self.cubes[k])[1] ? glow : lit).push(k); });
+    [[lit, new T.MeshLambertMaterial()], [glow, new T.MeshBasicMaterial()]].forEach(function (pair) {
+      if (!pair[0].length) return;
+      var mesh = new T.InstancedMesh(box, pair[1], pair[0].length);
+      pair[0].forEach(function (k, i) {
+        var p = k.split(',').map(Number), h = hash(p[0], p[1], p[2]);
+        m.makeTranslation(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5); mesh.setMatrixAt(i, m);
+        c.setHex(colourOf(self.cubes[k])[0]); c.multiplyScalar(pair[1].isMeshBasicMaterial ? (h < 0.6 ? 1 : 0.88) : (h < 0.5 ? 1.0 : (h < 0.82 ? 0.84 : 1.14))); mesh.setColorAt(i, c);
+      });
+      mesh.instanceColor.needsUpdate = true; g.add(mesh);
+    });
+    return g;
+  };
+  Vox.prototype.bounds = function () { var b = new T.Box3(); Object.keys(this.cubes).forEach(function (k) { var p = k.split(',').map(Number); b.expandByPoint(new T.Vector3(p[0], p[1], p[2])); b.expandByPoint(new T.Vector3(p[0] + 1, p[1] + 1, p[2] + 1)); }); return b; };
+
+  // Forward is +z, up is +y, x is the width (-3..2). The back block ends at z = -15; a stock clamps on behind it.
+  function stock(v, kind) {
+    v.fill(-3, 0, -17, 2, 5, -16, GOLD).cut(-2, 1, -17, 1, 4, -16).fill(-2, 1, -17, 1, 4, -16, 's');              // the clamp ring
+    if (kind === 0) {                                                                                           // compact: a short hook
+      v.fill(-1, 2, -21, 0, 4, -18, 's').fill(-1, -1, -21, 0, 1, -21, 's');
+      v.fill(-2, -2, -23, 1, 5, -22, DARK).fill(-2, 4, -23, 1, 4, -22, GOLD);
+    } else if (kind === 1) {                                                                                    // skeleton: a top bar and a strut
+      v.fill(-1, 3, -26, 0, 4, -18, 's');
+      for (var i = 0; i <= 8; i++) v.fill(-1, -Math.floor(i / 2) - 1, -18 - i, 0, -Math.floor(i / 2), -18 - i, 's');
+      v.fill(-2, -5, -28, 1, 5, -27, DARK).fill(-2, 4, -28, 1, 4, -27, GOLD).fill(-2, -4, -28, 1, -4, -27, GOLD);
+      v.fill(-1, 1, -26, 0, 2, -26, GOLD);
+    } else {                                                                                                    // braced: a solid body with a cheek rest
+      for (var z = -18; z >= -27; z--) { var drop = Math.min(4, Math.floor((-18 - z) / 2)); v.fill(-2, -drop, z, 1, 4, z, 's'); }
+      v.fill(-1, 5, -26, 0, 5, -19, DARK);
+      v.fill(-2, -1, -24, -2, 2, -21, DARK).fill(1, -1, -24, 1, 2, -21, DARK);
+      v.fill(-2, -5, -29, 1, 5, -28, DARK).fill(-2, 4, -29, 1, 4, -28, GOLD).fill(-2, -4, -29, 1, -4, -28, GOLD);
+    }
+    return v;
+  }
+  function rifle(kind) {
+    var v = new Vox(), z;
+    v.fill(-2, 0, -12, 1, 3, 14, GUNMETAL).cut(-1, 3, -12, 0, 3, 14);
+    for (z = -10; z <= 14; z += 4) v.cut(-2, 3, z, 1, 3, z);
+    v.fill(-3, 1, -11, -3, 2, 13, GOLD).fill(2, 1, -11, 2, 2, 13, GOLD);
+    v.fill(-2, 0, -15, 1, 5, -13, GUNMETAL).fill(-1, 6, -15, 0, 6, -14, GOLD);                                    // back block
+    v.fill(-2, -2, -7, 1, -1, -4, DARK).cut(-1, -2, -6, 0, -1, -5).fill(-1, -2, -6, 0, -1, -6, GOLD);            // trigger
+    v.fill(-3, 4, -5, 2, 7, -5, GOLD).fill(-3, 4, 0, 2, 7, 0, GOLD).cut(-2, 5, -5, 1, 7, -5).cut(-2, 5, 0, 1, 7, 0);
+    v.fill(-2, 4, -4, 1, 7, -1, 'core').fill(-2, 4, -4, 1, 4, -1, GUNMETAL).fill(-2, 7, -4, 1, 7, -1, GUNMETAL).fill(-1, 7, -3, 0, 7, -2, 'core');
+    v.fill(-1, 3, 15, 0, 5, 32, 'b').fill(-1, -1, 15, 0, 1, 32, 'b').fill(-1, 4, 33, 0, 4, 33, 'teal').fill(-1, 0, 33, 0, 0, 33, 'teal');
+    [15, 23, 31].forEach(function (c) { v.fill(-2, -2, c, 1, 6, c + 1, GOLD).fill(-1, 3, c, 0, 5, c + 1, 'b').fill(-1, -1, c, 0, 1, c + 1, 'b').fill(-1, 2, c, 0, 2, c + 1, DARK); });
+    v.fill(-1, -7, 19, 0, -3, 21, DARK).fill(-1, -7, 18, 0, -7, 22, GUNMETAL);                                   // fore grip
+    v.fill(-3, -8, 1, 2, -1, 8, 'c').cut(-3, -8, 1, 2, -8, 1).cut(-3, -8, 8, 2, -8, 8).cut(-3, -1, 1, 2, -1, 1).cut(-3, -1, 8, 2, -1, 8);
+    v.fill(-3, -6, 3, -3, -3, 6, 'teal').fill(2, -6, 3, 2, -3, 6, 'teal').fill(-3, -5, 4, -3, -4, 5, GOLD).fill(2, -5, 4, 2, -4, 5, GOLD).fill(-3, -8, 2, 2, -8, 7, DARK);
+    for (var i = 0; i < 9; i++) { var back = Math.floor(i / 2); v.fill(-2, -1 - i, -13 - back, 1, -1 - i, -9 - back, 'g'); }
+    [2, 5, 8].forEach(function (gr) { var back = Math.floor(gr / 2); v.fill(-2, -1 - gr, -10 - back, 1, -1 - gr, -10 - back, DARK); v.cut(-2, -1 - gr, -9 - back, 1, -1 - gr, -9 - back); });
+    v.fill(-2, -10, -17, 1, -10, -13, DARK);
+    v.fill(-1, 4, -11, 0, 5, -9, DARK).fill(-2, 6, -10, 1, 9, -10, 'o').cut(-1, 7, -10, 0, 8, -10).fill(-1, 6, 10, 0, 7, 10, 'o').fill(-1, 8, 10, 0, 8, 10, GOLD);
+    [[-3, 4], [2, 4], [-3, 2], [2, 2], [-3, 0], [2, 0]].forEach(function (p, n) { v.fill(p[0], p[1], -15, p[0], p[1], -14, 'lamp' + n); });
+    return stock(v, kind);
+  }
+
+  function lights(scene) {
+    scene.add(new T.HemisphereLight(0xC9D6E8, 0x1A1F27, 0.85));
+    var key = new T.DirectionalLight(0xFFF3DC, 0.75); key.position.set(30, 50, 40); scene.add(key);
+    var rim = new T.DirectionalLight(0x19D3B0, 0.2); rim.position.set(-30, 10, -40); scene.add(rim);
+  }
+  function centred(vox) { var g = vox.group(), c = vox.bounds().getCenter(new T.Vector3()), h = new T.Group(); g.position.copy(c).negate(); h.add(g); return h; }
+  function makeStage(key, camera, build) {
+    var el = document.querySelector('[data-stage="' + key + '"]');
+    var renderer = new T.WebGLRenderer({ antialias: false, alpha: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputEncoding = T.sRGBEncoding;
+    el.insertBefore(renderer.domElement, el.firstChild);
+    var scene = new T.Scene(), holder = new T.Group(); lights(scene); scene.add(holder);
+    var st = { yaw: 2.3, dragging: false, lastX: 0, el: el, holder: holder, aspect: 1 };
+    el.addEventListener('pointerdown', function (ev) { st.dragging = true; st.lastX = ev.clientX; el.setPointerCapture(ev.pointerId); });
+    el.addEventListener('pointermove', function (ev) { if (!st.dragging) return; st.yaw += (ev.clientX - st.lastX) * 0.01; st.lastX = ev.clientX; });
+    el.addEventListener('pointerup', function () { st.dragging = false; }); el.addEventListener('pointercancel', function () { st.dragging = false; });
+    function resize() { var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); st.aspect = r.width / r.height; camera(st.aspect); }
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(el); else window.addEventListener('resize', resize);
+    st.rebuild = function () { while (holder.children.length) holder.remove(holder.children[0]); build(st); };
+    st.frame = function (dt, cam) { if (state.spin && !st.dragging) st.yaw += dt * 0.5; st.turn(); renderer.render(scene, cam); };
+    resize();
+    return st;
+  }
+  var rifleCam = new T.PerspectiveCamera(24, 16 / 9, 0.1, 800); rifleCam.position.set(0, 26, 132); rifleCam.lookAt(0, 0, 0);
+  var rifleStage = makeStage('rifle', function (a) { rifleCam.aspect = a; rifleCam.updateProjectionMatrix(); }, function (st) {
+    var v = rifle(state.stock), b = v.bounds(); st.holder.add(centred(v));
+    document.querySelector('[data-length]').textContent = (b.max.z - b.min.z) + ' voxels with the ' + STOCK_NAMES[state.stock];
+  });
+  rifleStage.turn = function () { rifleStage.holder.rotation.y = rifleStage.yaw; };
+  var stockCam = new T.OrthographicCamera(-30, 30, 12, -12, 0.1, 800); stockCam.position.set(0, 30, 120); stockCam.lookAt(0, 0, 0);
+  var stockTags = [];
+  var stockStage = makeStage('stocks', function (a) { var w = Math.max(60, 24 * a); stockCam.left = -w / 2; stockCam.right = w / 2; stockCam.top = w / a / 2; stockCam.bottom = -w / a / 2; stockCam.updateProjectionMatrix(); }, function (st) {
+    stockTags.forEach(function (t) { t.remove(); }); stockTags = [];
+    [0, 1, 2].forEach(function (k) {
+      var g = centred(stock(new Vox(), k)); g.position.x = (k - 1) * 19; st.holder.add(g);
+      var tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = STOCK_NAMES[k]; tag.style.left = (50 + (k - 1) * 31) + '%'; tag.style.bottom = '6px'; st.el.appendChild(tag); stockTags.push(tag);
+    });
+  });
+  stockStage.yaw = 0.9;
+  stockStage.turn = function () { stockStage.holder.children.forEach(function (g) { g.rotation.y = stockStage.yaw; }); };
+
+  // the two screens, at the game's 300 x 232 pixels; text is laid out at the game font's widths, the letter shapes are a stand-in
+  var ADV = {" ":4,"!":2,"\"":4,"#":6,"$":6,"%":6,"&":6,"'":2,"(":4,")":4,"*":4,"+":6,",":2,"-":6,".":2,"/":6,"0":6,"1":6,"2":6,"3":6,"4":6,"5":6,"6":6,"7":6,"8":6,"9":6,":":2,";":2,"<":5,"=":6,">":5,"?":6,"@":7,"A":6,"B":6,"C":6,"D":6,"E":6,"F":6,"G":6,"H":6,"I":4,"J":6,"K":6,"L":6,"M":6,"N":6,"O":6,"P":6,"Q":6,"R":6,"S":6,"T":6,"U":6,"V":6,"W":6,"X":6,"Y":6,"Z":6,"[":4,"\\":6,"]":4,"^":6,"_":6,"`":3,"a":6,"b":6,"c":6,"d":6,"e":6,"f":5,"g":6,"h":6,"i":2,"j":6,"k":5,"l":3,"m":6,"n":6,"o":6,"p":6,"q":6,"r":6,"s":6,"t":4,"u":6,"v":6,"w":6,"x":6,"y":6,"z":6,"{":4,"|":2,"}":4,"~":7,"\u00d7":6,"\u00b7":2};
+  var C = { panel: '#10151C', slot: '#0C0E12', dim: '#2A2F3A', muted: '#9AA3B5', text: '#E6EBF2', teal: '#19D3B0', gold: '#FFD23A', violet: '#B58CFF', faint: '#3A4150', line: '#1A1F27', gun: '#2E343D', green: '#6FD08C', red: '#FF6B5C' };
+  function tw(s) { var w = 0; for (var i = 0; i < s.length; i++) w += ADV[s[i]] || 6; return w; }
+  function txt(ctx, s, x, y, colour, scale) { scale = scale || 1; ctx.fillStyle = colour; ctx.font = '11px VT323, monospace'; ctx.textBaseline = 'alphabetic'; for (var i = 0; i < s.length; i++) { var a = ADV[s[i]] || 6; ctx.save(); ctx.translate(x, y + 7.5 * scale); ctx.scale(a / 4.4 * scale, 1.2 * scale); ctx.fillText(s[i], 0, 0); ctx.restore(); x += a * scale; } }
+  function rect(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
+  function frame(ctx, x, y, w, h, c) { rect(ctx, x, y, w, 1, c); rect(ctx, x, y + h - 1, w, 1, c); rect(ctx, x, y, 1, h, c); rect(ctx, x + w - 1, y, 1, h, c); }
+  function hex(n) { return '#' + ('000000' + n.toString(16)).slice(-6); }
+  function chip(ctx, x, y, colour) { rect(ctx, x + 3, y + 5, 10, 6, colour); rect(ctx, x + 3, y + 5, 10, 1, 'rgba(255,255,255,0.35)'); rect(ctx, x + 3, y + 10, 10, 1, 'rgba(0,0,0,0.35)'); }
+  function base(ctx, planOn) {
+    ctx.setTransform(2, 0, 0, 2, 0, 0); rect(ctx, 0, 0, 300, 232, C.panel); frame(ctx, 0, 0, 300, 232, C.dim);
+    txt(ctx, 'WEAPON ASSEMBLER', 6, 6, C.gold); rect(ctx, 6, 18, 288, 1, C.dim);
+    if (!planOn) rect(ctx, 214, 4, 40, 12, C.slot); frame(ctx, 214, 4, 40, 12, planOn ? C.dim : C.teal); txt(ctx, 'BUILD', 218, 6, planOn ? C.muted : C.teal);
+    if (planOn) rect(ctx, 256, 4, 40, 12, C.slot); frame(ctx, 256, 4, 40, 12, planOn ? C.teal : C.dim); txt(ctx, 'PLAN', 260, 6, planOn ? C.teal : C.muted);
+  }
+  function drawBuild() {
+    var ctx = document.querySelector('[data-screen="build"]').getContext('2d'), s = SETS[state.set]; base(ctx, false);
+    rect(ctx, 24, 55, 252, 4, C.gun); rect(ctx, 24, 55, 252, 1, '#4A5363'); rect(ctx, 26, 57, 248, 1, '#D9B23A');
+    var slots = [['ENGRAM', 8, 48, C.gold], ['STOCK', 50, 48, hex(s.s)], ['CORE', 119, 48, hex(TIERS[state.tier])], ['BARREL', 160, 48, hex(s.b)], ['CELL', 119, 78, hex(s.c)], ['GRIP', 84, 78, hex(s.g)], ['OPTIC', 92, 20, hex(s.o)], ['ROLL', 186, 78, null], ['WEAPON', 218, 78, null]];
+    slots.forEach(function (e) {
+      rect(ctx, e[1], e[2], 18, 18, C.slot); frame(ctx, e[1], e[2], 18, 18, e[0] === 'STOCK' ? C.teal : C.dim);
+      if (e[3]) chip(ctx, e[1] + 1, e[2] + 1, e[3]);
+      txt(ctx, e[0], e[1], e[2] + 19, e[0] === 'STOCK' ? C.teal : C.muted);
+    });
+    txt(ctx, 'new', 54, 40, C.teal, 0.5);
+    rect(ctx, 8, 104, 60, 14, C.slot); frame(ctx, 8, 104, 60, 14, C.teal); txt(ctx, 'ASSEMBLE', 12, 107, C.teal);
+    rect(ctx, 8, 122, 130, 14, C.slot); frame(ctx, 8, 122, 130, 14, C.faint); txt(ctx, 'TAKE APART · 1 catalyst', 12, 125, C.faint);
+    txt(ctx, 'No catalyst: a Normal roll.', 8, 139, C.violet);
+    [['Damage', 0.2, '3.8'], ['Armour piercing', 0, '0%'], ['Range', 0.34, '54'], ['Fire rate', 0.72, '8.6'], ['Heat capacity', 0.5, '100'], ['Durability', 0.33, '665']].forEach(function (b, i) {
+      var y = 106 + i * 7; txt(ctx, b[0], 180, y, C.muted, 0.5); rect(ctx, 220, y + 1, 48, 5, C.slot); frame(ctx, 220, y + 1, 48, 5, C.dim); rect(ctx, 221, y + 2, Math.round(46 * b[1]), 3, C.teal); txt(ctx, b[2], 271, y, C.text, 0.5);
+    });
+    for (var row = 0; row < 4; row++) for (var col = 0; col < 9; col++) { var x = 69 + col * 18, y = row < 3 ? 150 + row * 18 : 208; rect(ctx, x, y, 18, 18, C.slot); frame(ctx, x, y, 18, 18, C.line); }
+  }
+  function drawPlan() {
+    var ctx = document.querySelector('[data-screen="plan"]').getContext('2d'), s = SETS[state.set]; base(ctx, true);
+    var mats = [['Tetrium', 'Steel', 'Magnatite', 'Tetrium', 'Bronze'], ['Iron', 'Iron', 'Iron', 'Iron', 'Iron'], ['Unobtainium', 'Allthemodium', 'Vibranium', 'Illyrium', 'Netherite']][state.set];
+    var rows = [['PATTERN', 'Pulse Repeater Rifle', '', C.gold], ['CORE', 'Tier ' + ROMAN[state.tier], '', hex(TIERS[state.tier])], ['', 'Focused Barrel', mats[0], hex(s.b)], ['', 'Energy Cell', mats[1], hex(s.c)], ['', 'Standard Grip', mats[2], hex(s.g)], ['', 'Iron Sight', mats[3], hex(s.o)], ['', STOCK_NAMES[state.stock], mats[4], hex(s.s)], ['ROLL', 'Normal', '', C.muted]];
+    rows.forEach(function (r, i) {
+      var y = 21 + i * 20, on = i === 6; rect(ctx, 6, y, 112, 19, C.slot); frame(ctx, 6, y, 112, 19, on ? C.teal : C.line); chip(ctx, 7, y + 1, r[3]);
+      if (r[2]) { txt(ctx, r[1], 27, y + 1, C.text); txt(ctx, r[2], 27, y + 10, C.muted); } else { txt(ctx, r[0], 27, y + 2, C.muted, 0.5); txt(ctx, r[1].length > 14 ? r[1].slice(0, 13) + '...' : r[1], 27, y + 9, r[0] === 'CORE' ? r[3] : C.text); }
+    });
+    txt(ctx, 'THE FABRICATOR NEEDS', 6, 183, C.violet, 0.5); txt(ctx, state.set === 1 ? (state.stock === 2 ? '11' : '10') + ' Iron' : '4 ' + mats[0] + ', 2 ' + mats[1] + ',', 6, 188, C.text); if (state.set !== 1) txt(ctx, '2 ' + mats[2] + ', ' + (state.stock === 2 ? 3 : 2) + ' ' + mats[4], 6, 198, C.text);
+    txt(ctx, 'Nothing is spent.', 6, 208, C.faint, 0.5); rect(ctx, 6, 214, 76, 14, C.slot); frame(ctx, 6, 214, 76, 14, C.muted); txt(ctx, 'FROM BUILD', 10, 217, C.muted);
+    rect(ctx, 122, 22, 86, 206, C.slot); frame(ctx, 122, 22, 86, 206, C.line); txt(ctx, 'TYPE', 125, 25, C.teal, 0.5);
+    STOCK_NAMES.forEach(function (n, i) { var y = 31 + i * 11, on = i === state.stock; if (on) frame(ctx, 124, y, 78, 11, C.teal); txt(ctx, n, 126, y + 1, on ? C.teal : C.text); });
+    rect(ctx, 125, 77, 80, 1, C.dim); txt(ctx, 'MATERIAL', 125, 80, C.teal, 0.5); txt(ctx, 'BAND', 194, 80, C.muted, 0.5);
+    [['Bronze', '#B87333', 1], ['Cast Iron', '#5A5A5A', 1], ['Copper', '#C87A4B', 1], ['Gold', '#F2D14A', 1], ['Iron', '#B8B8B8', 1], ['Tin', '#D5D9DD', 1], ['Zinc', '#C9CFC4', 1], ['Aluminium', '#CFD6D9', 2], ['Brass', '#D4A84B', 2], ['Chromium', '#BFC7CC', 2], ['Compress...', '#8A8A8A', 2], ['Conductiv...', '#D9A066', 2]].forEach(function (m, i) {
+      var y = 86 + i * 11; rect(ctx, 126, y + 2, 6, 6, m[1]); txt(ctx, m[0], 135, y + 1, C.text); txt(ctx, String(m[2]), 198, y + 1, C.muted);
+    });
+    rect(ctx, 204, 86, 2, 132, C.line); rect(ctx, 204, 86, 2, 18, C.muted);
+    [['Damage', '3.8', 0.19], ['Armour piercing', '0%', 0], ['Range', '54', 0.34], ['Fire rate', '8.6', 0.72], ['Capacity', '66', 0.66], ['Recharge', '74', 0.62], ['Spread', '2.1', 0.35], ['Zoom', '1', 0.17], ['Heat capacity', '100', 0.5], ['Durability', '665', 0.33]].forEach(function (b, i) {
+      var y = 22 + i * 18; txt(ctx, b[0], 212, y + 1, C.muted, 0.5); txt(ctx, b[1], 294 - tw(b[1]), y + 4, C.text); rect(ctx, 212, y + 13, 82, 4, C.slot); frame(ctx, 212, y + 13, 82, 4, C.dim); rect(ctx, 213, y + 14, Math.round(80 * b[2]), 2, C.teal);
+      if (i === 6) { txt(ctx, '-15%', 212, y + 7, C.green, 0.5); rect(ctx, 213 + Math.round(80 * 0.41), y + 12, 1, 6, C.text); }
+    });
+  }
+  function screens() { drawBuild(); drawPlan(); }
+
+  function buttons(key, labels, get, set, titles) {
+    var h = document.querySelector('[data-g="' + key + '"]');
+    labels.forEach(function (label, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.id = key + '-' + i; b.textContent = label; if (titles) b.title = titles[i];
+      b.addEventListener('click', function () { set(i); refresh(); });
+      h.appendChild(b);
+    });
+    return function () { Array.prototype.forEach.call(h.querySelectorAll('button'), function (b, i) { b.setAttribute('aria-pressed', String(get() === i)); }); };
+  }
+  var syncs = [
+    buttons('stock', STOCKS, function () { return state.stock; }, function (i) { state.stock = i; }),
+    buttons('set', SETS.map(function (s) { return s.name; }), function () { return state.set; }, function (i) { state.set = i; }, SETS.map(function (s) { return s.title; })),
+    buttons('tier', ROMAN, function () { return state.tier; }, function (i) { state.tier = i; }),
+    buttons('chips', ['0', '3', '6'], function () { return state.chips / 3; }, function (i) { state.chips = i * 3; }),
+    buttons('spin', ['ON', 'OFF'], function () { return state.spin ? 0 : 1; }, function (i) { state.spin = i === 0; })
+  ];
+  function refresh() { syncs.forEach(function (f) { f(); }); rifleStage.rebuild(); stockStage.rebuild(); screens(); }
+  refresh();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(screens);
+  var last = performance.now();
+  function loop(now) { var dt = Math.min(0.05, (now - last) / 1000); last = now; rifleStage.frame(dt, rifleCam); stockStage.frame(dt, stockCam); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+})();
+</script>

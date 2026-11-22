@@ -32,11 +32,18 @@ public final class ClientSetup {
         });
         modBus.addListener(WeaponHud::register);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> PlanTab.forget());
+        // the game slows a player who is using an item to a fifth, as with a drawn bow; firing a held weapon is not that
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.MovementInputUpdateEvent e) -> {
+            if (e.getEntity().isUsingItem() && !e.getEntity().isPassenger() && e.getEntity().getUseItem().getItem() instanceof WeaponItem) {
+                e.getInput().leftImpulse *= 5;
+                e.getInput().forwardImpulse *= 5;
+            }
+        });
     }
 
     private static Object tintTag;
     private static long tintTick = Long.MIN_VALUE;
-    private static final int[] tints = new int[WeaponItem.LAMP_TINT + WeaponItem.LAMPS];
+    private static final int[] tints = new int[WeaponItem.TINT_COUNT];
 
     /** A pistol has about two hundred tinted quads: its colours are worked out once per stack and tick, not per quad. */
     private static int weaponTint(net.minecraft.world.item.ItemStack stack, int tint) {
@@ -53,9 +60,10 @@ public final class ClientSetup {
             MenuScreens.register(ModBlocks.WEAPON_ASSEMBLER_MENU.get(), WeaponAssemblerScreen::new);
             MenuScreens.register(ModBlocks.WEAPON_ENHANCER_MENU.get(), WeaponEnhancerScreen::new);
             MenuScreens.register(ModBlocks.WEAPON_FABRICATOR_MENU.get(), WeaponFabricatorScreen::new);
-            // the weapon's model is picked by how many chips it carries: one model for each number of lit breech lamps
+            // the weapon's model is picked by how many chips it carries and which stock it has: one model for each number of lit breech lamps and each stock
             for (var w : ModItems.WEAPON_ITEMS) {
                 net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "chips"), (stack, level, entity, seed) -> WeaponItem.lampCount(stack));
+                net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "stock"), (stack, level, entity, seed) -> WeaponItem.stockShape(stack));
             }
         });
         WeaponItem.CLIENT_TIME = () -> { var level = net.minecraft.client.Minecraft.getInstance().level; return level == null ? 0 : level.getGameTime(); };

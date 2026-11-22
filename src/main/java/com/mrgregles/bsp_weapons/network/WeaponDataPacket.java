@@ -30,7 +30,8 @@ import java.util.function.Supplier;
  * The part data a client needs for icons and tooltips (materials, bands, part types), sent when a player joins and on
  * every {@code /reload}. Lists are capped on the reading side so a bad packet cannot ask for more than a few thousand
  * entries. Patterns and catalysts feed the assembler's screen; augments name and tint the chips (protocol 2); part costs,
- * chip ingredients and engram signatures feed the fabricator's needs line (protocol 3).
+ * chip ingredients and engram signatures feed the fabricator's needs line (protocol 3); a class's heat a shot, whether it is
+ * automatic and its muzzles tell the client how the weapon is held and fired (protocol 4).
  */
 public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, Map<Integer, BandDefaults> bands, Map<ResourceLocation, PartType> partTypes,
                                Map<ResourceLocation, Pattern> patterns, Map<ResourceLocation, Catalyst> catalysts, Map<ResourceLocation, Augment> augments) {
@@ -84,6 +85,9 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             for (Stat s : Stat.values()) buf.writeDouble(p.base().get(s));
             buf.writeBoolean(p.signature() != null);
             if (p.signature() != null) p.signature().write(buf);
+            buf.writeDouble(p.shotHeat());
+            buf.writeBoolean(p.automatic());
+            buf.writeByte(p.muzzles());
         }
         buf.writeVarInt(catalysts.size());
         for (Catalyst c : catalysts.values()) {
@@ -165,7 +169,10 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             Sheet base = new Sheet();
             for (Stat s : Stat.values()) base.set(s, buf.readDouble());
             Need signature = buf.readBoolean() ? Need.read(buf) : null;
-            patterns.put(id, new Pattern(id, kind, slots, base, signature));
+            double shotHeat = buf.readDouble();
+            boolean automatic = buf.readBoolean();
+            int muzzles = Math.max(1, Math.min(4, buf.readByte()));
+            patterns.put(id, new Pattern(id, kind, slots, base, signature, Double.isNaN(shotHeat) ? 0 : Math.max(0, Math.min(1000, shotHeat)), automatic, muzzles));
         }
         Map<ResourceLocation, Catalyst> catalysts = new HashMap<>();
         int cn = Math.min(MAX_ENTRIES, buf.readVarInt());

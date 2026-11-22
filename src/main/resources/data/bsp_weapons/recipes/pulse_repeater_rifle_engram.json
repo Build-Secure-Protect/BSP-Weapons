@@ -1,0 +1,15 @@
+{
+  "type": "bsp_weapons:fabricating",
+  "kind": "engram",
+  "material": {
+    "tag": "forge:ingots/magnatite",
+    "count": 6
+  },
+  "result": {
+    "item": "bsp_weapons:pulse_repeater_rifle_engram"
+  },
+  "extra": {
+    "item": "bsp_weapons:blank_engram",
+    "count": 1
+  }
+}

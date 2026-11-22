@@ -49,7 +49,7 @@ public class PartItemGameTests {
 
     @GameTest(template = EMPTY, batch = "part_items")
     public void every_part_type_in_the_data_is_an_item_of_its_kind(GameTestHelper h) {
-        h.assertTrue(ModItems.PARTS.size() == 14, "14 part items, got " + ModItems.PARTS.size());
+        h.assertTrue(ModItems.PARTS.size() == 17, "17 part items, got " + ModItems.PARTS.size());
         for (RegistryObject<PartItem> p : ModItems.PARTS) {
             PartType type = WeaponData.partType(p.get().typeId());
             h.assertTrue(type != null, p.getId() + " has a part type data file");

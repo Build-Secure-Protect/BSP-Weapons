@@ -13,7 +13,7 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parent.parent / "src/main/resources/data/bsp_weapons/weapons"
 
 KINDS = ["BARREL", "CELL", "GRIP", "OPTIC"]
-METAL_KINDS = KINDS
+METAL_KINDS = KINDS + ["STOCK"]  # D194: a stock is made of any metal a grip is, never a gem
 GEM_KINDS = ["OPTIC"]  # D35: gems for optics (and cores and chips, which are not material parts)
 
 
@@ -37,6 +37,7 @@ def merge(*mods):
 BAND_PCT = {1: 0, 2: 8, 3: 16, 4: 26, 5: 38}
 BAND_DURABILITY = {1: 0, 2: 60, 3: 140, 4: 260, 5: 420}
 BAND_HEAT = {1: 0, 2: 6, 3: 12, 4: 20, 5: 30}
+BAND_STOCK_SPREAD = {1: 0, 2: 3, 3: 6, 4: 9, 5: 12}  # D194: a stock's material steadies the weapon a little more with each band
 
 
 def band(n):
@@ -48,6 +49,7 @@ def band(n):
             "CELL": merge(pct(capacity=p), pct(recharge=-p * 0.6)),
             "GRIP": merge(pct(fire_rate=p * 0.5), pct(spread=-p * 0.6)),
             "OPTIC": merge(pct(zoom=p * 0.5), pct(spread=-p * 0.4)),
+            "STOCK": pct(spread=-BAND_STOCK_SPREAD[n]),
             "ANY": merge(flat(durability=BAND_DURABILITY[n]), flat(heat_cap=BAND_HEAT[n])),
         },
     }
@@ -178,6 +180,7 @@ MATERIALS = [
 ]
 
 # ---- part types (D6): the shape and behaviour chosen at the parts machine ---------------------------------------------------
+STOCK_CLASSES = ["bsp_weapons:pulse_repeater_rifle"]
 PART_TYPES = {
     "focused_barrel": {"kind": "BARREL", "modifiers": merge(pct(range=20), pct(spread=-30))},
     "scatter_barrel": {"kind": "BARREL", "modifiers": merge(pct(damage=15, spread=80), pct(range=-35))},
@@ -193,9 +196,13 @@ PART_TYPES = {
     "iron_sight": {"kind": "OPTIC", "modifiers": {}},
     "scope": {"kind": "OPTIC", "modifiers": merge(flat(zoom=3), pct(spread=-25), pct(fire_rate=-10))},
     "holo_sight": {"kind": "OPTIC", "modifiers": merge(flat(zoom=1), pct(spread=-10))},
+    # D186, D187, D193: stocks fit only the weapons that have a Stock slot
+    "compact_stock": {"kind": "STOCK", "modifiers": merge(pct(recharge=-15), pct(spread=10)), "classes": STOCK_CLASSES},
+    "skeleton_stock": {"kind": "STOCK", "modifiers": pct(spread=-15), "classes": STOCK_CLASSES},
+    "braced_stock": {"kind": "STOCK", "modifiers": merge(pct(spread=-30, fire_rate=-8), flat(durability=60)), "classes": STOCK_CLASSES, "cost": 3},
 }
 # D100: the ingots or gems of the chosen material one part costs at the Weapon Fabricator
-PART_COST = {"BARREL": 3, "CELL": 2, "GRIP": 2, "OPTIC": 1}
+PART_COST = {"BARREL": 3, "CELL": 2, "GRIP": 2, "OPTIC": 1, "STOCK": 2}
 for _t in PART_TYPES.values():
     _t.setdefault("cost", PART_COST[_t["kind"]])
 
@@ -208,6 +215,17 @@ PATTERNS = {
                  "SPREAD": 2.0, "ZOOM": 1, "HEAT_CAP": 50, "BLOCK_DAMAGE": 0, "RICOCHETS": 0, "DURABILITY": 300},
         # D102: the Weapon Fabricator writes a Blank Engram into this class's Engram with its signature material
         "signature": {"tag": "forge:ingots/tetrium", "count": 4},
+    },
+    # D183 to D189: the Pulse Repeater Rifle, the first weapon with a Stock slot
+    "pulse_repeater_rifle": {
+        "kind": "ENERGY",
+        "slots": ["BARREL", "CELL", "GRIP", "OPTIC", "STOCK"],
+        "base": {"DAMAGE": 3.0, "PIERCING": 0, "RANGE": 40, "FIRE_RATE": 8.0, "CHARGE_TIME": 0, "CAPACITY": 60, "RECHARGE": 80,
+                 "SPREAD": 3.0, "ZOOM": 1, "HEAT_CAP": 80, "BLOCK_DAMAGE": 0, "RICOCHETS": 0, "DURABILITY": 500},
+        # D188, D195, D196: it fires while the button is held, a shot adds 5 heat (the config's 12 would overheat it in a second),
+        # and its shots leave the two barrels in turn
+        "automatic": True, "shot_heat": 5, "muzzles": 2,
+        "signature": {"tag": "forge:ingots/magnatite", "count": 6},  # D190
     },
 }
 
@@ -301,15 +319,20 @@ def write(folder, items, root=None):
 RARE_TABLES = ["minecraft:chests/stronghold_*", "minecraft:chests/bastion_*", "minecraft:chests/end_city_treasure", "betterstrongholds:chests/*"]
 
 
+# D191: how likely each class's Engram is against the others when a chest gives one: the rifle's half as likely as the pistol's
+LOOT_WEIGHT = {"laser_pistol": 2, "pulse_repeater_rifle": 1}
+
+
 def loot_modifiers():
     data = Path(__file__).resolve().parent.parent / "src/main/resources/data"
     engrams = [f"bsp_weapons:{name}_engram" for name in PATTERNS]
+    weights = [LOOT_WEIGHT[name] for name in PATTERNS]
     mods = data / "bsp_weapons/loot_modifiers"
     mods.mkdir(parents=True, exist_ok=True)
     (mods / "engrams_common.json").write_text(json.dumps({
-        "type": "bsp_weapons:engrams", "conditions": [], "rare": False, "contains": "chests/", "except": RARE_TABLES + ["bsp_weapons:*"], "engrams": engrams}, indent=2) + "\n")
+        "type": "bsp_weapons:engrams", "conditions": [], "rare": False, "contains": "chests/", "except": RARE_TABLES + ["bsp_weapons:*"], "engrams": engrams, "weights": weights}, indent=2) + "\n")
     (mods / "engrams_rare.json").write_text(json.dumps({
-        "type": "bsp_weapons:engrams", "conditions": [], "rare": True, "tables": RARE_TABLES, "engrams": engrams}, indent=2) + "\n")
+        "type": "bsp_weapons:engrams", "conditions": [], "rare": True, "tables": RARE_TABLES, "engrams": engrams, "weights": weights}, indent=2) + "\n")
     forge = data / "forge/loot_modifiers"
     forge.mkdir(parents=True, exist_ok=True)
     (forge / "global_loot_modifiers.json").write_text(json.dumps({"replace": False, "entries": ["bsp_weapons:engrams_common", "bsp_weapons:engrams_rare"]}, indent=2) + "\n")
@@ -317,7 +340,7 @@ def loot_modifiers():
     chests.mkdir(parents=True, exist_ok=True)
     (chests / "engrams.json").write_text(json.dumps({
         "type": "minecraft:chest",
-        "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": e, "weight": 1} for e in engrams] + [{"type": "minecraft:empty", "weight": 9 * len(engrams)}]}],
+        "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": e, "weight": w} for e, w in zip(engrams, weights)] + [{"type": "minecraft:empty", "weight": 9 * sum(weights)}]}],
     }, indent=2) + "\n")
     print("loot modifiers: 2 (+ the list in data/forge, + chests/engrams)")
 

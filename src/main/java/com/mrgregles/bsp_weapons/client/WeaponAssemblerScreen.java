@@ -151,6 +151,7 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         g.fill(x + 26, y + 57, x + 274, y + 58, 0xFFD9B23A);
         // the slots, with faint names where empty
         for (int i = 0; i < Assembly.SLOTS; i++) {
+            if (i == Assembly.STOCK && !Assembly.stockOffered(items)) continue;
             int sx = x + WeaponAssemblerMenu.SLOT_XY[i][0], sy = y + WeaponAssemblerMenu.SLOT_XY[i][1];
             boolean filled = !items.getStackInSlot(i).isEmpty();
             g.fill(sx, sy, sx + 18, sy + 18, SLOT);

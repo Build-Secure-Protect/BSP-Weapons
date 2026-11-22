@@ -31,9 +31,9 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * An assembled weapon: one item per class, the {@link WeaponSpec} in its tag and nothing else. The model is the pistol's
- * voxel model with each slot's metal on its own tint (barrel 0, cell 1, grip 2, optic 3) and the core glow on 4. Firing
- * is WP-4; this item holds, shows and takes apart.
+ * An assembled weapon: one item per class, the {@link WeaponSpec} in its tag and nothing else. The model is the class's
+ * voxel model with each slot's metal on its own tint (barrel 0, cell 1, grip 2, optic 3, stock 15), the core glow on 4 and
+ * the breech lamps from 6. Firing is WP-4; this item holds, shows and takes apart.
  */
 public class WeaponItem extends Item {
     /** The stats the tooltip lists, in order. */
@@ -41,6 +41,9 @@ public class WeaponItem extends Item {
     private static final PartKind[] TINTS = {PartKind.BARREL, PartKind.CELL, PartKind.GRIP, PartKind.OPTIC};
     /** The breech lamps (D153 to D157): one for each fitted chip in fitting order, at most {@code LAMPS}; lamp i is tint {@code LAMP_TINT + i}. */
     public static final int LAMPS = 9, LAMP_TINT = 6;
+    /** The stock's metal, after the lamps; and the stock types in the order a weapon's models are numbered by (the item's "stock" property). */
+    public static final int STOCK_TINT = LAMP_TINT + LAMPS, TINT_COUNT = STOCK_TINT + 1;
+    private static final List<String> STOCK_SHAPES = List.of("compact_stock", "skeleton_stock", "braced_stock");
     /** How much of its colour a burnt-out chip's lamp keeps. */
     private static final double BURNT_SHARE = 0.22;
     private final ResourceLocation pattern;
@@ -94,6 +97,13 @@ public class WeaponItem extends Item {
         return spec == null ? 0 : Math.min(LAMPS, spec.augments().size());
     }
 
+    /** Which stock the weapon's model shows: its stock type's place among the shapes, 0 for a weapon with none or one unknown. */
+    public static int stockShape(ItemStack stack) {
+        WeaponSpec spec = specOf(stack);
+        PartSpec stock = spec == null ? null : spec.part(PartKind.STOCK);
+        return stock == null ? 0 : Math.max(0, STOCK_SHAPES.indexOf(stock.type().getPath()));
+    }
+
     /** A lamp's colour: its chip's augment's, dimmed to a trace when the chip is burnt out; white for a lamp with no chip. */
     private static int lampColour(WeaponSpec spec, int lamp) {
         if (lamp >= spec.augments().size()) return 0xFFFFFF;
@@ -104,7 +114,7 @@ public class WeaponItem extends Item {
         return ((int) (((c >> 16) & 255) * BURNT_SHARE) << 16) | ((int) (((c >> 8) & 255) * BURNT_SHARE) << 8) | (int) ((c & 255) * BURNT_SHARE);
     }
 
-    /** The tint for an index: a slot's material colour, the core's tier colour for 4 (breathing red while locked), the glows for 5 (red while hot: D66), a breech lamp's chip colour from 6. */
+    /** The tint for an index: a slot's material colour, the core's tier colour for 4 (breathing red while locked), the glows for 5 (red while hot: D66), a breech lamp's chip colour from 6, the stock's material colour for 15. */
     public static int colourOf(ItemStack stack, int tint) {
         WeaponSpec spec = specOf(stack);
         if (spec == null) return PartItem.UNKNOWN_COLOUR;
@@ -125,8 +135,8 @@ public class WeaponItem extends Item {
             return tierColour;
         }
         if (tint >= LAMP_TINT && tint < LAMP_TINT + LAMPS) return lampColour(spec, tint - LAMP_TINT);
-        if (tint < 0 || tint >= TINTS.length) return 0xFFFFFF;
-        PartSpec p = spec.part(TINTS[tint]);
+        if (tint != STOCK_TINT && (tint < 0 || tint >= TINTS.length)) return 0xFFFFFF;
+        PartSpec p = spec.part(tint == STOCK_TINT ? PartKind.STOCK : TINTS[tint]);
         WeaponMaterial m = p == null ? null : WeaponData.material(p.material());
         return m == null ? PartItem.UNKNOWN_COLOUR : m.colour();
     }
@@ -178,14 +188,56 @@ public class WeaponItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (specOf(stack) == null) return InteractionResultHolder.pass(stack);
+        if (automatic(stack)) { // the first shot now, the rest from the held button's ticks (D188)
+            if (level instanceof ServerLevel sl) Firing.tryFire(sl, player, stack);
+            player.startUsingItem(hand);
+            return InteractionResultHolder.consume(stack);
+        }
         if (level instanceof ServerLevel sl) {
             Firing.Refusal why = Firing.tryFire(sl, player, stack);
             if (why == Firing.Refusal.NONE) {
                 Sheet sheet = Firing.sheetOf(stack);
-                if (sheet != null) player.getCooldowns().addCooldown(this, Firing.cooldownTicks(sheet));
+                if (sheet != null) player.getCooldowns().addCooldown(this, Firing.waitTicks(stack, sheet)); // the wait the server will hold the next shot to
             }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    /** Whether the weapon's class fires for as long as the button is held. */
+    public static boolean automatic(ItemStack stack) {
+        WeaponSpec spec = specOf(stack);
+        com.mrgregles.bsp_weapons.parts.Pattern pattern = spec == null ? null : WeaponData.pattern(spec.pattern());
+        return pattern != null && pattern.automatic();
+    }
+
+    /** An automatic weapon is "in use" while the button is down, like a drawn bow that never has to be let go. */
+    @Override
+    public int getUseDuration(ItemStack stack) {
+        return automatic(stack) ? 72000 : 0;
+    }
+
+    /** One tick of the held button: the server fires whenever the weapon's own rules allow the next shot. */
+    @Override
+    public void onUseTick(Level level, net.minecraft.world.entity.LivingEntity holder, ItemStack stack, int remaining) {
+        if (level instanceof ServerLevel sl && automatic(stack)) Firing.tryFire(sl, holder, stack);
+    }
+
+    /** Every shot changes the weapon's tag (charge, heat); the same weapon goes on being held and fired through that. */
+    @Override
+    public boolean canContinueUsing(ItemStack oldStack, ItemStack newStack) {
+        return oldStack.getItem() == newStack.getItem();
+    }
+
+    /** Nor does a shot make the hand lower and raise the weapon again: only another weapon, or another build of it, does. */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || oldStack.getItem() != newStack.getItem() || !java.util.Objects.equals(specTag(oldStack), specTag(newStack));
+    }
+
+    @Nullable
+    private static CompoundTag specTag(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag == null || !tag.contains(WeaponSpec.TAG) ? null : tag.getCompound(WeaponSpec.TAG);
     }
 
     /** Durability is the sheet's (D28); a weapon with no spec has none. */

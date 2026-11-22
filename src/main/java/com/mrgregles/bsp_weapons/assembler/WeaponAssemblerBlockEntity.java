@@ -42,6 +42,14 @@ public class WeaponAssemblerBlockEntity extends BlockEntity implements MenuProvi
             setChanged();
             if (slot != Assembly.ROLL) sync(); // the dome and the hologram show the slots; the catalyst is nobody's business
         }
+
+        /** A machine saved before the Stock slot existed has eight slots in its tag: it is read into the nine of today. */
+        @Override
+        public void deserializeNBT(CompoundTag nbt) {
+            CompoundTag sized = nbt.copy();
+            sized.putInt("Size", Assembly.SLOTS);
+            super.deserializeNBT(sized);
+        }
     };
     private long workingUntil;
     private int lastOperation = -1;
@@ -102,7 +110,7 @@ public class WeaponAssemblerBlockEntity extends BlockEntity implements MenuProvi
         java.util.List<ItemStack> parts = new java.util.ArrayList<>();
         if (!hologramWeapon().isEmpty()) return parts;
         if (shown(Assembly.CORE).getItem() instanceof com.mrgregles.bsp_weapons.item.CoreItem) parts.add(shown(Assembly.CORE));
-        for (int slot = Assembly.FIRST_PART; slot < Assembly.ROLL; slot++) {
+        for (int slot : Assembly.PART_SLOTS) {
             if (shown(slot).getItem() instanceof com.mrgregles.bsp_weapons.item.PartItem p && p.kind() == Assembly.kindOf(slot)) parts.add(shown(slot));
         }
         return parts;

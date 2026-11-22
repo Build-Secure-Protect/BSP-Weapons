@@ -9,9 +9,9 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
-/** The mod's channel. Protocol 3: the part data to the client (2 added the augments, 3 the fabricator's costs, ingredients and signatures). Players need the same protocol as the server. */
+/** The mod's channel. Protocol 4 (it added how a class fires): the part data to the client (2 added the augments, 3 the fabricator's costs, ingredients and signatures). Players need the same protocol as the server. */
 public final class WeaponsNetwork {
-    public static final String PROTOCOL = "3";
+    public static final String PROTOCOL = "4";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(new ResourceLocation(BspWeapons.MODID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
     private WeaponsNetwork() {

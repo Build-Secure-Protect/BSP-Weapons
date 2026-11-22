@@ -1,0 +1,32 @@
+{
+  "kind": "ENERGY",
+  "slots": [
+    "BARREL",
+    "CELL",
+    "GRIP",
+    "OPTIC",
+    "STOCK"
+  ],
+  "base": {
+    "DAMAGE": 3.0,
+    "PIERCING": 0,
+    "RANGE": 40,
+    "FIRE_RATE": 8.0,
+    "CHARGE_TIME": 0,
+    "CAPACITY": 60,
+    "RECHARGE": 80,
+    "SPREAD": 3.0,
+    "ZOOM": 1,
+    "HEAT_CAP": 80,
+    "BLOCK_DAMAGE": 0,
+    "RICOCHETS": 0,
+    "DURABILITY": 500
+  },
+  "automatic": true,
+  "shot_heat": 5,
+  "muzzles": 2,
+  "signature": {
+    "tag": "forge:ingots/magnatite",
+    "count": 6
+  }
+}

@@ -113,7 +113,10 @@ public final class WeaponData {
             base.set(s, v);
         }
         Need signature = o.has("signature") ? Need.fromJson(o.getAsJsonObject("signature")) : null;
-        return new Pattern(id, kind, slots, base, signature);
+        double shotHeat = o.has("shot_heat") ? Modifiers.finite(o.get("shot_heat").getAsDouble(), "shot_heat") : 0;
+        boolean automatic = o.has("automatic") && o.get("automatic").getAsBoolean();
+        int muzzles = o.has("muzzles") ? o.get("muzzles").getAsInt() : 1;
+        return new Pattern(id, kind, slots, base, signature, shotHeat, automatic, muzzles);
     }
 
     static WeaponMaterial readMaterial(ResourceLocation id, JsonObject o) {

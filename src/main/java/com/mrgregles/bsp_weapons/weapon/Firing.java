@@ -24,7 +24,10 @@ import javax.annotation.Nullable;
  * capacity. An empty weapon starts its reload (the sheet's Recharge in ticks) and is full when it ends.
  */
 public final class Firing {
-    public static final String CHARGE = "Charge", HEAT = "Heat", HEAT_AT = "HeatAt", LAST_SHOT = "LastShot", LOCKED_UNTIL = "LockedUntil", RELOAD_UNTIL = "ReloadUntil";
+    public static final String CHARGE = "Charge", HEAT = "Heat", HEAT_AT = "HeatAt", LAST_SHOT = "LastShot", LOCKED_UNTIL = "LockedUntil", RELOAD_UNTIL = "ReloadUntil",
+            SHOT_CARRY = "ShotCarry", MUZZLE = "Muzzle";
+    /** How far apart two stacked muzzles are where the lance starts, in blocks (D196). */
+    public static final double MUZZLE_GAP = 0.09;
 
     private Firing() {
     }
@@ -117,6 +120,27 @@ public final class Firing {
         return Math.max(1, (int) Math.round(20.0 / rate));
     }
 
+    /** The ticks between shots as the sheet has them, a fraction and all: eight a second is two and a half. */
+    static double interval(Sheet sheet) {
+        return Math.max(1, 20.0 / Math.max(0.1, sheet.get(Stat.FIRE_RATE)));
+    }
+
+    /**
+     * The whole ticks the weapon waits after its last shot. A rate that does not divide the second evenly is kept on average:
+     * what one wait rounds up is carried and taken off the next, so two and a half ticks become three, two, three, two.
+     */
+    public static int waitTicks(ItemStack stack, Sheet sheet) {
+        CompoundTag t = stack.getTag();
+        double carry = t == null ? 0 : Math.max(0, Math.min(1, t.getDouble(SHOT_CARRY)));
+        return Math.max(1, (int) Math.ceil(interval(sheet) - carry - 1e-9));
+    }
+
+    /** The heat one shot adds: the weapon class's own (D195), or the config's for a class that names none. */
+    public static double shotHeat(WeaponSpec spec) {
+        com.mrgregles.bsp_weapons.parts.Pattern pattern = com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern());
+        return pattern != null && pattern.shotHeat() > 0 ? pattern.shotHeat() : WeaponsConfig.SHOT_HEAT.get();
+    }
+
     @Nullable
     public static Sheet sheetOf(ItemStack stack) {
         WeaponSpec spec = WeaponItem.specOf(stack);
@@ -138,7 +162,7 @@ public final class Firing {
         if (locked(stack, now)) return Refusal.LOCKED;
         if (reloading(stack, now)) return Refusal.RELOADING;
         CompoundTag t = stack.getOrCreateTag();
-        if (t.contains(LAST_SHOT) && now - t.getLong(LAST_SHOT) < cooldownTicks(sheet)) return Refusal.COOLDOWN;
+        if (t.contains(LAST_SHOT) && now - t.getLong(LAST_SHOT) < waitTicks(stack, sheet)) return Refusal.COOLDOWN;
         if (WeaponEnergy.holdsEnergy(stack)) {
             if (WeaponEnergy.stored(stack) < WeaponEnergy.perShot()) return Refusal.EMPTY; // charge it: an energy cell never refills on its own
             return Refusal.NONE;
@@ -178,12 +202,23 @@ public final class Firing {
         }
         bolt.push(pushOf(spec));
         bolt.fly(look.scale(WeaponsConfig.BOLT_SPEED.get()));
+        com.mrgregles.bsp_weapons.parts.Pattern pattern = com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern());
+        int muzzles = pattern == null ? 1 : pattern.muzzles();
+        if (muzzles > 1) { // the shots leave the stacked barrels in turn, the first from the top (D196): where the lance starts, nothing more
+            int muzzle = Math.floorMod(t.getInt(MUZZLE), muzzles);
+            bolt.setPos(bolt.getX(), bolt.getY() + MUZZLE_GAP * ((muzzles - 1) / 2.0 - muzzle), bolt.getZ());
+            t.putInt(MUZZLE, (muzzle + 1) % muzzles);
+        }
         level.addFreshEntity(bolt);
         com.mrgregles.bsp_weapons.registry.ModSounds.play(shooter, com.mrgregles.bsp_weapons.registry.ModSounds.WEAPON_FIRE);
+        // a shot on the tick it was first allowed carries what its wait was rounded up by; a later one starts afresh
+        int waited = waitTicks(stack, sheet);
+        boolean prompt = t.contains(LAST_SHOT) && now - t.getLong(LAST_SHOT) == waited;
+        t.putDouble(SHOT_CARRY, prompt ? Math.max(0, Math.min(1, waited - (interval(sheet) - t.getDouble(SHOT_CARRY)))) : 0);
         t.putLong(LAST_SHOT, now);
         if (WeaponEnergy.holdsEnergy(stack)) WeaponEnergy.setStored(stack, WeaponEnergy.stored(stack) - WeaponEnergy.perShot());
         else t.putInt(CHARGE, charge(stack) - 1);
-        double heat = heat(stack, now) + WeaponsConfig.SHOT_HEAT.get();
+        double heat = heat(stack, now) + shotHeat(spec);
         double cap = Math.max(1, sheet.get(Stat.HEAT_CAP));
         if (heat >= cap) {
             heat = cap;
