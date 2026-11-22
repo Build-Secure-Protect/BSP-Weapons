@@ -45,7 +45,8 @@ public final class BlockDamage {
         double amount;
         long first;
         Block block;
-        boolean refused; // another mod said no to breaking it: not asked again until the seconds run out
+        /** The players another mod has refused the breaking of this block to: none of them is asked about again until the seconds run out. Anyone else still is. */
+        final java.util.Set<java.util.UUID> refused = new java.util.HashSet<>();
     }
 
     private static final Map<Key, Total> TOTALS = new HashMap<>();
@@ -102,9 +103,9 @@ public final class BlockDamage {
             total.amount = 0;
             total.first = now;
             total.block = state.getBlock();
-            total.refused = false;
+            total.refused.clear();
         }
-        if (total.refused) return Outcome.NONE;
+        if (total.refused.contains(shooter.getUUID())) return Outcome.NONE;
         total.amount += amount;
         double needed = needed(state);
         int cracks = -(Math.floorMod(pos.hashCode(), 1_000_000_000)) - 1; // a breaker's number no creature has
@@ -115,7 +116,7 @@ public final class BlockDamage {
         ServerPlayer player = (ServerPlayer) shooter;
         if (MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player))) { // another mod protects it: it stands, as damaged as it can be
             total.amount = needed;
-            total.refused = true;
+            total.refused.add(player.getUUID());
             level.destroyBlockProgress(cracks, pos, 9);
             return Outcome.NONE;
         }

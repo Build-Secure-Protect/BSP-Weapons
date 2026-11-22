@@ -158,7 +158,7 @@ public class LanceGameTests {
             h.assertTrue(Math.abs(a / b - 0.85) < 1e-6, "Snap Rails of " + m.id().getPath() + " cost 15 % of what a plain barrel of it gives: " + a + " of " + b);
             metals++;
         }
-        h.assertTrue(metals >= 40, "the metals a barrel can be made of were all tried: " + metals);
+        h.assertTrue(metals >= 80, "at least eighty metals a barrel can be made of were tried: " + metals);
         // a part's roll scales what it changes, a loss too: an S Snap Rails costs 15 % times the S multiplier
         double sMult = WeaponsConfig.rarityPartMultiplier(Rarity.S);
         double snapS = SheetCalculator.compute(spec(5, "snap_rails", "iron", Rarity.S, "iron_sight", Rarity.NORMAL, List.of())).get(Stat.DAMAGE);
@@ -182,8 +182,11 @@ public class LanceGameTests {
                 "a Pulse Barrel fits weapons that take Damage whole, and Longshot Rails lower none: both keep the one line");
         List<net.minecraft.network.chat.Component> tip = new ArrayList<>();
         ModItems.part(id("snap_rails")).of(strong.material(), Rarity.NORMAL).getItem().appendHoverText(ModItems.part(id("snap_rails")).of(strong.material(), Rarity.NORMAL), h.getLevel(), tip, net.minecraft.world.item.TooltipFlag.Default.NORMAL);
-        long damageLines = tip.stream().filter(c -> c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals("stat.bsp_weapons." + Stat.DAMAGE.id())).count();
-        h.assertTrue(damageLines == 2 && tip.stream().anyMatch(c -> c.getString().contains("-15%")), "its tooltip has two Damage lines, the part's -15% among them: " + tip.stream().map(net.minecraft.network.chat.Component::getString).toList());
+        List<net.minecraft.network.chat.Component> damageLines = tip.stream().filter(c -> c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals("stat.bsp_weapons." + Stat.DAMAGE.id())).toList();
+        java.util.function.Function<net.minecraft.network.chat.Component, String> label = c -> c.getSiblings().isEmpty() || !(c.getSiblings().get(c.getSiblings().size() - 1).getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t) ? "" : t.getKey();
+        h.assertTrue(damageLines.size() == 2, "its tooltip has two Damage lines: " + tip.stream().map(net.minecraft.network.chat.Component::getString).toList());
+        h.assertTrue(label.apply(damageLines.get(0)).equals("tooltip.bsp_weapons.from_part") && damageLines.get(0).getSiblings().get(0).getString().trim().equals("-15%"), "the first is the part's -15%, said to be the part's: " + damageLines.get(0).getString());
+        h.assertTrue(label.apply(damageLines.get(1)).equals("tooltip.bsp_weapons.from_metal") && damageLines.get(1).getSiblings().get(0).getString().trim().startsWith("+"), "the second is the metal's gain, said to be the metal's: " + damageLines.get(1).getString());
         h.assertTrue(scoped.get(Stat.ZOOM) >= 10 && scoped.get(Stat.SPREAD) < plain.get(Stat.SPREAD) && scoped.get(Stat.CHARGE_TIME) > plain.get(Stat.CHARGE_TIME), "Long Scope: Zoom 10, a tighter Spread, a longer charge: " + scoped);
         // from the hip and down the scope
         ItemStack gun = ModItems.weapon(LANCE).of(plain(1));

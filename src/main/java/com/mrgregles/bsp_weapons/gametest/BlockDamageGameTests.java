@@ -162,7 +162,7 @@ public class BlockDamageGameTests {
         p.setGameMode(GameType.SURVIVAL);
         h.assertTrue(level.getBlockState(wall).is(Blocks.OAK_PLANKS) && BlockDamage.taken(level, wall, now) == 0, "the wall is whole and nothing was counted");
         // another mod's no to the block-break event leaves the block standing
-        java.util.function.Consumer<net.minecraftforge.event.level.BlockEvent.BreakEvent> veto = e -> { if (e.getPos().equals(wall)) e.setCanceled(true); };
+        java.util.function.Consumer<net.minecraftforge.event.level.BlockEvent.BreakEvent> veto = e -> { if (e.getPos().equals(wall) && e.getPlayer() == p) e.setCanceled(true); }; // as a claim does: no to this player, yes to its owner
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(veto);
         try {
             h.assertTrue(BlockDamage.hit(level, wall, 100, p, now) == Outcome.NONE && level.getBlockState(wall).is(Blocks.OAK_PLANKS), "a refused block-break event keeps the block");
@@ -175,6 +175,10 @@ public class BlockDamageGameTests {
                 for (int i = 1; i <= 5; i++) h.assertTrue(BlockDamage.hit(level, wall, 100, p, now + i) == Outcome.NONE, "further hits leave it standing");
                 h.assertTrue(asked[0] == 0, "and the refusal is remembered: nobody is asked again inside the seconds, got " + asked[0]);
                 h.assertTrue(BlockDamage.hit(level, wall, 100, p, now + 201) == Outcome.NONE && asked[0] == 1, "after the seconds a hit asks once more: " + asked[0]);
+                // the refusal was this player's alone: one the other mod allows is asked, and breaks the block the first could not
+                ServerPlayer owner = player(h, new BlockPos(2, 2, 6));
+                h.assertTrue(BlockDamage.hit(level, wall, 1, owner, now + 202) == Outcome.BROKEN && asked[0] == 2 && level.getBlockState(wall).isAir(), "a player who is allowed breaks it with the next hit: asked " + asked[0]);
+                level.setBlockAndUpdate(wall, Blocks.OAK_PLANKS.defaultBlockState());
             } finally {
                 net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(count);
             }
