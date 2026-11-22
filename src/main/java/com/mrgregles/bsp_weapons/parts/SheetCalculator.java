@@ -6,7 +6,7 @@ import com.mrgregles.bsp_weapons.data.WeaponData;
 /**
  * Works a weapon's sheet out from its spec, the layers in order (D7, D8, D9, D20, D29): the pattern's base sheet,
  * improved by the core tier; each part's type and material modifiers (the band's defaults plus the material's own),
- * each part's change scaled by its own roll; the weapon's roll; the chips, each scaled by its own roll (D81); then the
+ * each part's change scaled by its own roll; the weapon's roll; the class's share of the Damage gained so far (D229); the chips, each scaled by its own roll (D81); then the
  * caps. Server side, every time it is
  * needed; nothing is read back from the item but the spec.
  */
@@ -26,6 +26,12 @@ public final class SheetCalculator {
             sheet.blendTowards(after, WeaponsConfig.rarityPartMultiplier(part.rarity()));
         }
         sheet.improve(WeaponsConfig.rarityWeaponMultiplier(spec.roll()));
+        // a class may take only a share of the Damage its tier, parts and rolls add (D229); what they take away counts whole (D258); chips then act on what that leaves
+        if (pattern != null && pattern.damageGrowth() < 1 && sheet.has(Stat.DAMAGE)) {
+            double base = pattern.base().get(Stat.DAMAGE);
+            double change = sheet.get(Stat.DAMAGE) - base;
+            if (change > 0) sheet.set(Stat.DAMAGE, base + change * pattern.damageGrowth());
+        }
         for (FittedChip chip : spec.augments()) {
             Augment a = WeaponData.augment(chip.augment());
             if (a == null || a.modifiers().isEmpty()) continue;

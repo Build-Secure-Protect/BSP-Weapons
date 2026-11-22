@@ -24,6 +24,9 @@ import javax.annotation.Nullable;
 public final class Damage {
     public static final ResourceKey<DamageType> LASER = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "laser"));
 
+    /** A projectile weapon's slug (D204): the same rules as the laser, its own name in a death message. */
+    public static final ResourceKey<DamageType> SLUG = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "slug"));
+
     private Damage() {
     }
 
@@ -37,6 +40,10 @@ public final class Damage {
 
     public static float amountFor(LivingEntity target, double damage, double piercingPercent) {
         return amount(damage, piercingPercent, target.getArmorValue(), target.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
+    }
+
+    public static DamageSource slug(Level level, @Nullable Entity slug, @Nullable Entity shooter) {
+        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(SLUG), slug, shooter);
     }
 
     public static DamageSource laser(Level level, @Nullable Entity bolt, @Nullable Entity shooter) {

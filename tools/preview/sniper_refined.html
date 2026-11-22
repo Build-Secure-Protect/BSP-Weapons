@@ -1,0 +1,327 @@
+<title>Longshot Lance</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: header with the switches; the Longshot Lance turning beside its sniper-only parts; three scope views; three slug trails and the glint; the points to confirm. BSP dark-board look, single theme by choice. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  header, .wrap { max-width: 1240px; margin: 0 auto 16px; }
+  header { display: grid; gap: 6px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0; color: var(--gold); text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 85ch; }
+  .two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 1000px) { .two, .three { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--dim); min-width: 0; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 4px; flex-wrap: wrap; }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 0; color: var(--violet); }
+  .head small { font-family: var(--pixel); font-size: 17px; color: var(--muted); }
+  .stage { position: relative; background: var(--slot); aspect-ratio: 16 / 9; max-width: 100%; overflow: hidden; border-top: 1px solid var(--dim); border-bottom: 1px solid var(--dim); cursor: grab; touch-action: pan-y; }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .stage .grid { position: absolute; inset: 0; background-image: linear-gradient(var(--dim) 1px, transparent 1px), linear-gradient(90deg, var(--dim) 1px, transparent 1px); background-size: 32px 32px; opacity: 0.3; pointer-events: none; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 8px 0 0; align-items: center; }
+  .group { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .k { font-family: var(--pixel); font-size: 17px; color: var(--muted); margin-right: 4px; }
+  button { font-family: var(--pixel); font-size: 17px; line-height: 1; color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 4px 8px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+  button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+  .details { padding: 10px 14px 14px; display: grid; gap: 8px; align-content: start; color: var(--muted); }
+  .details b { color: var(--text); font-weight: 500; }
+  .details h3 { font-family: var(--pixel); font-weight: 400; font-size: 22px; margin: 6px 0 0; color: var(--teal); }
+  .details ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+  .details table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  .details th, .details td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--dim); vertical-align: top; }
+  .details th { color: var(--text); font-weight: 500; }
+  .view { padding: 10px 14px 14px; display: grid; gap: 8px; }
+  .view canvas { width: 100%; height: auto; image-rendering: pixelated; border: 1px solid var(--dim); background: var(--slot); }
+  .view p { margin: 0; color: var(--muted); }
+  .points { padding: 4px 14px 14px; }
+  .points ol { margin: 0; padding-left: 22px; display: grid; gap: 7px; color: var(--muted); max-width: 100ch; }
+  .points li::marker { color: var(--gold); font-family: var(--pixel); }
+  .points b { color: var(--text); font-weight: 500; }
+</style>
+
+<header>
+  <h1>THE LONGSHOT LANCE, REFINED</h1>
+  <p>Your picks of 22 November drawn in: the Split Rail shape (D202), the name (D203), a heavy slug in place of an energy lance (D204), sniper-only parts (D205), a scope you switch on and off and zoom with the wheel (D208), and a glint that gives a scoped shooter away (D211). Three of these are new looks, so each has three options below.</p>
+  <div class="controls">
+    <div class="group"><span class="k">RAILS</span><span data-g="rails"></span></div>
+    <div class="group"><span class="k">OPTIC</span><span data-g="optic"></span></div>
+    <div class="group"><span class="k">CHARGE</span><span data-g="charge"></span></div>
+    <div class="group"><span class="k">MATERIALS</span><span data-g="set"></span></div>
+    <div class="group"><span class="k">TURN</span><span data-g="spin"></span></div>
+  </div>
+</header>
+
+<div class="wrap two">
+  <section class="card">
+    <div class="head"><h2>THE RIFLE</h2><small data-length></small></div>
+    <div class="stage" data-stage><div class="grid"></div></div>
+    <div class="details">
+      <ul>
+        <li><b>The two prongs are the Barrel.</b> The slug rides between them; five nodes in the gap light back to front as it charges, and the slug sits at the breech, a dark bar with a gold nose, until it is fired.</li>
+        <li><b>The scope is carried on the left side</b>, clear of the Core's cradle. The flat cell under the rail powers the rails.</li>
+        <li><b>The stock is one of the rifle's three</b>; the lamps for chips sit on the back block as on the other weapons.</li>
+      </ul>
+    </div>
+  </section>
+  <section class="card">
+    <div class="details">
+      <h3>SNIPER-ONLY PARTS</h3>
+      <table>
+        <tr><th>Part</th><th>Slot</th><th>What it changes</th></tr>
+        <tr><td><b>Longshot Rails</b></td><td>Barrel</td><td>Range 25 % further, Charge time 20 % longer</td></tr>
+        <tr><td><b>Snap Rails</b></td><td>Barrel</td><td>Charge time 30 % shorter, Damage 15 % less</td></tr>
+        <tr><td><b>Long Scope</b></td><td>Optic</td><td>Zoom +6, Spread 30 % tighter, Charge time 10 % longer</td></tr>
+      </table>
+      <p>The pistol's barrels and optics fit it too, as you asked: a Focused Barrel on a Longshot Lance is allowed, it is just not the best choice. Switch RAILS and OPTIC above to see the three.</p>
+      <h3>WHAT 400 BLOCKS MEANS</h3>
+      <ul>
+        <li><b>The slug must be quick.</b> The pistol's lance takes over eight seconds to cover 400 blocks. Proposed: six blocks a tick, 400 blocks in about three and a half seconds, with no drop.</li>
+        <li><b>The server decides the real reach.</b> A slug cannot hit anything in a chunk the server has not loaded, and you only see other players as far as the server sends them, which on most servers is well under 400 blocks. Range 400 is honoured wherever the server's own distances allow it.</li>
+        <li><b>The range cap in the config is 160 today.</b> It has to rise to 400 for this weapon to reach its sheet.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>DOWN THE SCOPE</h2><small>three views; the charge and the zoom are shown in each</small></div>
+    <div class="three" style="padding: 10px 14px 14px;">
+      <div class="view" style="padding: 0;"><canvas data-scope="0" width="480" height="270"></canvas><p><b style="color: var(--text); font-weight: 500;">A, Ring.</b> A dark surround with a round window, fine cross lines with range ticks, the charge as an arc around the window, the zoom at the lower right.</p></div>
+      <div class="view" style="padding: 0;"><canvas data-scope="1" width="480" height="270"></canvas><p><b style="color: var(--text); font-weight: 500;">B, Split Rails.</b> The rifle's own prongs frame the view above and below, the five nodes between them fill as it charges, a small dot for the aim. Most of the screen stays clear.</p></div>
+      <div class="view" style="padding: 0;"><canvas data-scope="2" width="480" height="270"></canvas><p><b style="color: var(--text); font-weight: 500;">C, Brackets.</b> No surround: four corner brackets that close in as the charge builds and lock gold when it is ready, a chevron for the aim.</p></div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap two">
+  <section class="card">
+    <div class="head"><h2>THE SLUG AND ITS LINE OF LIGHT</h2><small>three trails, seen from the side</small></div>
+    <div class="view"><canvas data-trails width="720" height="300"></canvas>
+      <p><b style="color: var(--text); font-weight: 500;">A, Straight.</b> A thin bright line that fades evenly over a second. <b style="color: var(--text); font-weight: 500;">B, Rings.</b> The pistol's family (D64): rings left hanging every few blocks, widening as they fade. <b style="color: var(--text); font-weight: 500;">C, Dashes.</b> Short bright dashes that go out from the shooter's end first, so the line seems to chase the slug.</p></div>
+  </section>
+  <section class="card">
+    <div class="head"><h2>THE GLINT</h2><small>what a watcher sees</small></div>
+    <div class="view"><canvas data-glint width="480" height="300"></canvas>
+      <p>A four-pointed spark at the scope of anyone looking down one, shown to a player who is looking towards them. It twinkles about once a second and is never drawn through a wall.</p></div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>POINTS TO CONFIRM</h2><small>"yes" takes every default as drawn</small></div>
+    <div class="points">
+      <ol>
+        <li><b>Sniper-only parts.</b> Default: the three in the table (two barrels, one optic), with every existing part type fitting too. Other: different slots, names or effects.</li>
+        <li><b>Damage.</b> Default: 30 a hit, with Armour piercing 20 %. A player has 20 health, so an unarmoured player dies to one hit, and a player in full diamond armour with no Protection survives one hit with under two hearts. Others: 24 (diamond armour is left with about four hearts); 40 (one hit kills through diamond armour without Protection).</li>
+        <li><b>The rest of the sheet.</b> Default: Range 400, Spread 0.1, Charge time 1.5 seconds, Fire rate 0.5 a second, Capacity 6, Zoom 4, Heat capacity 60 with 30 heat a shot, Recharge 100 ticks, Durability 250, wear 2 a shot.</li>
+        <li><b>The slug's flight.</b> Default: six blocks a tick, straight, no drop. Other: slower with a slight drop, so long shots must be aimed high.</li>
+        <li><b>The range cap.</b> Default: the config's cap rises from 160 to 400, and the server's own distances limit the rest. Other: keep 160 and let the sheet's 400 be cut to it.</li>
+        <li><b>What it loads.</b> Default: Energy Rounds from your inventory, one a shot, as every magazine weapon does; its cell sets how many it holds and how fast it reloads. Other: a Heavy Slug item of its own, which needs an item look and a recipe.</li>
+        <li><b>Block damage.</b> Default: as decided for projectiles (D26): each slug adds damage to the block it strikes, the block breaks when the total passes its blast resistance times a config factor within ten seconds, never where Region Guard forbids it, never a totem. The slug stops at the block. Proposed 8 a hit: glass and leaves go in one, planks in two, stone in four, obsidian never.</li>
+        <li><b>The scope's switch.</b> Default: the middle mouse button turns the scope on and off (it does nothing else with a weapon in hand) and the wheel zooms between 2 and the sheet's Zoom while it is on, where the wheel would otherwise change the hotbar slot. Other: the sneak key turns it on and off.</li>
+        <li><b>The scope's view.</b> Default: B, Split Rails. Others: A, Ring; C, Brackets.</li>
+        <li><b>The trail.</b> Default: B, Rings, the family's own. Others: A, Straight; C, Dashes.</li>
+        <li><b>The glint.</b> Default: seen within 128 blocks by a player whose aim is within fifteen degrees of the scoped player, with a clear line between them; any scoped weapon gives one, not only the Longshot Lance. Other: only the Longshot Lance.</li>
+        <li><b>The build, in five tasks with a stop after each.</b> Default: first wear a shot per weapon class (it also fixes the rifle's); then the scope (switch, wheel, view, glint) for every weapon with Zoom; then charge-to-fire with the slug, its trail and its speed; then block damage; then the Longshot Lance itself with its parts, Engram and loot.</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = window.THREE;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var GUNMETAL = 0x2E343D, GOLD = 0xD9B23A, DARK = 0x14181E;
+  var SETS = [
+    { name: 'MIXED', b: 0x6B4FA3, c: 0x8C949F, g: 0x5C7FB8, o: 0x6AF0E8, s: 0xB87333, title: 'Tetrium rails, Steel cell, Magnatite grip, Diamond optic, Bronze stock' },
+    { name: 'IRON', b: 0xD8D8D8, c: 0xD8D8D8, g: 0xD8D8D8, o: 0xD8D8D8, s: 0xD8D8D8, title: 'every part Iron' },
+    { name: 'TOP', b: 0xB04BE0, c: 0xF2B233, g: 0x3FD6A6, o: 0xE85AC8, s: 0x4A3F44, title: 'Unobtainium rails, Allthemodium cell, Vibranium grip, Dragonstone optic, Netherite stock' }
+  ];
+  var state = { rails: 0, optic: 0, charge: 2, set: 0, spin: !reduced };
+
+  function hash(x, y, z) { var h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; }
+  function Vox() { this.cubes = {}; }
+  Vox.prototype.fill = function (x0, y0, z0, x1, y1, z1, role) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) this.cubes[x + ',' + y + ',' + z] = role; return this; };
+  Vox.prototype.cut = function (x0, y0, z0, x1, y1, z1) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) delete this.cubes[x + ',' + y + ',' + z]; return this; };
+  function colourOf(role) {
+    var s = SETS[state.set];
+    if (typeof role === 'string' && role.length === 1 && s[role] != null) return [s[role], false];
+    if (role === 'core') return [0xB58CFF, true]; if (role === 'teal') return [0x19D3B0, true];
+    if (typeof role === 'string' && role.slice(0, 2) === 'ch') { var n = Number(role.slice(2)), lit = state.charge === 2 || (state.charge === 1 && n <= 3); return lit ? [0x7CFFE6, true] : [0x123B36, false]; }
+    return [role, false];
+  }
+  var box = new T.BoxGeometry(1, 1, 1);
+  Vox.prototype.group = function () {
+    var self = this, lit = [], glow = [], g = new T.Group(), m = new T.Matrix4(), c = new T.Color();
+    Object.keys(this.cubes).forEach(function (k) { (colourOf(self.cubes[k])[1] ? glow : lit).push(k); });
+    [[lit, new T.MeshLambertMaterial()], [glow, new T.MeshBasicMaterial()]].forEach(function (pair) {
+      if (!pair[0].length) return;
+      var mesh = new T.InstancedMesh(box, pair[1], pair[0].length);
+      pair[0].forEach(function (k, i) {
+        var p = k.split(',').map(Number), h = hash(p[0], p[1], p[2]);
+        m.makeTranslation(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5); mesh.setMatrixAt(i, m);
+        c.setHex(colourOf(self.cubes[k])[0]); c.multiplyScalar(pair[1].isMeshBasicMaterial ? (h < 0.6 ? 1 : 0.88) : (h < 0.5 ? 1.0 : (h < 0.82 ? 0.84 : 1.14))); mesh.setColorAt(i, c);
+      });
+      mesh.instanceColor.needsUpdate = true; g.add(mesh);
+    });
+    return g;
+  };
+  Vox.prototype.bounds = function () { var b = new T.Box3(); Object.keys(this.cubes).forEach(function (k) { var p = k.split(',').map(Number); b.expandByPoint(new T.Vector3(p[0], p[1], p[2])); b.expandByPoint(new T.Vector3(p[0] + 1, p[1] + 1, p[2] + 1)); }); return b; };
+
+  // Forward is +z, up is +y, x is the width (-3..2).
+  function lance() {
+    var v = new Vox(), z, i;
+    v.fill(-2, 0, -14, 1, 3, 14, GUNMETAL).cut(-1, 3, -14, 0, 3, 14);
+    for (z = -12; z <= 14; z += 4) v.cut(-2, 3, z, 1, 3, z);
+    v.fill(-3, 1, -13, -3, 2, 13, GOLD).fill(2, 1, -13, 2, 2, 13, GOLD);
+    v.fill(-2, 0, -17, 1, 5, -15, GUNMETAL).fill(-1, 6, -17, 0, 6, -16, GOLD);
+    v.fill(-2, -2, -9, 1, -1, -6, DARK).cut(-1, -2, -8, 0, -1, -7).fill(-1, -2, -8, 0, -1, -8, GOLD);
+    v.fill(-3, 4, -7, 2, 7, -7, GOLD).fill(-3, 4, -2, 2, 7, -2, GOLD).cut(-2, 5, -7, 1, 7, -7).cut(-2, 5, -2, 1, 7, -2);
+    v.fill(-2, 4, -6, 1, 7, -3, 'core').fill(-2, 4, -6, 1, 4, -3, GUNMETAL).fill(-2, 7, -6, 1, 7, -3, GUNMETAL).fill(-1, 7, -5, 0, 7, -4, 'core');
+    for (i = 0; i < 9; i++) { var back = Math.floor(i / 2); v.fill(-2, -1 - i, -15 - back, 1, -1 - i, -11 - back, 'g'); }
+    [2, 5, 8].forEach(function (gr) { var bk = Math.floor(gr / 2); v.fill(-2, -1 - gr, -12 - bk, 1, -1 - gr, -12 - bk, DARK); v.cut(-2, -1 - gr, -11 - bk, 1, -1 - gr, -11 - bk); });
+    v.fill(-2, -10, -19, 1, -10, -15, DARK);
+    // the rails: Longshot (long, five nodes far apart), Snap (short, close nodes), Focused Barrel (the pistol's tube)
+    if (state.rails === 2) {
+      v.fill(-2, 1, 15, 1, 4, 26, 'b').fill(-1, 2, 27, 0, 3, 27, 'teal').fill(-3, 0, 25, 2, 5, 25, GOLD).cut(-2, 1, 25, 1, 4, 25).fill(-2, 1, 25, 1, 4, 25, 'b').fill(-3, 0, 15, 2, 5, 16, GOLD).cut(-2, 1, 15, 1, 4, 16).fill(-2, 1, 15, 1, 4, 16, 'b');
+    } else {
+      var end = state.rails === 0 ? 49 : 38, nodes = state.rails === 0 ? [20, 26, 37, 43, 48] : [19, 23, 27, 31, 35], mid = state.rails === 0 ? 32 : 25;
+      v.fill(-1, 4, 15, 0, 5, end, 'b').fill(-1, -1, 15, 0, 0, end, 'b');
+      v.fill(-2, -2, 15, 1, 6, 16, GOLD).fill(-1, 4, 15, 0, 5, 16, 'b').fill(-1, -1, 15, 0, 0, 16, 'b').fill(-1, 1, 15, 0, 3, 16, DARK);
+      v.fill(-2, 3, mid, 1, 6, mid + 1, GOLD).fill(-1, 4, mid, 0, 5, mid + 1, 'b').fill(-2, -2, mid, 1, 1, mid + 1, GOLD).fill(-1, -1, mid, 0, 0, mid + 1, 'b');
+      v.fill(-1, 4, end + 1, 0, 5, end + 2, GOLD).fill(-1, -1, end + 1, 0, 0, end + 2, GOLD);
+      nodes.forEach(function (nz, n) { v.fill(-1, 2, nz, 0, 2, nz, 'ch' + (n + 1)).fill(-1, 3, nz, 0, 3, nz, DARK).fill(-1, 1, nz, 0, 1, nz, DARK); });
+      v.fill(-1, 2, 17, 0, 2, 18, DARK).fill(-1, 2, 19, 0, 2, 19, GOLD);                                  // the slug at the breech
+      if (state.rails === 1) v.cut(-1, 2, 19, 0, 2, 19).fill(-1, 2, 19, 0, 2, 19, 'ch1').fill(-1, 2, 17, 0, 2, 17, DARK).fill(-1, 2, 18, 0, 2, 18, GOLD);
+    }
+    v.fill(-2, -5, 0, 1, -1, 12, 'c').fill(-2, -3, 1, -2, -3, 11, 'teal').fill(1, -3, 1, 1, -3, 11, 'teal').fill(-2, -5, 0, 1, -5, 12, DARK);
+    // the optic on the left side: Long Scope, Scope, Iron Sight
+    if (state.optic === 0) {
+      v.fill(-3, 4, -10, -3, 5, -8, DARK).fill(-3, 4, 6, -3, 5, 8, DARK);
+      v.fill(-5, 4, -14, -4, 6, 12, 'o').fill(-6, 3, 13, -3, 7, 16, 'o').fill(-5, 4, 17, -4, 6, 17, 'teal').fill(-5, 4, -15, -4, 6, -15, 'teal').fill(-5, 7, -6, -4, 7, -5, GOLD).fill(-5, 7, 2, -4, 7, 3, GOLD);
+    } else if (state.optic === 1) {
+      v.fill(-3, 4, -8, -3, 5, -6, DARK).fill(-3, 4, 2, -3, 5, 4, DARK);
+      v.fill(-5, 4, -10, -4, 6, 6, 'o').fill(-6, 3, 7, -3, 7, 9, 'o').fill(-5, 4, 10, -4, 6, 10, 'teal').fill(-5, 4, -11, -4, 6, -11, 'teal').fill(-5, 7, -4, -4, 7, -3, GOLD);
+    } else {
+      v.fill(-1, 4, -12, 0, 6, -10, DARK).fill(-1, 7, -12, 0, 8, -11, 'o').fill(-2, 7, 12, -2, 8, 12, 'o').fill(1, 7, 12, 1, 8, 12, 'o').fill(-1, 7, 12, 0, 7, 12, GOLD);
+    }
+    // the skeleton stock
+    v.fill(-3, 0, -19, 2, 5, -18, GOLD).cut(-2, 1, -19, 1, 4, -18).fill(-2, 1, -19, 1, 4, -18, 's');
+    v.fill(-1, 3, -28, 0, 4, -20, 's');
+    for (i = 0; i <= 8; i++) v.fill(-1, -Math.floor(i / 2) - 1, -20 - i, 0, -Math.floor(i / 2), -20 - i, 's');
+    v.fill(-2, -5, -30, 1, 5, -29, DARK).fill(-2, 4, -30, 1, 4, -29, GOLD).fill(-2, -4, -30, 1, -4, -29, GOLD);
+    [[-3, 4], [2, 4], [-3, 2], [2, 2], [-3, 0], [2, 0]].forEach(function (p, n) { v.fill(p[0], p[1], -17, p[0], p[1], -16, n < 2 ? 0xFF6B5C : GUNMETAL); });
+    return v;
+  }
+
+  var el = document.querySelector('[data-stage]');
+  var renderer = new T.WebGLRenderer({ antialias: false, alpha: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputEncoding = T.sRGBEncoding;
+  el.insertBefore(renderer.domElement, el.firstChild);
+  var scene = new T.Scene(), camera = new T.PerspectiveCamera(24, 16 / 9, 0.1, 900); camera.position.set(0, 26, 124); camera.lookAt(0, 0, 0);
+  scene.add(new T.HemisphereLight(0xC9D6E8, 0x1A1F27, 0.85));
+  var key = new T.DirectionalLight(0xFFF3DC, 0.75); key.position.set(30, 50, 40); scene.add(key);
+  var rim = new T.DirectionalLight(0x19D3B0, 0.2); rim.position.set(-30, 10, -40); scene.add(rim);
+  var holder = new T.Group(), model = null, yaw = 2.3, dragging = false, lastX = 0; scene.add(holder);
+  el.addEventListener('pointerdown', function (ev) { dragging = true; lastX = ev.clientX; el.setPointerCapture(ev.pointerId); });
+  el.addEventListener('pointermove', function (ev) { if (!dragging) return; yaw += (ev.clientX - lastX) * 0.01; lastX = ev.clientX; });
+  el.addEventListener('pointerup', function () { dragging = false; }); el.addEventListener('pointercancel', function () { dragging = false; });
+  function resize() { var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(el); else window.addEventListener('resize', resize);
+  resize();
+  function rebuild() {
+    if (model) holder.remove(model);
+    var v = lance(), b = v.bounds(), c = b.getCenter(new T.Vector3()), g = v.group(); g.position.copy(c).negate(); model = new T.Group(); model.add(g); holder.add(model);
+    document.querySelector('[data-length]').textContent = (b.max.z - b.min.z) + ' voxels';
+  }
+
+  // ---- the flat drawings: a far hillside to look at, then each scope view over it
+  function rect(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+  function land(ctx, w, h) {
+    rect(ctx, 0, 0, w, h, '#7FA8D8'); rect(ctx, 0, h * 0.5, w, h * 0.5, '#5E8F4A');
+    for (var i = 0; i < 26; i++) { var x = (i * 53) % w, hh = 14 + (i * 37) % 40; rect(ctx, x, h * 0.5 - hh, 26, hh, i % 3 ? '#4E7C3F' : '#6B6F7A'); }
+    rect(ctx, w * 0.46, h * 0.5 - 30, w * 0.1, 30, '#8A8F99'); rect(ctx, w * 0.48, h * 0.5 - 44, w * 0.06, 14, '#8A8F99'); rect(ctx, w * 0.5 - 3, h * 0.5 - 52, 6, 8, '#3A2F2A');   // a tower and someone on it
+  }
+  function pixelText(ctx, s, x, y, c, size) { ctx.fillStyle = c; ctx.font = (size || 18) + 'px VT323, monospace'; ctx.fillText(s, x, y); }
+  function drawScopes() {
+    var charge = [0, 0.6, 1][state.charge];
+    Array.prototype.forEach.call(document.querySelectorAll('[data-scope]'), function (cv) {
+      var ctx = cv.getContext('2d'), w = cv.width, h = cv.height, cx = w / 2, cy = h / 2, k = Number(cv.getAttribute('data-scope')), i;
+      ctx.imageSmoothingEnabled = false; land(ctx, w, h);
+      if (k === 0) {
+        var r = 118; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.arc(cx, cy, r, 0, Math.PI * 2, true); ctx.fillStyle = '#05070A'; ctx.fill('evenodd'); ctx.restore();
+        rect(ctx, cx - r, cy, r - 8, 1, '#0B0F14'); rect(ctx, cx + 8, cy, r - 8, 1, '#0B0F14'); rect(ctx, cx, cy - r, 1, r - 8, '#0B0F14'); rect(ctx, cx, cy + 8, 1, r - 8, '#0B0F14');
+        for (i = 1; i <= 4; i++) rect(ctx, cx - 4, cy + i * 18, 9, 1, '#0B0F14');
+        ctx.strokeStyle = '#123B36'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, r + 5, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = charge >= 1 ? '#FFD23A' : '#7CFFE6'; ctx.beginPath(); ctx.arc(cx, cy, r + 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge); ctx.stroke();
+        pixelText(ctx, '4.0x', w - 64, h - 14, '#19D3B0');
+      } else if (k === 1) {
+        rect(ctx, 0, 0, w, 34, '#05070A'); rect(ctx, 0, h - 34, w, 34, '#05070A'); rect(ctx, 0, 34, w, 6, '#6B4FA3'); rect(ctx, 0, h - 40, w, 6, '#6B4FA3'); rect(ctx, 0, 40, w, 2, '#D9B23A'); rect(ctx, 0, h - 42, w, 2, '#D9B23A');
+        for (i = 0; i < 5; i++) { var lit = charge * 5 > i; rect(ctx, cx - 100 + i * 46, 12, 16, 10, lit ? (charge >= 1 ? '#FFD23A' : '#7CFFE6') : '#123B36'); rect(ctx, cx - 100 + i * 46, h - 22, 16, 10, lit ? (charge >= 1 ? '#FFD23A' : '#7CFFE6') : '#123B36'); }
+        rect(ctx, cx - 1, cy - 1, 3, 3, '#FF6B5C'); rect(ctx, cx - 14, cy, 8, 1, '#0B0F14'); rect(ctx, cx + 7, cy, 8, 1, '#0B0F14');
+        pixelText(ctx, '4.0x', w - 60, h - 10, '#19D3B0');
+      } else {
+        var gap = 96 - 56 * charge, col = charge >= 1 ? '#FFD23A' : '#7CFFE6', L = 22;
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) { var x = cx + s[0] * gap, y = cy + s[1] * gap * 0.7; rect(ctx, s[0] < 0 ? x : x - L, y, L, 3, col); rect(ctx, x - (s[0] < 0 ? 0 : 3), s[1] < 0 ? y : y - L + 3, 3, L, col); });
+        for (i = 0; i < 5; i++) { rect(ctx, cx - i, cy + i, 1, 2, '#FF6B5C'); rect(ctx, cx + i, cy + i, 1, 2, '#FF6B5C'); }
+        pixelText(ctx, '4.0x', cx + 110, cy + 80, '#19D3B0');
+      }
+    });
+  }
+  function drawTrails() {
+    var cv = document.querySelector('[data-trails]'), ctx = cv.getContext('2d'), w = cv.width, h = cv.height, i;
+    ctx.imageSmoothingEnabled = false; rect(ctx, 0, 0, w, h, '#0C0E12');
+    ['A', 'B', 'C'].forEach(function (name, row) {
+      var y = 50 + row * 100; pixelText(ctx, name, 10, y + 6, '#B58CFF', 26);
+      rect(ctx, 40, y - 10, 10, 26, '#5C7FB8'); rect(ctx, 50, y - 2, 26, 4, '#6B4FA3');                 // the shooter and the rails
+      rect(ctx, w - 60, y - 4, 16, 8, '#14181E'); rect(ctx, w - 44, y - 4, 6, 8, '#D9B23A'); rect(ctx, w - 38, y - 2, 6, 4, '#FFF3DC');   // the slug
+      if (row === 0) { for (i = 0; i < 560; i += 4) { ctx.globalAlpha = 0.15 + 0.85 * (i / 560); rect(ctx, 84 + i, y - 1, 4, 2, '#7CFFE6'); } }
+      else if (row === 1) { for (i = 0; i < 9; i++) { var age = 1 - i / 9, r = 6 + age * 12; ctx.globalAlpha = 0.2 + 0.8 * (i / 9); ctx.strokeStyle = '#7CFFE6'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(110 + i * 62, y, r * 0.35, r, 0, 0, Math.PI * 2); ctx.stroke(); } ctx.globalAlpha = 0.5; rect(ctx, 84, y, 560, 1, '#19D3B0'); }
+      else { for (i = 0; i < 20; i++) { ctx.globalAlpha = i < 7 ? 0.12 : 1; rect(ctx, 90 + i * 28, y - 1, 16, 3, '#7CFFE6'); } }
+      ctx.globalAlpha = 1;
+    });
+  }
+  function drawGlint(t) {
+    var cv = document.querySelector('[data-glint]'), ctx = cv.getContext('2d'), w = cv.width, h = cv.height;
+    ctx.imageSmoothingEnabled = false; land(ctx, w, h);
+    var gx = w * 0.5 + 6, gy = h * 0.5 - 48, k = reduced ? 1 : 0.55 + 0.45 * Math.sin(t * 6.3), s = Math.round(3 + 9 * k);
+    rect(ctx, gx - s, gy, s * 2 + 1, 1, '#FFFFFF'); rect(ctx, gx, gy - s, 1, s * 2 + 1, '#FFFFFF'); rect(ctx, gx - 1, gy - 1, 3, 3, '#FFF3DC'); rect(ctx, gx - 2, gy - 2, 1, 1, '#FFD23A'); rect(ctx, gx + 2, gy + 2, 1, 1, '#FFD23A'); rect(ctx, gx + 2, gy - 2, 1, 1, '#FFD23A'); rect(ctx, gx - 2, gy + 2, 1, 1, '#FFD23A');
+    rect(ctx, w / 2 - 6, h / 2 + 60, 12, 2, '#E6EBF2'); rect(ctx, w / 2 - 1, h / 2 + 55, 2, 12, '#E6EBF2');      // the watcher's own crosshair, a little off the glint
+  }
+  function flat() { drawScopes(); drawTrails(); drawGlint(0); }
+
+  function buttons(key, labels, get, set, titles) {
+    var hh = document.querySelector('[data-g="' + key + '"]');
+    labels.forEach(function (label, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.id = key + '-' + i; b.textContent = label; if (titles) b.title = titles[i];
+      b.addEventListener('click', function () { set(i); refresh(); });
+      hh.appendChild(b);
+    });
+    return function () { Array.prototype.forEach.call(hh.querySelectorAll('button'), function (b, i) { b.setAttribute('aria-pressed', String(get() === i)); }); };
+  }
+  var syncs = [
+    buttons('rails', ['LONGSHOT RAILS', 'SNAP RAILS', 'FOCUSED BARREL'], function () { return state.rails; }, function (i) { state.rails = i; }),
+    buttons('optic', ['LONG SCOPE', 'SCOPE', 'IRON SIGHT'], function () { return state.optic; }, function (i) { state.optic = i; }),
+    buttons('charge', ['NONE', 'PART', 'FULL'], function () { return state.charge; }, function (i) { state.charge = i; }),
+    buttons('set', SETS.map(function (s) { return s.name; }), function () { return state.set; }, function (i) { state.set = i; }, SETS.map(function (s) { return s.title; })),
+    buttons('spin', ['ON', 'OFF'], function () { return state.spin ? 0 : 1; }, function (i) { state.spin = i === 0; })
+  ];
+  function refresh() { syncs.forEach(function (f) { f(); }); rebuild(); flat(); }
+  refresh();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(flat);
+  var last = performance.now();
+  function loop(now) { var dt = Math.min(0.05, (now - last) / 1000); last = now; if (state.spin && !dragging) yaw += dt * 0.5; holder.rotation.y = yaw; renderer.render(scene, camera); if (!reduced) drawGlint(now / 1000); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+})();
+</script>

@@ -85,6 +85,10 @@ public class WeaponAssemblerBlockEntity extends BlockEntity implements MenuProvi
         ItemStack before = items.getStackInSlot(Assembly.OUTPUT).copy();
         String why = action == Assembly.OP_ASSEMBLE ? Assembly.assemble(items, random) : Assembly.takeApart(items);
         if (why != null || level == null) return why;
+        if (action == Assembly.OP_TAKE_APART) {
+            ItemStack rounds = Assembly.loadedRounds(before);
+            if (!rounds.isEmpty()) net.minecraft.world.level.block.Block.popResource(level, worldPosition.above(), rounds);
+        }
         worked = action == Assembly.OP_ASSEMBLE ? items.getStackInSlot(Assembly.OUTPUT).copy() : before;
         workingUntil = level.getGameTime() + WORKING_TICKS;
         lastOperation = action;

@@ -1,0 +1,123 @@
+package com.mrgregles.bsp_weapons.weapon;
+
+import com.mrgregles.bsp_weapons.BspWeapons;
+import com.mrgregles.bsp_weapons.WeaponsConfig;
+import com.mrgregles.bsp_weapons.compat.BspCore;
+import com.mrgregles.bsp_weapons.compat.RegionGuard;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.level.BlockEvent;
+
+import javax.annotation.Nullable;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * What a projectile weapon's hits do to blocks (D13, D26, D220). Each hit adds its Block damage to the block it strikes;
+ * when the hits within the config's seconds of the first reach the block's blast resistance times the config's factor,
+ * the block breaks and drops what a bare hand would get from it: nothing from a block that needs a tool (D259). Until then it shows the cracks of a block being mined, and after
+ * the seconds it is whole again. Never broken: a Shatter Totem, a block in the {@code bsp_weapons:shot_proof} tag, a
+ * block the game makes unbreakable, a block where Region Guard's {@code block-break} flag, the world's spawn protection or border,
+ * the shooter's game mode or another mod's answer to a block-break event says no, or by a shot with no player behind
+ * it. The running totals live in memory only, a bounded number of them.
+ */
+public final class BlockDamage {
+    public static final TagKey<Block> SHOT_PROOF = TagKey.create(Registries.BLOCK, new ResourceLocation(BspWeapons.MODID, "shot_proof"));
+    /** The most blocks with a running total at once; past it, totals that have run out are dropped, and if none has, new blocks take no damage. */
+    public static final int MAX_TRACKED = 2048;
+
+    public enum Outcome { NONE, DAMAGED, BROKEN }
+
+    private record Key(ResourceKey<Level> world, long pos) {
+    }
+
+    private static final class Total {
+        double amount;
+        long first;
+        BlockState state;
+    }
+
+    private static final Map<Key, Total> TOTALS = new HashMap<>();
+
+    private BlockDamage() {
+    }
+
+    /** The block damage at which this block breaks. */
+    public static double needed(BlockState state) {
+        return Math.max(0, state.getBlock().getExplosionResistance()) * WeaponsConfig.BLOCK_DAMAGE_FACTOR.get();
+    }
+
+    /** Whether no shot ever breaks this block, whoever fires and wherever it stands. */
+    public static boolean proof(BlockState state, ServerLevel level, BlockPos pos) {
+        return state.isAir() || state.getDestroySpeed(level, pos) < 0 || state.is(SHOT_PROOF) || BspCore.isTotem(state);
+    }
+
+    /** Whether this shooter may damage the block here: a player, in a game mode that breaks blocks, outside spawn protection, inside the world border, where Region Guard allows it. */
+    public static boolean allowed(ServerLevel level, BlockPos pos, @Nullable Entity shooter) {
+        if (!(shooter instanceof ServerPlayer player) || player.isSpectator()) return false;
+        if (player.blockActionRestricted(level, pos, player.gameMode.getGameModeForPlayer())) return false;
+        if (!level.mayInteract(player, pos)) return false; // spawn protection and the world border
+        return RegionGuard.blockBreakAllowed(level, pos, player);
+    }
+
+    /** The damage the block here has taken that still counts. */
+    public static double taken(ServerLevel level, BlockPos pos, long now) {
+        Total t = TOTALS.get(new Key(level.dimension(), pos.asLong()));
+        return t == null || expired(t, now) || t.state != level.getBlockState(pos) ? 0 : t.amount;
+    }
+
+    private static boolean expired(Total t, long now) {
+        return now < t.first || now - t.first > WeaponsConfig.BLOCK_DAMAGE_SECONDS.get() * 20L;
+    }
+
+    public static Outcome hit(ServerLevel level, BlockPos pos, double amount, @Nullable Entity shooter) {
+        return hit(level, pos, amount, shooter, level.getGameTime());
+    }
+
+    /** A hit of {@code amount} block damage on the block at {@code pos}, at game time {@code now}. */
+    public static Outcome hit(ServerLevel level, BlockPos pos, double amount, @Nullable Entity shooter, long now) {
+        if (!WeaponsConfig.BLOCK_DAMAGE.get() || !(amount > 0) || Double.isInfinite(amount)) return Outcome.NONE;
+        BlockState state = level.getBlockState(pos);
+        if (proof(state, level, pos) || !allowed(level, pos, shooter)) return Outcome.NONE;
+        Key key = new Key(level.dimension(), pos.asLong());
+        Total total = TOTALS.get(key);
+        if (total == null) {
+            if (TOTALS.size() >= MAX_TRACKED) TOTALS.values().removeIf(t -> expired(t, now));
+            if (TOTALS.size() >= MAX_TRACKED) return Outcome.NONE;
+            TOTALS.put(key, total = new Total());
+            total.first = now;
+            total.state = state;
+        } else if (expired(total, now) || total.state != state) { // the seconds ran out, or another block stands here
+            total.amount = 0;
+            total.first = now;
+            total.state = state;
+        }
+        total.amount += amount;
+        double needed = needed(state);
+        int cracks = -(Math.floorMod(pos.hashCode(), 1_000_000_000)) - 1; // a breaker's number no creature has
+        if (total.amount < needed) {
+            level.destroyBlockProgress(cracks, pos, Math.max(0, Math.min(9, (int) (total.amount / needed * 10) - 1)));
+            return Outcome.DAMAGED;
+        }
+        TOTALS.remove(key);
+        level.destroyBlockProgress(cracks, pos, -1);
+        ServerPlayer player = (ServerPlayer) shooter;
+        if (MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player))) return Outcome.NONE; // another mod protects it
+        return level.destroyBlock(pos, !state.requiresCorrectToolForDrops(), player) ? Outcome.BROKEN : Outcome.NONE;
+    }
+
+    /** For a test: forget the block here. */
+    public static void forget(ServerLevel level, BlockPos pos) {
+        TOTALS.remove(new Key(level.dimension(), pos.asLong()));
+    }
+}

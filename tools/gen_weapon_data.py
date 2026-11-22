@@ -180,7 +180,8 @@ MATERIALS = [
 ]
 
 # ---- part types (D6): the shape and behaviour chosen at the parts machine ---------------------------------------------------
-STOCK_CLASSES = ["bsp_weapons:pulse_repeater_rifle"]
+STOCK_CLASSES = ["bsp_weapons:pulse_repeater_rifle", "bsp_weapons:longshot_lance"]
+LANCE_ONLY = ["bsp_weapons:longshot_lance"]
 PART_TYPES = {
     "focused_barrel": {"kind": "BARREL", "modifiers": merge(pct(range=20), pct(spread=-30))},
     "scatter_barrel": {"kind": "BARREL", "modifiers": merge(pct(damage=15, spread=80), pct(range=-35))},
@@ -200,6 +201,10 @@ PART_TYPES = {
     "compact_stock": {"kind": "STOCK", "modifiers": merge(pct(recharge=-15), pct(spread=10)), "classes": STOCK_CLASSES},
     "skeleton_stock": {"kind": "STOCK", "modifiers": pct(spread=-15), "classes": STOCK_CLASSES},
     "braced_stock": {"kind": "STOCK", "modifiers": merge(pct(spread=-30, fire_rate=-8), flat(durability=60)), "classes": STOCK_CLASSES, "cost": 3},
+    # D214: the Longshot Lance's own rails and scope; every other barrel and optic fits it too
+    "longshot_rails": {"kind": "BARREL", "modifiers": merge(pct(range=25), pct(charge_time=20)), "classes": LANCE_ONLY},
+    "snap_rails": {"kind": "BARREL", "modifiers": merge(pct(charge_time=-30), pct(damage=-15)), "classes": LANCE_ONLY},
+    "long_scope": {"kind": "OPTIC", "modifiers": merge(flat(zoom=6), pct(spread=-30), pct(charge_time=10)), "classes": LANCE_ONLY},
 }
 # D100: the ingots or gems of the chosen material one part costs at the Weapon Fabricator
 PART_COST = {"BARREL": 3, "CELL": 2, "GRIP": 2, "OPTIC": 1, "STOCK": 2}
@@ -225,7 +230,22 @@ PATTERNS = {
         # D188, D195, D196: it fires while the button is held, a shot adds 5 heat (the config's 12 would overheat it in a second),
         # and its shots leave the two barrels in turn
         "automatic": True, "shot_heat": 5, "muzzles": 2,
+        # D212: a point of durability for every three shots (a class that names no wear takes the config's point a shot)
+        "shot_wear": 1 / 3,
         "signature": {"tag": "forge:ingots/magnatite", "count": 6},  # D190
+    },
+    # D202 to D229: the Longshot Lance, the first projectile weapon: held to charge, a Heavy Slug a shot, block damage
+    "longshot_lance": {
+        "kind": "PROJECTILE",
+        "slots": ["BARREL", "CELL", "GRIP", "OPTIC", "STOCK"],
+        "base": {"DAMAGE": 30.0, "PIERCING": 20, "RANGE": 400, "FIRE_RATE": 0.5, "CHARGE_TIME": 1.5, "CAPACITY": 6, "RECHARGE": 100,
+                 "SPREAD": 0.1, "ZOOM": 4, "HEAT_CAP": 60, "BLOCK_DAMAGE": 8, "RICOCHETS": 0, "DURABILITY": 250},
+        "shot_heat": 30, "shot_wear": 2,  # D216
+        "hip_spread": 8,  # D209: eight times wider when not looking down the scope
+        # D229: a Core's tier, the parts and the rolls add this share of the Damage they usually would: 30 becomes 50 at the top, not 134
+        "damage_growth": 0.193,
+        "round": "bsp_weapons:heavy_slug",  # D219, D249: what it loads, whatever its Cell
+        "signature": {"tag": "forge:ingots/illyrium", "count": 8},  # D213
     },
 }
 
@@ -298,6 +318,7 @@ def recipes():
         out.append((f"weapon_core_{tier}", fabricating("core", material, {"item": "bsp_weapons:weapon_core", "nbt": "{Tier:%d}" % tier}, extra)))
     for name, c in CATALYSTS.items():  # D104, D116: two lapis and the ingredient
         out.append((name, fabricating("catalyst", need("forge:gems/lapis", 2), {"item": f"bsp_weapons:{name}"}, need(c["ingredient"], 1))))
+    out.append(("heavy_slug", fabricating("round", need("forge:ingots/iron", 1), {"item": "bsp_weapons:heavy_slug", "count": 4}, need("forge:ingots/tetrium", 1))))  # D227
     out.append(("energy_round", fabricating("round", need("forge:ingots/iron", 1), {"item": "bsp_weapons:energy_round", "count": 8}, need("forge:dusts/redstone", 1))))  # D104, D117
     return out
 
@@ -320,7 +341,9 @@ RARE_TABLES = ["minecraft:chests/stronghold_*", "minecraft:chests/bastion_*", "m
 
 
 # D191: how likely each class's Engram is against the others when a chest gives one: the rifle's half as likely as the pistol's
-LOOT_WEIGHT = {"laser_pistol": 2, "pulse_repeater_rifle": 1}
+LOOT_WEIGHT = {"laser_pistol": 2, "pulse_repeater_rifle": 1, "longshot_lance": 1}
+# D213: the classes whose Engram the ordinary chests never hold; the rare chests' rule and the mod's own table do
+RARE_ONLY = {"longshot_lance"}
 
 
 def loot_modifiers():
@@ -330,7 +353,7 @@ def loot_modifiers():
     mods = data / "bsp_weapons/loot_modifiers"
     mods.mkdir(parents=True, exist_ok=True)
     (mods / "engrams_common.json").write_text(json.dumps({
-        "type": "bsp_weapons:engrams", "conditions": [], "rare": False, "contains": "chests/", "except": RARE_TABLES + ["bsp_weapons:*"], "engrams": engrams, "weights": weights}, indent=2) + "\n")
+        "type": "bsp_weapons:engrams", "conditions": [], "rare": False, "contains": "chests/", "except": RARE_TABLES + ["bsp_weapons:*"], "engrams": engrams, "weights": [0 if name in RARE_ONLY else LOOT_WEIGHT[name] for name in PATTERNS]}, indent=2) + "\n")
     (mods / "engrams_rare.json").write_text(json.dumps({
         "type": "bsp_weapons:engrams", "conditions": [], "rare": True, "tables": RARE_TABLES, "engrams": engrams, "weights": weights}, indent=2) + "\n")
     forge = data / "forge/loot_modifiers"
@@ -365,13 +388,21 @@ def main():
     print("loot_tables: 3")
     dt = OUT.parent / "damage_type"
     dt.mkdir(parents=True, exist_ok=True)
-    (dt / "laser.json").write_text(json.dumps({"message_id": "bsp_weapons.laser", "exhaustion": 0.1, "scaling": "when_caused_by_living_non_player"}, indent=2) + "\n")
+    for name in ("laser", "slug"):  # the lance of an energy weapon; the slug of a projectile weapon (D204)
+        (dt / f"{name}.json").write_text(json.dumps({"message_id": f"bsp_weapons.{name}", "exhaustion": 0.1, "scaling": "when_caused_by_living_non_player"}, indent=2) + "\n")
     # the pierced share skips armour by the maths in Damage, so the type itself bypasses armour; Projectile Protection applies
     tags = Path(__file__).resolve().parent.parent / "src/main/resources/data/minecraft/tags/damage_type"
     tags.mkdir(parents=True, exist_ok=True)
     for tag in ("bypasses_armor", "is_projectile", "bypasses_cooldown"):
-        (tags / f"{tag}.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:laser"]}, indent=2) + "\n")
-    print("damage_type: 1 (+3 tags)")
+        (tags / f"{tag}.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:laser", "bsp_weapons:slug"]}, indent=2) + "\n")
+    print("damage_type: 2 (+3 tags)")
+    # D26: blocks no shot ever breaks, whatever the regions say; a datapack can add to it. BSP-Core's are named as optional
+    # entries, so the tag loads without that mod's blocks too
+    proof = Path(__file__).resolve().parent.parent / "src/main/resources/data/bsp_weapons/tags/blocks"
+    proof.mkdir(parents=True, exist_ok=True)
+    (proof / "shot_proof.json").write_text(json.dumps({"replace": False, "values": [
+        {"id": "bsp_core:shatter_totem", "required": False}, {"id": "bsp_core:anti_totem", "required": False}]}, indent=2) + "\n")
+    print("block tags: 1")
     # BSP-Core declares no forge ingot tags for its metals (request WP-R3 asks it to); until then this mod declares them
     ingot_tags = Path(__file__).resolve().parent.parent / "src/main/resources/data/forge/tags/items/ingots"
     ingot_tags.mkdir(parents=True, exist_ok=True)

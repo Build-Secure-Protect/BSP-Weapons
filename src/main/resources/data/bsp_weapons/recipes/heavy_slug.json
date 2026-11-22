@@ -1,0 +1,16 @@
+{
+  "type": "bsp_weapons:fabricating",
+  "kind": "round",
+  "material": {
+    "tag": "forge:ingots/iron",
+    "count": 1
+  },
+  "result": {
+    "item": "bsp_weapons:heavy_slug",
+    "count": 4
+  },
+  "extra": {
+    "tag": "forge:ingots/tetrium",
+    "count": 1
+  }
+}

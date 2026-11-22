@@ -12,7 +12,8 @@
     }
   },
   "classes": [
-    "bsp_weapons:pulse_repeater_rifle"
+    "bsp_weapons:pulse_repeater_rifle",
+    "bsp_weapons:longshot_lance"
   ],
   "cost": 3
 }

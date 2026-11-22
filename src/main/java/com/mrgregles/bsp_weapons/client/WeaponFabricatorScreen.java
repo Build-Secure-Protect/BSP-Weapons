@@ -314,7 +314,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         if (stack.getItem() instanceof EngramItem) return new Glyph("engram", GLYPH_METAL);
         if (stack.getItem() instanceof CoreItem) return new Glyph("core", 0xFF000000 | CoreItem.colourOf(stack));
         if (stack.getItem() instanceof CatalystItem) return new Glyph("catalyst", 0xFF000000 | CatalystItem.colourOf(stack));
-        if (stack.is(ModItems.ENERGY_ROUND.get())) return new Glyph("round", GLYPH_METAL);
+        if (stack.is(ModItems.ENERGY_ROUND.get()) || stack.is(ModItems.HEAVY_SLUG.get())) return new Glyph("round", GLYPH_METAL);
         return new Glyph("ingot", GLYPH_METAL);
     }
 

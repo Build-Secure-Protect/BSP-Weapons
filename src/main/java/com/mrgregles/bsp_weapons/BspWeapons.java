@@ -36,6 +36,8 @@ public class BspWeapons {
         com.mrgregles.bsp_weapons.registry.ModSounds.register(context.getModEventBus());
         WeaponsNetwork.register();
         MinecraftForge.EVENT_BUS.addListener(WeaponsNetwork::onDatapackSync);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.Scoping::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.Scoping::onLogout);
         if (FMLEnvironment.dist == Dist.CLIENT) com.mrgregles.bsp_weapons.client.ClientSetup.register(context.getModEventBus());
         LOGGER.info("BSP-Weapons loaded");
     }

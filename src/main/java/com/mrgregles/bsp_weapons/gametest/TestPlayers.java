@@ -32,4 +32,19 @@ public final class TestPlayers {
         player.connection = new ServerGamePacketListenerImpl(h.getLevel().getServer(), connection, player);
         return player;
     }
+
+    /**
+     * Removes every mob standing in this test's own space. The test world is kept between runs, so a mob a test spawned
+     * and left is there again next time, on the same spot as the new one.
+     */
+    public static void removeMobs(GameTestHelper h) {
+        removeMobsExcept(h);
+    }
+
+    /** The same, sparing the mobs named. */
+    public static void removeMobsExcept(GameTestHelper h, net.minecraft.world.entity.Mob... keep) {
+        java.util.List<net.minecraft.world.entity.Mob> kept = java.util.Arrays.asList(keep);
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(h.absolutePos(new net.minecraft.core.BlockPos(0, 0, 0)), h.absolutePos(new net.minecraft.core.BlockPos(24, 10, 24)));
+        h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, box).stream().filter(m -> !kept.contains(m)).forEach(net.minecraft.world.entity.Entity::discard);
+    }
 }

@@ -86,5 +86,27 @@
         "pitch": 0.8
       }
     ]
+  },
+  "weapon_charge": {
+    "subtitle": "subtitles.bsp_weapons.weapon_charge",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.activate",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.8
+      }
+    ]
+  },
+  "weapon_ready": {
+    "subtitle": "subtitles.bsp_weapons.weapon_ready",
+    "sounds": [
+      {
+        "name": "minecraft:block.lever.click",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.9
+      }
+    ]
   }
 }

@@ -93,7 +93,10 @@ public final class Assembly {
         inv.getStackInSlot(CORE).shrink(1);
         for (PartSpec p : made.parts()) inv.getStackInSlot(slotFor(p.kind())).shrink(1);
         if (catalyst != null) inv.getStackInSlot(ROLL).shrink(1);
-        inv.setStackInSlot(OUTPUT, item.of(made));
+        ItemStack weapon = item.of(made);
+        // a weapon that loads rounds leaves empty, whatever the config says of a charge (D263): its rounds are items, made and carried
+        if (!com.mrgregles.bsp_weapons.weapon.WeaponEnergy.holdsEnergy(weapon)) weapon.getOrCreateTag().putInt(com.mrgregles.bsp_weapons.weapon.Firing.CHARGE, 0);
+        inv.setStackInSlot(OUTPUT, weapon);
         return null;
     }
 
@@ -110,7 +113,7 @@ public final class Assembly {
         return null;
     }
 
-    /** Takes the weapon apart: the catalyst is used, the core and parts come back with their own rolls, the weapon's roll is lost (D53). */
+    /** Takes the weapon apart: the catalyst is used, the core and parts come back with their own rolls, the weapon's roll is lost (D53). The machine gives back the rounds that were loaded ({@link #loadedRounds}). */
     @Nullable
     public static String takeApart(IItemHandlerModifiable inv) {
         String why = cannotTakeApart(inv);
@@ -124,6 +127,13 @@ public final class Assembly {
         }
         inv.setStackInSlot(OUTPUT, ItemStack.EMPTY);
         return null;
+    }
+
+    /** The rounds loaded in a weapon, as the items they are: what taking it apart gives back (D263). Empty for an energy weapon or an empty magazine. */
+    public static ItemStack loadedRounds(ItemStack weapon) {
+        if (WeaponItem.specOf(weapon) == null || com.mrgregles.bsp_weapons.weapon.WeaponEnergy.holdsEnergy(weapon)) return ItemStack.EMPTY;
+        int rounds = com.mrgregles.bsp_weapons.weapon.Firing.charge(weapon);
+        return rounds <= 0 ? ItemStack.EMPTY : new ItemStack(com.mrgregles.bsp_weapons.weapon.Firing.roundOf(weapon), rounds);
     }
 
     /** Whether the weapon the engram in the machine names has a slot of this kind; with no engram, or one of an unknown weapon, none. */

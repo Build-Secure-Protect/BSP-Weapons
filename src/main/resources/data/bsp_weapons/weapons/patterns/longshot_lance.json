@@ -1,0 +1,34 @@
+{
+  "kind": "PROJECTILE",
+  "slots": [
+    "BARREL",
+    "CELL",
+    "GRIP",
+    "OPTIC",
+    "STOCK"
+  ],
+  "base": {
+    "DAMAGE": 30.0,
+    "PIERCING": 20,
+    "RANGE": 400,
+    "FIRE_RATE": 0.5,
+    "CHARGE_TIME": 1.5,
+    "CAPACITY": 6,
+    "RECHARGE": 100,
+    "SPREAD": 0.1,
+    "ZOOM": 4,
+    "HEAT_CAP": 60,
+    "BLOCK_DAMAGE": 8,
+    "RICOCHETS": 0,
+    "DURABILITY": 250
+  },
+  "shot_heat": 30,
+  "shot_wear": 2,
+  "hip_spread": 8,
+  "damage_growth": 0.193,
+  "round": "bsp_weapons:heavy_slug",
+  "signature": {
+    "tag": "forge:ingots/illyrium",
+    "count": 8
+  }
+}

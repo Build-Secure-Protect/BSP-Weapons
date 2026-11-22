@@ -158,9 +158,11 @@ public class FiringGameTests {
         for (int x = 1; x <= 20; x++) for (int z = 2; z <= 6; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
         for (int y = 2; y <= 5; y++) for (int z = 2; z <= 6; z++) h.setBlock(new BlockPos(12, y, z), Blocks.STONE);
         ServerPlayer p = shooter(h, new BlockPos(2, 2, 4));
+        TestPlayers.removeMobs(h); // zombies left by an earlier run stand on these spots
         Zombie near = h.spawn(EntityType.ZOMBIE, new BlockPos(8, 2, 4));
         Zombie far = h.spawn(EntityType.ZOMBIE, new BlockPos(16, 2, 4));
         near.setNoAi(true); far.setNoAi(true);
+        near.setBaby(false); far.setBaby(false); // one zombie in twenty spawns a child, which a shot at eye height passes over
         float nearHealth = near.getHealth(), farHealth = far.getHealth();
         ItemStack gun = pistol(2);
         h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "fired");
@@ -176,7 +178,9 @@ public class FiringGameTests {
         // two lanes on one floor: a plain pistol at z 4, a Knockback pistol at z 8; the zombies keep their AI so they can be moved, but cannot walk
         for (int x = 1; x <= 22; x++) for (int z = 2; z <= 10; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
         ServerPlayer plainShooter = shooter(h, new BlockPos(2, 2, 4)), chipShooter = shooter(h, new BlockPos(2, 2, 8));
+        TestPlayers.removeMobs(h); // zombies left by an earlier run stand on these spots
         Zombie plain = h.spawn(EntityType.ZOMBIE, new BlockPos(8, 2, 4)), pushed = h.spawn(EntityType.ZOMBIE, new BlockPos(8, 2, 8));
+        for (Zombie z : List.of(plain, pushed)) z.setBaby(false);
         for (Zombie z : List.of(plain, pushed)) z.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 400, 10, false, false));
         double plainStart = plain.getX(), pushedStart = pushed.getX();
         ItemStack gun = pistol(2), chipped = pistol(3, "energy_cell", List.of(new com.mrgregles.bsp_weapons.parts.FittedChip(id("knockback"), Rarity.NORMAL, 10)));

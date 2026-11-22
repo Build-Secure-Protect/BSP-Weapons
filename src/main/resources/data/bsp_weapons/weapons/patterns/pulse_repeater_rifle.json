@@ -25,6 +25,7 @@
   "automatic": true,
   "shot_heat": 5,
   "muzzles": 2,
+  "shot_wear": 0.3333333333333333,
   "signature": {
     "tag": "forge:ingots/magnatite",
     "count": 6

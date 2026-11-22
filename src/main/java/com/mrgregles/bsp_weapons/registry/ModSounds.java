@@ -34,6 +34,10 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> WEAPON_FIRE = sound("weapon_fire");
     /** A weapon's heat reaches its capacity and it locks. */
     public static final RegistryObject<SoundEvent> WEAPON_OVERHEAT = sound("weapon_overheat");
+    /** A weapon that charges before it fires starts to (D206, D211). */
+    public static final RegistryObject<SoundEvent> WEAPON_CHARGE = sound("weapon_charge");
+    /** The charge is complete: heard by the one holding the weapon only (D245). */
+    public static final RegistryObject<SoundEvent> WEAPON_READY = sound("weapon_ready");
 
     private ModSounds() {
     }

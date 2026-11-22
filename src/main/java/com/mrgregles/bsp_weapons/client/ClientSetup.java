@@ -26,21 +26,34 @@ public final class ClientSetup {
         modBus.addListener(ClientSetup::onClientSetup);
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerEntityRenderer(ModEntities.LASER_BOLT.get(), LaserBoltRenderer::new);
+            e.registerEntityRenderer(ModEntities.HEAVY_SLUG.get(), SlugRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_FABRICATOR_ENTITY.get(), WeaponFabricatorRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_ENHANCER_ENTITY.get(), WeaponEnhancerRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_ASSEMBLER_ENTITY.get(), WeaponAssemblerRenderer::new);
         });
         modBus.addListener(WeaponHud::register);
+        ScopeClient.register(modBus);
+        // the ready cue (D245): a click, for the one holding the weapon only, on the tick its charge becomes complete
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ClientTickEvent e) -> {
+            if (e.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+            var player = net.minecraft.client.Minecraft.getInstance().player;
+            boolean full = player != null && WeaponItem.chargeShare(player) >= 1;
+            if (full && !charged) player.playSound(com.mrgregles.bsp_weapons.registry.ModSounds.WEAPON_READY.get(), 1f, 1f);
+            charged = full;
+        });
+        ScopeClient.CHARGE = () -> { var player = net.minecraft.client.Minecraft.getInstance().player; return player == null ? 0 : WeaponItem.chargeShare(player); };
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> PlanTab.forget());
         // the game slows a player who is using an item to a fifth, as with a drawn bow; firing a held weapon is not that
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.MovementInputUpdateEvent e) -> {
-            if (e.getEntity().isUsingItem() && !e.getEntity().isPassenger() && e.getEntity().getUseItem().getItem() instanceof WeaponItem) {
+            if (e.getEntity().isUsingItem() && !e.getEntity().isPassenger() && e.getEntity().getUseItem().getItem() instanceof WeaponItem
+                    && !WeaponItem.charges(e.getEntity().getUseItem())) { // charging is a bow-drawer's pace (D207)
                 e.getInput().leftImpulse *= 5;
                 e.getInput().forwardImpulse *= 5;
             }
         });
     }
 
+    private static boolean charged;
     private static Object tintTag;
     private static long tintTick = Long.MIN_VALUE;
     private static final int[] tints = new int[WeaponItem.TINT_COUNT];
@@ -66,6 +79,13 @@ public final class ClientSetup {
                 net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "stock"), (stack, level, entity, seed) -> WeaponItem.stockShape(stack));
             }
         });
+        // the nodes on a weapon's model fill with the charge of whoever is holding that very weapon, this player or another (D244)
+        WeaponItem.CHARGE_OF = stack -> {
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            if (level == null) return 0;
+            for (var player : level.players()) if (player.isUsingItem() && player.getUseItem() == stack) return WeaponItem.chargeShare(player);
+            return 0;
+        };
         WeaponItem.CLIENT_TIME = () -> { var level = net.minecraft.client.Minecraft.getInstance().level; return level == null ? 0 : level.getGameTime(); };
     }
 

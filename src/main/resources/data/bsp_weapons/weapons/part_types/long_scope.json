@@ -1,0 +1,18 @@
+{
+  "kind": "OPTIC",
+  "modifiers": {
+    "ZOOM": {
+      "flat": 6
+    },
+    "SPREAD": {
+      "percent": -30
+    },
+    "CHARGE_TIME": {
+      "percent": 10
+    }
+  },
+  "classes": [
+    "bsp_weapons:longshot_lance"
+  ],
+  "cost": 1
+}

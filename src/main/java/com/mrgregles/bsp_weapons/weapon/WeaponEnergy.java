@@ -34,10 +34,12 @@ public final class WeaponEnergy implements IEnergyStorage, ICapabilityProvider {
         this.stack = stack;
     }
 
-    /** Whether the weapon's cell holds energy (an energy, overcharge or EMP cell) rather than rounds. */
+    /** Whether the weapon holds energy (an energy, overcharge or EMP cell on an energy weapon) rather than rounds. */
     public static boolean holdsEnergy(ItemStack stack) {
         WeaponSpec spec = WeaponItem.specOf(stack);
         if (spec == null) return false;
+        com.mrgregles.bsp_weapons.parts.Pattern pattern = WeaponData.pattern(spec.pattern());
+        if (pattern != null && pattern.kind() == com.mrgregles.bsp_weapons.parts.WeaponKind.PROJECTILE) return false; // a projectile weapon loads its rounds whatever its Cell (D249)
         PartSpec cell = spec.part(PartKind.CELL);
         PartType type = cell == null ? null : WeaponData.partType(cell.type());
         return type == null || type.holdsEnergy();

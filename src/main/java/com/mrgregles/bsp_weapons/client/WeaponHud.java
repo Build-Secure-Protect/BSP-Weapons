@@ -51,7 +51,7 @@ public final class WeaponHud {
             locked = Firing.locked(stack, now); reloading = Firing.reloading(stack, now);
             capacity = (int) Math.round(sheet.get(Stat.CAPACITY)); charge = reloading ? 0 : Firing.shots(stack);
             energy = com.mrgregles.bsp_weapons.weapon.WeaponEnergy.holdsEnergy(stack);
-            empty = charge == 0 && !reloading && (energy || Firing.roundsCarried(mc.player) == 0);
+            empty = charge == 0 && !reloading && (energy || Firing.roundsCarried(mc.player, stack) == 0);
             if (HEAT == null) {
                 HEAT = Component.translatable("hud." + BspWeapons.MODID + ".heat").getString();
                 OVERHEATED = Component.translatable("hud." + BspWeapons.MODID + ".overheated").getString();

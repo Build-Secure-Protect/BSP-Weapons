@@ -86,8 +86,13 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             buf.writeBoolean(p.signature() != null);
             if (p.signature() != null) p.signature().write(buf);
             buf.writeDouble(p.shotHeat());
+            buf.writeDouble(p.shotWear());
+            buf.writeDouble(p.hipSpread());
             buf.writeBoolean(p.automatic());
             buf.writeByte(p.muzzles());
+            buf.writeDouble(p.damageGrowth());
+            buf.writeBoolean(p.round() != null);
+            if (p.round() != null) buf.writeResourceLocation(p.round());
         }
         buf.writeVarInt(catalysts.size());
         for (Catalyst c : catalysts.values()) {
@@ -170,9 +175,16 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             for (Stat s : Stat.values()) base.set(s, buf.readDouble());
             Need signature = buf.readBoolean() ? Need.read(buf) : null;
             double shotHeat = buf.readDouble();
+            double shotWear = buf.readDouble();
+            double hipSpread = buf.readDouble();
             boolean automatic = buf.readBoolean();
             int muzzles = Math.max(1, Math.min(4, buf.readByte()));
-            patterns.put(id, new Pattern(id, kind, slots, base, signature, Double.isNaN(shotHeat) ? 0 : Math.max(0, Math.min(1000, shotHeat)), automatic, muzzles));
+            double growth = buf.readDouble();
+            ResourceLocation round = buf.readBoolean() ? buf.readResourceLocation() : null;
+            patterns.put(id, new Pattern(id, kind, slots, base, signature, Double.isNaN(shotHeat) ? 0 : Math.max(0, Math.min(1000, shotHeat)),
+                    Double.isNaN(shotWear) ? 0 : Math.max(0, Math.min(100, shotWear)),
+                    Double.isNaN(hipSpread) ? 1 : Math.max(1, Math.min(100, hipSpread)), automatic, muzzles,
+                    growth > 0 && growth <= 1 ? growth : 1, round));
         }
         Map<ResourceLocation, Catalyst> catalysts = new HashMap<>();
         int cn = Math.min(MAX_ENTRIES, buf.readVarInt());

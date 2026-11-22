@@ -1,0 +1,337 @@
+<title>Lance Part Icons</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: header with the metal switch; one band per part (Longshot Rails, Snap Rails, Long Scope), each with three turning voxel options side by side, its slot icon beside the existing part of its kind, and notes; the points to decide. BSP dark-board look, single theme by choice. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  header, .wrap { max-width: 1240px; margin: 0 auto 16px; }
+  header { display: grid; gap: 8px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0; color: var(--gold); text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 85ch; }
+  .switch { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .switch span { font-family: var(--pixel); font-size: 18px; color: var(--muted); }
+  .switch button { font-family: var(--pixel); font-size: 18px; line-height: 1; padding: 6px 10px; background: var(--slot); color: var(--muted); border: 1px solid var(--dim); cursor: pointer; }
+  .switch button[aria-pressed="true"] { color: var(--board); background: var(--teal); border-color: var(--teal); }
+  .switch button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .band { display: grid; gap: 10px; }
+  .band > h2 { font-family: var(--pixel); font-weight: 400; font-size: 30px; line-height: 1; margin: 6px 0 0; color: var(--teal); }
+  .band > p { margin: 0; color: var(--muted); max-width: 90ch; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 900px) { .three { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--dim); min-width: 0; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 4px; flex-wrap: wrap; }
+  .head h3 { font-family: var(--pixel); font-weight: 400; font-size: 26px; line-height: 1; margin: 0; color: var(--violet); }
+  .head small { font-family: var(--pixel); font-size: 17px; color: var(--muted); }
+  .stage { position: relative; background: var(--slot); aspect-ratio: 16 / 9; max-width: 100%; overflow: hidden; border-top: 1px solid var(--dim); border-bottom: 1px solid var(--dim); cursor: grab; touch-action: pan-y; }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .stage .grid { position: absolute; inset: 0; background-image: linear-gradient(var(--dim) 1px, transparent 1px), linear-gradient(90deg, var(--dim) 1px, transparent 1px); background-size: 32px 32px; opacity: 0.3; pointer-events: none; }
+  .details { padding: 10px 14px 14px; display: grid; gap: 8px; align-content: start; color: var(--muted); }
+  .details b { color: var(--text); font-weight: 500; }
+  .details p { margin: 0; }
+  .strip { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .strip canvas { image-rendering: pixelated; background: #8B8B8B; border: 2px solid; border-color: #373737 #FFFFFF #FFFFFF #373737; width: 64px; height: 64px; }
+  .strip span { font-family: var(--pixel); font-size: 16px; color: var(--muted); }
+  .points { padding: 4px 14px 14px; }
+  .points ol { margin: 0; padding-left: 22px; display: grid; gap: 7px; color: var(--muted); max-width: 100ch; }
+  .points li::marker { color: var(--gold); font-family: var(--pixel); }
+  .points b { color: var(--text); font-weight: 500; }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 0; color: var(--violet); }
+</style>
+
+<header>
+  <h1>THE LANCE'S OWN PARTS</h1>
+  <p>Three looks each for the item icons of the Longshot Rails, the Snap Rails and the Long Scope (D214, D251). A part's icon is its own voxel model in its metal's colour, so each option turns in the round and shows under it how it sits in an inventory slot, beside the part of its kind you already have. Drag to turn. On the weapon itself the rails and scope keep the one shape of the refined page (D250); this is only what the loose part looks like.</p>
+  <div class="switch" role="group" aria-label="Metal"><span>METAL</span>
+    <button type="button" id="metal-iron" data-metal="0" aria-pressed="true">IRON</button>
+    <button type="button" id="metal-tetrium" data-metal="1" aria-pressed="false">TETRIUM</button>
+    <button type="button" id="metal-magnatite" data-metal="2" aria-pressed="false">MAGNATITE</button>
+  </div>
+</header>
+
+<div class="wrap band">
+  <h2>LONGSHOT RAILS</h2>
+  <p>A barrel for the Lance: Range 25 % further, Charge time 20 % longer. On the weapon it is the long pair of prongs with five nodes far apart.</p>
+  <div class="three">
+    <section class="card">
+      <div class="head"><h3>A: WHOLE RAILS</h3><small>4 x 9 x 39 voxels</small></div>
+      <div class="stage" data-stage="LA"><div class="grid"></div></div>
+      <div class="details">
+        <div class="strip"><canvas data-icon="LA" width="64" height="64"></canvas><span>in a slot</span><canvas data-icon="REF_BARREL" width="64" height="64"></canvas><span>Focused Barrel</span></div>
+        <p><b>The two prongs exactly as they sit on the weapon</b>, with the breech clamp, the middle clamp, five lit nodes and gold tips. The truest, but so long that it is drawn small and thin in a slot.</p>
+      </div>
+    </section>
+    <section class="card">
+      <div class="head"><h3>B: STOUT PAIR</h3><small>4 x 13 x 25 voxels</small></div>
+      <div class="stage" data-stage="LB"><div class="grid"></div></div>
+      <div class="details">
+        <div class="strip"><canvas data-icon="LB" width="64" height="64"></canvas><span>in a slot</span><canvas data-icon="REF_BARREL" width="64" height="64"></canvas><span>Focused Barrel</span></div>
+        <p><b>The prongs drawn shorter and thicker</b> so they fill a slot, with three nodes and a pair of gold range fins at the tip that only the Longshot Rails have.</p>
+      </div>
+    </section>
+    <section class="card">
+      <div class="head"><h3>C: CRADLED</h3><small>6 x 4 x 28 voxels</small></div>
+      <div class="stage" data-stage="LC"><div class="grid"></div></div>
+      <div class="details">
+        <div class="strip"><canvas data-icon="LC" width="64" height="64"></canvas><span>in a slot</span><canvas data-icon="REF_BARREL" width="64" height="64"></canvas><span>Focused Barrel</span></div>
+        <p><b>The two prongs lying side by side in a dark carrying cradle</b>, gold straps across them and the nodes in a row between. Reads as a part still to be fitted.</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="wrap band">
+  <h2>SNAP RAILS</h2>
+  <p>A barrel for the Lance: Charge time 30 % shorter, Damage 15 % lower. On the weapon it is the short pair of prongs with its nodes close together.</p>
+  <div class="three">
+    <section class="card">
+      <div class="head"><h3>A: WHOLE RAILS</h3><small>4 x 9 x 27 voxels</small></div>
+      <div class="stage" data-stage="SA"><div class="grid"></div></div>
+      <div class="details">
+        <div class="strip"><canvas data-icon="SA" width="64" height="64"></canvas><span>in a slot</span><canvas data-icon="LA" width="64" height="64"></canvas><span>Longshot A</span></div>
+        <p><b>The short prongs as on the weapon</b>, five nodes close together. Beside Longshot A it differs only by its length and the spacing of its nodes.</p>
+      </div>
+    </section>
+    <section class="card">
+      <div class="head"><h3>B: STOUT PAIR</h3><small>4 x 11 x 16 voxels</small></div>
+      <div class="stage" data-stage="SB"><div class="grid"></div></div>
+      <div class="details">
+        <div class="strip"><canvas data-icon="SB" width="64" height="64"></canvas><span>in a slot</span><canvas data-icon="LB" width="64" height="64"></canvas><span>Longshot B</span></div>
+        <p><b>Shorter still and thick</b>, with two lit quick-coils wound round the breech in place of the Longshot's fins, so the two are told apart at a glance.</p>
+      </div>
+    </section>
+    <section class="card">
+      <div class="head"><h3>C: CRADLED</h3><small>6 x 4 x 18 voxels</small></div>
+      <div class="stage" data-stage="SC"><div class="grid"></div></div>
+      <div class="details">
+        <div class="strip"><canvas data-icon="SC" width="64" height="64"></canvas><span>in a slot</span><canvas data-icon="LC" width="64" height="64"></canvas><span>Longshot C</span></div>
+        <p><b>The short prongs in a short cradle</b>, the nodes packed tight between them and a single strap.</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="wrap band">
+  <h2>LONG SCOPE</h2>
+  <p>An optic for the Lance: Zoom 6 more, Spread 30 % tighter, Charge time 10 % longer. On the weapon it is the long tube carried on the left side.</p>
+  <div class="three">
+    <section class="card">
+      <div class="head"><h3>A: LONG TUBE</h3><small>4 x 7 x 33 voxels</small></div>
+      <div class="stage" data-stage="OA"><div class="grid"></div></div>
+      <div class="details">
+        <div class="strip"><canvas data-icon="OA" width="64" height="64"></canvas><span>in a slot</span><canvas data-icon="REF_SCOPE" width="64" height="64"></canvas><span>Scope</span></div>
+        <p><b>The slim tube as on the weapon</b>, a flared front end, a lit lens at each end, two gold dials and two mount feet. The existing Scope stretched to twice its length.</p>
+      </div>
+    </section>
+    <section class="card">
+      <div class="head"><h3>B: BELL</h3><small>5 x 9 x 24 voxels</small></div>
+      <div class="stage" data-stage="OB"><div class="grid"></div></div>
+      <div class="details">
+        <div class="strip"><canvas data-icon="OB" width="64" height="64"></canvas><span>in a slot</span><canvas data-icon="REF_SCOPE" width="64" height="64"></canvas><span>Scope</span></div>
+        <p><b>A thicker tube opening into a wide bell</b> with a dark sunshade, an eye cup at the back, one large gold dial and a rail of two clamps under it. Reads as the heaviest glass.</p>
+      </div>
+    </section>
+    <section class="card">
+      <div class="head"><h3>C: DRAWN OUT</h3><small>6 x 8 x 26 voxels</small></div>
+      <div class="stage" data-stage="OC"><div class="grid"></div></div>
+      <div class="details">
+        <div class="strip"><canvas data-icon="OC" width="64" height="64"></canvas><span>in a slot</span><canvas data-icon="REF_SCOPE" width="64" height="64"></canvas><span>Scope</span></div>
+        <p><b>A telescope of three widening stages</b>, a gold ring at each joint and the widest stage open on a lit lens. Says "ten times" without a word.</p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>POINTS TO DECIDE</h2><small>"all defaults" takes the first sentence of each</small></div>
+    <div class="points">
+      <ol>
+        <li><b>The Longshot Rails' icon.</b> Default: B, Stout Pair with the gold range fins. Others: A, Whole Rails; C, Cradled.</li>
+        <li><b>The Snap Rails' icon.</b> Default: B, Stout Pair with the lit quick-coils. Others: A, Whole Rails; C, Cradled.</li>
+        <li><b>The Long Scope's icon.</b> Default: C, Drawn Out. Others: A, Long Tube; B, Bell.</li>
+        <li><b>The same family for both rails.</b> Default: both rails take the same letter, so they read as two of a kind. Other: mix them, and tell me which.</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script id="builders">
+// The voxel builders: plain data, no drawing. Forward is +z, up is +y, x is the width. 'm' is the part's metal.
+var GUNMETAL = 0x2E343D, GOLD = 0xD9B23A, DARK = 0x14181E, LIT = 'lit', METAL = 'm';
+function Vox() { this.cubes = {}; }
+Vox.prototype.fill = function (x0, y0, z0, x1, y1, z1, role) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) this.cubes[x + ',' + y + ',' + z] = role; return this; };
+Vox.prototype.cut = function (x0, y0, z0, x1, y1, z1) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) delete this.cubes[x + ',' + y + ',' + z]; return this; };
+Vox.prototype.extent = function () {
+  var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  Object.keys(this.cubes).forEach(function (k) { k.split(',').map(Number).forEach(function (v, i) { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v + 1); }); });
+  return { lo: lo, hi: hi, size: [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]] };
+};
+
+// A: the prongs as on the weapon (the refined page's rails, moved to start at z 0)
+function wholeRails(long) {
+  var len = long ? 36 : 24, nodes = long ? [5, 11, 22, 28, 33] : [4, 8, 12, 16, 20], mid = long ? 17 : 10, v = new Vox();
+  v.fill(-1, 4, 0, 0, 5, len, METAL).fill(-1, -1, 0, 0, 0, len, METAL);
+  v.fill(-2, -2, 0, 1, 6, 1, GOLD).fill(-1, 4, 0, 0, 5, 1, METAL).fill(-1, -1, 0, 0, 0, 1, METAL).fill(-1, 1, 0, 0, 3, 1, DARK);            // the breech clamp
+  v.fill(-2, 3, mid, 1, 6, mid + 1, GOLD).fill(-1, 4, mid, 0, 5, mid + 1, METAL).fill(-2, -2, mid, 1, 1, mid + 1, GOLD).fill(-1, -1, mid, 0, 0, mid + 1, METAL);
+  v.fill(-1, 4, len + 1, 0, 5, len + 2, GOLD).fill(-1, -1, len + 1, 0, 0, len + 2, GOLD);                                                    // gold tips
+  nodes.forEach(function (z) { v.fill(-1, 2, z, 0, 2, z, LIT).fill(-1, 3, z, 0, 3, z, DARK).fill(-1, 1, z, 0, 1, z, DARK); });
+  return v;
+}
+// B: shorter and thicker; fins for the Longshot, quick-coils for the Snap
+function stoutRails(long) {
+  var len = long ? 22 : 14, nodes = long ? [6, 12, 18] : [7, 10, 13], v = new Vox();
+  v.fill(-1, 4, 0, 0, 6, len, METAL).fill(-1, -2, 0, 0, 0, len, METAL);
+  v.fill(-2, -3, 0, 1, 7, 2, GOLD).fill(-1, 4, 0, 0, 6, 2, METAL).fill(-1, -2, 0, 0, 0, 2, METAL).fill(-1, 1, 0, 0, 3, 2, DARK);            // a deep breech block
+  for (var z = 3; z <= len; z += 4) { v.fill(-1, 6, z, 0, 6, z, DARK); v.fill(-1, -2, z, 0, -2, z, DARK); }                                  // grooves along each prong
+  nodes.forEach(function (nz) { v.fill(-1, 2, nz, 0, 2, nz, LIT).fill(-1, 3, nz, 0, 3, nz, DARK).fill(-1, 1, nz, 0, 1, nz, DARK); });
+  if (long) {
+    v.fill(-1, 7, len - 3, 0, 8, len, GOLD).cut(-1, 8, len - 3, 0, 8, len - 3).fill(-1, -4, len - 3, 0, -3, len, GOLD).cut(-1, -4, len - 3, 0, -4, len - 3);   // range fins, raked
+    v.fill(-1, 4, len + 1, 0, 6, len + 2, GOLD).fill(-1, -2, len + 1, 0, 0, len + 2, GOLD);
+  } else {
+    [4, 6].forEach(function (cz) { [[3, 7], [-3, 1]].forEach(function (band) { v.fill(-2, band[0], cz, 1, band[1], cz, LIT).fill(-1, band[0] + 1, cz, 0, band[1] - 1, cz, METAL); }); });   // a lit coil round each prong
+    v.fill(-1, 4, len + 1, 0, 6, len + 1, GOLD).fill(-1, -2, len + 1, 0, 0, len + 1, GOLD);
+  }
+  return v;
+}
+// C: both prongs side by side in a carrying cradle
+function cradledRails(long) {
+  var len = long ? 26 : 16, nodes = long ? [4, 9, 14, 19, 24] : [4, 6, 8, 10, 12], straps = long ? [6, 20] : [8], v = new Vox();
+  v.fill(-3, 0, 0, 2, 0, len, DARK).fill(-3, 0, 0, 2, 2, 0, GOLD).fill(-3, 0, len + 1, 2, 2, len + 1, GOLD);                                 // the tray and its end plates
+  v.fill(-3, 1, 1, -2, 2, len, METAL).fill(1, 1, 1, 2, 2, len, METAL);                                                                        // the prongs
+  v.fill(-1, 1, 1, 0, 1, len, GUNMETAL);
+  nodes.forEach(function (z) { v.fill(-1, 2, z, 0, 2, z, LIT); });
+  straps.forEach(function (z) { v.fill(-3, 3, z, 2, 3, z + 1, GOLD).fill(-3, 1, z, -3, 2, z + 1, GOLD).fill(2, 1, z, 2, 2, z + 1, GOLD); });
+  return v;
+}
+function scopeTube() {
+  var v = new Vox().fill(-1, 0, 0, 0, 2, 26, METAL).fill(-2, -1, 27, 1, 3, 30, METAL);
+  v.fill(-1, 0, 31, 0, 2, 31, LIT).fill(-1, 0, -1, 0, 2, -1, LIT);
+  v.fill(-1, 3, 8, 0, 3, 9, GOLD).fill(-1, 3, 16, 0, 3, 17, GOLD).fill(-2, 1, 12, -2, 1, 13, GOLD);
+  v.fill(-1, -2, 4, 0, -1, 6, DARK).fill(-1, -2, 20, 0, -1, 22, DARK).fill(-1, -3, 3, 0, -3, 7, GUNMETAL).fill(-1, -3, 19, 0, -3, 23, GUNMETAL);
+  return v;
+}
+function scopeBell() {
+  var v = new Vox().fill(-1, 0, 0, 1, 2, 14, METAL).fill(-2, -1, 15, 2, 3, 19, METAL).cut(-1, 0, 19, 1, 2, 19).fill(-1, 0, 18, 1, 2, 18, LIT);
+  v.fill(-2, -1, 20, 2, 3, 21, DARK).cut(-1, 0, 20, 1, 2, 21);                                                                                 // the sunshade
+  v.fill(-2, -1, -2, 2, 3, -1, DARK).cut(-1, 0, -2, 1, 2, -2).fill(-1, 0, -1, 1, 2, -1, LIT);                                                  // the eye cup
+  v.fill(-1, 3, 6, 1, 4, 8, GOLD).fill(0, 5, 7, 0, 5, 7, GOLD).fill(2, 1, 6, 2, 1, 8, GOLD);                                                   // the dial
+  v.fill(-1, -2, 3, 1, -1, 12, DARK).fill(-2, -3, 4, 2, -2, 5, GOLD).fill(-2, -3, 10, 2, -2, 11, GOLD);                                        // the rail and its clamps
+  return v;
+}
+function scopeDrawn() {
+  var v = new Vox().fill(-1, 0, 0, 0, 1, 8, METAL).fill(-1, 0, -1, 0, 1, -1, LIT);
+  v.fill(-2, -1, 9, 1, 2, 17, METAL).fill(-3, -2, 18, 2, 3, 24, METAL).cut(-2, -1, 24, 1, 2, 24).fill(-2, -1, 23, 1, 2, 23, LIT);
+  v.fill(-2, -1, 8, 1, 2, 8, GOLD).fill(-3, -2, 17, 2, 3, 17, GOLD).fill(-3, -2, 24, 2, 3, 24, GOLD).cut(-2, -1, 24, 1, 2, 24);                // a ring at each joint and the mouth
+  v.fill(-1, 3, 12, 0, 3, 13, GOLD).fill(-1, -3, 11, 0, -2, 14, DARK).fill(-1, -4, 10, 0, -4, 15, GUNMETAL);
+  for (var z = 2; z <= 6; z += 2) v.fill(-1, 1, z, 0, 1, z, DARK);
+  return v;
+}
+// the parts already in the mod, from tools/gen_part_models.py, for the comparison
+function focusedBarrel() {
+  var v = new Vox().fill(-2, 1, 13, 1, 4, 24, METAL).fill(-1, 2, 25, 0, 3, 25, LIT);
+  v.fill(-3, 0, 23, 2, 5, 23, GOLD).cut(-2, 1, 23, 1, 4, 23).fill(-2, 1, 23, 1, 4, 23, METAL).fill(-3, 0, 13, 2, 5, 14, GOLD).cut(-2, 1, 13, 1, 4, 14).fill(-2, 1, 13, 1, 4, 14, METAL);
+  v.fill(-3, 1, 16, -3, 4, 16, METAL).fill(-3, 1, 18, -3, 4, 18, METAL).fill(2, 1, 16, 2, 4, 16, METAL).fill(2, 1, 18, 2, 4, 18, METAL).fill(-1, 5, 15, 0, 5, 21, DARK);
+  return v;
+}
+function scope() {
+  var v = new Vox().fill(-1, 4, -9, 0, 7, -6, DARK);
+  v.fill(-1, 8, -10, 0, 10, -4, METAL).fill(-1, 8, -3, 0, 9, -3, LIT).fill(-1, 11, -9, 0, 11, -9, GOLD).fill(-2, 9, -7, -2, 9, -7, GOLD).fill(1, 9, -7, 1, 9, -7, GOLD);
+  return v;
+}
+var BUILD = {
+  LA: function () { return wholeRails(true); }, LB: function () { return stoutRails(true); }, LC: function () { return cradledRails(true); },
+  SA: function () { return wholeRails(false); }, SB: function () { return stoutRails(false); }, SC: function () { return cradledRails(false); },
+  OA: scopeTube, OB: scopeBell, OC: scopeDrawn, REF_BARREL: focusedBarrel, REF_SCOPE: scope
+};
+if (typeof module !== 'undefined') module.exports = { BUILD: BUILD };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = window.THREE;
+  if (!T) return;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var METALS = [0xA9AFB8, 0x8A63D2, 0x5C7FB8], metal = 0;
+  function hash(x, y, z) { var h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; }
+  var box = new T.BoxGeometry(1, 1, 1);
+  // one voxel model: lit voxels full bright, the rest shaded, three pixel shades by a fixed pattern as the game's textures have
+  function group(vox) {
+    var lit = [], glow = [], g = new T.Group(), m = new T.Matrix4(), c = new T.Color();
+    Object.keys(vox.cubes).forEach(function (k) { (vox.cubes[k] === LIT ? glow : lit).push(k); });
+    [[lit, new T.MeshLambertMaterial()], [glow, new T.MeshBasicMaterial()]].forEach(function (pair) {
+      if (!pair[0].length) return;
+      var mesh = new T.InstancedMesh(box, pair[1], pair[0].length);
+      pair[0].forEach(function (k, i) {
+        var p = k.split(',').map(Number), h = hash(p[0], p[1], p[2]), role = vox.cubes[k];
+        m.makeTranslation(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5); mesh.setMatrixAt(i, m);
+        c.setHex(role === LIT ? 0x19D3B0 : role === METAL ? METALS[metal] : role); c.multiplyScalar(role === LIT ? (h < 0.6 ? 1 : 0.88) : (h < 0.5 ? 1.0 : (h < 0.82 ? 0.84 : 1.14))); mesh.setColorAt(i, c);
+      });
+      mesh.instanceColor.needsUpdate = true; g.add(mesh);
+    });
+    var e = vox.extent(), holder = new T.Group();
+    g.position.set(-(e.lo[0] + e.hi[0]) / 2, -(e.lo[1] + e.hi[1]) / 2, -(e.lo[2] + e.hi[2]) / 2); holder.add(g);
+    holder.userData.reach = Math.max(e.size[0], e.size[1], e.size[2]);
+    return holder;
+  }
+  function lights(scene) {
+    scene.add(new T.HemisphereLight(0xC9D6E8, 0x1A1F27, 0.9));
+    var key = new T.DirectionalLight(0xFFF3DC, 0.8); key.position.set(30, 50, 40); scene.add(key);
+    var rim = new T.DirectionalLight(0x19D3B0, 0.2); rim.position.set(-30, 10, -40); scene.add(rim);
+  }
+
+  // the slot icons: the game's own item angle; a part longer than a slot's sixteen voxels is fitted to the slot, as the game's model would be
+  var iconRenderer = new T.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true }); iconRenderer.setPixelRatio(1); iconRenderer.outputEncoding = T.sRGBEncoding;
+  var iconScene = new T.Scene(), iconHolder = new T.Group(); lights(iconScene); iconScene.add(iconHolder);
+  var iconCamera = new T.OrthographicCamera(-8, 8, 8, -8, 0.1, 400); iconCamera.position.set(60 * 0.707, 60 * 0.577, -60 * 0.707); iconCamera.lookAt(0, 0, 0);
+  function icons() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-icon]'), function (cv) {
+      while (iconHolder.children.length) iconHolder.remove(iconHolder.children[0]);
+      var part = group(BUILD[cv.getAttribute('data-icon')]()), half = Math.max(8, part.userData.reach * 0.47);
+      iconHolder.add(part);
+      iconCamera.left = -half; iconCamera.right = half; iconCamera.top = half; iconCamera.bottom = -half; iconCamera.updateProjectionMatrix();
+      iconRenderer.setSize(32, 32, false); iconRenderer.render(iconScene, iconCamera);
+      var ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.clearRect(0, 0, 64, 64); ctx.drawImage(iconRenderer.domElement, 0, 0, 32, 32, 0, 0, 64, 64);
+    });
+  }
+
+  var stages = Array.prototype.map.call(document.querySelectorAll('[data-stage]'), function (el) {
+    var key = el.getAttribute('data-stage');
+    var renderer = new T.WebGLRenderer({ antialias: false, alpha: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputEncoding = T.sRGBEncoding;
+    el.insertBefore(renderer.domElement, el.firstChild);
+    var scene = new T.Scene(), camera = new T.PerspectiveCamera(24, 16 / 9, 0.1, 600); lights(scene);
+    var st = { yaw: 0.9, dragging: false, lastX: 0, part: null };
+    st.build = function () {
+      if (st.part) scene.remove(st.part);
+      st.part = group(BUILD[key]()); scene.add(st.part);
+      var d = Math.max(34, st.part.userData.reach * 2.5); camera.position.set(0, d * 0.28, d); camera.lookAt(0, 0, 0);
+    };
+    st.build();
+    el.addEventListener('pointerdown', function (ev) { st.dragging = true; st.lastX = ev.clientX; el.setPointerCapture(ev.pointerId); });
+    el.addEventListener('pointermove', function (ev) { if (!st.dragging) return; st.yaw += (ev.clientX - st.lastX) * 0.01; st.lastX = ev.clientX; });
+    el.addEventListener('pointerup', function () { st.dragging = false; }); el.addEventListener('pointercancel', function () { st.dragging = false; });
+    function resize() { var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+    if (window.ResizeObserver) new ResizeObserver(resize).observe(el); else window.addEventListener('resize', resize);
+    resize();
+    st.frame = function (dt) { if (!reduced && !st.dragging) st.yaw += dt * 0.5; st.part.rotation.y = st.yaw; renderer.render(scene, camera); };
+    return st;
+  });
+  icons();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-metal]'), function (b) {
+    b.addEventListener('click', function () {
+      metal = Number(b.getAttribute('data-metal'));
+      Array.prototype.forEach.call(document.querySelectorAll('[data-metal]'), function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      stages.forEach(function (s) { s.build(); }); icons();
+    });
+  });
+  var last = performance.now();
+  function loop(now) { var dt = Math.min(0.05, (now - last) / 1000); last = now; stages.forEach(function (s) { s.frame(dt); }); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+})();
+</script>

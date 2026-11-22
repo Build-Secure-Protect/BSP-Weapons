@@ -1,0 +1,343 @@
+<title>Sniper Rifle Concepts</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: header with the shared switches; three turning voxel snipers side by side, each with its notes; a side-on line-up with the pistol and the rifle at one scale; the points to decide. BSP dark-board look, single theme by choice. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  header, .wrap { max-width: 1320px; margin: 0 auto 16px; }
+  header { display: grid; gap: 6px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0; color: var(--gold); text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 85ch; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 1050px) { .three { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--dim); min-width: 0; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 4px; flex-wrap: wrap; }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 0; color: var(--violet); }
+  .head small { font-family: var(--pixel); font-size: 17px; color: var(--muted); }
+  .stage { position: relative; background: var(--slot); aspect-ratio: 4 / 3; max-width: 100%; overflow: hidden; border-top: 1px solid var(--dim); border-bottom: 1px solid var(--dim); cursor: grab; touch-action: pan-y; }
+  .stage.lineup { aspect-ratio: 9 / 2; cursor: default; }
+  @media (max-width: 800px) { .stage.lineup { aspect-ratio: 1 / 1; } }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .stage .grid { position: absolute; inset: 0; background-image: linear-gradient(var(--dim) 1px, transparent 1px), linear-gradient(90deg, var(--dim) 1px, transparent 1px); background-size: 32px 32px; opacity: 0.3; pointer-events: none; }
+  .tag { position: absolute; transform: translate(-50%, 0); font-family: var(--pixel); font-size: 16px; line-height: 1; color: var(--text); background: rgba(12,14,18,0.8); border: 1px solid var(--dim); padding: 2px 6px; pointer-events: none; white-space: nowrap; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 8px 0 0; align-items: center; }
+  .group { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .k { font-family: var(--pixel); font-size: 17px; color: var(--muted); margin-right: 4px; }
+  button { font-family: var(--pixel); font-size: 17px; line-height: 1; color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 4px 8px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+  button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+  .details { padding: 10px 14px 14px; display: grid; gap: 8px; align-content: start; color: var(--muted); }
+  .details b { color: var(--text); font-weight: 500; }
+  .details ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+  .blurb { margin: 0; padding: 8px 14px 14px; color: var(--muted); max-width: 95ch; }
+  .points { padding: 4px 14px 14px; }
+  .points ol { margin: 0; padding-left: 22px; display: grid; gap: 7px; color: var(--muted); max-width: 100ch; }
+  .points li::marker { color: var(--gold); font-family: var(--pixel); }
+  .points b { color: var(--text); font-weight: 500; }
+</style>
+
+<header>
+  <h1>THE THIRD WEAPON: A SNIPER RIFLE</h1>
+  <p>Three shapes for a slow, long, hard-hitting rifle, in the family's own language (D37). Each has a part that lights as the shot charges: switch CHARGE to see it. Drag a model to turn it; the switches change all three at once.</p>
+  <div class="controls">
+    <div class="group"><span class="k">CHARGE</span><span data-g="charge"></span></div>
+    <div class="group"><span class="k">MATERIALS</span><span data-g="set"></span></div>
+    <div class="group"><span class="k">CORE</span><span data-g="tier"></span></div>
+    <div class="group"><span class="k">TURN</span><span data-g="spin"></span></div>
+  </div>
+</header>
+
+<div class="wrap three">
+  <section class="card">
+    <div class="head"><h2>A: LONG LANCE</h2><small data-len="A"></small></div>
+    <div class="stage" data-stage="A"><div class="grid"></div></div>
+    <div class="details">
+      <ul>
+        <li><b>One long thin barrel</b> under a short shroud, ending in a heavy emitter block whose heart lights as it charges.</li>
+        <li><b>A large scope</b> with a wide front bell, a folded bipod under the barrel, a slim cell under the rail.</li>
+        <li><b>A braced stock</b>: it takes the rifle's three stocks.</li>
+        <li>The classic silhouette; nobody will mistake what it is for.</li>
+      </ul>
+    </div>
+  </section>
+  <section class="card">
+    <div class="head"><h2>B: COIL SPINE</h2><small data-len="B"></small></div>
+    <div class="stage" data-stage="B"><div class="grid"></div></div>
+    <div class="details">
+      <ul>
+        <li><b>Five rings along the barrel</b> light one after another as the shot charges, back to front, so shooter and target can both read the charge.</li>
+        <li><b>The cell sits behind the grip</b> in the stock, which keeps a long barrel on a body no longer than A's.</li>
+        <li><b>A scope low on the rail</b> over the grip.</li>
+        <li>The most its own shape, and the charge is part of the look. The rings add the most voxels.</li>
+      </ul>
+    </div>
+  </section>
+  <section class="card">
+    <div class="head"><h2>C: SPLIT RAIL</h2><small data-len="C"></small></div>
+    <div class="stage" data-stage="C"><div class="grid"></div></div>
+    <div class="details">
+      <ul>
+        <li><b>Two prongs with the beam formed between them</b>: nodes in the gap light as it charges.</li>
+        <li><b>A scope carried on the left side</b>, a long flat cell under the rail, a skeleton stock.</li>
+        <li>Lightest and most alien of the three.</li>
+        <li>It may crowd the rail gun, which comes next and will want a look of rails of its own.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>SIDE BY SIDE</h2><small>the pistol, the rifle and the three snipers at one scale</small></div>
+    <div class="stage lineup" data-lineup><div class="grid"></div></div>
+    <p class="blurb">A model in the game holds 48 units. The rifle's 63 voxels were drawn at three quarters of a unit each and held a third larger; a sniper of about 84 would be drawn at a little over half a unit and held larger again, so a voxel is still the pistol's size in the hand. It would be about twice the pistol's length there.</p>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>POINTS TO DECIDE</h2><small>"all defaults" takes the first sentence of each</small></div>
+    <div class="points">
+      <ol>
+        <li><b>Shape.</b> Default: B, Coil Spine. Others: A, Long Lance; C, Split Rail.</li>
+        <li><b>Name.</b> Default: Lance Sniper Rifle. Others: Longshot Lance; Coil Marksman Rifle; your own.</li>
+        <li><b>What it fires.</b> Default: an energy lance like the pistol and rifle, thicker and brighter, so it shares their cells (an Energy Cell for charge, a Magazine for rounds). Other: its own heavy slug as a projectile weapon, which needs block damage and a new shot entity.</li>
+        <li><b>Slots.</b> Default: the rifle's five (Barrel, Cell, Grip, Optic, Stock), taking every existing part type and the three stocks. Other: sniper-only part types for some slot, as the stock was for the rifle.</li>
+        <li><b>How it fires.</b> Default: hold the use button to charge for the sheet's Charge time and let go to fire; let go early and nothing is fired or spent. Other: one click starts the charge and the shot follows by itself.</li>
+        <li><b>While charging.</b> Default: you walk at a bow-drawer's pace and cannot sprint, as the game does for a drawn bow. Other: full walking speed.</li>
+        <li><b>Zoom.</b> Default: sneaking with the sniper in hand looks through the optic at the sheet's Zoom, with a scope ring on the screen; any weapon with a Zoom above 1 gets it, so the Scope optic starts to matter on the pistol and rifle too. Others: zoom only while charging; a zoom key.</li>
+        <li><b>From the hip.</b> Default: fired without the zoom, its Spread is eight times wider, so it is no close-range weapon. Other: the same Spread zoomed or not.</li>
+        <li><b>Its sheet.</b> Default: Damage 18, Charge time 1.5 seconds, Fire rate 0.5 a second, Range 120, Capacity 6, Spread 0.2, Zoom 4, Armour piercing 20 %, Heat capacity 60 with 30 heat a shot (two quick shots, then wait), Recharge 100 ticks, Durability 250. Other: tell me the feel you want.</li>
+        <li><b>What gives the shooter away.</b> Default: the charge is heard and its light seen by others near, and the shot leaves a line of light hanging along its path for about a second. Other: no lingering line.</li>
+        <li><b>Wear a shot, for every weapon.</b> Default: each weapon class sets its own, as it now sets its heat: the pistol 1, the rifle 1 for every three shots (about three minutes of held fire where it has one today), the sniper 2. Other: one point a shot for all, as now.</li>
+        <li><b>The Engram.</b> Default: written from a Blank Engram and eight Illyrium, and found only in the rare chests (strongholds, bastions, end cities) at the pistol's weight there, never in ordinary chests (D32). Other: in every chest at a low weight.</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = window.THREE;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var GUNMETAL = 0x2E343D, GOLD = 0xD9B23A, DARK = 0x14181E;
+  var SETS = [
+    { name: 'MIXED', b: 0x6B4FA3, c: 0x8C949F, g: 0x5C7FB8, o: 0x6AF0E8, s: 0xB87333, title: 'Tetrium barrel, Steel cell, Magnatite grip, Diamond optic, Bronze stock' },
+    { name: 'IRON', b: 0xD8D8D8, c: 0xD8D8D8, g: 0xD8D8D8, o: 0xD8D8D8, s: 0xD8D8D8, title: 'every part Iron' },
+    { name: 'TOP', b: 0xB04BE0, c: 0xF2B233, g: 0x3FD6A6, o: 0xE85AC8, s: 0x4A3F44, title: 'Unobtainium barrel, Allthemodium cell, Vibranium grip, Dragonstone optic, Netherite stock' }
+  ];
+  var TIERS = [0x9AA3B5, 0x19D3B0, 0x4DA3FF, 0xB58CFF, 0xFFD23A], ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+  var state = { charge: 2, set: 0, tier: 3, spin: !reduced };
+
+  function hash(x, y, z) { var h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; }
+  function Vox() { this.cubes = {}; }
+  Vox.prototype.fill = function (x0, y0, z0, x1, y1, z1, role) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) this.cubes[x + ',' + y + ',' + z] = role; return this; };
+  Vox.prototype.cut = function (x0, y0, z0, x1, y1, z1) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) delete this.cubes[x + ',' + y + ',' + z]; return this; };
+  // "ch1".."ch5" are the charge lights, lit in order: CHARGE 0 lights none, 1 the first three, 2 all
+  function colourOf(role) {
+    var s = SETS[state.set];
+    if (typeof role === 'string' && role.length === 1 && s[role] != null) return [s[role], false];
+    if (role === 'core') return [TIERS[state.tier], true]; if (role === 'teal') return [0x19D3B0, true];
+    if (typeof role === 'string' && role.slice(0, 2) === 'ch') { var n = Number(role.slice(2)), lit = state.charge === 2 || (state.charge === 1 && n <= 3); return lit ? [0x7CFFE6, true] : [0x123B36, false]; }
+    return [role, false];
+  }
+  var box = new T.BoxGeometry(1, 1, 1);
+  Vox.prototype.group = function () {
+    var self = this, lit = [], glow = [], g = new T.Group(), m = new T.Matrix4(), c = new T.Color();
+    Object.keys(this.cubes).forEach(function (k) { (colourOf(self.cubes[k])[1] ? glow : lit).push(k); });
+    [[lit, new T.MeshLambertMaterial()], [glow, new T.MeshBasicMaterial()]].forEach(function (pair) {
+      if (!pair[0].length) return;
+      var mesh = new T.InstancedMesh(box, pair[1], pair[0].length);
+      pair[0].forEach(function (k, i) {
+        var p = k.split(',').map(Number), h = hash(p[0], p[1], p[2]);
+        m.makeTranslation(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5); mesh.setMatrixAt(i, m);
+        c.setHex(colourOf(self.cubes[k])[0]); c.multiplyScalar(pair[1].isMeshBasicMaterial ? (h < 0.6 ? 1 : 0.88) : (h < 0.5 ? 1.0 : (h < 0.82 ? 0.84 : 1.14))); mesh.setColorAt(i, c);
+      });
+      mesh.instanceColor.needsUpdate = true; g.add(mesh);
+    });
+    return g;
+  };
+  Vox.prototype.bounds = function () { var b = new T.Box3(); Object.keys(this.cubes).forEach(function (k) { var p = k.split(',').map(Number); b.expandByPoint(new T.Vector3(p[0], p[1], p[2])); b.expandByPoint(new T.Vector3(p[0] + 1, p[1] + 1, p[2] + 1)); }); return b; };
+
+  // shared pieces. Forward is +z, up is +y, x is the width (-3..2).
+  function rail(v, z0, z1) {
+    v.fill(-2, 0, z0, 1, 3, z1, GUNMETAL).cut(-1, 3, z0, 0, 3, z1);
+    for (var z = z0 + 2; z <= z1; z += 4) v.cut(-2, 3, z, 1, 3, z);
+    v.fill(-3, 1, z0 + 1, -3, 2, z1 - 1, GOLD).fill(2, 1, z0 + 1, 2, 2, z1 - 1, GOLD);
+  }
+  function core(v, z) {
+    v.fill(-3, 4, z, 2, 7, z, GOLD).fill(-3, 4, z + 5, 2, 7, z + 5, GOLD).cut(-2, 5, z, 1, 7, z).cut(-2, 5, z + 5, 1, 7, z + 5);
+    v.fill(-2, 4, z + 1, 1, 7, z + 4, 'core').fill(-2, 4, z + 1, 1, 4, z + 4, GUNMETAL).fill(-2, 7, z + 1, 1, 7, z + 4, GUNMETAL).fill(-1, 7, z + 2, 0, 7, z + 3, 'core');
+  }
+  function grip(v, z, rows) {
+    for (var i = 0; i < rows; i++) { var back = Math.floor(i / 2); v.fill(-2, -1 - i, z - 4 - back, 1, -1 - i, z - back, 'g'); }
+    [2, 5, 8].forEach(function (gr) { if (gr < rows) { var back = Math.floor(gr / 2); v.fill(-2, -1 - gr, z - 1 - back, 1, -1 - gr, z - 1 - back, DARK); v.cut(-2, -1 - gr, z - back, 1, -1 - gr, z - back); } });
+    var bb = Math.floor((rows - 1) / 2); v.fill(-2, -1 - rows, z - 4 - bb, 1, -1 - rows, z - bb, DARK);
+  }
+  function trigger(v, z) { v.fill(-2, -2, z, 1, -1, z + 3, DARK).cut(-1, -2, z + 1, 0, -1, z + 2).fill(-1, -2, z + 1, 0, -1, z + 1, GOLD); }
+  function backBlock(v, z) { v.fill(-2, 0, z, 1, 5, z + 2, GUNMETAL).fill(-1, 6, z, 0, 6, z + 1, GOLD); }
+  function clamp(v, z) { v.fill(-3, 0, z, 2, 5, z + 1, GOLD).cut(-2, 1, z, 1, 4, z + 1).fill(-2, 1, z, 1, 4, z + 1, 's'); }
+  function braced(v, z) {       // z: the clamp's front; the body runs back from it
+    clamp(v, z - 1);
+    for (var i = 0; i < 10; i++) { var drop = Math.min(4, Math.floor(i / 2)); v.fill(-2, -drop, z - 2 - i, 1, 4, z - 2 - i, 's'); }
+    v.fill(-1, 5, z - 10, 0, 5, z - 3, DARK).fill(-2, -1, z - 8, -2, 2, z - 5, DARK).fill(1, -1, z - 8, 1, 2, z - 5, DARK);
+    v.fill(-2, -5, z - 13, 1, 5, z - 12, DARK).fill(-2, 4, z - 13, 1, 4, z - 12, GOLD).fill(-2, -4, z - 13, 1, -4, z - 12, GOLD);
+  }
+  function skeleton(v, z) {
+    clamp(v, z - 1);
+    v.fill(-1, 3, z - 10, 0, 4, z - 2, 's');
+    for (var i = 0; i <= 8; i++) v.fill(-1, -Math.floor(i / 2) - 1, z - 2 - i, 0, -Math.floor(i / 2), z - 2 - i, 's');
+    v.fill(-2, -5, z - 12, 1, 5, z - 11, DARK).fill(-2, 4, z - 12, 1, 4, z - 11, GOLD).fill(-2, -4, z - 12, 1, -4, z - 11, GOLD);
+  }
+  function scope(v, x0, x1, y, z0, z1) {   // a tube with a wide front bell and lit lenses
+    v.fill(x0, y, z0, x1, y + 2, z1, 'o');
+    v.fill(x0 - 1, y - 1, z1 + 1, x1 + 1, y + 3, z1 + 3, 'o').fill(x0, y, z1 + 4, x1, y + 2, z1 + 4, 'teal');
+    v.fill(x0, y, z0 - 1, x1, y + 2, z0 - 1, 'teal').fill(x0, y + 3, z0 + 6, x1, y + 3, z0 + 7, GOLD);
+  }
+
+  function pistol() {
+    var v = new Vox(); rail(v, -10, 12); backBlock(v, -12); trigger(v, -4); core(v, -4);
+    v.fill(-2, 1, 13, 1, 4, 24, 'b').fill(-1, 2, 25, 0, 3, 25, 'teal').fill(-3, 0, 23, 2, 5, 23, GOLD).cut(-2, 1, 23, 1, 4, 23).fill(-3, 0, 13, 2, 5, 14, GOLD).cut(-2, 1, 13, 1, 4, 14).fill(-1, 5, 15, 0, 5, 21, DARK);
+    v.fill(-2, -6, -8, 1, -1, -3, 'c').fill(-2, -4, -7, -2, -2, -4, 'teal').fill(1, -4, -7, 1, -2, -4, 'teal').fill(-2, -6, -8, 1, -6, -3, DARK);
+    grip(v, -6, 9);
+    v.fill(-1, 4, -9, 0, 7, -6, DARK).fill(-1, 8, -10, 0, 10, -4, 'o').fill(-1, 8, -3, 0, 9, -3, 'teal');
+    return v;
+  }
+  function repeater() {
+    var v = new Vox(); rail(v, -12, 14); backBlock(v, -15); trigger(v, -7); core(v, -5);
+    v.fill(-1, 3, 15, 0, 5, 32, 'b').fill(-1, -1, 15, 0, 1, 32, 'b').fill(-1, 4, 33, 0, 4, 33, 'teal').fill(-1, 0, 33, 0, 0, 33, 'teal');
+    [15, 23, 31].forEach(function (c) { v.fill(-2, -2, c, 1, 6, c + 1, GOLD).fill(-1, 3, c, 0, 5, c + 1, 'b').fill(-1, -1, c, 0, 1, c + 1, 'b'); });
+    v.fill(-1, -7, 19, 0, -3, 21, DARK);
+    v.fill(-3, -8, 1, 2, -1, 8, 'c').cut(-3, -8, 1, 2, -8, 1).cut(-3, -8, 8, 2, -8, 8).cut(-3, -1, 1, 2, -1, 1).cut(-3, -1, 8, 2, -1, 8).fill(-3, -6, 3, -3, -3, 6, 'teal').fill(2, -6, 3, 2, -3, 6, 'teal');
+    grip(v, -9, 9);
+    v.fill(-1, 4, -11, 0, 5, -9, DARK).fill(-2, 6, -10, 1, 9, -10, 'o').cut(-1, 7, -10, 0, 8, -10);
+    skeleton(v, -15);
+    return v;
+  }
+  function longLance() {
+    var v = new Vox(); rail(v, -14, 18); backBlock(v, -17); trigger(v, -9); core(v, -7); grip(v, -11, 9);
+    v.fill(-2, 0, 19, 1, 4, 30, 'b').fill(-1, 1, 31, 0, 3, 47, 'b');                                    // shroud, then the thin barrel
+    v.fill(-3, -1, 19, 2, 5, 20, GOLD).cut(-2, 0, 19, 1, 4, 20).fill(-2, 0, 19, 1, 4, 20, 'b').fill(-2, 0, 30, 1, 4, 30, GOLD).cut(-1, 1, 30, 0, 3, 30).fill(-1, 1, 30, 0, 3, 30, 'b');
+    for (var z = 22; z <= 28; z += 2) v.fill(-2, 4, z, 1, 4, z, DARK);
+    v.fill(-2, 0, 48, 1, 4, 52, 'b').fill(-2, 0, 48, 1, 4, 48, GOLD).cut(-1, 1, 48, 0, 3, 48).fill(-1, 1, 48, 0, 3, 48, 'b');   // the emitter block
+    v.fill(-2, 2, 49, -2, 2, 51, 'ch1').fill(1, 2, 49, 1, 2, 51, 'ch2').fill(-1, 4, 49, 0, 4, 51, 'ch3').fill(-1, 0, 49, 0, 0, 51, 'ch4').fill(-1, 1, 53, 0, 3, 53, 'ch5');
+    v.fill(-2, -1, 31, 1, -1, 31, GOLD).fill(-2, -1, 32, -2, -1, 42, DARK).fill(1, -1, 32, 1, -1, 42, DARK);    // folded bipod
+    v.fill(-2, -6, -2, 1, -1, 6, 'c').fill(-2, -4, -1, -2, -3, 5, 'teal').fill(1, -4, -1, 1, -3, 5, 'teal').fill(-2, -6, -2, 1, -6, 6, DARK).fill(-2, -1, 6, 1, -1, 6, GOLD);
+    v.fill(-1, 4, -13, 0, 6, -11, DARK).fill(-1, 4, 2, 0, 6, 4, DARK); scope(v, -1, 0, 7, -14, 6);
+    braced(v, -17);
+    return v;
+  }
+  function coilSpine() {
+    var v = new Vox(); rail(v, -4, 22);
+    v.fill(-2, -3, -9, 1, 4, -5, GUNMETAL).fill(-1, 5, -9, 0, 5, -6, GOLD);                             // the body's back, where the stock clamps
+    grip(v, 1, 9); trigger(v, 2); core(v, 9);
+    v.fill(-2, -9, -24, 1, -4, -13, 'c').fill(-2, -7, -23, -2, -6, -14, 'teal').fill(1, -7, -23, 1, -6, -14, 'teal').fill(-2, -9, -24, 1, -9, -13, DARK);   // the cell, under the stock
+    clamp(v, -11);
+    v.fill(-2, -3, -27, 1, 4, -12, 's').cut(-2, -3, -24, 1, -3, -13);                                   // a solid stock over the cell
+    v.fill(-1, 5, -25, 0, 5, -13, DARK).fill(-2, -4, -29, 1, 5, -28, DARK).fill(-2, 4, -29, 1, 4, -28, GOLD).fill(-2, -3, -29, 1, -3, -28, GOLD);
+    v.fill(-1, 1, 23, 0, 3, 52, 'b').fill(-3, -1, 23, 2, 5, 24, GOLD).cut(-2, 0, 23, 1, 4, 24).fill(-2, 0, 23, 1, 4, 24, 'b');
+    [27, 32, 37, 42, 47].forEach(function (z, i) {                                                     // five charge rings, lit back to front
+      v.fill(-3, -1, z, 2, 5, z + 1, 'b').cut(-2, 0, z, 1, 4, z + 1).fill(-1, 1, z, 0, 3, z + 1, 'b');
+      v.fill(-2, 0, z, 1, 4, z, 'ch' + (i + 1)).cut(-1, 1, z, 0, 3, z).fill(-1, 1, z, 0, 3, z, 'b');
+    });
+    v.fill(-2, 0, 51, 1, 4, 52, GOLD).cut(-1, 1, 51, 0, 3, 52).fill(-1, 1, 51, 0, 3, 52, 'b').fill(-1, 1, 53, 0, 3, 53, 'teal');
+    v.fill(-1, 4, -2, 0, 5, 0, DARK).fill(-1, 4, 4, 0, 5, 6, DARK); scope(v, -1, 0, 6, -3, 7);
+    return v;
+  }
+  function splitRail() {
+    var v = new Vox(); rail(v, -14, 14); backBlock(v, -17); trigger(v, -9); core(v, -7); grip(v, -11, 9);
+    v.fill(-1, 4, 15, 0, 5, 49, 'b').fill(-1, -1, 15, 0, 0, 49, 'b');                                   // the two prongs
+    v.fill(-2, -2, 15, 1, 6, 16, GOLD).fill(-1, 4, 15, 0, 5, 16, 'b').fill(-1, -1, 15, 0, 0, 16, 'b').fill(-1, 1, 15, 0, 3, 16, DARK);
+    v.fill(-2, 3, 32, 1, 6, 33, GOLD).fill(-1, 4, 32, 0, 5, 33, 'b').fill(-2, -2, 32, 1, 1, 33, GOLD).fill(-1, -1, 32, 0, 0, 33, 'b');
+    v.fill(-1, 4, 50, 0, 5, 51, GOLD).fill(-1, -1, 50, 0, 0, 51, GOLD);
+    [20, 26, 37, 43, 48].forEach(function (z, i) { v.fill(-1, 2, z, 0, 2, z, 'ch' + (i + 1)).fill(-1, 3, z, 0, 3, z, DARK).fill(-1, 1, z, 0, 1, z, DARK); });
+    v.fill(-2, -5, 0, 1, -1, 12, 'c').fill(-2, -3, 1, -2, -3, 11, 'teal').fill(1, -3, 1, 1, -3, 11, 'teal').fill(-2, -5, 0, 1, -5, 12, DARK);
+    v.fill(-3, 4, -8, -3, 5, -6, DARK).fill(-3, 4, 2, -3, 5, 4, DARK); scope(v, -5, -4, 4, -10, 6);          // the scope, on the left side
+    skeleton(v, -17);
+    return v;
+  }
+  var BUILD = { A: longLance, B: coilSpine, C: splitRail };
+
+  function lights(scene) {
+    scene.add(new T.HemisphereLight(0xC9D6E8, 0x1A1F27, 0.85));
+    var key = new T.DirectionalLight(0xFFF3DC, 0.75); key.position.set(30, 50, 40); scene.add(key);
+    var rim = new T.DirectionalLight(0x19D3B0, 0.2); rim.position.set(-30, 10, -40); scene.add(rim);
+  }
+  function centred(vox) { var g = vox.group(), c = vox.bounds().getCenter(new T.Vector3()), h = new T.Group(); g.position.copy(c).negate(); h.add(g); return h; }
+  function fit(el, renderer, onSize) { function resize() { var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); onSize(r.width / r.height); } if (window.ResizeObserver) new ResizeObserver(resize).observe(el); else window.addEventListener('resize', resize); resize(); }
+
+  var stages = Object.keys(BUILD).map(function (key) {
+    var el = document.querySelector('[data-stage="' + key + '"]');
+    var renderer = new T.WebGLRenderer({ antialias: false, alpha: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputEncoding = T.sRGBEncoding;
+    el.insertBefore(renderer.domElement, el.firstChild);
+    var scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 4 / 3, 0.1, 900); camera.position.set(0, 28, 120); camera.lookAt(0, 0, 0); lights(scene);
+    var holder = new T.Group(); scene.add(holder);
+    var st = { yaw: 2.3, dragging: false, lastX: 0, model: null };
+    el.addEventListener('pointerdown', function (ev) { st.dragging = true; st.lastX = ev.clientX; el.setPointerCapture(ev.pointerId); });
+    el.addEventListener('pointermove', function (ev) { if (!st.dragging) return; st.yaw += (ev.clientX - st.lastX) * 0.01; st.lastX = ev.clientX; });
+    el.addEventListener('pointerup', function () { st.dragging = false; }); el.addEventListener('pointercancel', function () { st.dragging = false; });
+    fit(el, renderer, function (aspect) { camera.aspect = aspect; camera.updateProjectionMatrix(); });
+    st.rebuild = function () { if (st.model) holder.remove(st.model); var v = BUILD[key](), b = v.bounds(); st.model = centred(v); holder.add(st.model); document.querySelector('[data-len="' + key + '"]').textContent = (b.max.z - b.min.z) + ' voxels'; };
+    st.frame = function (dt) { if (state.spin && !st.dragging) st.yaw += dt * 0.5; holder.rotation.y = st.yaw; renderer.render(scene, camera); };
+    return st;
+  });
+
+  // the line-up: side on, one scale, the muzzles to the right
+  var lineEl = document.querySelector('[data-lineup]'), lineRenderer = new T.WebGLRenderer({ antialias: false, alpha: true });
+  lineRenderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); lineRenderer.outputEncoding = T.sRGBEncoding; lineEl.insertBefore(lineRenderer.domElement, lineEl.firstChild);
+  var lineScene = new T.Scene(), lineCamera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 900), lineHolder = new T.Group(), lineAspect = 4.5, tags = [];
+  lights(lineScene); var front = new T.DirectionalLight(0xFFFFFF, 0.5); front.position.set(-60, 20, 0); lineScene.add(front); lineScene.add(lineHolder);
+  lineCamera.position.set(-400, 0, 0); lineCamera.lookAt(0, 0, 0);
+  var LINE = [['Laser Pistol', pistol], ['Pulse Repeater Rifle', repeater], ['A: Long Lance', longLance], ['B: Coil Spine', coilSpine], ['C: Split Rail', splitRail]];
+  function layoutLine() {
+    while (lineHolder.children.length) lineHolder.remove(lineHolder.children[0]);
+    tags.forEach(function (t) { t.remove(); }); tags = [];
+    var gap = 8, items = LINE.map(function (e) { var v = e[1](), b = v.bounds(); return { name: e[0], vox: v, len: b.max.z - b.min.z, b: b }; });
+    var rows = lineAspect < 2 ? [[items[0], items[1]], [items[2]], [items[3]], [items[4]]] : lineAspect < 4 ? [[items[0], items[1]], [items[2], items[3], items[4]]] : [items];
+    var rowW = Math.max.apply(null, rows.map(function (r) { return r.reduce(function (a, it) { return a + it.len + gap; }, gap); })), rowH = 36;
+    var w = Math.max(rowW, rows.length * rowH * lineAspect), h = w / lineAspect;
+    lineCamera.left = -w / 2; lineCamera.right = w / 2; lineCamera.top = h / 2; lineCamera.bottom = -h / 2; lineCamera.updateProjectionMatrix();
+    rows.forEach(function (row, ri) {
+      var total = row.reduce(function (a, it) { return a + it.len + gap; }, -gap), z = -total / 2, y = (rows.length - 1) / 2 * rowH - ri * rowH + 4;
+      row.forEach(function (it) {
+        var g = it.vox.group(); g.position.set(0.5, y - (it.b.max.y + it.b.min.y) / 2, z - it.b.min.z); lineHolder.add(g);
+        var tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = it.name + ': ' + it.len;
+        tag.style.left = (50 + (z + it.len / 2) / w * 100) + '%'; tag.style.top = (50 - (y - 15) / h * 100) + '%'; lineEl.appendChild(tag); tags.push(tag);
+        z += it.len + gap;
+      });
+    });
+    lineRenderer.render(lineScene, lineCamera);
+  }
+  fit(lineEl, lineRenderer, function (aspect) { lineAspect = aspect; layoutLine(); });
+
+  function buttons(key, labels, get, set, titles) {
+    var h = document.querySelector('[data-g="' + key + '"]');
+    labels.forEach(function (label, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.id = key + '-' + i; b.textContent = label; if (titles) b.title = titles[i];
+      b.addEventListener('click', function () { set(i); sync(); stages.forEach(function (s) { s.rebuild(); }); layoutLine(); });
+      h.appendChild(b);
+    });
+    return function () { Array.prototype.forEach.call(h.querySelectorAll('button'), function (b, i) { b.setAttribute('aria-pressed', String(get() === i)); }); };
+  }
+  var syncs = [
+    buttons('charge', ['NONE', 'HALF', 'FULL'], function () { return state.charge; }, function (i) { state.charge = i; }),
+    buttons('set', SETS.map(function (s) { return s.name; }), function () { return state.set; }, function (i) { state.set = i; }, SETS.map(function (s) { return s.title; })),
+    buttons('tier', ROMAN, function () { return state.tier; }, function (i) { state.tier = i; }),
+    buttons('spin', ['ON', 'OFF'], function () { return state.spin ? 0 : 1; }, function (i) { state.spin = i === 0; })
+  ];
+  function sync() { syncs.forEach(function (f) { f(); }); }
+  sync(); stages.forEach(function (s) { s.rebuild(); });
+  var last = performance.now();
+  function loop(now) { var dt = Math.min(0.05, (now - last) / 1000); last = now; stages.forEach(function (s) { s.frame(dt); }); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+})();
+</script>

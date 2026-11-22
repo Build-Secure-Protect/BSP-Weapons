@@ -114,9 +114,13 @@ public final class WeaponData {
         }
         Need signature = o.has("signature") ? Need.fromJson(o.getAsJsonObject("signature")) : null;
         double shotHeat = o.has("shot_heat") ? Modifiers.finite(o.get("shot_heat").getAsDouble(), "shot_heat") : 0;
+        double shotWear = o.has("shot_wear") ? Modifiers.finite(o.get("shot_wear").getAsDouble(), "shot_wear") : 0;
+        double hipSpread = o.has("hip_spread") ? Modifiers.finite(o.get("hip_spread").getAsDouble(), "hip_spread") : 1;
         boolean automatic = o.has("automatic") && o.get("automatic").getAsBoolean();
         int muzzles = o.has("muzzles") ? o.get("muzzles").getAsInt() : 1;
-        return new Pattern(id, kind, slots, base, signature, shotHeat, automatic, muzzles);
+        double damageGrowth = o.has("damage_growth") ? Modifiers.finite(o.get("damage_growth").getAsDouble(), "damage_growth") : 1;
+        ResourceLocation round = o.has("round") ? new ResourceLocation(string(o, "round")) : null;
+        return new Pattern(id, kind, slots, base, signature, shotHeat, shotWear, hipSpread, automatic, muzzles, damageGrowth, round);
     }
 
     static WeaponMaterial readMaterial(ResourceLocation id, JsonObject o) {

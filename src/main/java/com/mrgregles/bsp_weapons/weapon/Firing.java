@@ -25,7 +25,7 @@ import javax.annotation.Nullable;
  */
 public final class Firing {
     public static final String CHARGE = "Charge", HEAT = "Heat", HEAT_AT = "HeatAt", LAST_SHOT = "LastShot", LOCKED_UNTIL = "LockedUntil", RELOAD_UNTIL = "ReloadUntil",
-            SHOT_CARRY = "ShotCarry", MUZZLE = "Muzzle";
+            SHOT_CARRY = "ShotCarry", MUZZLE = "Muzzle", WEAR_CARRY = "WearCarry";
     /** How far apart two stacked muzzles are where the lance starts, in blocks (D196). */
     public static final double MUZZLE_GAP = 0.09;
 
@@ -86,7 +86,7 @@ public final class Firing {
         if (t.getLong(RELOAD_UNTIL) <= now && t.getLong(RELOAD_UNTIL) > 0) {
             Sheet sheet = sheetOf(stack);
             int capacity = sheet == null ? 0 : (int) Math.round(sheet.get(Stat.CAPACITY));
-            t.putInt(CHARGE, holder instanceof net.minecraft.world.entity.player.Player player ? takeRounds(player, capacity) : capacity);
+            t.putInt(CHARGE, holder instanceof net.minecraft.world.entity.player.Player player ? takeRounds(player, capacity, roundOf(stack)) : capacity);
             t.remove(RELOAD_UNTIL);
         }
     }
@@ -95,19 +95,40 @@ public final class Firing {
         settle(stack, now, null);
     }
 
-    /** Rounds in a player's inventory. */
+    /** The item a weapon loads when it loads rounds: its class's own (D219), or the Energy Round for a class that names none or one unknown. */
+    public static net.minecraft.world.item.Item roundOf(ItemStack weapon) {
+        WeaponSpec spec = WeaponItem.specOf(weapon);
+        com.mrgregles.bsp_weapons.parts.Pattern pattern = spec == null ? null : com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern());
+        net.minecraft.world.item.Item named = pattern == null || pattern.round() == null ? null : net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(pattern.round());
+        return named == null || named == net.minecraft.world.item.Items.AIR ? com.mrgregles.bsp_weapons.registry.ModItems.ENERGY_ROUND.get() : named;
+    }
+
+    /** Energy Rounds in a player's inventory. */
     public static int roundsCarried(net.minecraft.world.entity.player.Player player) {
+        return roundsCarried(player, com.mrgregles.bsp_weapons.registry.ModItems.ENERGY_ROUND.get());
+    }
+
+    /** The rounds this weapon loads that the player carries. */
+    public static int roundsCarried(net.minecraft.world.entity.player.Player player, ItemStack weapon) {
+        return roundsCarried(player, roundOf(weapon));
+    }
+
+    private static int roundsCarried(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.Item round) {
         int n = 0;
-        for (ItemStack s : player.getInventory().items) if (s.is(com.mrgregles.bsp_weapons.registry.ModItems.ENERGY_ROUND.get())) n += s.getCount();
+        for (ItemStack s : player.getInventory().items) if (s.is(round)) n += s.getCount();
         return n;
     }
 
-    /** Removes up to {@code wanted} rounds from the inventory and returns how many were taken. */
     static int takeRounds(net.minecraft.world.entity.player.Player player, int wanted) {
+        return takeRounds(player, wanted, com.mrgregles.bsp_weapons.registry.ModItems.ENERGY_ROUND.get());
+    }
+
+    /** Removes up to {@code wanted} of the round from the inventory and returns how many were taken. */
+    static int takeRounds(net.minecraft.world.entity.player.Player player, int wanted, net.minecraft.world.item.Item round) {
         int taken = 0;
         for (ItemStack s : player.getInventory().items) {
             if (taken >= wanted) break;
-            if (!s.is(com.mrgregles.bsp_weapons.registry.ModItems.ENERGY_ROUND.get())) continue;
+            if (!s.is(round)) continue;
             int n = Math.min(wanted - taken, s.getCount());
             s.shrink(n);
             taken += n;
@@ -141,6 +162,52 @@ public final class Firing {
         return pattern != null && pattern.shotHeat() > 0 ? pattern.shotHeat() : WeaponsConfig.SHOT_HEAT.get();
     }
 
+    /** The ticks the use button is held before the weapon will fire (D206): the sheet's Charge time, 0 for a weapon that fires at once. */
+    public static int chargeTicks(@Nullable Sheet sheet) {
+        double seconds = sheet == null ? 0 : sheet.get(Stat.CHARGE_TIME);
+        return seconds > 0 ? Math.max(1, (int) Math.ceil(seconds * 20 - 1e-9)) : 0;
+    }
+
+    public static int chargeTicks(ItemStack stack) {
+        return chargeTicks(sheetOf(stack));
+    }
+
+    /**
+     * Whether a charge may begin: the weapon is whole, not locked, not reloading and has a shot in it. Reads the weapon
+     * and changes nothing, so the client and the server answer alike; the wait between shots is the hotbar's cooldown.
+     */
+    public static boolean ready(ItemStack stack, long now) {
+        if (sheetOf(stack) == null) return false;
+        if (stack.getMaxDamage() > 0 && stack.getDamageValue() >= stack.getMaxDamage() - 1) return false;
+        return !locked(stack, now) && !reloading(stack, now) && shots(stack) > 0;
+    }
+
+    /** The Spread a shot is fired with, in degrees: the sheet's down the scope, and the class's hip-fire share wider without (D209). */
+    public static double spread(Sheet sheet, @Nullable com.mrgregles.bsp_weapons.parts.Pattern pattern, boolean scoped) {
+        return sheet.get(Stat.SPREAD) * (scoped || pattern == null ? 1 : pattern.hipSpread());
+    }
+
+    /** The durability one shot costs: the weapon class's own (D212), or the config's for a class that names none. */
+    public static double shotWear(WeaponSpec spec) {
+        com.mrgregles.bsp_weapons.parts.Pattern pattern = com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern());
+        return pattern != null && pattern.shotWear() > 0 ? pattern.shotWear() : WeaponsConfig.WEAR_PER_SHOT.get();
+    }
+
+    /**
+     * The whole points of durability this shot costs. A class's wear may be a fraction of a point: what is not yet a whole
+     * point is carried in the tag and added to the next shot's, so a third of a point is one point on every third shot.
+     */
+    public static int wearPoints(CompoundTag t, double perShot) {
+        double carry = t.getDouble(WEAR_CARRY);
+        if (Double.isNaN(carry) || carry < 0) carry = 0;
+        double due = Math.min(1, carry) + (Double.isNaN(perShot) ? 0 : Math.max(0, Math.min(100, perShot)));
+        int whole = (int) Math.floor(due + 1e-9);
+        double left = due - whole;
+        if (left < 1e-9) t.remove(WEAR_CARRY);
+        else t.putDouble(WEAR_CARRY, left);
+        return whole;
+    }
+
     @Nullable
     public static Sheet sheetOf(ItemStack stack) {
         WeaponSpec spec = WeaponItem.specOf(stack);
@@ -168,7 +235,7 @@ public final class Firing {
             return Refusal.NONE;
         }
         if (charge(stack) <= 0) {
-            boolean hasRounds = !(holder instanceof net.minecraft.world.entity.player.Player player) || roundsCarried(player) > 0;
+            boolean hasRounds = !(holder instanceof net.minecraft.world.entity.player.Player player) || roundsCarried(player, stack) > 0;
             if (hasRounds) t.putLong(RELOAD_UNTIL, now + Math.max(1, (long) Math.round(sheet.get(Stat.RECHARGE))));
             return Refusal.EMPTY;
         }
@@ -194,14 +261,18 @@ public final class Firing {
         CompoundTag t = stack.getOrCreateTag();
         WeaponSpec spec = WeaponItem.specOf(stack);
         int colour = CoreItem.TIER_COLOURS[Math.max(1, Math.min(CoreItem.TIER_COLOURS.length, spec.coreTier())) - 1];
-        LaserBoltEntity bolt = new LaserBoltEntity(level, shooter, sheet.get(Stat.DAMAGE), sheet.get(Stat.PIERCING), sheet.get(Stat.RANGE), colour);
+        com.mrgregles.bsp_weapons.parts.Pattern fired = com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern());
+        boolean slug = fired != null && fired.kind() == com.mrgregles.bsp_weapons.parts.WeaponKind.PROJECTILE; // a projectile weapon fires a slug, any other the lance
+        LaserBoltEntity bolt = slug ? new SlugEntity(level, shooter, sheet.get(Stat.DAMAGE), sheet.get(Stat.PIERCING), sheet.get(Stat.RANGE), colour)
+                : new LaserBoltEntity(level, shooter, sheet.get(Stat.DAMAGE), sheet.get(Stat.PIERCING), sheet.get(Stat.RANGE), colour);
         Vec3 look = shooter.getLookAngle();
-        double spread = Math.toRadians(sheet.get(Stat.SPREAD));
+        double spread = Math.toRadians(spread(sheet, com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern()), Scoping.scoped(shooter, stack)));
         if (spread > 0) {
             look = look.add((level.random.nextDouble() - 0.5) * spread, (level.random.nextDouble() - 0.5) * spread, (level.random.nextDouble() - 0.5) * spread).normalize();
         }
         bolt.push(pushOf(spec));
-        bolt.fly(look.scale(WeaponsConfig.BOLT_SPEED.get()));
+        if (slug) bolt.blockDamage(sheet.get(Stat.BLOCK_DAMAGE)); // every projectile weapon damages blocks (D13); an energy weapon's lance does not
+        bolt.fly(look.scale(slug ? WeaponsConfig.SLUG_SPEED.get() : WeaponsConfig.BOLT_SPEED.get()));
         com.mrgregles.bsp_weapons.parts.Pattern pattern = com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern());
         int muzzles = pattern == null ? 1 : pattern.muzzles();
         if (muzzles > 1) { // the shots leave the stacked barrels in turn, the first from the top (D196): where the lance starts, nothing more
@@ -228,7 +299,7 @@ public final class Firing {
         }
         t.putDouble(HEAT, heat);
         t.putLong(HEAT_AT, now);
-        wear(stack, shooter, WeaponsConfig.WEAR_PER_SHOT.get());
+        wear(stack, shooter, wearPoints(t, shotWear(spec)));
         return Refusal.NONE;
     }
 

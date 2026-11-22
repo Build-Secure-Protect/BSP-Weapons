@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "bsp_weapons:laser"
+    "bsp_weapons:laser",
+    "bsp_weapons:slug"
   ]
 }

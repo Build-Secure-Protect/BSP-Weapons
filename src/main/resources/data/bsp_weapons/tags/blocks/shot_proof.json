@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "bsp_core:shatter_totem",
+      "required": false
+    },
+    {
+      "id": "bsp_core:anti_totem",
+      "required": false
+    }
+  ]
+}

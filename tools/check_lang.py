@@ -23,6 +23,8 @@ def main():
     needed = set()
     # keys written whole: translatable("item.bsp_weapons.x")
     needed |= set(re.findall(r'translatable\("([a-z0-9_.]+)"\s*[,)]', every))
+    # key bindings and their category, named whole where the binding is made
+    needed |= set(re.findall(r'"(key\.[a-z0-9_.]+)"', every))
     # keys built from a prefix and an id: "tooltip." + MODID + ".part" -> the literal tail after the mod id
     for prefix, tail in re.findall(r'"([a-z]+)\." \+ BspWeapons\.MODID \+ "\.([a-z0-9_.]+)"', every):
         needed.add(f"{prefix}.{MOD}.{tail}")
@@ -46,9 +48,10 @@ def main():
         needed.add(f"slot.{MOD}.{kind}")
     for block in ("weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console"):
         needed.add(f"block.{MOD}.{block}")
-    for key in ("laser", "laser.player"):
+    for key in ("laser", "laser.player", "slug", "slug.player"):
         needed.add(f"death.attack.{MOD}.{key}")
     needed.add(f"item.{MOD}.energy_round")
+    needed.add(f"item.{MOD}.heavy_slug")
     for p in (DATA / "augments").glob("*.json"):
         needed.add(f"augment.{MOD}.{p.stem}")
     for kind in ("energy", "projectile", "thrown"):

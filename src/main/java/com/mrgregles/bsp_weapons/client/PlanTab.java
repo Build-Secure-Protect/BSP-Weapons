@@ -44,7 +44,6 @@ final class PlanTab {
     private static final int SLOT = 0xFF0C0E12, DIM = 0xFF2A2F3A, MUTED = 0xFF9AA3B5, TEXT = 0xFFE6EBF2, TEAL = 0xFF19D3B0, VIOLET = 0xFFB58CFF, RED = 0xFFFF6B5C, FAINT = 0xFF3A4150, LINE = 0xFF1A1F27, GREEN = 0xFF6FD08C, GOLD = 0xFFFFD23A;
     private static final int[] ROLL_COLOURS = {0xFF9AA3B5, 0xFF4DA3FF, 0xFFB58CFF, 0xFFFFD23A};
     private static final Stat[] STATS = {Stat.DAMAGE, Stat.PIERCING, Stat.RANGE, Stat.FIRE_RATE, Stat.CAPACITY, Stat.RECHARGE, Stat.SPREAD, Stat.ZOOM, Stat.HEAT_CAP, Stat.DURABILITY};
-    private static final double[] STAT_MAX = {20, 75, 160, 12, 100, 120, 6, 6, 200, 2000};
     static final int ROWS_X = 6, ROW_W = 112, VALUE_W = 88;
     /** Seven rows (a weapon of four slots) stand 22 px apart from y 22; more close up to 20 px from y 21, and the lines under them move down 3 px (D198). */
     static final int MANY_ROWS = 8;
@@ -184,8 +183,8 @@ final class PlanTab {
             double now = sheet.get(STATS[i]), was = before.get(STATS[i]);
             statNames[i] = Component.translatable("stat." + BspWeapons.MODID + "." + STATS[i].id()).getString();
             statValues[i] = WeaponItem.number(STATS[i], now);
-            statFill[i] = (int) Math.round((SHEET_W - 2) * Math.min(1, now / STAT_MAX[i]));
-            statMark[i] = 1 + (int) Math.round((SHEET_W - 3) * Math.min(1, was / STAT_MAX[i]));
+            statFill[i] = (int) Math.round((SHEET_W - 2) * com.mrgregles.bsp_weapons.parts.StatBars.share(STATS[i], now));
+            statMark[i] = 1 + (int) Math.round((SHEET_W - 3) * com.mrgregles.bsp_weapons.parts.StatBars.share(STATS[i], was));
             long pct = was == 0 ? 0 : Math.round((now - was) / was * 100);
             statDelta[i] = was == 0 && now > 0 ? "+" + statValues[i] : pct == 0 ? "" : (pct > 0 ? "+" : "") + pct + "%";
             statDeltaColour[i] = (STATS[i].lowerIsBetter ? now < was : now > was) ? GREEN : RED;

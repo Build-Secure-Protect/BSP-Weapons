@@ -193,16 +193,49 @@ def parts():
     s.fill(-1, 5, -26, 0, 5, -19, DARK).fill(-2, -1, -24, -2, 2, -21, DARK).fill(1, -1, -24, 1, 2, -21, DARK)
     s.fill(-2, -5, -29, 1, 5, -28, DARK).fill(-2, 4, -29, 1, 4, -28, GOLD).fill(-2, -4, -29, 1, -4, -28, GOLD)
     out.append(s)
+
+    # D254 to D257: the Longshot Lance's own parts. The rails are the Stout Pair: two thick prongs on a deep breech block with lit
+    # nodes between; the Longshot's are long with gold range fins at the tip, the Snap's short with a lit coil round each prong.
+    def stout_rails(name, length, nodes):
+        r = Part(name).fill(-1, 4, 0, 0, 6, length, MAT).fill(-1, -2, 0, 0, 0, length, MAT)
+        r.fill(-2, -3, 0, 1, 7, 2, GOLD).fill(-1, 4, 0, 0, 6, 2, MAT).fill(-1, -2, 0, 0, 0, 2, MAT).fill(-1, 1, 0, 0, 3, 2, DARK)
+        for z in range(3, length + 1, 4):
+            r.fill(-1, 6, z, 0, 6, z, DARK).fill(-1, -2, z, 0, -2, z, DARK)                           # grooves along each prong
+        for z in nodes:
+            r.fill(-1, 2, z, 0, 2, z, TEAL).fill(-1, 3, z, 0, 3, z, DARK).fill(-1, 1, z, 0, 1, z, DARK)
+        return r
+
+    r = stout_rails("longshot_rails", 22, (6, 12, 18))
+    r.fill(-1, 7, 19, 0, 8, 22, GOLD).cut(-1, 8, 19, 0, 8, 19).fill(-1, -4, 19, 0, -3, 22, GOLD).cut(-1, -4, 19, 0, -4, 19)   # range fins, raked
+    r.fill(-1, 4, 23, 0, 6, 24, GOLD).fill(-1, -2, 23, 0, 0, 24, GOLD)
+    out.append(r)
+    r = stout_rails("snap_rails", 14, (7, 10, 13))
+    for z in (4, 6):
+        for y0, y1 in ((3, 7), (-3, 1)):
+            r.fill(-2, y0, z, 1, y1, z, TEAL).fill(-1, y0 + 1, z, 0, y1 - 1, z, MAT)                    # a lit coil round each prong
+    r.fill(-1, 4, 15, 0, 6, 15, GOLD).fill(-1, -2, 15, 0, 0, 15, GOLD)
+    out.append(r)
+    # the Long Scope, Drawn Out: three widening stages, a gold ring at each joint, the widest open on a lit lens
+    o = Part("long_scope").fill(-1, 0, 0, 0, 1, 8, MAT).fill(-1, 0, -1, 0, 1, -1, TEAL)
+    o.fill(-2, -1, 9, 1, 2, 17, MAT).fill(-3, -2, 18, 2, 3, 24, MAT).cut(-2, -1, 24, 1, 2, 24).fill(-2, -1, 23, 1, 2, 23, TEAL)
+    o.fill(-2, -1, 8, 1, 2, 8, GOLD).fill(-3, -2, 17, 2, 3, 17, GOLD).fill(-3, -2, 24, 2, 3, 24, GOLD).cut(-2, -1, 24, 1, 2, 24)
+    o.fill(-1, 3, 12, 0, 3, 13, GOLD).fill(-1, -3, 11, 0, -2, 14, DARK).fill(-1, -4, 10, 0, -4, 15, GUNMETAL)
+    for z in (2, 4, 6):
+        o.fill(-1, 1, z, 0, 1, z, DARK)
+    out.append(o)
     return out
 
 
-def engram(name="laser_pistol_engram", twin=False):
-    """D61: the Data Chip. A gunmetal cartridge, gold contacts along one end, a notch, a teal glyph window; the rifle's glyph is two bars."""
+def engram(name="laser_pistol_engram", twin=False, prongs=False):
+    """D61: the Data Chip. A gunmetal cartridge, gold contacts along one end, a notch, a teal glyph window; the rifle's glyph is
+    two bars, the Longshot Lance's two prongs running the other way with a node between them (D252)."""
     p = Part(name).fill(0, 0, 0, 7, 1, 9, GUNMETAL).cut(0, 0, 0, 0, 1, 0).fill(1, 1, 1, 6, 1, 8, LIGHT)
     for x in (1, 3, 5):
         p.fill(x, 0, 9, x, 1, 9, GOLD).fill(x, 1, 8, x, 1, 8, GOLD)
     p.fill(2, 2, 2, 5, 2, 5, DARK).fill(2, 1, 6, 5, 1, 6, GOLD)
-    if twin:
+    if prongs:
+        p.fill(2, 2, 2, 2, 2, 5, TEAL).fill(5, 2, 2, 5, 2, 5, TEAL).fill(3, 2, 3, 4, 2, 3, GOLD)
+    elif twin:
         p.fill(2, 2, 2, 5, 2, 2, TEAL).fill(2, 2, 4, 5, 2, 4, TEAL)
     else:
         p.fill(3, 2, 3, 4, 2, 4, TEAL)
@@ -231,6 +264,14 @@ def blank_engram():
 def energy_round():
     """D68: the Capsule. A short gunmetal cartridge, a teal cap, a gold band."""
     return Part("energy_round").fill(0, 0, 0, 1, 1, 6, GUNMETAL).fill(0, 0, 7, 1, 1, 8, TEAL).fill(0, 0, 2, 1, 1, 2, GOLD).fill(0, 0, 0, 1, 1, 0, DARK)
+
+
+def heavy_slug():
+    """D226: the Dart. A dark bar of plus-shaped section, twelve voxels long, four fins at the tail, a gold band, a gold nose."""
+    p = Part("heavy_slug")
+    for z0, z1, role in ((1, 9, DARK), (0, 1, GUNMETAL), (5, 5, GOLD), (10, 10, GOLD)):
+        p.fill(0, 1, z0, 2, 1, z1, role).fill(1, 0, z0, 1, 2, z1, role)
+    return p.fill(1, 1, 10, 1, 1, 11, GOLD)
 
 
 def augment_chip():
@@ -326,6 +367,55 @@ def rifle(stock_part, chips=0):
 
 ROLE_TEXTURE["mat_stock"] = "part_metal"
 TINT["mat_stock"] = TINT_STOCK
+
+
+# ---- the Longshot Lance (D202, D250): the Split Rail. Whatever barrel and optic are fitted it shows the long rails and the side
+# scope; the stock is whichever of the three is fitted, clamped two voxels further back than on the rifle. Its five nodes are
+# tinted one by one in code as it charges (D244).
+LANCE_UNIT = 0.57  # 83 voxels with the Braced Stock: 47.3 of a model's 48 units
+LANCE_NODES = [20, 26, 37, 43, 48]
+TINT_NODE = 16  # node i takes tint 16 + i
+LANCE_LAMPS = [(x0, x1, y, z0 - 2, z1 - 2) for (x0, x1, y, z0, z1) in RIFLE_LAMPS]
+
+
+def lance(stock_part, chips=0):
+    w = Part("longshot_lance")
+    w.fill(-2, 0, -14, 1, 3, 14, GUNMETAL).cut(-1, 3, -14, 0, 3, 14)                                   # the rail
+    for z in range(-12, 15, 4):
+        w.cut(-2, 3, z, 1, 3, z)
+    w.fill(-3, 1, -13, -3, 2, 13, GOLD).fill(2, 1, -13, 2, 2, 13, GOLD)
+    w.fill(-2, 0, -17, 1, 5, -15, GUNMETAL).fill(-1, 6, -17, 0, 6, -16, GOLD)                          # back block and cap
+    w.fill(-2, -2, -9, 1, -1, -6, DARK).cut(-1, -2, -8, 0, -1, -7).fill(-1, -2, -8, 0, -1, -8, GOLD)     # trigger
+    w.fill(-3, 4, -7, 2, 7, -7, GOLD).fill(-3, 4, -2, 2, 7, -2, GOLD).cut(-2, 5, -7, 1, 7, -7).cut(-2, 5, -2, 1, 7, -2)   # the Core's cradle
+    w.fill(-2, 4, -6, 1, 7, -3, "core_glow").fill(-2, 4, -6, 1, 4, -3, GUNMETAL).fill(-2, 7, -6, 1, 7, -3, GUNMETAL).fill(-1, 7, -5, 0, 7, -4, "core_glow")
+    for i in range(9):                                                                                # the grip
+        w.fill(-2, -1 - i, -15 - i // 2, 1, -1 - i, -11 - i // 2, "mat_grip")
+    for groove in (2, 5, 8):
+        w.fill(-2, -1 - groove, -12 - groove // 2, 1, -1 - groove, -12 - groove // 2, DARK).cut(-2, -1 - groove, -11 - groove // 2, 1, -1 - groove, -11 - groove // 2)
+    w.fill(-2, -10, -19, 1, -10, -15, DARK)
+    end, mid = 49, 32                                                                                  # the two prongs
+    w.fill(-1, 4, 15, 0, 5, end, "mat_barrel").fill(-1, -1, 15, 0, 0, end, "mat_barrel")
+    w.fill(-2, -2, 15, 1, 6, 16, GOLD).fill(-1, 4, 15, 0, 5, 16, "mat_barrel").fill(-1, -1, 15, 0, 0, 16, "mat_barrel").fill(-1, 1, 15, 0, 3, 16, DARK)
+    w.fill(-2, 3, mid, 1, 6, mid + 1, GOLD).fill(-1, 4, mid, 0, 5, mid + 1, "mat_barrel").fill(-2, -2, mid, 1, 1, mid + 1, GOLD).fill(-1, -1, mid, 0, 0, mid + 1, "mat_barrel")
+    w.fill(-1, 4, end + 1, 0, 5, end + 2, GOLD).fill(-1, -1, end + 1, 0, 0, end + 2, GOLD)
+    for n, z in enumerate(LANCE_NODES):                                                               # the nodes between them
+        w.fill(-1, 2, z, 0, 2, z, f"node{n}").fill(-1, 3, z, 0, 3, z, DARK).fill(-1, 1, z, 0, 1, z, DARK)
+    w.fill(-1, 2, 17, 0, 2, 18, DARK).fill(-1, 2, 19, 0, 2, 19, GOLD)                                   # the slug at the breech
+    w.fill(-2, -5, 0, 1, -1, 12, "mat_cell").fill(-2, -3, 1, -2, -3, 11, "weapon_teal").fill(1, -3, 1, 1, -3, 11, "weapon_teal").fill(-2, -5, 0, 1, -5, 12, DARK)   # the flat cell
+    w.fill(-3, 4, -10, -3, 5, -8, DARK).fill(-3, 4, 6, -3, 5, 8, DARK)                                  # the scope on the left side
+    w.fill(-5, 4, -14, -4, 6, 12, "mat_optic").fill(-6, 3, 13, -3, 7, 16, "mat_optic").fill(-5, 4, 17, -4, 6, 17, "weapon_teal").fill(-5, 4, -15, -4, 6, -15, "weapon_teal")
+    w.fill(-5, 7, -6, -4, 7, -5, GOLD).fill(-5, 7, 2, -4, 7, 3, GOLD)
+    for (x, y, z), role in stock_part.cubes.items():
+        w.cubes[(x, y, z - 2)] = "mat_stock" if role == MAT else role
+    for i, (x0, x1, y, z0, z1) in enumerate(LANCE_LAMPS[:chips]):
+        w.fill(x0, y, z0, x1, y, z1, f"lamp{i}")
+    return w
+
+
+for _n in range(len(LANCE_NODES)):
+    ROLE_TEXTURE[f"node{_n}"] = "part_glow"
+    TINT[f"node{_n}"] = TINT_NODE + _n
+    LIT.add(f"node{_n}")
 
 
 def frame():
@@ -454,7 +544,7 @@ def main():
     print(f"textures: {len(TEXTURES) + 1}")
     all_parts = parts()
     by_name = {p.name: p for p in all_parts}
-    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), catalyst(), energy_round(), augment_chip(), blank_engram()]:
+    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram()]:
         data, n = model(part)
         (models_dir / f"{part.name}.json").write_text(json.dumps(data, indent=2) + "\n")
         print(f"{part.name}: {len(part.cubes)} voxels -> {n} cubes, gui scale {data['display']['gui']['scale'][0]}")
@@ -490,6 +580,24 @@ def main():
             (models_dir / f"{rifle_name(st, chips)}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")  # thirty models: written close
     zs = [z for (_, _, z) in r.cubes]
     print(f"pulse_repeater_rifle: {len(r.cubes)} voxels -> {n} cubes with the Braced Stock and every lamp lit, {max(zs) - min(zs) + 1} voxels long, {len(overrides) + 1} models")
+    # the Lance the same way: thirty models, placed by the longest, a voxel the pistol's size in the hand, fitted to the pistol's length elsewhere
+    longest = lance(by_name["braced_stock"], len(LANCE_LAMPS))
+    zs = [z for (_, _, z) in longest.cubes]
+    length = max(zs) - min(zs) + 1
+    fit = 40 / (length * LANCE_UNIT)
+    display = {k: dict(v, scale=[round(c * (1 / LANCE_UNIT if "person" in k else fit), 4) for c in v["scale"]]) for k, v in WEAPON_DISPLAY.items()}
+    def lance_name(stock, chips):
+        return "longshot_lance" if stock == 0 and chips == 0 else f"longshot_lance_s{stock}_c{chips}"
+    overrides = [{"predicate": {"bsp_weapons:stock": st, "bsp_weapons:chips": c}, "model": f"bsp_weapons:item/{lance_name(st, c)}"}
+                 for st in range(len(RIFLE_STOCKS)) for c in range(len(LANCE_LAMPS) + 1) if (st, c) != (0, 0)]
+    for st, stock_name in enumerate(RIFLE_STOCKS):
+        for chips in range(len(LANCE_LAMPS) + 1):
+            l = lance(by_name[stock_name], chips)
+            data, n = model(l, display, LANCE_UNIT, longest)
+            if (st, chips) == (0, 0):
+                data["overrides"] = overrides
+            (models_dir / f"{lance_name(st, chips)}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
+    print(f"longshot_lance: {len(l.cubes)} voxels -> {n} cubes with the Braced Stock and every lamp lit, {length} voxels long, {len(overrides) + 1} models")
 
 
 if __name__ == "__main__":

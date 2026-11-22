@@ -1,0 +1,15 @@
+{
+  "type": "bsp_weapons:fabricating",
+  "kind": "engram",
+  "material": {
+    "tag": "forge:ingots/illyrium",
+    "count": 8
+  },
+  "result": {
+    "item": "bsp_weapons:longshot_lance_engram"
+  },
+  "extra": {
+    "item": "bsp_weapons:blank_engram",
+    "count": 1
+  }
+}

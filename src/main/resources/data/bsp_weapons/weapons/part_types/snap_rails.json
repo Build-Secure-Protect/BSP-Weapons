@@ -1,0 +1,15 @@
+{
+  "kind": "BARREL",
+  "modifiers": {
+    "CHARGE_TIME": {
+      "percent": -30
+    },
+    "DAMAGE": {
+      "percent": -15
+    }
+  },
+  "classes": [
+    "bsp_weapons:longshot_lance"
+  ],
+  "cost": 3
+}

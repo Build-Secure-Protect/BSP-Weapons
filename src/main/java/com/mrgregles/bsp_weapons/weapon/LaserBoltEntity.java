@@ -29,7 +29,7 @@ import net.minecraftforge.network.NetworkHooks;
  */
 public class LaserBoltEntity extends Projectile {
     private static final EntityDataAccessor<Integer> COLOUR = SynchedEntityData.defineId(LaserBoltEntity.class, EntityDataSerializers.INT);
-    private double damage = 4, piercing = 0, range = 24, travelled, push;
+    private double damage = 4, piercing = 0, range = 24, travelled, push, blockDamage;
 
     public LaserBoltEntity(EntityType<? extends LaserBoltEntity> type, Level level) {
         super(type, level);
@@ -37,7 +37,11 @@ public class LaserBoltEntity extends Projectile {
     }
 
     public LaserBoltEntity(Level level, LivingEntity shooter, double damage, double piercing, double range, int colour) {
-        this(ModEntities.LASER_BOLT.get(), level);
+        this(ModEntities.LASER_BOLT.get(), level, shooter, damage, piercing, range, colour);
+    }
+
+    protected LaserBoltEntity(EntityType<? extends LaserBoltEntity> type, Level level, LivingEntity shooter, double damage, double piercing, double range, int colour) {
+        this(type, level);
         setOwner(shooter);
         this.damage = damage;
         this.piercing = piercing;
@@ -50,6 +54,15 @@ public class LaserBoltEntity extends Projectile {
     /** The blocks a hit throws the target back along the shot, on top of the ordinary knockback of a hit (D74). */
     public void push(double blocks) {
         this.push = Math.max(0, blocks);
+    }
+
+    /** The block damage a hit on a block adds to it (D26); none for a shot that does not damage blocks. */
+    public void blockDamage(double amount) {
+        this.blockDamage = Double.isNaN(amount) ? 0 : Math.max(0, amount);
+    }
+
+    public double blockDamage() {
+        return blockDamage;
     }
 
     public double push() {
@@ -93,7 +106,16 @@ public class LaserBoltEntity extends Projectile {
     public void tick() {
         super.tick();
         Vec3 move = getDeltaMovement();
+        // a shot is never followed into ground the server is not running: looking for a hit there would load it
+        if (level() instanceof ServerLevel sl && !sl.isPositionEntityTicking(net.minecraft.core.BlockPos.containing(position().add(move)))) {
+            discard();
+            return;
+        }
         HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+        if (hit.getType() != HitResult.Type.MISS && travelled + reach(hit) > range) { // what this step would meet lies past the Range: the shot ends short of it
+            discard();
+            return;
+        }
         if (hit.getType() != HitResult.Type.MISS && !net.minecraftforge.event.ForgeEventFactory.onProjectileImpact(this, hit)) {
             onHit(hit);
             if (isRemoved()) return;
@@ -101,9 +123,18 @@ public class LaserBoltEntity extends Projectile {
         Vec3 next = position().add(move);
         setPos(next.x, next.y, next.z);
         travelled += move.length();
-        if (level().isClientSide) ring(position(), move.normalize(), 0.25 + Math.min(1.2, travelled * 0.15), 8);
+        if (level().isClientSide) trail(move);
         updateRotation(); // yaw = atan2(x, z), pitch = atan2(y, h): the convention the renderer and the spawn packet share
         if (travelled >= range || tickCount > 20 * 10) discard();
+    }
+
+    /** How far along this step the hit lies: to the struck point of a block, to the near side of a creature's box. */
+    private double reach(HitResult hit) {
+        if (hit instanceof EntityHitResult e) {
+            Vec3 move = getDeltaMovement();
+            return e.getEntity().getBoundingBox().inflate(0.3).clip(position(), position().add(move)).map(p -> p.distanceTo(position())).orElse(0.0);
+        }
+        return hit.getLocation().distanceTo(position());
     }
 
     @Override
@@ -126,7 +157,7 @@ public class LaserBoltEntity extends Projectile {
                     return;
                 }
             }
-            var source = Damage.laser(level(), this, owner);
+            var source = source(owner);
             float amount = Damage.amountFor(living, damage, piercing);
             living.hurt(source, amount); // armour takes no wear from a laser (hurtArmor is not reachable from here); noted in the audit
             if (push > 0 && living.isAlive()) {
@@ -147,13 +178,24 @@ public class LaserBoltEntity extends Projectile {
     protected void onHitBlock(BlockHitResult hit) {
         super.onHitBlock(hit);
         if (!level().isClientSide) {
-            level().broadcastEntityEvent(this, (byte) 3);
+            if (blockDamage > 0 && level() instanceof ServerLevel sl) BlockDamage.hit(sl, hit.getBlockPos(), blockDamage, getOwner());
+            level().broadcastEntityEvent(this, (byte) 3); // the shot stops at the block whether or not it broke (D220)
             discard();
         }
     }
 
+    /** What a hit is dealt as. */
+    protected net.minecraft.world.damagesource.DamageSource source(@javax.annotation.Nullable Entity owner) {
+        return Damage.laser(level(), this, owner);
+    }
+
+    /** What the shot leaves behind it each tick; the client only. */
+    protected void trail(Vec3 move) {
+        ring(position(), move.normalize(), 0.25 + Math.min(1.2, travelled * 0.15), 8);
+    }
+
     /** A ring of pixel motes around a point in the plane across {@code axis} (D64); the client only. */
-    private void ring(Vec3 at, Vec3 axis, double radius, int count) {
+    protected void ring(Vec3 at, Vec3 axis, double radius, int count) {
         Vec3 right = Math.abs(axis.y) > 0.9 ? new Vec3(1, 0, 0) : axis.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 up = right.cross(axis).normalize();
         int c = colour();
@@ -179,6 +221,7 @@ public class LaserBoltEntity extends Projectile {
         tag.putDouble("Range", range);
         tag.putDouble("Travelled", travelled);
         tag.putDouble("Push", push);
+        tag.putDouble("BlockDamage", blockDamage);
         tag.putInt("Colour", colour());
     }
 
@@ -190,6 +233,7 @@ public class LaserBoltEntity extends Projectile {
         range = tag.getDouble("Range");
         travelled = tag.getDouble("Travelled");
         push = tag.getDouble("Push");
+        blockDamage(tag.getDouble("BlockDamage"));
         entityData.set(COLOUR, tag.getInt("Colour"));
     }
 

@@ -21,6 +21,8 @@ SOUNDS = {
     "fabricator_done": ("minecraft:entity.experience_orb.pickup", 0.5, 0.7, "Fabricator finishes"),
     "weapon_fire": ("minecraft:entity.shulker.shoot", 0.7, 1.6, "Laser fires"),
     "weapon_overheat": ("minecraft:block.fire.extinguish", 0.8, 0.8, "Weapon overheats"),
+    "weapon_charge": ("minecraft:block.beacon.activate", 0.6, 1.8, "Weapon charges"),
+    "weapon_ready": ("minecraft:block.lever.click", 0.5, 1.9, "Weapon is charged"),
 }
 
 

@@ -103,10 +103,10 @@ public class EngramLootGameTests {
         h.assertTrue(pistols + rifles == 3000 && rifles > 900 && rifles < 1100, "of 3,000 engrams about a third are the rifle's, got " + rifles + " and " + pistols + " pistol's");
         // weights as data: none written counts 1 each; nothing but noughts gives nothing
         EngramLootModifier even = new EngramLootModifier(new net.minecraft.world.level.storage.loot.predicates.LootItemCondition[0], false, "chests/", List.of(), List.of(), common.engrams());
-        EngramLootModifier none = new EngramLootModifier(new net.minecraft.world.level.storage.loot.predicates.LootItemCondition[0], false, "chests/", List.of(), List.of(), common.engrams(), List.of(0, -4));
+        EngramLootModifier none = new EngramLootModifier(new net.minecraft.world.level.storage.loot.predicates.LootItemCondition[0], false, "chests/", List.of(), List.of(), common.engrams(), List.of(0, -4, 0));
         int evenRifles = 0;
         for (int i = 0; i < 2000; i++) if (even.roll(random, 1.0).is(ModItems.ENGRAMS.get(1).get())) evenRifles++;
-        h.assertTrue(evenRifles > 880 && evenRifles < 1120 && none.roll(random, 1.0).isEmpty() && none.weight(1) == 0, "no weights: each as likely as the next (" + evenRifles + " of 2,000); all nought: nothing");
+        h.assertTrue(common.engrams().size() == 3 && evenRifles > 570 && evenRifles < 765 && none.roll(random, 1.0).isEmpty() && none.weight(1) == 0, "no weights: each of the three as likely as the next (" + evenRifles + " of 2,000); all nought: nothing");
         for (int i = 0; i < 200; i++) {
             List<ItemStack> loot = new ArrayList<>();
             h.assertTrue(!common.add(dungeon, loot, random, true, 0.0) && loot.isEmpty(), "a chance of nothing adds nothing");

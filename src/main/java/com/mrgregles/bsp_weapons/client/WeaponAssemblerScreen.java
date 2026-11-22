@@ -28,7 +28,6 @@ import net.minecraftforge.items.ItemStackHandler;
 public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssemblerMenu> {
     private static final int PANEL = 0xFF10151C, SLOT = 0xFF0C0E12, DIM = 0xFF2A2F3A, MUTED = 0xFF9AA3B5, TEXT = 0xFFE6EBF2, TEAL = 0xFF19D3B0, GOLD = 0xFFFFD23A, VIOLET = 0xFFB58CFF, RED = 0xFFFF6B5C, FAINT = 0xFF3A4150;
     private static final Stat[] BARS = {Stat.DAMAGE, Stat.PIERCING, Stat.RANGE, Stat.FIRE_RATE, Stat.HEAT_CAP, Stat.DURABILITY};
-    private static final double[] BAR_MAX = {20, 75, 160, 12, 200, 2000};
     private static final int ASSEMBLE_X = 8, ASSEMBLE_Y = 104, ASSEMBLE_W = 60, TAKE_X = 8, TAKE_Y = 122, TAKE_W = 130, KEY_H = 14, STATUS_W = 160;
     private static final int BARS_X = 180, BARS_Y = 106, BARS_W = 110, BAR_ROW = 7;
     private final ItemStackHandler items;
@@ -113,7 +112,7 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         int bw = BARS_W - 40 - 22;
         for (int i = 0; i < BARS.length; i++) {
             double v = sheet.get(BARS[i]);
-            barFill[i] = (int) Math.round((bw - 2) * Math.min(1, v / BAR_MAX[i]));
+            barFill[i] = (int) Math.round((bw - 2) * com.mrgregles.bsp_weapons.parts.StatBars.share(BARS[i], v));
             barText[i] = WeaponItem.number(BARS[i], v);
         }
     }

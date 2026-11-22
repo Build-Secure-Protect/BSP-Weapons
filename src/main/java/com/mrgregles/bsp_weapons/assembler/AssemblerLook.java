@@ -56,19 +56,34 @@ public final class AssemblerLook {
     private static final net.minecraft.resources.ResourceLocation RIFLE = new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "pulse_repeater_rifle");
     /** The lengths the weapons are drawn to in voxels, and the model units the rifle's voxel takes (tools/gen_part_models.py: the rifle is 63 voxels with its longest stock, by which every rifle model is placed, and would overrun a model). */
     public static final float PISTOL_LENGTH = 40, RIFLE_LENGTH = 63, RIFLE_UNIT = 0.75f;
+    private static final net.minecraft.resources.ResourceLocation LANCE = new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "longshot_lance");
+    /** The Longshot Lance: 83 voxels with its longest stock, drawn at 0.57 model units a voxel. */
+    public static final float LANCE_LENGTH = 83, LANCE_UNIT = 0.57f;
 
     /** A weapon's voxel under the dome and in the hologram as a share of the pistol's: every weapon lies as long as the pistol does. */
     public static float voxel(@javax.annotation.Nullable net.minecraft.resources.ResourceLocation pattern) {
-        return RIFLE.equals(pattern) ? PISTOL_LENGTH / RIFLE_LENGTH : 1;
+        return RIFLE.equals(pattern) ? PISTOL_LENGTH / RIFLE_LENGTH : LANCE.equals(pattern) ? PISTOL_LENGTH / LANCE_LENGTH : 1;
     }
 
     /** How much the weapon's own item model is scaled to lie at {@link #voxel}: its model is drawn at fewer units a voxel than a part's. */
     public static float fit(@javax.annotation.Nullable net.minecraft.resources.ResourceLocation pattern) {
-        return RIFLE.equals(pattern) ? voxel(pattern) / RIFLE_UNIT : 1;
+        return RIFLE.equals(pattern) ? voxel(pattern) / RIFLE_UNIT : LANCE.equals(pattern) ? voxel(pattern) / LANCE_UNIT : 1;
     }
 
     /** Where a part's middle lies from the weapon's middle, in that weapon's own voxels (x its width, y up, z forward). */
     public static Vec3 place(@javax.annotation.Nullable net.minecraft.resources.ResourceLocation pattern, PartKind kind) {
+        if (LANCE.equals(pattern)) {
+            // measured from the middle of its longest model: the long prongs put that middle well ahead of the Core, and the scope
+            // is on the weapon's left side; the stock is a little inside its true place so that, spread, it stays under the dome
+            return switch (kind) {
+                case CORE -> new Vec3(1.5, 7, -14.5);
+                case BARREL -> new Vec3(1.5, 3.5, 23);
+                case CELL -> new Vec3(1.5, -1.5, -4);
+                case GRIP -> new Vec3(1.5, -4, -25);
+                case OPTIC -> new Vec3(-3, 6.5, -9);
+                case STOCK -> new Vec3(1.5, 1.5, -33.5);
+            };
+        }
         if (!RIFLE.equals(pattern)) return place(kind);
         return switch (kind) {
             case CORE -> new Vec3(0, 6, -4.5);

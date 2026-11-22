@@ -12,10 +12,12 @@
   ],
   "engrams": [
     "bsp_weapons:laser_pistol_engram",
-    "bsp_weapons:pulse_repeater_rifle_engram"
+    "bsp_weapons:pulse_repeater_rifle_engram",
+    "bsp_weapons:longshot_lance_engram"
   ],
   "weights": [
     2,
-    1
+    1,
+    0
   ]
 }

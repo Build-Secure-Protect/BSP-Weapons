@@ -433,3 +433,130 @@ Not testable headless, so to look at in a client:
 - [ ] JEI shows the rifle Engram's page beside the pistol's, and the three stocks' pages with the parts.
 - [ ] In the pack, where Magnatite exists, the recipe shows; in a world without BSP-Core's metals it is not listed (as the pistol's is not without Tetrium).
 - [ ] Open loot chests in a test world with `engramChance` raised to 1: every chest holds one Engram, about two pistol's to each rifle's.
+
+## 2026-11-22: wear a shot per weapon class (unreleased)
+
+Headless: 103 required GameTests in all. The new `shot_wear` batch (3) checks that the rifle's data names a third of a point a shot and the pistol none, that the packet tells clients so and a wear outside 0 to 100 is refused; that nine rifle shots cost three points, on the third, sixth and ninth, with the tenth shot's third kept on the weapon and followed by a copy of it, while the pistol loses a point a shot; and that any fraction adds up exactly (three thousand shots at a third are a thousand points), a whole number carries nothing, and a tampered carry costs at most one point.
+
+Not testable headless, so to try in a client:
+- [ ] Fire the rifle in bursts and watch its durability (F3 + H shows it on the tooltip): it drops a point on every third shot, not every shot.
+- [ ] Hold the button through a full cell: about twenty points gone from sixty shots, and the durability bar under the icon moves smoothly.
+- [ ] The pistol still loses a point a shot.
+- [ ] Overheat the rifle: it loses the overheat's five points at once, on top of the shots' wear.
+- [ ] A rifle with Unbreaking III wears about a quarter as fast again (the game's own rule; not run in a test).
+- [ ] A client on the previous jar is refused by a server on this one (protocol 5).
+
+## 2026-11-22: scopes, the server's part (unreleased)
+
+Headless: 106 required GameTests in all. The new `scope` batch (3) checks that only a weapon with a Zoom of 1.5 or more can be looked down (a Scope and a Holo Sight, not an Iron Sight), main hand first and the other hand's otherwise, that it ends with another item in the hand, as a spectator and on death, and does not come back by itself; that a class's `hip_spread` widens the Spread only when not scoped, that the packet carries it and a value outside 1 to 100 is refused; and that the glint is caught at fourteen degrees off the aim and not at sixteen, at 127 blocks and not at 129, never through stone or ground and always through glass, with a repeated glint kept as one and an unrepeated one going out.
+
+Not run headless: the server's own round, four times a second, of telling watchers (a test server has no players in its list), and everything a player sees or presses, which is the next task.
+
+## 2026-11-22: scopes, the key, the view and the glint (unreleased)
+
+Headless: 107 required GameTests in all. The `scope` batch (4) now also checks the wheel's steps (2, 3, 4 and no further; 4.3 steps 2, 3, 4, 4.3; a scope weaker than 2 has one setting), that a remembered zoom is kept inside the weapon's range, that the field of view at 4 times makes things four times as large (70 degrees becomes about 20), and that the mouse turns the view a quarter as far at 4 times.
+
+Not testable headless, so to try in a client:
+- [ ] Hold a pistol with a Scope and press the middle mouse button: the view glides in, the weapon and crosshair go, the rails slide in above and below with five dark nodes on the upper one, a red dot marks the aim and the upper right reads 2.0x. Press again: it all goes back.
+- [ ] Scroll up: 3.0x, then 4.0x, then no further; scroll down to 2.0x and no further. The hotbar slot does not change while scoped, and changes as usual when not.
+- [ ] Leave the scope at 4.0x, switch it off and on: it comes back at 4.0x. After leaving the server and rejoining it starts at 2.0x.
+- [ ] A Holo Sight scopes at 2.0x only; a pistol with an Iron Sight does nothing on the middle button except pick a block, as before.
+- [ ] Turning feels the same on a target at 4.0x as unscoped (the mouse is slowed four times); say if it is too slow or too quick.
+- [ ] Walk, jump and sprint while scoped: your usual speed.
+- [ ] Switch to another slot, drop the weapon, die: the scope ends each time. Switch between two scoped weapons: it stays on.
+- [ ] Open the inventory or chat while scoped: the mouse and wheel work as usual in the screen, and the scope is still on when it closes.
+- [ ] Controls lists "Look down scope" under BSP-Weapons; bound to a keyboard key it works the same and the middle button picks blocks again. The Controls screen marks it as sharing the middle button with Pick Block.
+- [ ] The hotbar and the heat and charge read-outs sit over the lower rail and stay readable; the zoom figure is clear of the upper nodes on a small window (320 x 240).
+- [ ] F5 while scoped: say what the third-person views should do (they zoom as the first-person view does, with the frame).
+- [ ] With a second player: one scopes, the other looks towards them from 20, 60 and 120 blocks: a spark at the scoped player's eyes, about the same size on screen at each distance, twinkling; it goes within half a second of the scope being switched off, of looking away by more than fifteen degrees, or of a wall coming between; it shows through glass; never at 130 blocks.
+- [ ] The glint shows on a player who is too far to be drawn themselves (server entity range below 128).
+- [ ] The scoped player never sees their own glint.
+- [ ] A client on the previous jar is refused by a server on this one (protocol 5).
+
+## 2026-11-22: charge-to-fire and the slug, the server's part (unreleased)
+
+Headless: 110 required GameTests in all. No weapon charges or fires a slug until the Longshot Lance exists, so these tests give the Laser Pistol's class a Charge time of a second and the projectile kind for the length of their own steps. The `charge` batch (1) checks that a press starts the charge, is heard and fires nothing, that holding fires nothing, that letting go on the nineteenth tick spends nothing and on the twentieth fires one slug at six blocks a tick and starts the wait between shots, that an overheated, worn-out or empty weapon does not start a charge, and that the pistol as it is still fires its lance on the press. `charge_flight` (1) checks that a slug hurts a zombie standing between two of its tick-to-tick stops, as a slug's hit and the shooter's, and that a wall one block thick between two stops keeps the zombie behind it safe. `charge_range` (1) checks that a slug fades within a tick's travel of its range, is never saved, carries the laser's armour rules, and tells a client its true speed.
+
+Not run headless: a shot ending at ground the server is not running. Nothing here can be tried in a client until the Longshot Lance exists (the last task of this line); its checks are listed there.
+
+## 2026-11-22: the slug's look, its trail and the ready cue (unreleased)
+
+Headless: 110 required GameTests in all. `charge_range` now also checks where the trail's rings fall: every third block of a flight, two a tick at six blocks a tick and none twice, 133 on a 400-block flight at any speed. The flight tests wait until the server is running their whole lane before firing, since a shot ends where it is not.
+
+Nothing here can be seen until the Longshot Lance exists; these are for then:
+- [ ] The slug is a dark dart with fins, a gold band and a gold nose, nose forward, about a block long; say if it is too small to catch at its speed.
+- [ ] Its trail: a thin teal line the length of the shot and a ring every three blocks that widens and fades in about a second.
+- [ ] From 100 blocks to the side the trail is still drawn and points at the shooter. With Particles set to Minimal, say what is left of it.
+- [ ] A soft click at the moment the charge completes, heard by the shooter and not by a player standing beside them; the charge's rising tone as it starts is heard by both.
+- [ ] While charging you walk at a bow-drawer's pace and cannot sprint.
+- [ ] Fire along a line that leaves the area the server is simulating (well past the server's simulation distance with nobody out there): the slug and its trail end there.
+
+## 2026-11-22: block damage (unreleased)
+
+Headless: 113 required GameTests in all. The `block_damage` batch (2) checks that stone needs 12, planks 6 and obsidian 2400; that stone stands after one hit of 8 and breaks on the second, dropping nothing, while planks drop themselves; that planks and glass go in one and obsidian stands after twenty; that the count lasts ten seconds from the first hit and a later hit starts from nothing; that bedrock, barriers and air take nothing; that a Shatter Totem is never broken, by BSP-Core's word and by the tag; that a shot with no player behind it, a spectator's or an adventure-mode player's breaks nothing; and that another mod's refusal of the block-break event keeps the block. `block_damage_shot` (1) fires two slugs and a lance: the slug breaks the planks it hits and stops there with the block behind whole, one slug cracks stone and leaves it, and the lance leaves its planks untouched.
+
+Not run headless: BSP-Region Guard's `block-break` flag (the run that loads the optional BSP mods does not start: one of them needs LuckPerms' classes, which that run does not have) and spawn protection. Nothing here can be tried in a client until the Longshot Lance exists; these are for then:
+- [ ] Two shots break a stone block, one a plank or a pane of glass; the first shot on stone leaves mining cracks that are gone ten seconds later.
+- [ ] Obsidian only ever shows the first faint crack.
+- [ ] A broken block that a bare hand could take (planks, a chest) drops on the ground where it stood, and a chest spills what it held; stone and ores drop nothing.
+- [ ] A Shatter Totem takes no cracks and never breaks, whoever owns it.
+- [ ] Inside a Region Guard region with `block-break` denied to you, and inside spawn protection, a shot leaves no cracks and breaks nothing; in your own claim it does.
+- [ ] With `blockDamage = false` in the server config no block is ever damaged.
+
+## 2026-11-22: the Longshot Lance, its data and items (unreleased)
+
+Headless: 117 required GameTests in all. The new `lance` batch (4) checks the class (projectile, five slots, the sheet as decided, 30 heat and 2 wear a shot, eight times the Spread from the hip, Heavy Slugs, eight Illyrium for its Engram); that its three own parts fit it and no other weapon while every other barrel, optic and stock fits it; that its Damage is 30 at Tier I, about 37.5 at Tier V with plain parts, 50 with a band-5 barrel and S rolls and under 56 with the best of everything, with a chip's change still applied whole; what its own parts do to the sheet, with Range held at the cap of 400; that it holds no energy with an Energy Cell, ignores Energy Rounds, and reloads from Heavy Slugs taking only what it holds; and its slug's and Engram's recipes and the loot weights. The charge, flight and block damage tests now use the Longshot Lance itself.
+
+On a server with a config file from before this change, set `rangeCap = 400.0` in `serverconfig/bsp_weapons-server.toml`, or the Lance reaches 160 blocks.
+
+Not testable headless, so to try in a client (the Lance, its Engram, its three parts and the Heavy Slug are missing-model cubes until the next task; everything below works with them as they are):
+- [ ] Make a Longshot Lance Engram at the Fabricator from a Blank Engram and eight Illyrium, then build the Lance at the Assembler with a barrel, cell, grip, optic and stock; the Longshot Rails, Snap Rails and Long Scope are offered for it and refused for the pistol and rifle.
+- [ ] Make Heavy Slugs: one Iron and one Tetrium give four. With slugs in the inventory an empty Lance reloads by itself; with only Energy Rounds it reads NO ROUNDS.
+- [ ] Hold the use button: the rising tone, a slow walk, a click at a second and a half; let go and the slug flies with its trail. Let go early and nothing happens.
+- [ ] Middle mouse: the scope at 2.0x, wheel up to 4.0x (10.0x with a Long Scope); the five nodes fill as it charges and turn gold.
+- [ ] Shots from the hip scatter widely at 50 blocks; down the scope they land on the dot.
+- [ ] After a shot the hotbar shows a two-second sweep before the next charge can start; at the default config it never overheats (its heat is gone before the next charge is complete).
+- [ ] A hit on an unarmoured target kills; on full diamond it leaves a few hearts.
+- [ ] The tooltip and the PLAN tab show its sheet; say where a bar runs off its end (Damage and Range are far above the pistol's).
+- [ ] No Longshot Lance Engram turns up in ordinary chests; stronghold, bastion and end city chests can hold one.
+
+## 2026-11-22: the Longshot Lance's models and charge nodes (unreleased)
+
+Headless: 118 required GameTests in all. The `lance` batch (5) now also checks that every item of the mod has a model file (the Lance's thirty among them) and that the charge nodes are dark with no charge, light one more for each fifth of it from the breech forward, and are all gold when it is complete. The generated models were measured: every Lance model fits a model's bounds and its muzzle is at the same place whichever stock is fitted.
+
+Not testable headless, so to look at in a client (none of these models has been seen drawn by the game):
+- [ ] The Lance in the hand, first and third person: two long prongs, the scope on its left side, the flat cell under the rail. **The grip sits in the hand**: say if the weapon sits too far back or forward, or blocks the view (it is 83 voxels long against the rifle's 63).
+- [ ] Each slot's metal shows on its own part: prongs (barrel), cell, grip, scope (optic), stock. The prongs and the side scope are the same shape whichever barrel and optic are fitted.
+- [ ] The three stocks each show their own shape, and the grip stays where it is as they change.
+- [ ] Fit chips: a breech lamp lights for each, six on the back block's sides and three on its top.
+- [ ] Hold the use button: the five nodes between the prongs light one by one from the breech and all turn gold at a second and a half. A second player watching sees the same.
+- [ ] In a slot, on the ground and in an item frame the Lance is about the pistol's length and reads as itself.
+- [ ] The Longshot Rails (gold fins at the tip), the Snap Rails (a lit coil round each prong) and the Long Scope (three stages) in a slot, in their metal's colour; the two rails are told apart at a glance.
+- [ ] The Heavy Slug is a dark dart with a gold nose in a slot; the Lance's Engram shows two upright bars with a gold node between, against the rifle's two bars lying across.
+- [ ] The Assembler's dome and hologram still lay the Lance out as a pistol, and the screens' Damage and Range bars run to their ends for it: both are the next task.
+
+## 2026-11-22: the Lance in the Assembler, the stat bars and the tooltip (unreleased)
+
+Headless: 119 required GameTests in all. The `lance` batch (6) now also checks that the Lance lies as long as the pistol under the dome and in the hologram, that the lengths its layout uses are the generated model's own (83 voxels at 0.57 units, inside a model's bounds), that each of its parts stays under the dome when the parts are together and when they are spread, in order from stock to prongs with the scope off to the left, and that the turning hologram stays over the console; that a stat's bar is empty for nothing, full at the most, half at a quarter of the most, and that the pistol's Damage and Range still show beside the Lance's; and that the Lance's tooltip names its Charge time and Block damage while the pistol's is unchanged.
+
+Not testable headless, so to look at in a client:
+- [ ] ASSEMBLE a Longshot Lance: its six pieces float in apart and close into it under the glass, none of them through the dome; the finished Lance lies on the plate, muzzle towards the console.
+- [ ] The hologram shows the Core and each part at its place for the Lance (the scope beside the rail, not above it), then the whole Lance turning clear of the panel.
+- [ ] TAKE APART: the same in reverse.
+- [ ] The Enhancer: the Lance stands barrel-up in the socket and does not poke through the clamp or the drum (it is fitted to the pistol's length there too).
+- [ ] BUILD tab's bars with a pistol, a rifle and a Lance in turn: each has readable bars; the Lance's Range fills its bar, its Damage is the longest of the three. Say if the bars now read too alike between weak and strong parts.
+- [ ] PLAN tab: the same bars, and the mark of the build you are comparing against sits where that build's bar would end.
+- [ ] The Lance's tooltip lists Charge time and Block damage above Damage; the pistol's and the rifle's tooltips are as before.
+
+## 2026-11-22: after the audit of the Longshot Lance (unreleased)
+
+Headless: 121 required GameTests in all. The `lance` batch (8) now also fires the Lance twenty times from the hip, twenty times just after asking for the scope and twenty times down a raised scope, and checks that only the last stay within the sheet's Spread; that an assembled Lance holds no slug, that the slugs loaded in a weapon are what taking it apart gives back (never more than it holds, none for an energy weapon), and that a finished reload is settled for the weapon in the hand and not for one put away, after which the first press starts the charge; and that Snap Rails cost their whole 15 % of Damage. The `scope` batch checks the ten ticks between asking and a scoped shot, that asking again does not restart them, and that an invisible player gives off no glint. The `block_damage` batch checks that stone drops nothing and planks drop themselves, that a block set where a damaged one stood has taken nothing, and that a block outside the world border stands.
+
+Not run headless: the Weapon Assembler dropping the slugs on top of itself (the count it drops is tested, the drop is not); a shot ending short of something past its Range; BSP-Region Guard's answers, as before.
+
+To try in a client:
+- [ ] Empty a Lance with slugs in the inventory: when the reload ends the HUD shows it loaded without a click, and the next press starts the charge.
+- [ ] ASSEMBLE a Lance: it comes out with no slugs and reloads from the inventory. Load it and TAKE APART: its slugs pop out on top of the Assembler.
+- [ ] Press the scope key and fire at once: the shot scatters as from the hip; wait half a second and it lands on the dot.
+- [ ] Drink a Potion of Invisibility and look down the scope: a friend sees no glint.
+- [ ] Shoot stone until it breaks: nothing drops. Shoot planks: they drop.
