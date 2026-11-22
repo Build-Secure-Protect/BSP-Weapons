@@ -4,6 +4,8 @@
   "item.bsp_weapons.weapon_core": "Weapon Core",
   "tooltip.bsp_weapons.part": "%s · %s",
   "tooltip.bsp_weapons.unknown_material": "Unknown material",
+  "tooltip.bsp_weapons.from_part": "from the part",
+  "tooltip.bsp_weapons.from_metal": "from the metal",
   "tooltip.bsp_weapons.core_tier": "Tier %s",
   "tooltip.bsp_weapons.core_slot": "%s augment slot",
   "tooltip.bsp_weapons.core_slots": "%s augment slots",

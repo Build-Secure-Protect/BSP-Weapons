@@ -39,6 +39,8 @@ KEYS = {
     f"item.{MOD}.weapon_core": "Weapon Core",
     f"tooltip.{MOD}.part": "%s · %s",
     f"tooltip.{MOD}.unknown_material": "Unknown material",
+    f"tooltip.{MOD}.from_part": "from the part",
+    f"tooltip.{MOD}.from_metal": "from the metal",
     f"tooltip.{MOD}.core_tier": "Tier %s",
     f"tooltip.{MOD}.core_slot": "%s augment slot",
     f"tooltip.{MOD}.core_slots": "%s augment slots",

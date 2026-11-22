@@ -167,6 +167,18 @@ public class BlockDamageGameTests {
         try {
             h.assertTrue(BlockDamage.hit(level, wall, 100, p, now) == Outcome.NONE && level.getBlockState(wall).is(Blocks.OAK_PLANKS), "a refused block-break event keeps the block");
             h.assertTrue(BlockDamage.taken(level, wall, now) == BlockDamage.needed(level.getBlockState(wall)), "which stays as damaged as a block can be, not whole again: " + BlockDamage.taken(level, wall, now));
+            int[] asked = {0};
+            java.util.function.Consumer<net.minecraftforge.event.level.BlockEvent.BreakEvent> count = e -> { if (e.getPos().equals(wall)) asked[0]++; };
+            // ahead of the refusing listener and told of refused events too, or it would count nothing either way
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGHEST, true, net.minecraftforge.event.level.BlockEvent.BreakEvent.class, count);
+            try {
+                for (int i = 1; i <= 5; i++) h.assertTrue(BlockDamage.hit(level, wall, 100, p, now + i) == Outcome.NONE, "further hits leave it standing");
+                h.assertTrue(asked[0] == 0, "and the refusal is remembered: nobody is asked again inside the seconds, got " + asked[0]);
+                h.assertTrue(BlockDamage.hit(level, wall, 100, p, now + 201) == Outcome.NONE && asked[0] == 1, "after the seconds a hit asks once more: " + asked[0]);
+            } finally {
+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(count);
+            }
+            BlockDamage.forget(level, wall);
         } finally {
             net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(veto);
         }

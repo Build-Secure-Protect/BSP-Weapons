@@ -134,6 +134,11 @@ public final class Scoping {
         if (event.phase != TickEvent.Phase.END || SCOPED.isEmpty()) return;
         MinecraftServer server = event.getServer();
         if (server.getTickCount() % GLINT_EVERY != 0) return;
+        round(server);
+    }
+
+    /** One round of the above. */
+    public static void round(MinecraftServer server) {
         double range = WeaponsConfig.GLINT_RANGE.get();
         java.util.List<ServerPlayer> changed = new java.util.ArrayList<>();
         for (Iterator<UUID> it = SCOPED.keySet().iterator(); it.hasNext(); ) {

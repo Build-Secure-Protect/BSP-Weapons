@@ -59,7 +59,7 @@ public final class SheetCalculator {
     }
 
     /** A part's changes in the two pieces a loss of Damage is looked for in: its type's, and its metal's (the band's and the metal's own). */
-    private static java.util.List<Modifiers> pieces(PartSpec part) {
+    public static java.util.List<Modifiers> pieces(PartSpec part) {
         PartType type = WeaponData.partType(part.type());
         WeaponMaterial material = WeaponData.material(part.material());
         return java.util.List.of(type == null ? Modifiers.NONE : type.modifiers(),
@@ -68,6 +68,21 @@ public final class SheetCalculator {
 
     private static double damageWith(Modifiers m, double damage) {
         return (damage + m.flatOf(Stat.DAMAGE)) * (1 + m.percentOf(Stat.DAMAGE) / 100.0);
+    }
+
+    /**
+     * Whether a part's tooltip names its type's and its metal's Damage apart (D266): the type lowers Damage, the metal changes
+     * it, and every class the type fits takes only a share of Damage gains, where the loss counts whole and one summed figure would mislead.
+     */
+    public static boolean damageShownApart(PartSpec part) {
+        PartType type = WeaponData.partType(part.type());
+        if (type == null || type.classes().isEmpty()) return false;
+        for (net.minecraft.resources.ResourceLocation c : type.classes()) {
+            Pattern p = WeaponData.pattern(c);
+            if (p == null || p.damageGrowth() >= 1) return false;
+        }
+        java.util.List<Modifiers> pieces = pieces(part);
+        return damageWith(pieces.get(0), 100) < 100 && damageWith(pieces.get(1), 100) != 100;
     }
 
     /** What one fitted part changes: its type's modifiers plus its material's for that kind (band defaults and own). */

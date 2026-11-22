@@ -91,6 +91,13 @@ public class ScopeGameTests {
         h.assertTrue(Scoping.scoped(p) && !Scoping.scoped(p, second, t) && !Scoping.scoped(p, second, t + 9) && Scoping.scoped(p, second, t + 10), "a second scoped weapon is not fired down the scope until ten ticks after it is taken up");
         p.setItemInHand(InteractionHand.MAIN_HAND, scopedGun);
         h.assertTrue(!Scoping.scoped(p, scopedGun, t + 10) && Scoping.scoped(p, scopedGun, t + 20), "nor the first when it comes back");
+        // the swap is also noticed when the client asks again (its heartbeat), not only at a shot; the server's own round is not run here (a test's player is not on the server's list)
+        Scoping.set(p, false);
+        Scoping.set(p, true, t - 100);
+        p.setItemInHand(InteractionHand.MAIN_HAND, second);
+        Scoping.set(p, true, t - 5);
+        h.assertTrue(!Scoping.scoped(p, second, t + 4) && Scoping.scoped(p, second, t + 5), "asking again with another weapon in hand starts its count at that asking");
+        p.setItemInHand(InteractionHand.MAIN_HAND, scopedGun);
         Scoping.set(p, false);
         Scoping.set(p, true, t - Scoping.RAISE_TICKS);
         h.assertTrue(!Scoping.scoped(p, holo) && !Scoping.scoped(p, scopedGun.copy()), "only the weapon in the hand is fired down the scope");

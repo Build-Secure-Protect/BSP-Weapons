@@ -45,6 +45,7 @@ public final class BlockDamage {
         double amount;
         long first;
         Block block;
+        boolean refused; // another mod said no to breaking it: not asked again until the seconds run out
     }
 
     private static final Map<Key, Total> TOTALS = new HashMap<>();
@@ -101,7 +102,9 @@ public final class BlockDamage {
             total.amount = 0;
             total.first = now;
             total.block = state.getBlock();
+            total.refused = false;
         }
+        if (total.refused) return Outcome.NONE;
         total.amount += amount;
         double needed = needed(state);
         int cracks = -(Math.floorMod(pos.hashCode(), 1_000_000_000)) - 1; // a breaker's number no creature has
@@ -112,6 +115,7 @@ public final class BlockDamage {
         ServerPlayer player = (ServerPlayer) shooter;
         if (MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player))) { // another mod protects it: it stands, as damaged as it can be
             total.amount = needed;
+            total.refused = true;
             level.destroyBlockProgress(cracks, pos, 9);
             return Outcome.NONE;
         }

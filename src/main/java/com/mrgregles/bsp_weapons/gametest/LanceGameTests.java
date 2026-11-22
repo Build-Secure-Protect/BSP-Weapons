@@ -149,13 +149,41 @@ public class LanceGameTests {
         // at any tier, and beside a metal and rolls that add Damage: the gains take the class's share, the 15 % comes off the result whole
         double snap5 = SheetCalculator.compute(spec(5, "snap_rails", "iron", Rarity.NORMAL, "iron_sight", Rarity.NORMAL, List.of())).get(Stat.DAMAGE);
         h.assertTrue(Math.abs(snap5 / tier5 - 0.85) < 1e-6, "Snap Rails cost 15 % at Tier V too: " + snap5 + " of " + tier5);
+        int metals = 0;
         for (var m : WeaponData.materials().values()) {
             if (!m.id().getNamespace().equals(BspWeapons.MODID)) continue;
             WeaponSpec with = spec(5, "snap_rails", m.id().getPath(), Rarity.NORMAL, "iron_sight", Rarity.S, List.of()), without = spec(5, "focused_barrel", m.id().getPath(), Rarity.NORMAL, "iron_sight", Rarity.S, List.of());
             if (!Validation.isValid(with) || !Validation.isValid(without)) continue;
             double a = SheetCalculator.compute(with).get(Stat.DAMAGE), b = SheetCalculator.compute(without).get(Stat.DAMAGE);
             h.assertTrue(Math.abs(a / b - 0.85) < 1e-6, "Snap Rails of " + m.id().getPath() + " cost 15 % of what a plain barrel of it gives: " + a + " of " + b);
+            metals++;
         }
+        h.assertTrue(metals >= 40, "the metals a barrel can be made of were all tried: " + metals);
+        // a part's roll scales what it changes, a loss too: an S Snap Rails costs 15 % times the S multiplier
+        double sMult = WeaponsConfig.rarityPartMultiplier(Rarity.S);
+        double snapS = SheetCalculator.compute(spec(5, "snap_rails", "iron", Rarity.S, "iron_sight", Rarity.NORMAL, List.of())).get(Stat.DAMAGE);
+        h.assertTrue(sMult > 1 && Math.abs(snapS / tier5 - (1 - 0.15 * sMult)) < 1e-6, "an S-rolled Snap Rails costs " + 15 * sMult + " %: " + snapS + " of " + tier5);
+        // the Pulse Barrel's 10 % comes off whole as well, and two losing parts multiply: Snap Rails with an EMP Cell (30 %)
+        double pulse = SheetCalculator.compute(spec(5, "pulse_barrel", "iron", Rarity.NORMAL, "iron_sight", Rarity.NORMAL, List.of())).get(Stat.DAMAGE);
+        h.assertTrue(Math.abs(pulse / tier5 - 0.90) < 1e-6, "a Pulse Barrel costs its 10 % at Tier V: " + pulse + " of " + tier5);
+        List<PartSpec> both = new ArrayList<>(spec(5, "snap_rails", "iron", Rarity.NORMAL, "iron_sight", Rarity.NORMAL, List.of()).parts());
+        both.set(1, new PartSpec(PartKind.CELL, id("emp_cell"), id("iron"), Rarity.NORMAL));
+        WeaponSpec emp = new WeaponSpec(LANCE, 5, both, Rarity.NORMAL, List.of());
+        h.assertTrue(Validation.isValid(emp) && Math.abs(SheetCalculator.compute(emp).get(Stat.DAMAGE) / tier5 - 0.85 * 0.70) < 1e-6, "Snap Rails and an EMP Cell cost 15 % and then 30 %: " + SheetCalculator.compute(emp).get(Stat.DAMAGE) + " of " + tier5);
+        // what the part's tooltip says: Snap Rails name the part's loss and the metal's gain apart where the metal changes Damage; no other part does
+        h.assertTrue(!SheetCalculator.damageShownApart(new PartSpec(PartKind.BARREL, id("snap_rails"), id("iron"), Rarity.NORMAL)), "iron adds no Damage: one line");
+        PartSpec strong = null;
+        for (var m : WeaponData.materials().values()) {
+            PartSpec candidate = new PartSpec(PartKind.BARREL, id("snap_rails"), m.id(), Rarity.NORMAL);
+            if (m.id().getNamespace().equals(BspWeapons.MODID) && SheetCalculator.pieces(candidate).get(1).percentOf(Stat.DAMAGE) > 0) strong = candidate;
+        }
+        h.assertTrue(strong != null && SheetCalculator.damageShownApart(strong) && SheetCalculator.pieces(strong).get(0).percentOf(Stat.DAMAGE) == -15, "Snap Rails of a metal that adds Damage show the part's -15 % and the metal's gain apart");
+        h.assertTrue(!SheetCalculator.damageShownApart(new PartSpec(PartKind.BARREL, id("pulse_barrel"), strong.material(), Rarity.NORMAL)) && !SheetCalculator.damageShownApart(new PartSpec(PartKind.BARREL, id("longshot_rails"), strong.material(), Rarity.NORMAL)),
+                "a Pulse Barrel fits weapons that take Damage whole, and Longshot Rails lower none: both keep the one line");
+        List<net.minecraft.network.chat.Component> tip = new ArrayList<>();
+        ModItems.part(id("snap_rails")).of(strong.material(), Rarity.NORMAL).getItem().appendHoverText(ModItems.part(id("snap_rails")).of(strong.material(), Rarity.NORMAL), h.getLevel(), tip, net.minecraft.world.item.TooltipFlag.Default.NORMAL);
+        long damageLines = tip.stream().filter(c -> c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals("stat.bsp_weapons." + Stat.DAMAGE.id())).count();
+        h.assertTrue(damageLines == 2 && tip.stream().anyMatch(c -> c.getString().contains("-15%")), "its tooltip has two Damage lines, the part's -15% among them: " + tip.stream().map(net.minecraft.network.chat.Component::getString).toList());
         h.assertTrue(scoped.get(Stat.ZOOM) >= 10 && scoped.get(Stat.SPREAD) < plain.get(Stat.SPREAD) && scoped.get(Stat.CHARGE_TIME) > plain.get(Stat.CHARGE_TIME), "Long Scope: Zoom 10, a tighter Spread, a longer charge: " + scoped);
         // from the hip and down the scope
         ItemStack gun = ModItems.weapon(LANCE).of(plain(1));

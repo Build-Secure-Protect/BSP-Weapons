@@ -96,6 +96,15 @@ public class PartItem extends Item {
         lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".part", rarity, materialName).withStyle(ChatFormatting.LIGHT_PURPLE));
         Modifiers m = SheetCalculator.partModifiers(spec);
         for (Map.Entry<Stat, double[]> e : m.changes().entrySet()) {
+            if (e.getKey() == Stat.DAMAGE && SheetCalculator.damageShownApart(spec)) { // the part's loss and the metal's gain, each on its own line
+                List<Modifiers> pieces = SheetCalculator.pieces(spec);
+                for (int i = 0; i < 2; i++) {
+                    lines.add(Component.translatable("stat." + BspWeapons.MODID + "." + Stat.DAMAGE.id()).withStyle(ChatFormatting.GRAY)
+                            .append(Component.literal(" " + changeText(pieces.get(i).flatOf(Stat.DAMAGE), pieces.get(i).percentOf(Stat.DAMAGE)) + " ").withStyle(ChatFormatting.AQUA))
+                            .append(Component.translatable(i == 0 ? "tooltip." + BspWeapons.MODID + ".from_part" : "tooltip." + BspWeapons.MODID + ".from_metal").withStyle(ChatFormatting.DARK_GRAY)));
+                }
+                continue;
+            }
             double flat = e.getValue()[0], percent = e.getValue()[1];
             if (flat == 0 && percent == 0) continue;
             StringBuilder v = new StringBuilder();
@@ -104,6 +113,14 @@ public class PartItem extends Item {
             lines.add(Component.translatable("stat." + BspWeapons.MODID + "." + e.getKey().id()).withStyle(ChatFormatting.GRAY)
                     .append(Component.literal(" " + v).withStyle(ChatFormatting.AQUA)));
         }
+    }
+
+    /** A change as the tooltip writes it: the flat amount, then the percentage. */
+    static String changeText(double flat, double percent) {
+        StringBuilder v = new StringBuilder();
+        if (flat != 0) v.append(signed(flat, false));
+        if (percent != 0) v.append(flat != 0 ? " " : "").append(signed(percent, true));
+        return v.toString();
     }
 
     /** "+14%", "-30%", "+60", "+1.5": a sign always, no trailing zeros. */
