@@ -1,0 +1,483 @@
+<meta charset="utf-8">
+<title>PLAN Tab Play</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: header; three options, each a working PLAN screen at twice the game's 300 x 232 pixels beside its notes; then the points to decide. BSP dark-board look, single theme by choice. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2; --faint: #3A4150; --line: #1A1F27;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C; --green: #6FD08C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5; margin: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  header { max-width: 1240px; margin: 0 auto 16px; display: grid; gap: 6px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0; color: var(--gold); text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 82ch; }
+  .two { max-width: 1240px; margin: 0 auto 16px; display: grid; grid-template-columns: minmax(0, 632px) minmax(0, 1fr); gap: 16px; }
+  .one { max-width: 1240px; margin: 0 auto 16px; }
+  @media (max-width: 1000px) { .two { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--dim); min-width: 0; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 4px; flex-wrap: wrap; }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 0; color: var(--violet); }
+  .head small { font-family: var(--pixel); font-size: 17px; color: var(--muted); }
+  .fit { padding: 10px 14px 14px; }
+  .scaler { width: 100%; max-width: 600px; aspect-ratio: 600 / 464; position: relative; overflow: hidden; border: 1px solid var(--dim); }
+  .details { padding: 10px 14px 14px; display: grid; gap: 8px; align-content: start; color: var(--muted); }
+  .details b { color: var(--text); font-weight: 500; }
+  .details h3 { font-family: var(--pixel); font-weight: 400; font-size: 22px; margin: 6px 0 0; color: var(--teal); }
+  .details ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+  .points { padding: 4px 14px 14px; }
+  .points ol { margin: 0; padding-left: 22px; display: grid; gap: 7px; color: var(--muted); max-width: 95ch; }
+  .points li::marker { color: var(--gold); font-family: var(--pixel); }
+  .points b { color: var(--text); font-weight: 500; }
+
+  /* the game screen: everything inside is laid out on a 600 x 464 board (two screen pixels to one game pixel) and scaled to fit */
+  .screen { position: absolute; left: 0; top: 0; width: 600px; height: 464px; transform-origin: 0 0; background: var(--panel); font-family: var(--pixel); font-size: 18px; line-height: 1; color: var(--text); user-select: none; -webkit-user-select: none; }
+  .screen * { box-sizing: border-box; }
+  .screen canvas.gun { position: absolute; image-rendering: pixelated; background: #0A0D11; border: 2px solid var(--line); cursor: grab; }
+  .abs { position: absolute; }
+  .bar { left: 0; top: 0; width: 600px; height: 28px; border-bottom: 2px solid var(--line); }
+  .bar span { position: absolute; left: 12px; top: 6px; color: var(--muted); font-size: 16px; letter-spacing: 1px; }
+  .tab { position: absolute; top: 4px; height: 22px; padding: 1px 10px; border: 2px solid var(--dim); background: var(--slot); color: var(--muted); }
+  .tab.on { border-color: var(--teal); color: var(--teal); }
+  .btn { border: 2px solid var(--dim); background: var(--slot); color: var(--muted); font: inherit; padding: 2px 8px; cursor: pointer; }
+  .btn:hover, .btn.on { border-color: var(--teal); color: var(--teal); }
+  .tile { position: relative; border: 2px solid var(--line); background: var(--slot); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 2px; }
+  .tile:hover { border-color: var(--muted); }
+  .tile.on { border-color: var(--teal); box-shadow: inset 0 0 0 2px #0f3d36; }
+  .tile img { image-rendering: pixelated; display: block; margin: auto; }
+  .tile span { font-size: 16px; color: var(--text); white-space: nowrap; }
+  .tile.on span { color: var(--teal); }
+  .ingot { width: 26px; height: 26px; border: 2px solid var(--line); cursor: pointer; position: relative; flex: none; }
+  .ingot.on { border-color: var(--text); }
+  .ingot i { position: absolute; left: 2px; right: 2px; top: 3px; height: 4px; background: rgba(255,255,255,.35); }
+  .ingot b { position: absolute; right: 1px; bottom: -1px; font-weight: 400; font-size: 14px; color: #0B0F14; text-shadow: 0 0 2px rgba(255,255,255,.6); }
+  .label { color: var(--muted); font-size: 16px; letter-spacing: 1px; }
+  .pips { display: inline-flex; gap: 2px; vertical-align: middle; }
+  .pips i { width: 8px; height: 10px; background: #1b222b; }
+  .pips i.f { background: var(--teal); } .pips i.g { background: var(--green); } .pips i.r { background: var(--red); opacity: .8; }
+  .delta { font-size: 16px; } .up { color: var(--green); } .down { color: var(--red); }
+  .big { font-size: 30px; color: var(--gold); }
+  .hint { color: var(--faint); font-size: 14px; letter-spacing: 1px; }
+  .cardlet { position: absolute; border: 2px solid var(--dim); background: rgba(12,14,18,.92); padding: 4px 6px; display: grid; gap: 3px; }
+  .cardlet .row { display: flex; align-items: center; gap: 4px; }
+  .arrow { width: 22px; height: 22px; border: 2px solid var(--dim); background: var(--slot); color: var(--teal); font: inherit; cursor: pointer; padding: 0; }
+  .arrow:hover { border-color: var(--teal); }
+  .dot { width: 12px; height: 12px; border: 2px solid var(--line); cursor: pointer; flex: none; }
+  .dot.on { border-color: var(--text); }
+  .dial { border: 2px solid var(--line); background: var(--slot); padding: 3px 6px; display: grid; gap: 1px; align-content: center; }
+  .dial .n { font-size: 24px; color: var(--text); }
+  .heart { display: inline-block; width: 14px; height: 12px; background: var(--red); clip-path: polygon(0 25%, 25% 0, 50% 25%, 75% 0, 100% 25%, 100% 55%, 50% 100%, 0 55%); margin-right: 1px; }
+  .heart.off { background: #2b1b1e; } .heart.half { background: linear-gradient(90deg, var(--red) 50%, #2b1b1e 50%); }
+  .pop { animation: pop .25s ease-out; } @keyframes pop { from { transform: scale(1.25); } to { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
+</style>
+
+<header>
+  <h1>PLANNING A WEAPON, MADE TO PLAY WITH</h1>
+  <p>Three new directions for the Weapon Assembler's PLAN tab, each built round the weapon itself. In all three the weapon is the game's own voxel model, put together from the real shapes of the Core and the fourteen part types, so <b style="color:var(--text)">every choice changes the weapon you see</b>: its shape with the part, its colour with the metal, its glow with the Core. Every part is chosen from a picture of it, drawn from the same shapes. All three work: click, hover and drag the weapon to turn it. The figures are worked from the mod's data by the server's steps. They are drawn at twice the game's 300 x 232 pixels to judge the idea; the text is not yet measured against the game's font, which the refined mock-up of the one you pick will do.</p>
+</header>
+
+<div class="two">
+  <section class="card">
+    <div class="head"><h2>A: THE BENCH</h2><small>pick from a tray of pictures</small></div>
+    <div class="fit"><div class="scaler"><div class="screen" data-option="A"></div></div></div>
+  </section>
+  <section class="card"><div class="details">
+    <h3>How it plays</h3>
+    <ul>
+      <li>The weapon turns slowly on the bench; drag it to look round it. Under it is a <b>tray</b>: a tab for each slot, and in it a picture of every part that fits, drawn in the metal you have chosen.</li>
+      <li><b>Hover a picture to try it</b>: the part swaps on the weapon and the card at the right shows what it would gain and lose, before you commit. Click to keep it; the part flies into place.</li>
+      <li>The strip of ingots under the tray sets that slot's metal; the number on each is its band. The CORE tab sets the tier (the glow changes colour), the ROLL tab shows what each roll would give.</li>
+      <li>The card at the right leads with one figure, <b>Firepower</b> (Damage times Fire rate), then each stat as a row of pips with its number.</li>
+    </ul>
+    <h3>For and against</h3>
+    <ul>
+      <li>The quickest to understand: it is a shop window. Trying before choosing makes comparing parts a matter of sweeping the mouse along a row.</li>
+      <li>The stats are still a column of figures, though a livelier one.</li>
+    </ul>
+  </div></section>
+</div>
+
+<div class="two">
+  <section class="card">
+    <div class="head"><h2>B: PULLED APART</h2><small>the weapon in pieces, each with its card</small></div>
+    <div class="fit"><div class="scaler"><div class="screen" data-option="B"></div></div></div>
+  </section>
+  <section class="card"><div class="details">
+    <h3>How it plays</h3>
+    <ul>
+      <li>The weapon hangs <b>pulled apart</b> in the middle, each piece joined by a line to its own card: its picture, its name, arrows to step through the types and a row of metals.</li>
+      <li>Step a card and the new piece <b>flies in and the weapon snaps shut</b> for a moment to show the result, then opens again. SNAP TOGETHER holds it shut to admire.</li>
+      <li>The stats run along the foot as tiles: a large number each, pips, and an arrow when your last choice moved it.</li>
+    </ul>
+    <h3>For and against</h3>
+    <ul>
+      <li>It shows what a weapon is made of at a glance, which the game's whole idea rests on, and it matches the Assembler's own hologram, where the parts float in.</li>
+      <li>One step at a time through the types: you do not see every barrel side by side as in A.</li>
+      <li>The busiest of the three on a small screen.</li>
+    </ul>
+  </div></section>
+</div>
+
+<div class="two">
+  <section class="card">
+    <div class="head"><h2>C: THE TEST LANE</h2><small>the stats shown by firing it</small></div>
+    <div class="fit"><div class="scaler"><div class="screen" data-option="C"></div></div></div>
+  </section>
+  <section class="card"><div class="details">
+    <h3>How it plays</h3>
+    <ul>
+      <li>The planned weapon <b>fires down a lane</b> at a dummy, and the stats are what you watch instead of what you read: the dummy stands at the weapon's <b>Range</b>, shots leave at its <b>Fire rate</b>, each takes its <b>Damage</b> off the dummy's hearts, the hits scatter on the target card by its <b>Spread</b>, the cell empties by its <b>Capacity</b> and the heat gauge climbs to its <b>Heat capacity</b> and locks it.</li>
+      <li>Parts are chosen on four reels under the lane: a picture, arrows either side, metals beneath. Change a barrel and the very next shot shows it.</li>
+      <li>One line of plain figures sits under the lane for those who want the numbers.</li>
+    </ul>
+    <h3>For and against</h3>
+    <ul>
+      <li>The most fun, and the only one that explains what a stat does. "Four shots to drop a zombie" means more than "Damage 5.0".</li>
+      <li>The most work to build, and the lane is a picture of the sheet, not a real shot: Armour piercing, Zoom and Durability do not show on it and stay as figures.</li>
+      <li>Comparing two builds exactly is harder than in A.</li>
+    </ul>
+  </div></section>
+</div>
+
+<div class="one"><section class="card"><div class="head"><h2>POINTS TO DECIDE</h2><small>defaults first</small></div><div class="points"><ol>
+  <li><b>Which direction.</b> Default <b>A with C's lane</b>: the tray and try-on of A for choosing, and in place of A's stat card the firing lane of C, so the stats are watched. If that is too much for one screen, plain <b>A</b>. B if the pulled-apart view is the thing you want players to remember.</li>
+  <li><b>Try before choosing.</b> Default: hovering a picture tries it on the weapon and shows the gains and losses; a click keeps it. Otherwise nothing changes until a click.</li>
+  <li><b>The window's size.</b> These are drawn in today's 300 x 232. Default: the PLAN tab may grow to about 340 x 240 if the refined mock-up needs the room, since it no longer shares its layout with BUILD. Otherwise it keeps today's size.</li>
+  <li><b>Weapons with five slots.</b> The rifle and the Lance add a stock, and the Lance its Charge time and Block damage. Default: the refined mock-up is drawn for the Lance as well as the pistol, with Charge time shown as the wait before each shot in the lane (or a row in the card). The mock-ups here show the pistol only.</li>
+</ol></div></section></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var D = {"base":{"DAMAGE":4.0,"PIERCING":0,"RANGE":24,"FIRE_RATE":2.5,"CHARGE_TIME":0,"CAPACITY":24,"RECHARGE":60,"SPREAD":2.0,"ZOOM":1,"HEAT_CAP":50,"BLOCK_DAMAGE":0,"RICOCHETS":0,"DURABILITY":300},"types":{"emp_cell":{"kind":"CELL","name":"EMP Cell","mods":{"DAMAGE":[0,-30],"CAPACITY":[0,10]},"cost":2},"energy_cell":{"kind":"CELL","name":"Energy Cell","mods":{},"cost":2},"focused_barrel":{"kind":"BARREL","name":"Focused Barrel","mods":{"RANGE":[0,20],"SPREAD":[0,-30]},"cost":3},"heavy_grip":{"kind":"GRIP","name":"Heavy Grip","mods":{"SPREAD":[0,-20],"FIRE_RATE":[0,-8],"DURABILITY":[120,0]},"cost":2},"holo_sight":{"kind":"OPTIC","name":"Holo Sight","mods":{"ZOOM":[1,0],"SPREAD":[0,-10]},"cost":1},"iron_sight":{"kind":"OPTIC","name":"Iron Sight","mods":{},"cost":1},"light_grip":{"kind":"GRIP","name":"Light Grip","mods":{"FIRE_RATE":[0,12],"SPREAD":[0,10],"DURABILITY":[-60,0]},"cost":2},"magazine":{"kind":"CELL","name":"Magazine","mods":{"CAPACITY":[0,20],"RECHARGE":[0,15]},"cost":2},"overcharge_cell":{"kind":"CELL","name":"Overcharge Cell","mods":{"DAMAGE":[0,12],"RECHARGE":[0,30],"CAPACITY":[0,-25]},"cost":2},"pulse_barrel":{"kind":"BARREL","name":"Pulse Barrel","mods":{"FIRE_RATE":[0,25],"DAMAGE":[0,-10]},"cost":3},"scatter_barrel":{"kind":"BARREL","name":"Scatter Barrel","mods":{"DAMAGE":[0,15],"SPREAD":[0,80],"RANGE":[0,-35]},"cost":3},"scope":{"kind":"OPTIC","name":"Scope","mods":{"ZOOM":[3,0],"SPREAD":[0,-25],"FIRE_RATE":[0,-10]},"cost":1},"standard_grip":{"kind":"GRIP","name":"Standard Grip","mods":{},"cost":2},"thermal_barrel":{"kind":"BARREL","name":"Thermal Barrel","mods":{"DAMAGE":[0,5],"HEAT_CAP":[-10,0]},"cost":3}},"bands":{"1":{"BARREL":{"DAMAGE":[0,0],"RANGE":[0,0]},"CELL":{"CAPACITY":[0,0],"RECHARGE":[0,0.0]},"GRIP":{"FIRE_RATE":[0,0.0],"SPREAD":[0,0.0]},"OPTIC":{"ZOOM":[0,0.0],"SPREAD":[0,0.0]},"ANY":{"DURABILITY":[0,0],"HEAT_CAP":[0,0]}},"2":{"BARREL":{"DAMAGE":[0,8],"RANGE":[0,8]},"CELL":{"CAPACITY":[0,8],"RECHARGE":[0,-4.8]},"GRIP":{"FIRE_RATE":[0,4.0],"SPREAD":[0,-4.8]},"OPTIC":{"ZOOM":[0,4.0],"SPREAD":[0,-3.2]},"ANY":{"DURABILITY":[60,0],"HEAT_CAP":[6,0]}},"3":{"BARREL":{"DAMAGE":[0,16],"RANGE":[0,16]},"CELL":{"CAPACITY":[0,16],"RECHARGE":[0,-9.6]},"GRIP":{"FIRE_RATE":[0,8.0],"SPREAD":[0,-9.6]},"OPTIC":{"ZOOM":[0,8.0],"SPREAD":[0,-6.4]},"ANY":{"DURABILITY":[140,0],"HEAT_CAP":[12,0]}},"4":{"BARREL":{"DAMAGE":[0,26],"RANGE":[0,26]},"CELL":{"CAPACITY":[0,26],"RECHARGE":[0,-15.6]},"GRIP":{"FIRE_RATE":[0,13.0],"SPREAD":[0,-15.6]},"OPTIC":{"ZOOM":[0,13.0],"SPREAD":[0,-10.4]},"ANY":{"DURABILITY":[260,0],"HEAT_CAP":[20,0]}},"5":{"BARREL":{"DAMAGE":[0,38],"RANGE":[0,38]},"CELL":{"CAPACITY":[0,38],"RECHARGE":[0,-22.8]},"GRIP":{"FIRE_RATE":[0,19.0],"SPREAD":[0,-22.8]},"OPTIC":{"ZOOM":[0,19.0],"SPREAD":[0,-15.2]},"ANY":{"DURABILITY":[420,0],"HEAT_CAP":[30,0]}}},"mats":[{"id":"bronze","name":"Bronze","band":1,"colour":"#B87333","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"GRIP":{"DURABILITY":[40,0]}}},{"id":"copper","name":"Copper","band":1,"colour":"#C47A4A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"RECHARGE":[0,-8]}}},{"id":"iron","name":"Iron","band":1,"colour":"#B8B8B8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,0]},"GRIP":{"DURABILITY":[40,0]}}},{"id":"graphite","name":"Graphite","band":2,"colour":"#4A4A4A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"HEAT_CAP":[12,0]}}},{"id":"steel","name":"Steel","band":2,"colour":"#8C949F","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,4]},"GRIP":{"DURABILITY":[80,0]}}},{"id":"tetrium","name":"Tetrium","band":2,"colour":"#6B4FA3","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,6]}}},{"id":"amethyst_bronze","name":"Amethyst Bronze","band":3,"colour":"#B97AC8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"OPTIC":{"ZOOM":[0,8]}}},{"id":"cinderslime","name":"Cinderslime","band":3,"colour":"#E06A3A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"HEAT_CAP":[14,0]}}},{"id":"magnatite","name":"Magnatite","band":3,"colour":"#5C7FB8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"RANGE":[0,8],"PIERCING":[0,6]}}},{"id":"allthemodium","name":"Allthemodium","band":4,"colour":"#F2C94A","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,12]},"GRIP":{"DURABILITY":[240,0]}}},{"id":"blutonium","name":"Blutonium","band":4,"colour":"#3A5AE8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"CAPACITY":[0,14]}}},{"id":"charged_magnatite","name":"Charged Magnatite","band":4,"colour":"#6E7CFF","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"CELL":{"CAPACITY":[0,12]}}},{"id":"illyrium","name":"Illyrium","band":5,"colour":"#19D3B0","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"DAMAGE":[0,8]},"CELL":{"CAPACITY":[0,8]},"GRIP":{"FIRE_RATE":[0,4]},"OPTIC":{"ZOOM":[0,8]}}},{"id":"unobtainium","name":"Unobtainium","band":5,"colour":"#C86AE8","kinds":["BARREL","CELL","GRIP","OPTIC"],"own":{"BARREL":{"PIERCING":[0,14]},"GRIP":{"DURABILITY":[400,0]}}}],"vox":{"weapon_core":[[-3,4,-4,2,4,-4,3],[-3,4,1,2,4,1,3],[-3,5,-4,-3,7,-4,3],[-3,5,1,-3,7,1,3],[-2,4,-3,1,4,0,2],[-2,5,-3,1,6,0,1],[-2,7,-3,1,7,-3,2],[-2,7,-2,-2,7,0,2],[-1,7,-2,0,7,-1,1],[-1,7,0,1,7,0,2],[1,7,-2,1,7,-1,2],[2,5,-4,2,7,-4,3],[2,5,1,2,7,1,3]],"focused_barrel":[[-3,0,13,2,0,14,3],[-3,0,23,2,0,23,3],[-3,1,13,-3,5,14,3],[-3,1,16,2,4,16,0],[-3,1,18,2,4,18,0],[-3,1,23,-3,5,23,3],[-2,1,15,1,4,15,0],[-2,1,17,1,4,17,0],[-2,1,19,1,4,22,0],[-2,1,24,1,4,24,0],[-2,5,13,2,5,14,3],[-2,5,23,2,5,23,3],[-1,2,25,0,3,25,5],[-1,5,15,0,5,21,4],[2,1,13,2,4,14,3],[2,1,23,2,4,23,3]],"scatter_barrel":[[-3,0,13,2,0,14,3],[-3,0,18,2,0,18,3],[-3,0,20,2,0,21,0],[-3,1,13,-3,5,14,3],[-3,1,18,-3,5,18,3],[-3,1,20,-3,5,21,0],[-2,1,15,1,4,17,0],[-2,1,19,1,4,19,0],[-2,1,21,1,4,21,5],[-2,5,13,2,5,14,3],[-2,5,18,2,5,18,3],[-2,5,20,2,5,21,0],[2,1,13,2,4,14,3],[2,1,18,2,4,18,3],[2,1,20,2,4,21,0]],"thermal_barrel":[[-3,0,13,2,0,14,3],[-3,0,22,2,0,22,3],[-3,1,13,-3,5,14,3],[-3,1,22,-3,5,22,3],[-2,1,15,1,4,21,0],[-2,1,23,1,4,23,0],[-2,5,13,2,5,14,3],[-2,5,22,2,5,22,3],[-1,0,15,0,0,15,6],[-1,0,17,0,0,17,6],[-1,0,19,0,0,19,6],[-1,0,21,0,0,21,6],[-1,2,24,0,3,24,5],[-1,5,15,0,5,15,6],[-1,5,17,0,5,17,6],[-1,5,19,0,5,19,6],[-1,5,21,0,5,21,6],[2,1,13,2,4,14,3],[2,1,22,2,4,22,3]],"pulse_barrel":[[-3,0,13,2,0,14,3],[-3,0,22,2,0,22,3],[-3,1,13,-3,5,14,3],[-3,1,22,-3,5,22,3],[-2,1,15,1,4,21,0],[-2,1,23,1,4,23,0],[-2,5,13,2,5,14,3],[-2,5,22,-2,5,22,3],[-1,2,24,0,3,24,5],[-1,5,16,0,5,16,5],[-1,5,19,0,5,19,5],[-1,5,22,0,5,22,5],[1,5,22,2,5,22,3],[2,1,13,2,4,14,3],[2,1,22,2,4,22,3]],"energy_cell":[[-2,-6,-8,1,-6,-3,4],[-2,-5,-8,1,-1,-8,0],[-2,-5,-7,1,-5,-3,0],[-2,-4,-7,-2,-2,-4,5],[-2,-4,-3,1,-2,-3,0],[-2,-1,-7,1,-1,-4,0],[-2,-1,-3,1,-1,-3,3],[-1,-4,-7,0,-2,-4,0],[1,-4,-7,1,-2,-4,5]],"overcharge_cell":[[-2,-6,-8,1,-6,-3,4],[-2,-5,-8,1,-2,-8,0],[-2,-5,-7,1,-5,-3,0],[-2,-4,-7,-2,-2,-4,6],[-2,-4,-3,1,-2,-3,0],[-2,-1,-8,1,-1,-3,3],[-1,-4,-7,0,-2,-4,0],[1,-4,-7,1,-2,-4,6]],"magazine":[[-2,-6,-8,1,-6,-3,3],[-2,-5,-8,-2,-5,-3,4],[-2,-4,-8,1,-4,-3,0],[-2,-3,-8,-2,-3,-3,4],[-2,-2,-8,1,-1,-4,0],[-2,-2,-3,1,-2,-3,0],[-2,-1,-3,1,-1,-3,3],[-1,-5,-8,0,-5,-3,0],[-1,-3,-8,0,-3,-3,0],[1,-5,-8,1,-5,-3,4],[1,-3,-8,1,-3,-3,4]],"emp_cell":[[-2,-6,-8,1,-6,-3,4],[-2,-5,-8,1,-1,-8,0],[-2,-5,-7,1,-5,-3,0],[-2,-4,-7,-2,-4,-7,7],[-2,-4,-6,1,-4,-6,0],[-2,-4,-5,-2,-4,-5,7],[-2,-4,-4,1,-4,-3,0],[-2,-3,-7,1,-1,-7,0],[-2,-3,-6,-2,-3,-6,7],[-2,-3,-5,1,-1,-5,0],[-2,-3,-4,-2,-3,-4,7],[-2,-3,-3,1,-2,-3,0],[-2,-2,-6,1,-1,-6,0],[-2,-2,-4,1,-1,-4,0],[-2,-1,-3,1,-1,-3,3],[-1,-4,-7,0,-4,-7,0],[-1,-4,-5,0,-4,-5,0],[-1,-3,-6,0,-3,-6,0],[-1,-3,-4,0,-3,-4,0],[1,-4,-7,1,-4,-7,7],[1,-4,-5,1,-4,-5,7],[1,-3,-6,1,-3,-6,7],[1,-3,-4,1,-3,-4,7]],"standard_grip":[[-2,-10,-14,1,-10,-10,4],[-2,-9,-14,1,-9,-12,0],[-2,-9,-11,1,-9,-11,4],[-2,-8,-13,1,-7,-9,0],[-2,-6,-12,1,-5,-10,0],[-2,-6,-9,1,-6,-9,4],[-2,-5,-9,1,-1,-9,0],[-2,-5,-8,1,-4,-8,0],[-2,-4,-11,1,-3,-10,0],[-2,-4,-7,1,-4,-7,0],[-2,-3,-8,1,-3,-8,4],[-2,-2,-10,1,-1,-10,0],[-2,-2,-8,1,-1,-6,0]],"light_grip":[[-2,-9,-13,0,-9,-9,4],[-2,-8,-13,0,-7,-9,0],[-2,-6,-12,0,-5,-10,0],[-2,-6,-9,0,-6,-9,4],[-2,-5,-9,0,-1,-9,0],[-2,-5,-8,0,-4,-8,0],[-2,-4,-11,0,-3,-10,0],[-2,-4,-7,0,-4,-7,0],[-2,-3,-8,0,-3,-8,4],[-2,-2,-10,0,-1,-10,0],[-2,-2,-8,0,-1,-6,0]],"heavy_grip":[[-3,-12,-16,2,-12,-9,4],[-2,-11,-15,1,-11,-11,0],[-2,-10,-14,1,-9,-12,0],[-2,-10,-11,1,-10,-10,0],[-2,-9,-11,1,-9,-11,4],[-2,-8,-13,1,-7,-9,0],[-2,-6,-12,1,-5,-10,0],[-2,-6,-9,1,-6,-9,4],[-2,-5,-9,1,-1,-9,0],[-2,-5,-8,1,-4,-8,0],[-2,-4,-11,1,-3,-10,0],[-2,-4,-7,1,-4,-7,0],[-2,-3,-8,1,-3,-8,4],[-2,-2,-10,1,-1,-10,0],[-2,-2,-8,1,-1,-6,0]],"iron_sight":[[-2,7,-4,-2,8,-4,0],[-1,4,-9,0,6,-6,4],[-1,7,-9,0,8,-8,0],[-1,7,-4,0,7,-4,3],[1,7,-4,1,8,-4,0]],"scope":[[-2,9,-7,-2,9,-7,3],[-1,4,-9,0,7,-6,4],[-1,8,-10,0,10,-4,0],[-1,8,-3,0,9,-3,5],[-1,11,-9,0,11,-9,3],[1,9,-7,1,9,-7,3]],"holo_sight":[[-2,6,-6,1,6,-6,0],[-2,7,-6,-2,9,-6,0],[-1,4,-9,0,5,-6,4],[-1,6,-8,0,6,-7,3],[-1,7,-6,0,8,-6,5],[-1,9,-6,1,9,-6,0],[1,7,-6,1,8,-6,0]],"frame":[[-3,1,-9,-3,2,11,3],[-2,-2,-4,1,-1,-4,4],[-2,-2,-3,-2,-1,-1,4],[-2,0,-12,1,5,-10,2],[-2,0,-9,1,2,12,2],[-2,3,-9,-2,3,-9,2],[-2,3,-7,-2,3,-5,2],[-2,3,-3,-2,3,-1,2],[-2,3,1,-2,3,3,2],[-2,3,5,-2,3,7,2],[-2,3,9,-2,3,11,2],[-1,-2,-3,0,-1,-3,3],[-1,-2,-1,1,-1,-1,4],[-1,6,-12,0,6,-11,3],[1,-2,-3,1,-1,-2,4],[1,3,-9,1,3,-9,2],[1,3,-7,1,3,-5,2],[1,3,-3,1,3,-1,2],[1,3,1,1,3,3,2],[1,3,5,1,3,7,2],[1,3,9,1,3,11,2],[2,1,-9,2,2,11,3]]}};
+  var KINDS = ['BARREL', 'CELL', 'GRIP', 'OPTIC'], KIND_NAME = { BARREL: 'BARREL', CELL: 'CELL', GRIP: 'GRIP', OPTIC: 'OPTIC', CORE: 'CORE', ROLL: 'ROLL' };
+  var LOWER = { CHARGE_TIME: 1, RECHARGE: 1, SPREAD: 1 };
+  var TIER = [1.0, 1.25, 1.55, 1.9, 2.3], TIER_COL = ['#9AA3B5', '#19D3B0', '#4DA3FF', '#B58CFF', '#FFD23A'], ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+  var ROLLS = ['Normal', 'Rare', 'Epic', 'S Tier'], ROLL_W = [1.0, 1.10, 1.20, 1.35], ROLL_P = [1.0, 1.05, 1.10, 1.15], ROLL_COL = ['#9AA3B5', '#4DA3FF', '#B58CFF', '#FFD23A'];
+  var ROLE_COL = [null, null, '#2E343D', '#D9B23A', '#14181E', '#19D3B0', '#FF6B5C', '#B58CFF'];
+  var STAT_NAME = { DAMAGE: 'Damage', PIERCING: 'Piercing', RANGE: 'Range', FIRE_RATE: 'Fire rate', CAPACITY: 'Capacity', RECHARGE: 'Recharge', SPREAD: 'Spread', ZOOM: 'Zoom', HEAT_CAP: 'Heat', DURABILITY: 'Durability' };
+  var STAT_MAX = { DAMAGE: 20, PIERCING: 75, RANGE: 160, FIRE_RATE: 12, CAPACITY: 100, RECHARGE: 120, SPREAD: 6, ZOOM: 6, HEAT_CAP: 200, DURABILITY: 2000 };
+  var MAT = {}; D.mats.forEach(function (m) { MAT[m.id] = m; });
+  var TYPES = {}; KINDS.forEach(function (k) { TYPES[k] = Object.keys(D.types).filter(function (t) { return D.types[t].kind === k; }); });
+  function shortName(t) { return D.types[t].name.replace(/ (Barrel|Cell|Grip|Sight)$/, ''); }
+
+  // the sheet, by the server's steps: base, the Core's tier, each part's changes kept by its roll, then the weapon's roll
+  function compute(plan) {
+    var s = {}, k;
+    for (k in D.base) s[k] = LOWER[k] ? D.base[k] / TIER[plan.tier - 1] : D.base[k] * TIER[plan.tier - 1];
+    KINDS.forEach(function (kind) {
+      var p = plan.parts[kind], mat = MAT[p.mat], band = D.bands[String(mat.band)] || {}, m = {};
+      [D.types[p.type].mods, band[kind], band.ANY, mat.own[kind]].forEach(function (src) { for (var st in (src || {})) { m[st] = m[st] || [0, 0]; m[st][0] += src[st][0]; m[st][1] += src[st][1]; } });
+      for (var st in m) { var after = ((s[st] || 0) + m[st][0]) * (1 + m[st][1] / 100); s[st] = (s[st] || 0) + (after - (s[st] || 0)) * ROLL_P[plan.roll]; }
+    });
+    for (k in s) s[k] = Math.max(0, LOWER[k] ? s[k] / ROLL_W[plan.roll] : s[k] * ROLL_W[plan.roll]);
+    s.PIERCING = Math.min(75, s.PIERCING || 0); s.RANGE = Math.min(160, s.RANGE || 0);
+    return s;
+  }
+  function number(st, v) { if (st === 'PIERCING') return Math.round(v) + '%'; if (st === 'ZOOM') return v.toFixed(1) + 'x'; if (st === 'DAMAGE' || st === 'FIRE_RATE' || st === 'SPREAD') return v.toFixed(1); return String(Math.round(v)); }
+  function share(st, v) { return Math.min(1, Math.sqrt(Math.max(0, v) / STAT_MAX[st])); }
+  function better(st, now, was) { if (Math.abs(now - was) < 0.005 * Math.max(1, Math.abs(was))) return 0; return (LOWER[st] ? now < was : now > was) ? 1 : -1; }
+  function startPlan() { return { tier: 2, roll: 0, parts: { BARREL: { type: 'focused_barrel', mat: 'tetrium' }, CELL: { type: 'energy_cell', mat: 'steel' }, GRIP: { type: 'standard_grip', mat: 'magnatite' }, OPTIC: { type: 'iron_sight', mat: 'tetrium' } } }; }
+  function copy(plan) { return JSON.parse(JSON.stringify(plan)); }
+  function shade(hex, f) { var n = parseInt(hex.slice(1), 16), r = Math.min(255, Math.round((n >> 16) * f)), g = Math.min(255, Math.round(((n >> 8) & 255) * f)), b = Math.min(255, Math.round((n & 255) * f)); return 'rgb(' + r + ',' + g + ',' + b + ')'; }
+  function hash(x, y, z) { var h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791); h = ((h ^ (h >> 13)) * 1274126177) >>> 0; return (h % 1000) / 1000; }
+  function roleColour(role, mat, glow) { return role === 0 ? mat : role === 1 ? glow : ROLE_COL[role]; }
+
+  // a part's picture: its voxels seen from the side, one pixel a voxel, nearest side drawn last, each pixel in one of three shades
+  var ICONS = {};
+  function icon(name, mat, glow) {
+    var key = name + mat + glow; if (ICONS[key]) return ICONS[key];
+    var boxes = D.vox[name], z0 = 99, z1 = -99, y0 = 99, y1 = -99;
+    boxes.forEach(function (b) { z0 = Math.min(z0, b[2]); z1 = Math.max(z1, b[5]); y0 = Math.min(y0, b[1]); y1 = Math.max(y1, b[4]); });
+    var c = document.createElement('canvas'); c.width = z1 - z0 + 3; c.height = y1 - y0 + 3; var ctx = c.getContext('2d');
+    boxes.slice().sort(function (a, b) { return b[3] - a[3]; }).forEach(function (b) {
+      var col = roleColour(b[6], mat, glow);
+      for (var z = b[2]; z <= b[5]; z++) for (var y = b[1]; y <= b[4]; y++) { ctx.fillStyle = shade(col, b[6] === 1 || b[6] === 5 ? 1 : [1, 0.86, 0.72][Math.floor(hash(z, y, b[6]) * 3)]); ctx.fillRect(z - z0 + 1, y1 - y + 1, 1, 1); }
+    });
+    return (ICONS[key] = { url: c.toDataURL(), w: c.width, h: c.height });
+  }
+  function img(name, mat, glow, scale) { var i = icon(name, mat, glow), e = document.createElement('img'); e.src = i.url; e.width = i.w * scale; e.height = i.h * scale; e.alt = ''; return e; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function place(e, x, y, w, h) { e.style.left = x + 'px'; e.style.top = y + 'px'; if (w != null) e.style.width = w + 'px'; if (h != null) e.style.height = h + 'px'; return e; }
+
+  // the weapon as the game builds it: the frame, the Core and one part a slot, each a group of the real boxes
+  var FLY = { BARREL: [0, 0, 26], CELL: [0, -14, 0], GRIP: [0, -16, -8], OPTIC: [0, 16, -4], CORE: [0, 20, 0], FRAME: [0, 0, 0] };
+  var APART = { BARREL: [0, 2, 13], CELL: [0, -9, 3], GRIP: [0, -8, -10], OPTIC: [0, 11, -9], CORE: [0, 13, 4], FRAME: [0, 0, 0] };
+  function Gun(canvas, w, h, span) {
+    var self = this; this.canvas = canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, alpha: true });
+    this.renderer.setSize(w, h, false);
+    this.scene = new THREE.Scene();
+    var a = h / w; this.camera = new THREE.OrthographicCamera(-span / 2, span / 2, span * a / 2, -span * a / 2, -400, 400);
+    this.camera.position.set(-60, 14, 0); this.camera.lookAt(0, 0, 0);
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.62));
+    var sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-40, 60, -20); this.scene.add(sun);
+    this.root = new THREE.Group(); this.scene.add(this.root); this.root.position.set(0, 1, -5);
+    this.groups = {}; this.apart = 0; this.apartTo = 0; this.spin = 0.45; this.turn = true; this.shown = {};
+    var drag = null;
+    canvas.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, s: self.spin }; self.turn = false; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; });
+    canvas.addEventListener('pointermove', function (e) { if (drag) self.spin = drag.s + (e.clientX - drag.x) * 0.012; });
+    canvas.addEventListener('pointerup', function () { drag = null; canvas.style.cursor = 'grab'; });
+  }
+  Gun.prototype.build = function (slot, name, mat, glow, fly) {
+    var key = name + mat + glow; if (this.shown[slot] === key) return; this.shown[slot] = key;
+    var old = this.groups[slot]; if (old) this.root.remove(old);
+    var g = new THREE.Group();
+    D.vox[name].forEach(function (b) {
+      var col = roleColour(b[6], mat, glow), lit = b[6] === 1 || b[6] === 5;
+      var m = lit ? new THREE.MeshBasicMaterial({ color: col }) : new THREE.MeshLambertMaterial({ color: shade(col, [1, 0.9, 0.8][Math.floor(hash(b[0], b[1], b[2]) * 3)]) });
+      var mesh = new THREE.Mesh(new THREE.BoxGeometry(b[3] - b[0] + 1, b[4] - b[1] + 1, b[5] - b[2] + 1), m);
+      mesh.position.set((b[0] + b[3] + 1) / 2, (b[1] + b[4] + 1) / 2, (b[2] + b[5] + 1) / 2); g.add(mesh);
+    });
+    g.userData.fly = fly && old ? 1 : 0; g.userData.slot = slot; this.groups[slot] = g; this.root.add(g);
+  };
+  Gun.prototype.set = function (plan) {
+    var glow = TIER_COL[plan.tier - 1], self = this;
+    this.build('FRAME', 'frame', '#888', glow, false); this.build('CORE', 'weapon_core', '#888', glow, true);
+    KINDS.forEach(function (k) { self.build(k, plan.parts[k].type, MAT[plan.parts[k].mat].colour, glow, true); });
+  };
+  Gun.prototype.frame = function (dt) {
+    if (this.turn) this.spin += dt * 0.35;
+    this.root.rotation.y = this.spin;
+    this.apart += (this.apartTo - this.apart) * Math.min(1, dt * 7);
+    for (var s in this.groups) { var g = this.groups[s], f = FLY[s], a = APART[s]; g.userData.fly *= Math.pow(0.002, dt); g.position.set(f[0] * g.userData.fly + a[0] * this.apart, f[1] * g.userData.fly + a[1] * this.apart, f[2] * g.userData.fly + a[2] * this.apart); }
+    this.renderer.render(this.scene, this.camera);
+  };
+  /** Where a slot's piece is drawn, in the canvas's own pixels (for B's lines). */
+  Gun.prototype.spot = function (slot, w, h) {
+    var g = this.groups[slot]; if (!g) return [0, 0];
+    var box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()).project(this.camera);
+    return [(c.x + 1) / 2 * w, (1 - c.y) / 2 * h];
+  };
+
+  var STAGES = [];
+  function pips(st, now, was, n) {
+    var p = el('span', 'pips'), a = Math.round(share(st, now) * n), b = Math.round(share(st, was) * n), up = better(st, now, was);
+    for (var i = 0; i < n; i++) { var x = el('i'); if (i < Math.min(a, b)) x.className = 'f'; else if (i < a) x.className = up >= 0 ? 'g' : 'f'; else if (i < b) x.className = 'r'; p.appendChild(x); }
+    return p;
+  }
+  function deltaText(st, now, was) { var d = better(st, now, was); if (!d) return null; var pct = was ? Math.round((now - was) / was * 100) : 0; var e = el('span', 'delta ' + (d > 0 ? 'up' : 'down'), (now > was ? '▲' : '▼') + (pct ? ' ' + (pct > 0 ? '+' : '') + pct + '%' : '')); return e; }
+  function header(screen) {
+    var bar = el('div', 'abs bar'); bar.appendChild(el('span', null, 'WEAPON ASSEMBLER')); screen.appendChild(bar);
+    var b = el('div', 'tab', 'BUILD'); b.style.right = '82px'; bar.appendChild(b); var p = el('div', 'tab on', 'PLAN'); p.style.right = '12px'; bar.appendChild(p);
+  }
+
+  // ---------------------------------------------------------------- A: the bench
+  function benchA(screen) {
+    var plan = startPlan(), kept = copy(plan), tab = 'BARREL', tried = null;
+    header(screen);
+    var canvas = el('canvas', 'gun'); place(canvas, 8, 36, 372, 226); screen.appendChild(canvas);
+    var gun = new Gun(canvas, 186, 113, 62); gun.set(plan);
+    var hint = el('div', 'abs hint', 'DRAG TO TURN'); place(hint, 16, 242); screen.appendChild(hint);
+    var card = el('div', 'abs'); place(card, 388, 36, 204, 226); card.style.border = '2px solid var(--line)'; card.style.background = 'var(--slot)'; card.style.padding = '6px 8px'; screen.appendChild(card);
+    var tray = el('div', 'abs'); place(tray, 8, 268, 584, 188); tray.style.border = '2px solid var(--line)'; tray.style.background = 'var(--slot)'; screen.appendChild(tray);
+    function showing() { return tried || plan; }
+    function drawCard() {
+      card.textContent = '';
+      var now = compute(showing()), was = compute(kept === plan ? plan : (tried ? plan : kept));
+      var fp = now.DAMAGE * now.FIRE_RATE, fpWas = was.DAMAGE * was.FIRE_RATE;
+      var top = el('div'); top.style.display = 'flex'; top.style.alignItems = 'baseline'; top.style.gap = '6px';
+      top.appendChild(el('span', 'big', fp.toFixed(1))); top.appendChild(el('span', 'label', 'FIREPOWER'));
+      if (Math.abs(fp - fpWas) > 0.05) top.appendChild(el('span', 'delta ' + (fp > fpWas ? 'up' : 'down'), fp > fpWas ? '▲' : '▼'));
+      card.appendChild(top);
+      var sub2 = el('div', 'hint', tried ? 'TRYING: CLICK TO KEEP' : 'DAMAGE x FIRE RATE'); sub2.style.marginBottom = '4px'; if (tried) sub2.style.color = 'var(--gold)'; card.appendChild(sub2);
+      ['DAMAGE', 'FIRE_RATE', 'RANGE', 'SPREAD', 'CAPACITY', 'RECHARGE', 'HEAT_CAP', 'PIERCING', 'ZOOM', 'DURABILITY'].forEach(function (st) {
+        var row = el('div'); row.style.display = 'grid'; row.style.gridTemplateColumns = '74px 62px 1fr'; row.style.alignItems = 'center'; row.style.height = '17px';
+        row.appendChild(el('span', 'label', STAT_NAME[st].toUpperCase())); row.appendChild(pips(st, now[st], was[st], 6));
+        var v = el('span', null, number(st, now[st])); v.style.textAlign = 'right'; var d = better(st, now[st], was[st]); if (d) v.style.color = d > 0 ? 'var(--green)' : 'var(--red)';
+        row.appendChild(v); card.appendChild(row);
+      });
+    }
+    function drawTray() {
+      tray.textContent = '';
+      var tabs = el('div'); tabs.style.display = 'flex'; tabs.style.gap = '4px'; tabs.style.padding = '6px 6px 0';
+      ['BARREL', 'CELL', 'GRIP', 'OPTIC', 'CORE', 'ROLL'].forEach(function (k) {
+        var b = el('button', 'btn' + (k === tab ? ' on' : ''), KIND_NAME[k]); b.type = 'button'; b.style.display = 'flex'; b.style.alignItems = 'center'; b.style.gap = '4px';
+        if (plan.parts[k]) b.insertBefore(img(plan.parts[k].type, MAT[plan.parts[k].mat].colour, TIER_COL[plan.tier - 1], 1), b.firstChild);
+        b.addEventListener('click', function () { tab = k; tried = null; gun.set(plan); drawTray(); drawCard(); }); tabs.appendChild(b);
+      });
+      var from = el('button', 'btn', 'FROM BUILD'); from.type = 'button'; from.style.marginLeft = 'auto'; from.addEventListener('click', function () { kept = copy(plan); plan = startPlan(); tried = null; gun.set(plan); drawTray(); drawCard(); }); tabs.appendChild(from);
+      tray.appendChild(tabs);
+      var grid = el('div'); grid.style.display = 'flex'; grid.style.gap = '6px'; grid.style.padding = '8px 6px 6px'; tray.appendChild(grid);
+      function tile(node, name, on, apply) {
+        var t = el('div', 'tile' + (on ? ' on' : '')); t.style.width = tab === 'CORE' ? '104px' : '136px'; t.style.height = '92px'; t.appendChild(node); t.appendChild(el('span', null, name));
+        t.addEventListener('mouseenter', function () { tried = copy(plan); apply(tried); gun.set(tried); drawCard(); });
+        t.addEventListener('mouseleave', function () { tried = null; gun.set(plan); drawCard(); });
+        t.addEventListener('click', function () { kept = copy(plan); apply(plan); tried = null; gun.set(plan); drawTray(); drawCard(); });
+        grid.appendChild(t);
+      }
+      if (plan.parts[tab]) {
+        TYPES[tab].forEach(function (t) { tile(img(t, MAT[plan.parts[tab].mat].colour, TIER_COL[plan.tier - 1], tab === 'BARREL' ? 6 : 7), shortName(t), plan.parts[tab].type === t, function (p) { p.parts[tab].type = t; }); });
+        var strip = el('div'); strip.style.display = 'flex'; strip.style.gap = '4px'; strip.style.padding = '2px 6px'; strip.style.alignItems = 'center';
+        strip.appendChild(el('span', 'label', 'METAL'));
+        var name = el('span', null, MAT[plan.parts[tab].mat].name); name.style.marginLeft = '6px'; name.style.color = 'var(--teal)';
+        D.mats.forEach(function (m) {
+          var i = el('div', 'ingot' + (plan.parts[tab].mat === m.id ? ' on' : '')); i.style.background = m.colour; i.appendChild(el('i')); i.appendChild(el('b', null, String(m.band))); i.title = m.name + ', band ' + m.band;
+          i.addEventListener('mouseenter', function () { tried = copy(plan); tried.parts[tab].mat = m.id; gun.set(tried); drawCard(); name.textContent = m.name; });
+          i.addEventListener('mouseleave', function () { tried = null; gun.set(plan); drawCard(); name.textContent = MAT[plan.parts[tab].mat].name; });
+          i.addEventListener('click', function () { kept = copy(plan); plan.parts[tab].mat = m.id; tried = null; gun.set(plan); drawTray(); drawCard(); });
+          strip.appendChild(i);
+        });
+        strip.appendChild(name); tray.appendChild(strip);
+      } else if (tab === 'CORE') {
+        ROMAN.forEach(function (r, i) { tile(img('weapon_core', '#888', TIER_COL[i], 5), 'Tier ' + r, plan.tier === i + 1, function (p) { p.tier = i + 1; }); });
+        tray.appendChild(place(el('div', 'abs hint', 'THE CORE SETS THE TIER: EVERY STAT GROWS WITH IT, AND ITS GLOW SHOWS ON THE WEAPON'), 8, 146));
+      } else {
+        ROLLS.forEach(function (r, i) { var gem = el('div'); gem.style.width = '36px'; gem.style.height = '36px'; gem.style.margin = 'auto'; gem.style.background = ROLL_COL[i]; gem.style.clipPath = 'polygon(50% 0, 100% 35%, 80% 100%, 20% 100%, 0 35%)'; tile(gem, r, plan.roll === i, function (p) { p.roll = i; }); });
+        tray.appendChild(place(el('div', 'abs hint', 'A ROLL IS LUCK AT THE ASSEMBLER (A CATALYST SHIFTS THE ODDS). HERE YOU SEE WHAT EACH WOULD GIVE'), 8, 146));
+      }
+      tray.appendChild(place(el('div', 'abs hint', 'NOTHING IS SPENT HERE'), 8, 166));
+    }
+    drawTray(); drawCard();
+    STAGES.push(function (dt) { gun.frame(dt); });
+  }
+
+  // ---------------------------------------------------------------- B: pulled apart
+  function apartB(screen) {
+    var plan = startPlan(), kept = copy(plan), held = false, shut = 0;
+    header(screen);
+    var canvas = el('canvas', 'gun'); place(canvas, 8, 36, 584, 300); screen.appendChild(canvas);
+    var gun = new Gun(canvas, 292, 150, 96); gun.turn = false; gun.spin = 0.25; gun.apartTo = 1; gun.set(plan);
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'abs'); svg.style.left = '8px'; svg.style.top = '36px'; svg.style.pointerEvents = 'none'; svg.setAttribute('width', 584); svg.setAttribute('height', 300); screen.appendChild(svg);
+    var SPOT = { OPTIC: [14, 44, 150], CORE: [222, 44, 132], BARREL: [424, 60, 162], GRIP: [14, 228, 150], CELL: [300, 244, 150] }, cards = {};
+    var strip = el('div', 'abs'); place(strip, 8, 342, 584, 114); strip.style.display = 'grid'; strip.style.gridTemplateColumns = 'repeat(5, 1fr)'; strip.style.gap = '4px'; screen.appendChild(strip);
+    var snap = el('button', 'btn abs', 'SNAP TOGETHER'); snap.type = 'button'; place(snap, 452, 300); screen.appendChild(snap);
+    snap.addEventListener('click', function () { held = !held; snap.textContent = held ? 'PULL APART' : 'SNAP TOGETHER'; snap.classList.toggle('on', held); });
+    function changed() { gun.set(plan); shut = 0.9; draw(); }
+    function draw() {
+      Object.keys(SPOT).forEach(function (slot) {
+        var c = cards[slot]; if (!c) { c = cards[slot] = el('div', 'cardlet'); place(c, SPOT[slot][0], SPOT[slot][1], SPOT[slot][2]); screen.appendChild(c); }
+        c.textContent = '';
+        var glow = TIER_COL[plan.tier - 1], row = el('div', 'row'), left = el('button', 'arrow', '<'), right = el('button', 'arrow', '>'); left.type = right.type = 'button';
+        var mid = el('div'); mid.style.flex = '1'; mid.style.textAlign = 'center';
+        if (slot === 'CORE') {
+          mid.appendChild(img('weapon_core', '#888', glow, 3));
+          left.addEventListener('click', function () { kept = copy(plan); plan.tier = (plan.tier + 3) % 5 + 1; changed(); }); right.addEventListener('click', function () { kept = copy(plan); plan.tier = plan.tier % 5 + 1; changed(); });
+          row.appendChild(left); row.appendChild(mid); row.appendChild(right); c.appendChild(row);
+          var n = el('div', null, 'CORE  TIER ' + ROMAN[plan.tier - 1]); n.style.textAlign = 'center'; n.style.color = glow; c.appendChild(n);
+        } else {
+          var p = plan.parts[slot], list = TYPES[slot];
+          mid.appendChild(img(p.type, MAT[p.mat].colour, glow, 2));
+          left.addEventListener('click', function () { kept = copy(plan); p.type = list[(list.indexOf(p.type) + list.length - 1) % list.length]; changed(); });
+          right.addEventListener('click', function () { kept = copy(plan); p.type = list[(list.indexOf(p.type) + 1) % list.length]; changed(); });
+          row.appendChild(left); row.appendChild(mid); row.appendChild(right); c.appendChild(row);
+          var name = el('div', null, D.types[p.type].name); name.style.textAlign = 'center'; c.appendChild(name);
+          var dots = el('div', 'row'); dots.style.flexWrap = 'wrap'; dots.style.gap = '2px'; dots.style.justifyContent = 'center';
+          D.mats.forEach(function (m) { var d = el('div', 'dot' + (p.mat === m.id ? ' on' : '')); d.style.background = m.colour; d.title = m.name + ', band ' + m.band; d.addEventListener('click', function () { kept = copy(plan); p.mat = m.id; changed(); }); dots.appendChild(d); });
+          c.appendChild(dots);
+        }
+      });
+      strip.textContent = '';
+      var now = compute(plan), was = compute(kept);
+      ['DAMAGE', 'FIRE_RATE', 'RANGE', 'SPREAD', 'PIERCING', 'CAPACITY', 'RECHARGE', 'HEAT_CAP', 'ZOOM', 'DURABILITY'].forEach(function (st) {
+        var d = el('div', 'dial'), top = el('div'); top.style.display = 'flex'; top.style.justifyContent = 'space-between'; top.style.alignItems = 'baseline';
+        var n = el('span', 'n', number(st, now[st])); var b = better(st, now[st], was[st]); if (b) { n.style.color = b > 0 ? 'var(--green)' : 'var(--red)'; n.classList.add('pop'); }
+        top.appendChild(n); var dt = deltaText(st, now[st], was[st]); if (dt) top.appendChild(dt); d.appendChild(top);
+        d.appendChild(pips(st, now[st], was[st], 9)); var lb = el('span', 'label', STAT_NAME[st].toUpperCase()); lb.style.fontSize = '14px'; d.appendChild(lb); strip.appendChild(d);
+      });
+    }
+    draw();
+    STAGES.push(function (dt) {
+      shut = Math.max(0, shut - dt); gun.apartTo = held || shut > 0.25 ? 0 : 1; gun.frame(dt);
+      svg.textContent = '';
+      Object.keys(SPOT).forEach(function (slot) {
+        var s = gun.spot(slot, 584, 300), c = SPOT[slot], cx = c[0] - 8 + c[2] / 2, cy = c[1] - 36 + (c[1] > 150 ? 0 : 76);
+        var l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); l.setAttribute('x1', cx); l.setAttribute('y1', cy); l.setAttribute('x2', s[0]); l.setAttribute('y2', s[1]); l.setAttribute('stroke', '#2A2F3A'); l.setAttribute('stroke-width', 2); svg.appendChild(l);
+        var d = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); d.setAttribute('x', s[0] - 3); d.setAttribute('y', s[1] - 3); d.setAttribute('width', 6); d.setAttribute('height', 6); d.setAttribute('fill', '#19D3B0'); svg.appendChild(d);
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------- C: the test lane
+  function laneC(screen) {
+    var plan = startPlan(), sheet = compute(plan);
+    header(screen);
+    var canvas = el('canvas', 'gun'); place(canvas, 8, 36, 584, 236); canvas.style.cursor = 'default'; screen.appendChild(canvas);
+    var gun = new Gun(canvas, 292, 118, 150); gun.turn = false; gun.spin = 0; gun.root.position.set(0, 2, -62); gun.set(plan);
+    gun.camera.position.set(-60, 6, 0); gun.camera.lookAt(0, 0, 0);
+    // the lane: a floor, distance posts, a dummy
+    var floor = new THREE.Mesh(new THREE.BoxGeometry(30, 1, 170), new THREE.MeshLambertMaterial({ color: '#141A22' })); floor.position.set(0, -14, 10); gun.scene.add(floor);
+    for (var z = -40; z <= 80; z += 20) { var post = new THREE.Mesh(new THREE.BoxGeometry(30, 1.2, 1), new THREE.MeshBasicMaterial({ color: '#1F2833' })); post.position.set(0, -13.4, z); gun.scene.add(post); }
+    var dummy = new THREE.Group(); gun.scene.add(dummy);
+    [[0, -7, 0, 6, 12, 5, '#3F8F5A'], [0, 3, 0, 8, 8, 8, '#5DB87A'], [0, -2, -4, 6, 4, 5, '#3F8F5A'], [0, 4, -4.2, 6, 2, 0.6, '#14181E'], [0, -13, 0, 12, 1, 12, '#2A2F3A']].forEach(function (b) { var m = new THREE.Mesh(new THREE.BoxGeometry(b[3], b[4], b[5]), new THREE.MeshLambertMaterial({ color: b[6] })); m.position.set(b[0], b[1], b[2]); dummy.add(m); });
+    var bolts = [], boltMat = new THREE.MeshBasicMaterial({ color: '#19D3B0' });
+    function laneZ() { return -30 + 105 * Math.sqrt(sheet.RANGE / 160); }
+    var ui = {}; ['range', 'hearts', 'mag', 'heat', 'say'].forEach(function (k) { ui[k] = el('div', 'abs'); screen.appendChild(ui[k]); });
+    place(ui.mag, 16, 44); place(ui.heat, 16, 62); place(ui.say, 16, 246);
+    var board = el('canvas', 'abs'); board.width = 44; board.height = 44; place(board, 492, 44, 88, 88); board.style.imageRendering = 'pixelated'; board.style.border = '2px solid var(--line)'; board.style.background = '#0C0E12'; screen.appendChild(board);
+    var bl = el('div', 'abs hint', 'SPREAD'); place(bl, 492, 134); screen.appendChild(bl);
+    var bctx = board.getContext('2d'), hits = [];
+    var figures = el('div', 'abs'); place(figures, 8, 276, 584, 22); figures.style.color = 'var(--muted)'; figures.style.fontSize = '16px'; figures.style.textAlign = 'center'; screen.appendChild(figures);
+    var reels = el('div', 'abs'); place(reels, 8, 300, 584, 156); reels.style.display = 'grid'; reels.style.gridTemplateColumns = '92px repeat(4, 1fr)'; reels.style.gap = '4px'; screen.appendChild(reels);
+    var st = { hp: 20, mag: 0, heat: 0, lock: 0, reload: 0, since: 0, dead: 0, taken: 0, last: 0 };
+    function reset() { sheet = compute(plan); st.mag = Math.round(sheet.CAPACITY); st.hp = 20; st.taken = 0; st.heat = 0; st.lock = 0; st.reload = 0; hits = []; gun.set(plan); drawReels(); }
+    function drawReels() {
+      reels.textContent = '';
+      var glow = TIER_COL[plan.tier - 1], core = el('div', 'cardlet'); core.style.position = 'static';
+      var cr = el('div', 'row'), l = el('button', 'arrow', '<'), r = el('button', 'arrow', '>'); l.type = r.type = 'button'; var mid = el('div'); mid.style.flex = '1'; mid.style.textAlign = 'center'; mid.appendChild(img('weapon_core', '#888', glow, 3));
+      l.addEventListener('click', function () { plan.tier = (plan.tier + 3) % 5 + 1; reset(); }); r.addEventListener('click', function () { plan.tier = plan.tier % 5 + 1; reset(); });
+      cr.appendChild(l); cr.appendChild(mid); cr.appendChild(r); core.appendChild(el('span', 'label', 'CORE')); core.appendChild(cr); var tn = el('div', null, 'Tier ' + ROMAN[plan.tier - 1]); tn.style.color = glow; tn.style.textAlign = 'center'; core.appendChild(tn);
+      core.appendChild(el('span', 'hint', 'NOTHING IS SPENT HERE')); reels.appendChild(core);
+      KINDS.forEach(function (k) {
+        var p = plan.parts[k], list = TYPES[k], c = el('div', 'cardlet'); c.style.position = 'static';
+        c.appendChild(el('span', 'label', k));
+        var row = el('div', 'row'), a = el('button', 'arrow', '<'), b = el('button', 'arrow', '>'); a.type = b.type = 'button'; var m = el('div'); m.style.flex = '1'; m.style.textAlign = 'center'; m.style.height = '50px'; m.style.display = 'grid'; m.style.placeItems = 'center';
+        m.appendChild(img(p.type, MAT[p.mat].colour, glow, k === 'BARREL' ? 3 : 4));
+        a.addEventListener('click', function () { p.type = list[(list.indexOf(p.type) + list.length - 1) % list.length]; reset(); }); b.addEventListener('click', function () { p.type = list[(list.indexOf(p.type) + 1) % list.length]; reset(); });
+        row.appendChild(a); row.appendChild(m); row.appendChild(b); c.appendChild(row);
+        var name = el('div', null, shortName(p.type)); name.style.textAlign = 'center'; c.appendChild(name);
+        var dots = el('div', 'row'); dots.style.flexWrap = 'wrap'; dots.style.gap = '2px'; dots.style.justifyContent = 'center';
+        D.mats.forEach(function (mt) { var d = el('div', 'dot' + (p.mat === mt.id ? ' on' : '')); d.style.background = mt.colour; d.title = mt.name + ', band ' + mt.band; d.addEventListener('click', function () { p.mat = mt.id; reset(); }); dots.appendChild(d); });
+        c.appendChild(dots); reels.appendChild(c);
+      });
+    }
+    reset();
+    STAGES.push(function (dt) {
+      var tz = laneZ(); dummy.position.set(0, 0, tz); dummy.visible = st.dead <= 0;
+      st.dead = Math.max(0, st.dead - dt); if (st.dead <= 0 && st.hp <= 0) { st.hp = 20; st.last = st.taken; st.taken = 0; }
+      st.heat = Math.max(0, st.heat - sheet.HEAT_CAP / 3 * dt); st.lock = Math.max(0, st.lock - dt); st.since += dt;
+      if (st.reload > 0) { st.reload -= dt; if (st.reload <= 0) st.mag = Math.round(sheet.CAPACITY); }
+      if (st.lock <= 0 && st.reload <= 0 && st.since >= 1 / sheet.FIRE_RATE) {
+        st.since = 0; st.mag--; st.heat += 12;
+        var ang = (Math.random() - 0.5) * sheet.SPREAD * Math.PI / 180, b = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 5), boltMat);
+        b.position.set(0, 5, -62 + 25); b.userData = { vy: Math.tan(ang) * 4, a2: (Math.random() - 0.5) * sheet.SPREAD }; gun.scene.add(b); bolts.push(b);
+        b.userData.dy = ang * 180 / Math.PI;
+        if (st.heat >= sheet.HEAT_CAP) { st.heat = sheet.HEAT_CAP; st.lock = 2; }
+        if (st.mag <= 0) st.reload = sheet.RECHARGE / 20;
+      }
+      for (var i = bolts.length - 1; i >= 0; i--) {
+        var bo = bolts[i]; bo.position.z += 260 * dt; bo.position.y += bo.userData.vy * 260 * dt / 4 * 0.6;
+        if (bo.position.z >= tz - 3) {
+          gun.scene.remove(bo); bolts.splice(i, 1);
+          hits.push([bo.userData.a2, bo.userData.dy]); if (hits.length > 14) hits.shift();
+          if (st.dead <= 0) { st.hp -= sheet.DAMAGE; st.taken++; if (st.hp <= 0) st.dead = 0.35; }
+        }
+      }
+      gun.frame(dt);
+      // what is read off the lane
+      ui.range.textContent = Math.round(sheet.RANGE) + ' BLOCKS'; ui.range.className = 'abs label'; place(ui.range, Math.min(470, 8 + (tz + 75) / 150 * 584 - 34), 86);
+      ui.hearts.textContent = ''; for (var hh = 0; hh < 10; hh++) { var left = st.hp - hh * 2; ui.hearts.appendChild(el('i', 'heart' + (left >= 2 ? '' : left > 0 ? ' half' : ' off'))); } place(ui.hearts, Math.min(420, 8 + (tz + 75) / 150 * 584 - 76), 104);
+      ui.mag.textContent = ''; ui.mag.appendChild(el('span', 'label', 'CELL ')); var mp = el('span', 'pips'), full = Math.round(sheet.CAPACITY), shown = Math.min(24, full); for (var q = 0; q < shown; q++) { var x = el('i'); if (q < Math.ceil(st.mag / full * shown)) x.className = 'f'; x.style.width = '4px'; mp.appendChild(x); } ui.mag.appendChild(mp); ui.mag.appendChild(el('span', 'label', st.reload > 0 ? '  RECHARGING' : '  ' + Math.max(0, st.mag)));
+      ui.heat.textContent = ''; ui.heat.appendChild(el('span', 'label', 'HEAT ')); var hp = el('span', 'pips'); for (var w = 0; w < 16; w++) { var y = el('i'); if (w < Math.round(st.heat / sheet.HEAT_CAP * 16)) y.className = st.lock > 0 ? 'r' : 'g'; y.style.width = '6px'; hp.appendChild(y); } ui.heat.appendChild(hp); if (st.lock > 0) { var o = el('span', 'delta down', '  OVERHEATED'); ui.heat.appendChild(o); }
+      var n = Math.ceil(20 / sheet.DAMAGE); ui.say.className = 'abs'; ui.say.style.color = 'var(--gold)'; ui.say.textContent = n + (n === 1 ? ' SHOT' : ' SHOTS') + ' TO DROP A ZOMBIE  ·  ' + (n / sheet.FIRE_RATE).toFixed(1) + ' SECONDS';
+      bctx.clearRect(0, 0, 44, 44); bctx.strokeStyle = '#2A2F3A'; bctx.strokeRect(10.5, 10.5, 23, 23); bctx.strokeRect(17.5, 17.5, 9, 9);
+      hits.forEach(function (h, i2) { bctx.fillStyle = i2 === hits.length - 1 ? '#FFD23A' : '#19D3B0'; bctx.fillRect(Math.round(21 + h[0] * 6), Math.round(21 + h[1] * 6), 2, 2); });
+      figures.textContent = 'DAMAGE ' + number('DAMAGE', sheet.DAMAGE) + '  ·  ' + number('FIRE_RATE', sheet.FIRE_RATE) + ' SHOTS A SECOND  ·  SPREAD ' + number('SPREAD', sheet.SPREAD) + '°  ·  PIERCING ' + number('PIERCING', sheet.PIERCING) + '  ·  ZOOM ' + number('ZOOM', sheet.ZOOM) + '  ·  DURABILITY ' + number('DURABILITY', sheet.DURABILITY);
+    });
+  }
+
+  var BUILD = { A: benchA, B: apartB, C: laneC };
+  Array.prototype.forEach.call(document.querySelectorAll('.screen'), function (screen) {
+    function fit() { screen.style.transform = 'scale(' + screen.parentNode.clientWidth / 600 + ')'; }
+    fit(); window.addEventListener('resize', fit);
+    try { BUILD[screen.getAttribute('data-option')](screen); } catch (e) { screen.appendChild(el('div', 'abs hint', 'THIS SCREEN NEEDS WEBGL: ' + e.message)); console.error(e); }
+  });
+  var last = performance.now();
+  function loop(now) { var dt = Math.min(0.05, (now - last) / 1000); last = now; STAGES.forEach(function (s) { s(dt); }); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+})();
+</script>

@@ -101,6 +101,13 @@ dependencies {
         runtimeOnly fg.deobf("blank:bsp-region-guard:${bsp_region_guard_version}")
         runtimeOnly fg.deobf("blank:bsp-rankup:${bsp_rankup_version}")
         runtimeOnly fg.deobf("blank:bsp-inventorysync:${bsp_inventorysync_version}")
+        // Their GameTest classes name LuckPerms' types, and Forge loads every mod's test classes before it picks the
+        // enabled namespace, so the run needs LuckPerms too: the dev jar BSP-Region Guard keeps for its own runs.
+        if (file(luckperms_dev_jar).exists()) {
+            runtimeOnly files(luckperms_dev_jar)
+        } else {
+            logger.warn("-PwithBsp: ${luckperms_dev_jar} is missing, so the test run will stop at the BSP mods' test classes (see BSP-Region Guard's tools/make_luckperms_dev_jar.py)")
+        }
     }
 
     // GeckoLib: required (animated weapon models), so every run loads it.

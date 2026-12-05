@@ -428,6 +428,55 @@ def frame():
     return f
 
 
+def rifle_frame():
+    """The rifle's rail, back block and trigger alone: what the PLAN tab's weapon is built on (D273)."""
+    f = Part("frame_pulse_repeater_rifle").fill(-2, 0, -12, 1, 3, 14, GUNMETAL).cut(-1, 3, -12, 0, 3, 14)
+    for z in range(-10, 15, 4):
+        f.cut(-2, 3, z, 1, 3, z)
+    f.fill(-3, 1, -11, -3, 2, 13, GOLD).fill(2, 1, -11, 2, 2, 13, GOLD)
+    f.fill(-2, 0, -15, 1, 5, -13, GUNMETAL).fill(-1, 6, -15, 0, 6, -14, GOLD)
+    f.fill(-2, -2, -7, 1, -1, -4, DARK).cut(-1, -2, -6, 0, -1, -5).fill(-1, -2, -6, 0, -1, -6, GOLD)
+    return f
+
+
+def lance_frame():
+    """The Lance's rail, back block and trigger alone."""
+    f = Part("frame_longshot_lance").fill(-2, 0, -14, 1, 3, 14, GUNMETAL).cut(-1, 3, -14, 0, 3, 14)
+    for z in range(-12, 15, 4):
+        f.cut(-2, 3, z, 1, 3, z)
+    f.fill(-3, 1, -13, -3, 2, 13, GOLD).fill(2, 1, -13, 2, 2, 13, GOLD)
+    f.fill(-2, 0, -17, 1, 5, -15, GUNMETAL).fill(-1, 6, -17, 0, 6, -16, GOLD)
+    f.fill(-2, -2, -9, 1, -1, -6, DARK).cut(-1, -2, -8, 0, -1, -7).fill(-1, -2, -8, 0, -1, -8, GOLD)
+    return f
+
+
+# ---- the PLAN tab's weapon (D273): built from the frame, the Core and each fitted part's own model, so a part's shape shows.
+# A part's voxels are drawn where the Laser Pistol has that part; SEATS shifts them to where each other weapon has it, and
+# OWN_SEATS places the parts drawn in a space of their own (the Lance's rails and Long Scope). x the width, y up, z forward.
+SEATS = {
+    "laser_pistol": {"CORE": (0, 0, 0), "BARREL": (0, 0, 0), "CELL": (0, 0, 0), "GRIP": (0, 0, 0), "OPTIC": (0, 0, 0)},
+    "pulse_repeater_rifle": {"CORE": (0, 0, -1), "BARREL": (0, 0, 2), "CELL": (0, 0, 9), "GRIP": (0, 0, -3), "OPTIC": (0, 0, -2), "STOCK": (0, 0, 0)},
+    "longshot_lance": {"CORE": (0, 0, -3), "BARREL": (0, 0, 2), "CELL": (0, 0, 8), "GRIP": (0, 0, -5), "OPTIC": (0, 0, -3), "STOCK": (0, 0, -2)},
+}
+OWN_SEATS = {"longshot_rails": (0, 0, 15), "snap_rails": (0, 0, 15), "long_scope": (-5, 5, -14)}  # its widest stage against the rail's side strip
+
+
+def bounds(part):
+    """A part's box in voxels as (min x, min y, min z, max x, max y, max z), the far faces counted: what model() centres it by."""
+    boxes = part.boxes()
+    return ([min(b[i] for b in boxes) for i in range(3)] + [max(b[i + 3] for b in boxes) + 1 for i in range(3)])
+
+
+def seats(all_parts, frames):
+    """weapon_seats.json: every part's box, each weapon's frame, and where each kind of part sits on each weapon."""
+    return {
+        "parts": {p.name: bounds(p) for p in all_parts},
+        "frames": {name: {"model": f.name, "box": bounds(f)} for name, f in frames.items()},
+        "seats": {name: {kind: list(at) for kind, at in by_kind.items()} for name, by_kind in SEATS.items()},
+        "own": {name: list(at) for name, at in OWN_SEATS.items()},
+    }
+
+
 # ---- models ------------------------------------------------------------------------------------------------------------------
 def face_uv(face, x0, y0, z0, x1, y1, z1):
     """Texture coordinates for a face, taken from the face's own position so the pixel pattern follows the voxels; a span
@@ -548,6 +597,15 @@ def main():
         data, n = model(part)
         (models_dir / f"{part.name}.json").write_text(json.dumps(data, indent=2) + "\n")
         print(f"{part.name}: {len(part.cubes)} voxels -> {n} cubes, gui scale {data['display']['gui']['scale'][0]}")
+    # the three frames the PLAN tab builds a weapon on, and where each part sits on each (not items: the client asks for these models by name)
+    pistol_frame = frame()
+    pistol_frame.name = "frame_laser_pistol"
+    frames = {"laser_pistol": pistol_frame, "pulse_repeater_rifle": rifle_frame(), "longshot_lance": lance_frame()}
+    for f in frames.values():
+        data, n = model(f)
+        (models_dir / f"{f.name}.json").write_text(json.dumps(data, indent=2) + "\n")
+    (ASSETS / "weapon_seats.json").write_text(json.dumps(seats(all_parts, frames), indent=1) + "\n")
+    print(f"frames: {len(frames)}, weapon_seats.json: {len(all_parts)} parts")
     # one item model per catalyst id, each the shared vial model (the tint handler colours the motes per item)
     for name in ("lapis_catalyst", "magnatite_catalyst", "illyrium_catalyst", "allthemodium_catalyst"):
         (models_dir / f"{name}.json").write_text(json.dumps({"parent": "bsp_weapons:item/catalyst"}, indent=2) + "\n")

@@ -495,7 +495,7 @@ Nothing here can be seen until the Longshot Lance exists; these are for then:
 
 Headless: 113 required GameTests in all. The `block_damage` batch (2) checks that stone needs 12, planks 6 and obsidian 2400; that stone stands after one hit of 8 and breaks on the second, dropping nothing, while planks drop themselves; that planks and glass go in one and obsidian stands after twenty; that the count lasts ten seconds from the first hit and a later hit starts from nothing; that bedrock, barriers and air take nothing; that a Shatter Totem is never broken, by BSP-Core's word and by the tag; that a shot with no player behind it, a spectator's or an adventure-mode player's breaks nothing; and that another mod's refusal of the block-break event keeps the block. `block_damage_shot` (1) fires two slugs and a lance: the slug breaks the planks it hits and stops there with the block behind whole, one slug cracks stone and leaves it, and the lance leaves its planks untouched.
 
-Not run headless: BSP-Region Guard's `block-break` flag (the run that loads the optional BSP mods does not start: one of them needs LuckPerms' classes, which that run does not have) and spawn protection. Nothing here can be tried in a client until the Longshot Lance exists; these are for then:
+Not run headless: a BSP-Region Guard region that denies `block-break` (the run with the optional BSP mods, `-PwithBsp`, asks Region Guard and gets its yes where no region is drawn; no test draws one) and spawn protection. Nothing here can be tried in a client until the Longshot Lance exists; these are for then:
 - [ ] Two shots break a stone block, one a plank or a pane of glass; the first shot on stone leaves mining cracks that are gone ten seconds later.
 - [ ] Obsidian only ever shows the first faint crack.
 - [ ] A broken block that a bare hand could take (planks, a chest) drops on the ground where it stood, and a chest spills what it held; stone and ores drop nothing.
@@ -562,3 +562,37 @@ To try in a client:
 - [ ] Shoot stone until it breaks: nothing drops. Shoot planks: they drop.
 - [ ] Hover Snap Rails made of a metal that adds Damage: two Damage lines, "-15% from the part" and the metal's gain "from the metal". Snap Rails of iron, and every other part, show one line as before.
 - [ ] TAKE APART a loaded weapon: the rounds land on or beside the Assembler, none lost inside it.
+
+## 2026-11-22: the test run with the optional BSP mods (unreleased)
+
+`./gradlew runGameTestServer -PwithBsp` starts again. It loads BSP-Region Guard, BSP-RankUp and BSP-InventorySync and, because their own test classes name LuckPerms' types, the LuckPerms dev jar BSP-Region Guard keeps in its `libs/` (`luckperms_dev_jar` in `gradle.properties`; a warning is printed if it is missing). All 122 required GameTests pass in that run and in the plain one. In that run the `firing` batch also checks that Region Guard's api answers the PvP and the block-break question for a player outside every region, with a yes to each.
+
+The `region_guard` batch (1) draws a protected region of its own in that run, checks that a stranger's shot breaks no block inside it and breaks one outside, sets its `pvp` flag to deny and checks that a shot is stopped when the shooter, the target or both stand inside, then removes the region. Without the mod that test only checks that everything is allowed. Not run: a real slug hitting a real player inside such a region (a test's player is not in the world for a shot to find); the adapter the shot asks is what is tested.
+
+## 2026-12-05: Fortify, Ward and the dev build (unreleased)
+
+Headless: 125 required GameTests in all, in the plain run and with `-PwithBsp`. The new `base_powers` batch (2) checks that a shot's block damage is multiplied by what is left of the shooter's mining speed at that block (a listener of the test's own slows one player at one block to 0.45, as Fortify V does: a hit of 8 counts 3.6 and stone takes four hits, where the owner's hits and hits elsewhere count whole), that a rule which speeds mining adds nothing and one which forbids it stops the damage; and that Weakness I to VI on the shooter leaves 80, 60, 40, 20, 0 and 0 % of the sheet's Damage on the shot of a Laser Pistol and of a Longshot Lance, while another effect takes nothing.
+
+Not run headless: a real BSP-Core totem with Fortify or Ward. The tests stand in for it with a break-speed listener and a Weakness effect, which are the two things those powers do. To try in a client:
+- [ ] Place a totem with Fortify and have a player outside your team shoot a plank wall beside it with a Longshot Lance: it takes more shots than the same wall away from the totem (five times as many at Fortify X). Your own shots break it at the usual rate.
+- [ ] The raider presses the Siege key and shoots: the wall goes at the usual rate until Siege ends.
+- [ ] Stand inside a stranger's Ward (the Weakness icon shows) and shoot a zombie with a pistol: it takes more shots than outside the Ward.
+
+The dev build compiles and runs against the sibling mods' current jars (BSP-Core 1.29.1, BSP-Region Guard 0.9.0, BSP-InventorySync 0.8.4); BSP-RankUp is held at 0.6.0 for dev runs (the comment in `gradle.properties` says why). The versions the mod asks of them at run time are unchanged.
+
+## 2026-12-05: the PLAN tab as a workbench (unreleased)
+
+Headless: 127 required GameTests in all, in the plain run and with `-PwithBsp`. Two more in the `plan` batch: every part type and the Core has a seat on every weapon it fits (a barrel begins where the rail ends, a stock ends where the back block begins, grips and cells hang under the rail, the Core sits on it), each weapon has a frame model among the mod's files, and the Lance's own rails and Long Scope take places of their own; and the tab's layout and figures (ten rows for the pistol and twelve for the Lance in the decided order, both fitting the card; no piece of the tab overlapping another or leaving the 340 by 240; any number of pictures fitting the tray; Firepower; pips; which way a change is a gain; the metals' order with a carried one first; the strip never moved past its ends; a change tried on a copy leaving the plan alone).
+
+Nothing of the tab's drawing runs headless, and none of it has been seen in a client. The weapon in the window is the part most likely to need a correction: it is drawn by new code (`client/WeaponPreview`) that no test can run. To look at:
+- [ ] Open PLAN: the window is wider and taller than BUILD's and stays centred; the BUILD and PLAN tabs sit at its top right; going back to BUILD restores the smaller window and its slots.
+- [ ] **The weapon shows in the window**, the right way up, muzzle to the right at first, turning slowly, lit and coloured like the items, and not cut off or spilling outside the window's frame. Say what you see if it is upside down, mirrored, dark, tiny, huge or missing.
+- [ ] Each piece sits where it belongs: barrel at the rail's end, Core on the rail, optic behind it, grip and cell under it; on the rifle and the Lance also the stock behind the back block. Say which piece floats or overlaps.
+- [ ] Drag the window: the weapon turns with the mouse and stops turning by itself.
+- [ ] Hold the pointer over another barrel's picture: the barrel on the weapon changes shape, the line in the window reads TRYING IT ON: CLICK TO KEEP in gold, and the card's numbers turn green or red with pips to match. Move away: it goes back. Click: the new barrel flies in and stays.
+- [ ] Hold the pointer over an ingot: the part changes colour, the line under the strip names the metal in gold with its band and what it adds. The metals you carry come first with a gold corner. The wheel and the two arrows move along the strip; the count at the right follows.
+- [ ] The CORE tab: five Cores; choosing one changes the glow on the weapon and every figure. The ROLL tab: four gems. The WEAPON tab: a picture for each weapon; choosing the Longshot Lance gives it a STOCK tab, its rails among the barrels, and Charge time and Block damage on the card.
+- [ ] A Lance with a Focused Barrel shows that barrel in the window; with Longshot Rails or Snap Rails, the prongs; with a Long Scope, the scope at its left side.
+- [ ] Click the chosen part's own picture: the slot empties, the foot reads NOT COMPLETE in red with what is missing, and the piece leaves the weapon.
+- [ ] Pictures are the items' own icons at twice their size; say if any name under a picture is cut short in a way that reads badly (the whole name shows under the pointer).
+- [ ] FROM BUILD takes what is in the BUILD slots again.

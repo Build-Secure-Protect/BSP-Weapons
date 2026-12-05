@@ -155,11 +155,11 @@ public class BlockDamageGameTests {
         BlockPos wall = place(h, 6, 2, 6, Blocks.OAK_PLANKS);
         var sheep = net.minecraft.world.entity.EntityType.SHEEP.create(level);
         h.assertTrue(BlockDamage.hit(level, wall, 100, null, now) == Outcome.NONE && BlockDamage.hit(level, wall, 100, sheep, now) == Outcome.NONE, "a shot with no player behind it breaks nothing");
-        p.setGameMode(GameType.SPECTATOR);
+        TestPlayers.setMode(p, GameType.SPECTATOR);
         h.assertTrue(BlockDamage.hit(level, wall, 100, p, now) == Outcome.NONE, "nor a spectator's");
-        p.setGameMode(GameType.ADVENTURE);
+        TestPlayers.setMode(p, GameType.ADVENTURE);
         h.assertTrue(BlockDamage.hit(level, wall, 100, p, now) == Outcome.NONE && !BlockDamage.allowed(level, wall, p), "nor an adventure-mode player's");
-        p.setGameMode(GameType.SURVIVAL);
+        TestPlayers.setMode(p, GameType.SURVIVAL);
         h.assertTrue(level.getBlockState(wall).is(Blocks.OAK_PLANKS) && BlockDamage.taken(level, wall, now) == 0, "the wall is whole and nothing was counted");
         // another mod's no to the block-break event leaves the block standing
         java.util.function.Consumer<net.minecraftforge.event.level.BlockEvent.BreakEvent> veto = e -> { if (e.getPos().equals(wall) && e.getPlayer() == p) e.setCanceled(true); }; // as a claim does: no to this player, yes to its owner

@@ -116,7 +116,7 @@ public class PartItem extends Item {
     }
 
     /** A change as the tooltip writes it: the flat amount, then the percentage. */
-    static String changeText(double flat, double percent) {
+    public static String changeText(double flat, double percent) {
         StringBuilder v = new StringBuilder();
         if (flat != 0) v.append(signed(flat, false));
         if (percent != 0) v.append(flat != 0 ? " " : "").append(signed(percent, true));

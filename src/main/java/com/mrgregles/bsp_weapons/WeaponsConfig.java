@@ -20,6 +20,8 @@ public final class WeaponsConfig {
     public static final ForgeConfigSpec.DoubleValue SHOT_HEAT, HEAT_COOL_SECONDS, BOLT_SPEED, PUSH_SCALE;
     public static final ForgeConfigSpec.IntValue OVERHEAT_LOCK_TICKS, OVERHEAT_DURABILITY, WEAR_PER_SHOT, ENERGY_PER_SHOT;
     public static final ForgeConfigSpec.BooleanValue ASSEMBLED_FULL;
+    public static ForgeConfigSpec.BooleanValue BLOCK_DAMAGE_MINING_RULES;
+    public static ForgeConfigSpec.DoubleValue WEAKNESS_SHOT_DAMAGE;
     public static final ForgeConfigSpec.IntValue ENHANCER_CAPACITY, ENHANCER_MAX_RECEIVE, FIT_CHARGE, UPGRADE_CHARGE, REPAIR_CHARGE;
     public static final ForgeConfigSpec.DoubleValue REPAIR_SHARE;
     public static final ForgeConfigSpec.IntValue FABRICATOR_CAPACITY, FABRICATOR_MAX_RECEIVE, PART_CHARGE, CHIP_CHARGE, ENGRAM_CHARGE, CORE_CHARGE_PER_TIER, CATALYST_CHARGE, ROUND_CHARGE, OTHER_CHARGE, FABRICATE_TICKS;
@@ -55,6 +57,8 @@ public final class WeaponsConfig {
         BLOCK_DAMAGE = b.comment("Whether a projectile weapon's hits damage blocks at all (D26).").define("blockDamage", true);
         BLOCK_DAMAGE_FACTOR = b.comment("A block breaks when the block damage it has taken reaches its blast resistance times this (stone and cobblestone have 6, planks 3, obsidian 1200).").defineInRange("blockDamageFactor", 2.0, 0.01, 1000.0);
         BLOCK_DAMAGE_SECONDS = b.comment("Seconds, from the first hit, within which the hits on a block must add up; after that the block is whole again.").defineInRange("blockDamageSeconds", 10, 1, 600);
+        BLOCK_DAMAGE_MINING_RULES = b.comment("A shot's block damage is cut by whatever slows that player's mining of that block (BSP-Core's Fortify slows everyone but a totem's own side): true or false.").define("blockDamageMiningRules", true);
+        WEAKNESS_SHOT_DAMAGE = b.comment("The share of a shot's Damage each level of Weakness on the shooter takes away (BSP-Core's Ward weakens intruders, levels I to III): 0.2 is a fifth a level; 0 for none.").defineInRange("weaknessShotDamage", 0.2, 0.0, 1.0);
         PUSH_SCALE = b.comment("Multiplies the blocks a chip's push throws the target back (D74; the Knockback chip's data says one block).").defineInRange("pushScale", 1.0, 0.0, 10.0);
         ENERGY_PER_SHOT = b.comment("Forge Energy one shot costs a weapon with an energy cell; its store is Capacity shots' worth (D10).").defineInRange("energyPerShot", 250, 1, 1000000);
         ASSEMBLED_FULL = b.comment("An energy weapon leaves the assembler with a full charge (true) or empty, to be charged first (false). A weapon that loads rounds always leaves empty.").define("assembledFull", true);

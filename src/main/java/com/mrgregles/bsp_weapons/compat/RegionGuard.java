@@ -21,6 +21,16 @@ public final class RegionGuard {
         return LOADED && !pvpBroken;
     }
 
+    /** Whether Region Guard is here but could not be asked: its api was not the one this build knows. For the tests that run with it loaded. */
+    public static boolean failed() {
+        return pvpBroken || blockBroken;
+    }
+
+    /** Whether the mod is installed at all, asked or not. */
+    public static boolean installed() {
+        return LOADED;
+    }
+
     /** Whether {@code attacker} may hurt a player standing at {@code victim} from {@code from}. */
     public static boolean pvpAllowed(ServerLevel level, BlockPos from, BlockPos victim, Player attacker) {
         if (!isLoaded()) return true;

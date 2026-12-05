@@ -29,7 +29,7 @@ import java.util.Map;
  * the seconds it is whole again. Never broken: a Shatter Totem, a block in the {@code bsp_weapons:shot_proof} tag, a
  * block the game makes unbreakable, a block where Region Guard's {@code block-break} flag, the world's spawn protection or border,
  * the shooter's game mode or another mod's answer to a block-break event says no, or by a shot with no player behind
- * it. The running totals live in memory only, a bounded number of them.
+ * it. A hit counts for less where something slows the shooter's mining of that block ({@link #miningShare}). The running totals live in memory only, a bounded number of them.
  */
 public final class BlockDamage {
     public static final TagKey<Block> SHOT_PROOF = TagKey.create(Registries.BLOCK, new ResourceLocation(BspWeapons.MODID, "shot_proof"));
@@ -67,9 +67,23 @@ public final class BlockDamage {
     /** Whether this shooter may damage the block here: a player, in a game mode that breaks blocks, outside spawn protection, inside the world border, where Region Guard allows it. */
     public static boolean allowed(ServerLevel level, BlockPos pos, @Nullable Entity shooter) {
         if (!(shooter instanceof ServerPlayer player) || player.isSpectator()) return false;
+        if (player.level() != level) return false; // the shooter has left this world since firing: nothing here is asked on their behalf
         if (player.blockActionRestricted(level, pos, player.gameMode.getGameModeForPlayer())) return false;
         if (!level.mayInteract(player, pos)) return false; // spawn protection and the world border
         return RegionGuard.blockBreakAllowed(level, pos, player);
+    }
+
+    /**
+     * The share of a shot's block damage that counts here for this player: what is left of their mining speed at this
+     * block once every mod has had its say, never more than the whole. BSP-Core's Fortify slows the mining of blocks near
+     * a fortified totem for everyone but the totem's own side, and lifts that for a raider under Siege; asked this way,
+     * a shot follows the same rule with the same exceptions. Whatever speeds that player's mining through the same event
+     * (BSP-Core's Mining Speed power) is multiplied in before the cap, as it is for a pick (D278). Nothing if a mod forbids the mining outright.
+     */
+    public static double miningShare(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player) {
+        if (!WeaponsConfig.BLOCK_DAMAGE_MINING_RULES.get()) return 1;
+        float speed = net.minecraftforge.event.ForgeEventFactory.getBreakSpeed(player, state, 1f, pos);
+        return Float.isNaN(speed) || speed <= 0 ? 0 : Math.min(1, speed);
     }
 
     /** The damage the block here has taken that still counts. */
@@ -91,6 +105,8 @@ public final class BlockDamage {
         if (!WeaponsConfig.BLOCK_DAMAGE.get() || !(amount > 0) || Double.isInfinite(amount)) return Outcome.NONE;
         BlockState state = level.getBlockState(pos);
         if (proof(state, level, pos) || !allowed(level, pos, shooter)) return Outcome.NONE;
+        amount *= miningShare(level, pos, state, (ServerPlayer) shooter);
+        if (!(amount > 0)) return Outcome.NONE;
         Key key = new Key(level.dimension(), pos.asLong());
         Total total = TOTALS.get(key);
         if (total == null) {

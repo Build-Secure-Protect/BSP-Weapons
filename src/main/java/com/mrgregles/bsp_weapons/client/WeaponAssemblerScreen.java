@@ -48,8 +48,26 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         imageHeight = 232;
     }
 
+    /** The BUILD tab is 300 by 232; the PLAN tab, the Bench, is larger (D274), and the window is centred again when the tab changes. */
+    private void size() {
+        imageWidth = planOpen ? com.mrgregles.bsp_weapons.assembler.Bench.W : 300;
+        imageHeight = planOpen ? com.mrgregles.bsp_weapons.assembler.Bench.H : 232;
+        leftPos = (width - imageWidth) / 2;
+        topPos = Math.max(0, Math.min((height - 232) / 2, height - imageHeight)); // both tabs' windows start at one height, so the tab keys stay under the pointer
+    }
+
+    /** The two tab keys keep their place on the screen whichever window is open: measured from the window's middle. */
+    private int tabBuildX() {
+        return imageWidth / 2 + 64;
+    }
+
+    private int tabPlanX() {
+        return imageWidth / 2 + 106;
+    }
+
     @Override
     protected void init() {
+        size();
         super.init();
         titleLabelX = -1000; // the title is drawn by renderBg in the mod's own style
         inventoryLabelX = -1000;
@@ -73,7 +91,7 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
 
     private boolean wasBusy, planOpen;
     private PlanTab plan;
-    private static final int TAB_BUILD_X = 214, TAB_PLAN_X = 256, TAB_Y = 4, TAB_W = 40, TAB_H = 12;
+    private static final int TAB_Y = 4, TAB_W = 40, TAB_H = 12;
 
     /** Recomputes the sheet, the status line, the odds and the bar strings when a slot's item, count or tag object changes. */
     private void refresh() {
@@ -136,9 +154,9 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         g.fill(x, y, x + imageWidth, y + imageHeight, PANEL);
         frame(g, x, y, imageWidth, imageHeight, DIM);
         g.drawString(font, title, x + 6, y + 6, GOLD, false);
-        g.fill(x + 6, y + 18, x + 294, y + 19, DIM);
-        tab(g, x + TAB_BUILD_X, y + TAB_Y, tabBuild, !planOpen);
-        tab(g, x + TAB_PLAN_X, y + TAB_Y, tabPlan, planOpen);
+        if (!planOpen) g.fill(x + 6, y + 18, x + 294, y + 19, DIM);
+        tab(g, x + tabBuildX(), y + TAB_Y, tabBuild, !planOpen);
+        tab(g, x + tabPlanX(), y + TAB_Y, tabPlan, planOpen);
         if (planOpen) {
             if (plan == null) plan = new PlanTab(font, items, minecraft.player.getInventory());
             plan.render(g, x, y, mouseX, mouseY);
@@ -236,9 +254,10 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
-            if (hovered((int) mouseX, (int) mouseY, TAB_BUILD_X, TAB_Y, TAB_W, TAB_H) || hovered((int) mouseX, (int) mouseY, TAB_PLAN_X, TAB_Y, TAB_W, TAB_H)) {
-                planOpen = hovered((int) mouseX, (int) mouseY, TAB_PLAN_X, TAB_Y, TAB_W, TAB_H);
+            if (hovered((int) mouseX, (int) mouseY, tabBuildX(), TAB_Y, TAB_W, TAB_H) || hovered((int) mouseX, (int) mouseY, tabPlanX(), TAB_Y, TAB_W, TAB_H)) {
+                planOpen = hovered((int) mouseX, (int) mouseY, tabPlanX(), TAB_Y, TAB_W, TAB_H);
                 menu.hideSlots(planOpen);
+                size();
                 return true;
             }
             if (planOpen) return plan != null && plan.click((int) mouseX - leftPos, (int) mouseY - topPos);
@@ -257,7 +276,15 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
     /** With PLAN open no slot is under the pointer, and a release beside the window must not throw the item on the pointer out. */
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (plan != null) plan.release();
         return planOpen || super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    /** A drag across the PLAN tab's weapon turns it. */
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (planOpen) return plan != null && plan.drag(dragX);
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override

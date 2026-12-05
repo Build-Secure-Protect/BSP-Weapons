@@ -1,0 +1,239 @@
+<title>PLAN Sheet Rows</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: header; three options, each the PLAN tab drawn at the game's 300 x 232 pixels (shown at 2x) beside its notes; then the points to decide. BSP dark-board look, single theme by choice. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  header { max-width: 1240px; margin: 0 auto 16px; display: grid; gap: 6px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0; color: var(--gold); text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 80ch; }
+  .two { max-width: 1240px; margin: 0 auto 16px; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+  .one { max-width: 1240px; margin: 0 auto 16px; }
+  @media (max-width: 1000px) { .two { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--dim); min-width: 0; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 4px; flex-wrap: wrap; }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 0; color: var(--violet); }
+  .head small { font-family: var(--pixel); font-size: 17px; color: var(--muted); }
+  .screen { padding: 10px 14px 14px; display: grid; gap: 8px; }
+  .screen canvas { width: 100%; height: auto; max-width: 600px; image-rendering: pixelated; border: 1px solid var(--dim); touch-action: manipulation; }
+  .screen p { margin: 0; color: var(--muted); max-width: 70ch; }
+  .keys { display: flex; gap: 8px; flex-wrap: wrap; }
+  .keys button { font-family: var(--pixel); font-size: 18px; background: var(--slot); color: var(--muted); border: 1px solid var(--dim); padding: 2px 10px; cursor: pointer; }
+  .keys button[aria-pressed="true"] { color: var(--teal); border-color: var(--teal); }
+  .details { padding: 10px 14px 14px; display: grid; gap: 8px; align-content: start; color: var(--muted); }
+  .details b { color: var(--text); font-weight: 500; }
+  .details h3 { font-family: var(--pixel); font-weight: 400; font-size: 22px; margin: 6px 0 0; color: var(--teal); }
+  .details ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+  .points { padding: 4px 14px 14px; }
+  .points ol { margin: 0; padding-left: 22px; display: grid; gap: 7px; color: var(--muted); max-width: 95ch; }
+  .points li::marker { color: var(--gold); font-family: var(--pixel); }
+  .points b { color: var(--text); font-weight: 500; }
+</style>
+
+<header>
+  <h1>CHARGE TIME AND BLOCK DAMAGE IN THE PLAN TAB</h1>
+  <p>The PLAN tab's sheet lists ten stats at 18 pixels a row and the window is full, so the Longshot Lance's two defining figures, Charge time and Block damage, are on its tooltip and not in PLAN. Three ways to fit them. Each screen is drawn at the game's own 300 x 232 pixels with every string at the game font's true widths; the left two columns are the tab as it is today and only the sheet on the right differs. The Lance's figures are a Tier II Lance after swapping a Focused Barrel for Longshot Rails, worked by hand from the mod's data, so the red "+20%" is that swap's cost. The buttons under each screen switch between the Lance and a Laser Pistol, which has neither stat.</p>
+</header>
+
+<div class="two">
+  <section class="card">
+    <div class="head"><h2>A: TWELVE ROWS</h2><small>every stat a bar, rows 15 px</small></div>
+    <div class="screen"><canvas data-option="A" width="600" height="464"></canvas><div class="keys" data-for="A"></div></div>
+  </section>
+  <section class="card"><div class="details">
+    <h3>What changes</h3>
+    <ul>
+      <li>A weapon with a Charge time or Block damage gets a row for each, <b>in the sheet's own order</b>: Charge time under Fire rate, Block damage under Armour piercing.</li>
+      <li>Rows close from 18 to 15 pixels: the name and the figure share one line, the bar sits under them 3 pixels tall (4 today), and the change against the last plan moves beside the name.</li>
+      <li>A weapon without them (the pistol, the rifle) keeps today's ten rows at 18 pixels, unchanged.</li>
+    </ul>
+    <h3>For and against</h3>
+    <ul>
+      <li>Both figures get a bar and a before-mark like every other stat, so a part's cost in Charge time is seen at a glance.</li>
+      <li>The Lance's sheet is denser than the pistol's, and the two layouts differ by class.</li>
+      <li>Room for one more stat later (thirteen at 14 pixels); after that this option is full too.</li>
+    </ul>
+  </div></section>
+</div>
+
+<div class="two">
+  <section class="card">
+    <div class="head"><h2>B: TWO TILES</h2><small>the two figures boxed above the bars</small></div>
+    <div class="screen"><canvas data-option="B" width="600" height="464"></canvas><div class="keys" data-for="B"></div></div>
+  </section>
+  <section class="card"><div class="details">
+    <h3>What changes</h3>
+    <ul>
+      <li>Two small tiles head the sheet, <b>CHARGE</b> and <b>BLOCKS</b>, each a figure with its change under it. No bars.</li>
+      <li>The ten bars move down and close from 18 to 16 pixels to make the room.</li>
+      <li>A weapon without them shows no tiles and keeps today's rows.</li>
+    </ul>
+    <h3>For and against</h3>
+    <ul>
+      <li>The Lance's two defining figures are the first thing read, apart from the common ten.</li>
+      <li>No bar and no before-mark for them: a change shows only as the small green or red figure.</li>
+      <li>The tiles hold two stats; a third class-only stat (the rail gun's, say) would need them reshaped.</li>
+    </ul>
+  </div></section>
+</div>
+
+<div class="two">
+  <section class="card">
+    <div class="head"><h2>C: TWO PAGES</h2><small>today's rows, the rest behind a key</small></div>
+    <div class="screen"><canvas data-option="C" width="600" height="464"></canvas><div class="keys" data-for="C"></div></div>
+  </section>
+  <section class="card"><div class="details">
+    <h3>What changes</h3>
+    <ul>
+      <li>The sheet keeps ten rows at 18 pixels exactly as today. A small key at its foot, <b>1 / 2</b>, turns to a second page that holds whatever does not fit: Charge time and Block damage now, any later stat after them.</li>
+      <li>The key shows only for a weapon that has a second page, and it carries a red or green dot when something on the other page changed with the last choice.</li>
+    </ul>
+    <h3>For and against</h3>
+    <ul>
+      <li>Nothing about today's sheet moves, and it never fills up: a later weapon's stats go on page two.</li>
+      <li>The Lance's two defining figures are a click away, on a page that is mostly empty. The dot says something changed, not what.</li>
+      <li>One more thing to click in a tab that is already busy.</li>
+    </ul>
+  </div></section>
+</div>
+
+<div class="one"><section class="card"><div class="head"><h2>POINTS TO DECIDE</h2><small>defaults first</small></div><div class="points"><ol>
+  <li><b>Which option.</b> Default <b>A</b>: both figures get the same bar and before-mark as every other stat, which is what the tab is for. B if you would rather they stand apart; C if today's rows must not move.</li>
+  <li><b>Where the two rows go (A only).</b> Default: Charge time under Fire rate and Block damage under Armour piercing, beside the stats they belong with. Otherwise both at the foot of the sheet, after Durability.</li>
+  <li><b>The BUILD tab.</b> Its sheet shows fewer stats and has the same gap. Default: it follows whichever option is chosen here, in the same task. Otherwise it stays as it is and only PLAN changes.</li>
+</ol></div></section></div>
+
+<script>
+(function () {
+  'use strict';
+  var ADV = {" ":4,"!":2,"\"":4,"#":6,"$":6,"%":6,"&":6,"'":2,"(":4,")":4,"*":4,"+":6,",":2,"-":6,".":2,"/":6,"0":6,"1":6,"2":6,"3":6,"4":6,"5":6,"6":6,"7":6,"8":6,"9":6,":":2,";":2,"<":5,"=":6,">":5,"?":6,"@":7,"A":6,"B":6,"C":6,"D":6,"E":6,"F":6,"G":6,"H":6,"I":4,"J":6,"K":6,"L":6,"M":6,"N":6,"O":6,"P":6,"Q":6,"R":6,"S":6,"T":6,"U":6,"V":6,"W":6,"X":6,"Y":6,"Z":6,"[":4,"\\":6,"]":4,"^":6,"_":6,"`":3,"a":6,"b":6,"c":6,"d":6,"e":6,"f":5,"g":6,"h":6,"i":2,"j":6,"k":5,"l":3,"m":6,"n":6,"o":6,"p":6,"q":6,"r":6,"s":6,"t":4,"u":6,"v":6,"w":6,"x":6,"y":6,"z":6,"{":4,"|":2,"}":4,"~":7,"×":6,"·":2};
+  var C = { panel: '#10151C', slot: '#0C0E12', dim: '#2A2F3A', muted: '#9AA3B5', text: '#E6EBF2', teal: '#19D3B0', gold: '#FFD23A', violet: '#B58CFF', red: '#FF6B5C', faint: '#3A4150', line: '#1A1F27', green: '#6FD08C', blue: '#4DA3FF' };
+  function tw(s, scale) { var w = 0; for (var i = 0; i < s.length; i++) w += ADV[s[i]] || 6; return w * (scale || 1); }
+  function txt(ctx, s, x, y, colour, scale) {
+    scale = scale || 1; ctx.fillStyle = colour || C.text; ctx.font = '11px VT323, monospace'; ctx.textBaseline = 'alphabetic';
+    for (var i = 0; i < s.length; i++) { var a = ADV[s[i]] || 6; ctx.save(); ctx.translate(x, y + 7.5 * scale); ctx.scale(a / 4.4 * scale, 1.2 * scale); ctx.fillText(s[i], 0, 0); ctx.restore(); x += a * scale; }
+    return x;
+  }
+  function small(ctx, s, x, y, colour) { return txt(ctx, s, x, y, colour, 0.5); }
+  function rect(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
+  function frame(ctx, x, y, w, h, c) { rect(ctx, x, y, w, 1, c); rect(ctx, x, y + h - 1, w, 1, c); rect(ctx, x, y, 1, h, c); rect(ctx, x + w - 1, y, 1, h, c); }
+
+  // what each weapon's plan reads: name, figure, bar now, bar before (0 to 1), change text and whether it is for the worse
+  var SHEETS = {
+    lance: { name: 'Longshot Lance', rows: [
+      ['Damage', '31.4', .63, .63, '', 0], ['Armour piercing', '25%', .58, .58, '', 0], ['Block damage', '10', .71, .71, '', 0], ['Range', '400', 1, 1, '', 0],
+      ['Fire rate', '0.63/s', .23, .23, '', 0], ['Charge time', '1.44 s', .69, .63, '+20%', 1], ['Capacity', '8', .28, .28, '', 0], ['Recharge', '80 t', .82, .82, '', 0],
+      ['Spread', '0.08', .12, .09, '+43%', 1], ['Zoom', '5.0x', .71, .71, '', 0], ['Heat capacity', '75', .61, .61, '', 0], ['Durability', '313', .40, .40, '', 0]],
+      plan: [['ENGRAM', 'Longshot Lance', C.gold], ['CORE', 'Tier II', C.teal], ['BARREL', 'Longshot Rails', '#7FB7C9'], ['CELL', 'Energy Cell', '#9AA3B5'], ['GRIP', 'Standard Grip', '#C9B37F'], ['OPTIC', 'Iron Sight', '#9AA3B5'], ['STOCK', 'Skeleton Stock', '#9AA3B5'], ['ROLL', 'Normal', C.muted]],
+      list: ['Focused Barrel', 'Scatter Barrel', 'Thermal Barrel', 'Pulse Barrel', 'Longshot Rails', 'Snap Rails'], on: 4, needs: ['Tetrium 3', 'Iron 9'] },
+    pistol: { name: 'Laser Pistol', rows: [
+      ['Damage', '5.0', .25, .25, '', 0], ['Armour piercing', '0%', 0, 0, '', 0], ['Range', '36', .30, .27, '+20%', 0],
+      ['Fire rate', '3.1/s', .51, .51, '', 0], ['Capacity', '30', .55, .55, '', 0], ['Recharge', '48 t', .63, .63, '', 0],
+      ['Spread', '1.1', .43, .52, '-30%', 0], ['Zoom', '1.3x', .36, .36, '', 0], ['Heat capacity', '63', .56, .56, '', 0], ['Durability', '375', .43, .43, '', 0]],
+      plan: [['ENGRAM', 'Laser Pistol', C.gold], ['CORE', 'Tier II', C.teal], ['BARREL', 'Focused Barrel', '#7FB7C9'], ['CELL', 'Energy Cell', '#9AA3B5'], ['GRIP', 'Standard Grip', '#C9B37F'], ['OPTIC', 'Iron Sight', '#9AA3B5'], ['ROLL', 'Normal', C.muted]],
+      list: ['Focused Barrel', 'Scatter Barrel', 'Thermal Barrel', 'Pulse Barrel'], on: 0, needs: ['Tetrium 3', 'Iron 5'] }
+  };
+  var EXTRA = { 'Charge time': 1, 'Block damage': 1 };
+
+  // the tab as it is today: the window, its two tabs, the loadout rows and the chosen row's list
+  function base(ctx, w) {
+    rect(ctx, 0, 0, 300, 232, C.panel); frame(ctx, 0, 0, 300, 232, C.dim);
+    small(ctx, 'WEAPON ASSEMBLER', 6, 5, C.muted);
+    rect(ctx, 212, 3, 38, 13, C.slot); frame(ctx, 212, 3, 38, 13, C.dim); txt(ctx, 'BUILD', 217, 5, C.muted);
+    rect(ctx, 254, 3, 40, 13, C.slot); frame(ctx, 254, 3, 40, 13, C.teal); txt(ctx, 'PLAN', 263, 5, C.teal);
+    var rows = w.plan, many = rows.length >= 8, pitch = many ? 19 : 22, h = many ? 18 : 21;
+    rows.forEach(function (r, i) {
+      var y = 22 + i * pitch, on = r[0] === 'BARREL';
+      rect(ctx, 6, y, 112, h, C.slot); frame(ctx, 6, y, 112, h, on ? C.teal : C.line);
+      rect(ctx, 9, y + 3, 12, 12, r[2]); frame(ctx, 8, y + 2, 14, 14, C.faint);
+      small(ctx, r[0], 27, y + 3 - (many ? 1 : 0), on ? C.teal : C.muted); txt(ctx, r[1], 27, y + 10 - (many ? 1 : 0), r[2] === C.muted ? C.muted : C.text);
+    });
+    var under = 22 + rows.length * pitch + 3;
+    small(ctx, 'THE FABRICATOR NEEDS', 6, under, C.violet);
+    w.needs.forEach(function (n, i) { txt(ctx, n, 6, under + 7 + i * 10, C.text); });
+    small(ctx, 'NOTHING IS SPENT HERE', 6, 208, C.faint);
+    rect(ctx, 6, 214, 76, 14, C.slot); frame(ctx, 6, 214, 76, 14, C.muted); txt(ctx, 'FROM BUILD', 10, 217, C.muted);
+    rect(ctx, 122, 22, 86, 206, C.slot); frame(ctx, 122, 22, 86, 206, C.line);
+    small(ctx, 'BARREL TYPE', 125, 25, C.teal);
+    w.list.forEach(function (n, i) { var y = 31 + i * 11; if (i === w.on) { rect(ctx, 124, y, 78, 11, C.slot); frame(ctx, 124, y, 78, 11, C.teal); } txt(ctx, n, 126, y + 2, i === w.on ? C.teal : C.text); });
+    rect(ctx, 125, 109, 80, 1, C.dim); small(ctx, 'MATERIAL', 125, 112, C.teal); small(ctx, 'BAND', 193, 112, C.muted);
+    [['Iron', '#C8C8C8', 1], ['Copper', '#D98A5B', 1], ['Tetrium', '#7FB7C9', 2], ['Steel', '#8E99A8', 2], ['Magnatite', '#C9B37F', 3], ['Illyrium', '#B58CFF', 4], ['Unobtainium', '#FFD23A', 5]].forEach(function (m, i) {
+      var y = 118 + i * 11; if (m[0] === 'Tetrium') { rect(ctx, 124, y, 78, 11, C.slot); frame(ctx, 124, y, 78, 11, C.teal); }
+      rect(ctx, 126, y + 2, 6, 6, m[1]); txt(ctx, m[0], 135, y + 2, m[0] === 'Tetrium' ? C.teal : C.text); txt(ctx, String(m[2]), 196, y + 2, C.muted);
+    });
+    rect(ctx, 126, 221, 2, 2, C.gold); small(ctx, 'IN YOUR INVENTORY', 130, 219, C.faint);
+  }
+  function bar(ctx, x, y, h, now, was) {
+    rect(ctx, x, y, 82, h, C.slot); frame(ctx, x, y, 82, h, C.dim);
+    rect(ctx, x + 1, y + 1, Math.round(80 * now), h - 2, C.teal);
+    rect(ctx, x + 1 + Math.round(79 * was), y - 1, 1, h + 2, C.text);
+  }
+  function weaponIcon(ctx, y) { rect(ctx, 245, y + 5, 16, 3, C.muted); rect(ctx, 247, y + 8, 4, 5, C.faint); rect(ctx, 259, y + 4, 2, 2, C.teal); }
+  // today's row: name small, change small under it, figure right, a 4 px bar
+  function row18(ctx, r, y, pitch) {
+    small(ctx, r[0], 212, y + 1, C.muted); txt(ctx, r[1], 294 - tw(r[1]), y + 4 - (pitch < 18 ? 1 : 0), C.text);
+    if (r[4]) small(ctx, r[4], 212, y + 7 - (pitch < 18 ? 1 : 0), r[5] ? C.red : C.green);
+    bar(ctx, 212, y + pitch - 5, 4, r[2], r[3]);
+  }
+  function drawA(ctx, w) {
+    var rows = w.rows;
+    if (rows.length <= 10) { rows.forEach(function (r, i) { row18(ctx, r, 22 + i * 18, 18); }); weaponIcon(ctx, 206); return; }
+    rows.forEach(function (r, i) {
+      var y = 22 + i * 15, x = small(ctx, r[0], 212, y + 2, EXTRA[r[0]] ? C.violet : C.muted);
+      if (r[4]) small(ctx, r[4], x + 3, y + 2, r[5] ? C.red : C.green);
+      txt(ctx, r[1], 294 - tw(r[1]), y, C.text);
+      bar(ctx, 212, y + 10, 3, r[2], r[3]);
+    });
+    weaponIcon(ctx, 208);
+  }
+  function drawB(ctx, w) {
+    var extra = w.rows.filter(function (r) { return EXTRA[r[0]]; }).sort(function (a, b) { return a[0] === 'Charge time' ? -1 : 1; }), rest = w.rows.filter(function (r) { return !EXTRA[r[0]]; });
+    if (!extra.length) { rest.forEach(function (r, i) { row18(ctx, r, 22 + i * 18, 18); }); weaponIcon(ctx, 206); return; }
+    extra.forEach(function (r, i) {
+      var x = 212 + i * 42;
+      rect(ctx, x, 22, 40, 21, C.slot); frame(ctx, x, 22, 40, 21, C.violet);
+      small(ctx, r[0] === 'Charge time' ? 'CHARGE' : 'BLOCKS', x + 3, 24, C.violet);
+      txt(ctx, r[1], x + 3, 30, C.text);
+      if (r[4]) small(ctx, r[4], x + 37 - tw(r[4], 0.5), 24, r[5] ? C.red : C.green);
+    });
+    rest.forEach(function (r, i) { row18(ctx, r, 46 + i * 16, 16); });
+    weaponIcon(ctx, 208);
+  }
+  function drawC(ctx, w, st) {
+    var extra = w.rows.filter(function (r) { return EXTRA[r[0]]; }), rest = w.rows.filter(function (r) { return !EXTRA[r[0]]; });
+    var page = extra.length && st.page === 2 ? extra : rest;
+    page.forEach(function (r, i) { row18(ctx, r, 22 + i * 18, 18); });
+    if (extra.length && st.page === 2) small(ctx, 'ONLY THIS WEAPON HAS THESE', 212, 62, C.faint);
+    if (extra.length) {
+      rect(ctx, 266, 208, 28, 14, C.slot); frame(ctx, 266, 208, 28, 14, C.teal); txt(ctx, st.page === 2 ? '2 / 2' : '1 / 2', 270, 211, C.teal);
+      var other = st.page === 2 ? rest : extra, worse = other.some(function (r) { return r[4] && r[5]; }), any = other.some(function (r) { return r[4]; });
+      if (any) rect(ctx, 261, 213, 3, 3, worse ? C.red : C.green);
+      st.hit = { x: 266, y: 208, w: 28, h: 14 };
+    } else st.hit = null;
+    weaponIcon(ctx, 206);
+  }
+  var DRAW = { A: drawA, B: drawB, C: drawC };
+  Array.prototype.forEach.call(document.querySelectorAll('canvas[data-option]'), function (canvas) {
+    var opt = canvas.getAttribute('data-option'), ctx = canvas.getContext('2d'), st = { weapon: 'lance', page: 1, hit: null };
+    function render() { ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.imageSmoothingEnabled = false; var w = SHEETS[st.weapon]; base(ctx, w); DRAW[opt](ctx, w, st); }
+    var keys = document.querySelector('.keys[data-for="' + opt + '"]');
+    [['lance', 'Longshot Lance'], ['pistol', 'Laser Pistol']].forEach(function (k) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = k[1]; b.setAttribute('aria-pressed', String(k[0] === st.weapon));
+      b.addEventListener('click', function () { st.weapon = k[0]; st.page = 1; Array.prototype.forEach.call(keys.children, function (c) { c.setAttribute('aria-pressed', String(c === b)); }); render(); });
+      keys.appendChild(b);
+    });
+    canvas.addEventListener('click', function (ev) {
+      var r = canvas.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 300, y = (ev.clientY - r.top) / r.height * 232, h = st.hit;
+      if (h && x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { st.page = st.page === 2 ? 1 : 2; render(); }
+    });
+    render();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+  });
+})();
+</script>

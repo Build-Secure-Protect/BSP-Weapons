@@ -63,6 +63,15 @@ public final class Plan {
         return plan;
     }
 
+    /** The same plan again, to try a change on without touching this one. */
+    public Plan copy() {
+        Plan c = new Plan(pattern);
+        c.tier = tier;
+        c.roll = roll;
+        c.parts.putAll(parts);
+        return c;
+    }
+
     public ResourceLocation pattern() {
         return pattern;
     }

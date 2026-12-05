@@ -34,6 +34,14 @@ public final class TestPlayers {
     }
 
     /**
+     * Puts a test's player in a game mode without telling the other mods: a test's player never logged in, and a mod
+     * that keeps its own record of each player (LuckPerms, when the optional BSP mods are loaded) has none for it.
+     */
+    public static void setMode(ServerPlayer player, net.minecraft.world.level.GameType mode) {
+        player.gameMode.changeGameModeForPlayer(mode);
+    }
+
+    /**
      * Removes every mob standing in this test's own space. The test world is kept between runs, so a mob a test spawned
      * and left is there again next time, on the same spot as the new one.
      */

@@ -221,6 +221,11 @@ public class FiringGameTests {
         ServerPlayer p = shooter(h, new BlockPos(2, 2, 2));
         boolean allowed = RegionGuard.pvpAllowed(h.getLevel(), p.blockPosition(), p.blockPosition().east(5), p);
         h.assertTrue(RegionGuard.isLoaded() || allowed, "without Region Guard every shot is allowed");
+        // with it (-PwithBsp): both questions reach its api and come back, and where no region is drawn the answer is yes
+        boolean block = RegionGuard.blockBreakAllowed(h.getLevel(), p.blockPosition().east(5), p);
+        h.assertTrue(!RegionGuard.failed(), "Region Guard's api is the one this build was made against");
+        h.assertTrue(allowed && block, "outside every region a shot may hurt a player and break a block: " + allowed + ", " + block + (RegionGuard.installed() ? " (Region Guard loaded)" : " (Region Guard absent)"));
+        if (RegionGuard.installed()) com.mrgregles.bsp_weapons.BspWeapons.LOGGER.info("BSP-Weapons test: Region Guard answered the PvP and block questions");
         h.succeed();
     }
 

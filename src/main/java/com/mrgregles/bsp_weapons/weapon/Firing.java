@@ -253,6 +253,17 @@ public final class Firing {
         return push * WeaponsConfig.PUSH_SCALE.get();
     }
 
+    /**
+     * The share of a shot's Damage a weakened shooter keeps: each level of Weakness takes the config's share away, as it
+     * takes from a blow struck by hand. BSP-Core's Ward lays Weakness I to III on intruders near a warded totem, so a
+     * weapon fired inside one hits softer; a potion's Weakness does the same.
+     */
+    public static double weaknessShare(LivingEntity shooter) {
+        net.minecraft.world.effect.MobEffectInstance weakness = shooter.getEffect(net.minecraft.world.effect.MobEffects.WEAKNESS);
+        if (weakness == null) return 1;
+        return Math.max(0, Math.min(1, 1 - WeaponsConfig.WEAKNESS_SHOT_DAMAGE.get() * (weakness.getAmplifier() + 1))); // never more than the whole, whatever level another mod invents
+    }
+
     public static Refusal tryFire(ServerLevel level, LivingEntity shooter, ItemStack stack) {
         long now = level.getGameTime();
         Refusal why = check(stack, now, shooter);
@@ -263,8 +274,9 @@ public final class Firing {
         int colour = CoreItem.TIER_COLOURS[Math.max(1, Math.min(CoreItem.TIER_COLOURS.length, spec.coreTier())) - 1];
         com.mrgregles.bsp_weapons.parts.Pattern fired = com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern());
         boolean slug = fired != null && fired.kind() == com.mrgregles.bsp_weapons.parts.WeaponKind.PROJECTILE; // a projectile weapon fires a slug, any other the lance
-        LaserBoltEntity bolt = slug ? new SlugEntity(level, shooter, sheet.get(Stat.DAMAGE), sheet.get(Stat.PIERCING), sheet.get(Stat.RANGE), colour)
-                : new LaserBoltEntity(level, shooter, sheet.get(Stat.DAMAGE), sheet.get(Stat.PIERCING), sheet.get(Stat.RANGE), colour);
+        double damage = sheet.get(Stat.DAMAGE) * weaknessShare(shooter);
+        LaserBoltEntity bolt = slug ? new SlugEntity(level, shooter, damage, sheet.get(Stat.PIERCING), sheet.get(Stat.RANGE), colour)
+                : new LaserBoltEntity(level, shooter, damage, sheet.get(Stat.PIERCING), sheet.get(Stat.RANGE), colour);
         Vec3 look = shooter.getLookAngle();
         double spread = Math.toRadians(spread(sheet, com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern()), Scoping.scoped(shooter, stack)));
         if (spread > 0) {

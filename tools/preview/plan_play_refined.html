@@ -1,0 +1,328 @@
+<meta charset="utf-8">
+<title>PLAN Bench Refined</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: header; the PLAN tab drawn at the game's own pixels (340 x 240, shown at 2x) with the weapon switch under it, its notes beside it; then the points to confirm. BSP dark-board look, single theme by choice. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5; margin: 0;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  header { max-width: 1240px; margin: 0 auto 16px; display: grid; gap: 6px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0; color: var(--gold); text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 82ch; }
+  .two { max-width: 1240px; margin: 0 auto 16px; display: grid; grid-template-columns: minmax(0, 712px) minmax(0, 1fr); gap: 16px; }
+  .one { max-width: 1240px; margin: 0 auto 16px; }
+  @media (max-width: 1080px) { .two { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--dim); min-width: 0; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 4px; flex-wrap: wrap; }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 0; color: var(--violet); }
+  .head small { font-family: var(--pixel); font-size: 17px; color: var(--muted); }
+  .screen { padding: 10px 14px 14px; display: grid; gap: 8px; }
+  .screen canvas { width: 100%; height: auto; max-width: 680px; image-rendering: pixelated; border: 1px solid var(--dim); touch-action: none; }
+  .keys { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; color: var(--muted); }
+  .keys button { font-family: var(--pixel); font-size: 18px; background: var(--slot); color: var(--muted); border: 1px solid var(--dim); padding: 2px 10px; cursor: pointer; }
+  .keys button[aria-pressed="true"] { color: var(--teal); border-color: var(--teal); }
+  .details { padding: 10px 14px 14px; display: grid; gap: 8px; align-content: start; color: var(--muted); }
+  .details b { color: var(--text); font-weight: 500; }
+  .details h3 { font-family: var(--pixel); font-weight: 400; font-size: 22px; margin: 6px 0 0; color: var(--teal); }
+  .details ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+  .points { padding: 4px 14px 14px; }
+  .points ol { margin: 0; padding-left: 22px; display: grid; gap: 7px; color: var(--muted); max-width: 95ch; }
+  .points li::marker { color: var(--gold); font-family: var(--pixel); }
+  .points b { color: var(--text); font-weight: 500; }
+</style>
+
+<header>
+  <h1>THE BENCH, AT THE GAME'S OWN PIXELS</h1>
+  <p>Option A as chosen, drawn pixel for pixel as the PLAN tab would be: 340 x 240 game pixels (shown at twice that), every string laid out at the game font's true widths, so what fits here fits in game. It works: hover a picture to try it on the weapon, click to keep it, drag the weapon to turn it, roll the wheel over the metals. Everything is the mod's own data: all 20 part types, all 104 metals, and the sheet worked by the server's steps. The two buttons under the screen stand in for the Engram in the machine.</p>
+</header>
+
+<div class="two">
+  <section class="card">
+    <div class="head"><h2>THE PLAN TAB</h2><small>340 x 240, working</small></div>
+    <div class="screen">
+      <canvas id="tab" width="680" height="480"></canvas>
+      <div class="keys" id="keys"><span>The Engram in the machine:</span></div>
+    </div>
+  </section>
+  <section class="card"><div class="details">
+    <h3>What is on it</h3>
+    <ul>
+      <li><b>The weapon</b>, built from the real shapes of its frame, its Core and each fitted part, turning slowly. A part's shape, its metal's colour and the Core's glow all show. A new part flies into place.</li>
+      <li><b>The card</b> beside it: Firepower (Damage times Fire rate) in large figures, then every stat as pips with its number. While you try something, the number turns green or red, the pips it would gain show green and the ones it would lose show red.</li>
+      <li><b>The tray</b>: a tab for each slot the weapon has, the Core and the roll. In it, a picture of every part that fits this weapon, in the metal chosen for that slot.</li>
+      <li><b>The metals</b>: every metal that slot can be made of, lowest band first, 24 at a time; the wheel or the arrows move along them. The line under them names the metal under the pointer, its band and what it adds of its own.</li>
+      <li><b>The foot</b>: what the Weapon Fabricator needs for the planned parts, the reminder that nothing is spent, and FROM BUILD.</li>
+    </ul>
+    <h3>The Longshot Lance</h3>
+    <ul>
+      <li>Five slots, so a STOCK tab; six barrels, among them its own two rails; the Long Scope among its optics.</li>
+      <li>Its card has twelve rows: <b>Charge time</b> under Fire rate and <b>Block damage</b> under Damage, at 8 pixels a row where the pistol's ten sit at 9.</li>
+      <li>Its Damage follows its own rule: gains count for a fifth, and a part that lowers Damage costs its whole share. Try Snap Rails.</li>
+    </ul>
+    <h3>What is a stand-in</h3>
+    <ul>
+      <li>Letter shapes (the widths are the game's). The lighting on the weapon. The weapon is drawn here at two screen pixels to a game pixel, as the game would draw a model in a window.</li>
+      <li>Which metals you carry: the game would mark them; here six common ones carry the gold mark.</li>
+    </ul>
+  </div></section>
+</div>
+
+<div class="one"><section class="card"><div class="head"><h2>POINTS TO CONFIRM</h2><small>defaults first</small></div><div class="points"><ol>
+  <li><b>The weapon in the window is built from the parts' own models.</b> That is what lets every choice change its shape. For the pistol nothing else changes. For the <b>Longshot Lance</b> it does: today the Lance always shows its long prongs and side scope whatever is fitted (D250); here a Lance with a Focused Barrel shows that barrel, and only with its own rails does it look like the Split Rail. Default: the PLAN window shows the parts as fitted, as drawn here, and the weapon in the hand stays as it is for now. Otherwise the window shows the weapon exactly as it looks in the hand, so on the Lance only colours and the stock would change.</li>
+  <li><b>The window grows</b> from 300 x 232 to 340 x 240 for the PLAN tab only; BUILD keeps its size. Default: yes, as drawn.</li>
+  <li><b>Firepower.</b> A figure the sheet does not have today, Damage times Fire rate, shown large. Default: keep it, on PLAN only. Otherwise the card leads with Damage.</li>
+  <li><b>The order of the metals.</b> Default: the ones you carry first, then by band, lowest first. Otherwise by band only, as drawn.</li>
+  <li><b>A part's roll.</b> PLAN plans every part at a Normal roll, as it does today, and the ROLL tab shows what the weapon's own roll would give. Default: stays so.</li>
+</ol></div></section></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var D = {"types":{"braced_stock":{"kind":"STOCK","name":"Braced Stock","mods":{"SPREAD":[0,-30],"FIRE_RATE":[0,-8],"DURABILITY":[60,0]},"classes":["pulse_repeater_rifle","longshot_lance"],"cost":3},"compact_stock":{"kind":"STOCK","name":"Compact Stock","mods":{"RECHARGE":[0,-15],"SPREAD":[0,10]},"classes":["pulse_repeater_rifle","longshot_lance"],"cost":2},"emp_cell":{"kind":"CELL","name":"EMP Cell","mods":{"DAMAGE":[0,-30],"CAPACITY":[0,10]},"classes":[],"cost":2},"energy_cell":{"kind":"CELL","name":"Energy Cell","mods":{},"classes":[],"cost":2},"focused_barrel":{"kind":"BARREL","name":"Focused Barrel","mods":{"RANGE":[0,20],"SPREAD":[0,-30]},"classes":[],"cost":3},"heavy_grip":{"kind":"GRIP","name":"Heavy Grip","mods":{"SPREAD":[0,-20],"FIRE_RATE":[0,-8],"DURABILITY":[120,0]},"classes":[],"cost":2},"holo_sight":{"kind":"OPTIC","name":"Holo Sight","mods":{"ZOOM":[1,0],"SPREAD":[0,-10]},"classes":[],"cost":1},"iron_sight":{"kind":"OPTIC","name":"Iron Sight","mods":{},"classes":[],"cost":1},"light_grip":{"kind":"GRIP","name":"Light Grip","mods":{"FIRE_RATE":[0,12],"SPREAD":[0,10],"DURABILITY":[-60,0]},"classes":[],"cost":2},"long_scope":{"kind":"OPTIC","name":"Long Scope","mods":{"ZOOM":[6,0],"SPREAD":[0,-30],"CHARGE_TIME":[0,10]},"classes":["longshot_lance"],"cost":1},"longshot_rails":{"kind":"BARREL","name":"Longshot Rails","mods":{"RANGE":[0,25],"CHARGE_TIME":[0,20]},"classes":["longshot_lance"],"cost":3},"magazine":{"kind":"CELL","name":"Magazine","mods":{"CAPACITY":[0,20],"RECHARGE":[0,15]},"classes":[],"cost":2},"overcharge_cell":{"kind":"CELL","name":"Overcharge Cell","mods":{"DAMAGE":[0,12],"RECHARGE":[0,30],"CAPACITY":[0,-25]},"classes":[],"cost":2},"pulse_barrel":{"kind":"BARREL","name":"Pulse Barrel","mods":{"FIRE_RATE":[0,25],"DAMAGE":[0,-10]},"classes":[],"cost":3},"scatter_barrel":{"kind":"BARREL","name":"Scatter Barrel","mods":{"DAMAGE":[0,15],"SPREAD":[0,80],"RANGE":[0,-35]},"classes":[],"cost":3},"scope":{"kind":"OPTIC","name":"Scope","mods":{"ZOOM":[3,0],"SPREAD":[0,-25],"FIRE_RATE":[0,-10]},"classes":[],"cost":1},"skeleton_stock":{"kind":"STOCK","name":"Skeleton Stock","mods":{"SPREAD":[0,-15]},"classes":["pulse_repeater_rifle","longshot_lance"],"cost":2},"snap_rails":{"kind":"BARREL","name":"Snap Rails","mods":{"CHARGE_TIME":[0,-30],"DAMAGE":[0,-15]},"classes":["longshot_lance"],"cost":3},"standard_grip":{"kind":"GRIP","name":"Standard Grip","mods":{},"classes":[],"cost":2},"thermal_barrel":{"kind":"BARREL","name":"Thermal Barrel","mods":{"DAMAGE":[0,5],"HEAT_CAP":[-10,0]},"classes":[],"cost":3}},"mats":[{"id":"bronze","name":"Bronze","band":1,"colour":"#B87333","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"DURABILITY":[40,0]}}},{"id":"cast_iron","name":"Cast Iron","band":1,"colour":"#4D4F52","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"HEAT_CAP":[8,0]}}},{"id":"copper","name":"Copper","band":1,"colour":"#C47A4A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"RECHARGE":[0,-8]}}},{"id":"gold","name":"Gold","band":1,"colour":"#F2D14A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"FIRE_RATE":[0,8]},"BARREL":{"DURABILITY":[-40,0]}}},{"id":"iron","name":"Iron","band":1,"colour":"#B8B8B8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"DAMAGE":[0,0]},"GRIP":{"DURABILITY":[40,0]}}},{"id":"lapis","name":"Lapis","band":1,"colour":"#2A4AC8","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,4]}}},{"id":"quartz","name":"Quartz","band":1,"colour":"#F0E8E0","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,6]}}},{"id":"tin","name":"Tin","band":1,"colour":"#D5D9DD","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"SPREAD":[0,-6]}}},{"id":"zinc","name":"Zinc","band":1,"colour":"#C9CFC4","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"FIRE_RATE":[0,6]}}},{"id":"aluminum","name":"Aluminium","band":2,"colour":"#CFD6D9","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"SPREAD":[0,-8]}}},{"id":"amethyst","name":"Amethyst","band":2,"colour":"#B07AE8","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,10]}}},{"id":"brass","name":"Brass","band":2,"colour":"#D4A84B","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"FIRE_RATE":[0,6],"SPREAD":[0,-4]}}},{"id":"certus_quartz","name":"Certus Quartz","band":2,"colour":"#C8E8F0","kinds":["OPTIC"],"own":{"OPTIC":{"SPREAD":[0,-6]}}},{"id":"chromium","name":"Chromium","band":2,"colour":"#C4D0D8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{}},{"id":"compressed_iron","name":"Compressed Iron","band":2,"colour":"#9CA3AD","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"DURABILITY":[100,0]}}},{"id":"conductive_alloy","name":"Conductive Alloy","band":2,"colour":"#B0B0B8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"RECHARGE":[0,-10]}}},{"id":"constantan","name":"Constantan","band":2,"colour":"#C98A5E","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"HEAT_CAP":[12,0]},"CELL":{"HEAT_CAP":[8,0]}}},{"id":"copper_alloy","name":"Copper Alloy","band":2,"colour":"#C98A4A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"RECHARGE":[0,-6]}}},{"id":"electrum","name":"Electrum","band":2,"colour":"#E8D27A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"RECHARGE":[0,-10]}}},{"id":"fluorite","name":"Fluorite","band":2,"colour":"#C8F0C8","kinds":["OPTIC"],"own":{}},{"id":"graphite","name":"Graphite","band":2,"colour":"#4A4A4A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"HEAT_CAP":[12,0]}}},{"id":"invar","name":"Invar","band":2,"colour":"#AEB6A6","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"HEAT_CAP":[12,0]}}},{"id":"lead","name":"Lead","band":2,"colour":"#5B5F73","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"HEAT_CAP":[10,0]},"GRIP":{"FIRE_RATE":[0,-4]}}},{"id":"lithium","name":"Lithium","band":2,"colour":"#E8E8D0","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"CAPACITY":[0,10]}}},{"id":"manasteel","name":"Manasteel","band":2,"colour":"#4AA8E8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"RECHARGE":[0,-8]}}},{"id":"nickel","name":"Nickel","band":2,"colour":"#C8C2A2","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"DURABILITY":[60,0]}}},{"id":"osmium","name":"Osmium","band":2,"colour":"#8FA7BF","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"DAMAGE":[0,6]},"GRIP":{"DURABILITY":[40,0]}}},{"id":"pig_iron","name":"Pig Iron","band":2,"colour":"#E0A8A0","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{}},{"id":"prismarine","name":"Prismarine","band":2,"colour":"#6AC8B8","kinds":["OPTIC"],"own":{}},{"id":"redstone_alloy","name":"Redstone Alloy","band":2,"colour":"#C83A3A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"FIRE_RATE":[0,8]}}},{"id":"rose_gold","name":"Rose Gold","band":2,"colour":"#E8A0A0","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"FIRE_RATE":[0,6]}}},{"id":"silver","name":"Silver","band":2,"colour":"#DDE6EE","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"RECHARGE":[0,-8]},"BARREL":{"RANGE":[0,6]}}},{"id":"slimesteel","name":"Slimesteel","band":2,"colour":"#6EC8C8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"SPREAD":[0,-6]}}},{"id":"steel","name":"Steel","band":2,"colour":"#8C949F","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"DAMAGE":[0,4]},"GRIP":{"DURABILITY":[80,0]}}},{"id":"tetrium","name":"Tetrium","band":2,"colour":"#6B4FA3","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"DAMAGE":[0,6]}}},{"id":"yellorium","name":"Yellorium","band":2,"colour":"#D8D83A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"CAPACITY":[0,8]}}},{"id":"amethyst_bronze","name":"Amethyst Bronze","band":3,"colour":"#B97AC8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"OPTIC":{"ZOOM":[0,8]}}},{"id":"cinderslime","name":"Cinderslime","band":3,"colour":"#E06A3A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"HEAT_CAP":[14,0]}}},{"id":"cobalt","name":"Cobalt","band":3,"colour":"#3A6FD8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"FIRE_RATE":[0,10]}}},{"id":"cyanite","name":"Cyanite","band":3,"colour":"#3AB8E8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"HEAT_CAP":[14,0]}}},{"id":"dark_steel","name":"Dark Steel","band":3,"colour":"#3A3A44","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"DURABILITY":[160,0]},"BARREL":{"PIERCING":[0,6]}}},{"id":"diamond","name":"Diamond","band":3,"colour":"#6AF0E8","kinds":["OPTIC"],"own":{"OPTIC":{"SPREAD":[0,-12]}}},{"id":"elementium","name":"Elementium","band":3,"colour":"#E88AD8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"SPREAD":[0,-10]}}},{"id":"emerald","name":"Emerald","band":3,"colour":"#3AD86A","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,8]}}},{"id":"ender_crystal","name":"Ender Crystal","band":3,"colour":"#3AD8A8","kinds":["OPTIC"],"own":{}},{"id":"energetic_alloy","name":"Energetic Alloy","band":3,"colour":"#E88A2A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"CAPACITY":[0,14]}}},{"id":"fluix","name":"Fluix","band":3,"colour":"#A05AE8","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,8],"SPREAD":[0,-6]}}},{"id":"gobber","name":"Gobber","band":3,"colour":"#A8D83A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{}},{"id":"hslasteel","name":"HSLA Steel","band":3,"colour":"#7F8790","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"DURABILITY":[140,0]}}},{"id":"hepatizon","name":"Hepatizon","band":3,"colour":"#6B4A6E","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"DAMAGE":[0,8]}}},{"id":"inanite","name":"Inanite","band":3,"colour":"#8A3A3A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{}},{"id":"knightslime","name":"Knightslime","band":3,"colour":"#E08AC8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{}},{"id":"lumium","name":"Lumium","band":3,"colour":"#F2E88A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"OPTIC":{"ZOOM":[0,12]}}},{"id":"magnatite","name":"Magnatite","band":3,"colour":"#5C7FB8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"RANGE":[0,8],"PIERCING":[0,6]}}},{"id":"molybdenum","name":"Molybdenum","band":3,"colour":"#8A8F99","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"HEAT_CAP":[14,0]}}},{"id":"nethersteel","name":"Nethersteel","band":3,"colour":"#6B3A3A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"HEAT_CAP":[16,0],"DAMAGE":[0,4]}}},{"id":"peridot","name":"Peridot","band":3,"colour":"#9AD83A","kinds":["OPTIC"],"own":{}},{"id":"platinum","name":"Platinum","band":3,"colour":"#D9E6F2","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"RECHARGE":[0,-12]}}},{"id":"pulsating_alloy","name":"Pulsating Alloy","band":3,"colour":"#6ADA8A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"RECHARGE":[0,-12]}}},{"id":"pulsating_crystal","name":"Pulsating Crystal","band":3,"colour":"#6AE88A","kinds":["OPTIC"],"own":{}},{"id":"queens_slime","name":"Queens Slime","band":3,"colour":"#C8B04A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{}},{"id":"refined_glowstone","name":"Refined Glowstone","band":3,"colour":"#F0C84A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"OPTIC":{"ZOOM":[0,10]},"CELL":{"RECHARGE":[0,-8]}}},{"id":"ruby","name":"Ruby","band":3,"colour":"#E83A4A","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,6]}}},{"id":"sapphire","name":"Sapphire","band":3,"colour":"#3A6AE8","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,12]}}},{"id":"signalum","name":"Signalum","band":3,"colour":"#E0552E","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"FIRE_RATE":[0,10]}}},{"id":"sky_steel","name":"Sky Steel","band":3,"colour":"#A8C8E8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"SPREAD":[0,-10]}}},{"id":"soularium","name":"Soularium","band":3,"colour":"#7A5A3A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{}},{"id":"stainlesssteel","name":"Stainless Steel","band":3,"colour":"#C7CDD3","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"HEAT_CAP":[12,0]}}},{"id":"titanium","name":"Titanium","band":3,"colour":"#A9B3B8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"SPREAD":[0,-8],"DURABILITY":[100,0]}}},{"id":"uranium","name":"Uranium","band":3,"colour":"#7FB84A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"DAMAGE":[0,10]}}},{"id":"vanadium","name":"Vanadium","band":3,"colour":"#9AA6A0","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{}},{"id":"xychorium","name":"Xychorium","band":3,"colour":"#8AC8E8","kinds":["OPTIC"],"own":{}},{"id":"allthemodium","name":"Allthemodium","band":4,"colour":"#F2C94A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"DAMAGE":[0,12]},"GRIP":{"DURABILITY":[240,0]}}},{"id":"blutonium","name":"Blutonium","band":4,"colour":"#3A5AE8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"CAPACITY":[0,14]}}},{"id":"charged_magnatite","name":"Charged Magnatite","band":4,"colour":"#6E7CFF","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"CAPACITY":[0,12]}}},{"id":"enderium","name":"Enderium","band":4,"colour":"#1F8A7A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"RANGE":[0,16]}}},{"id":"insanite","name":"Insanite","band":4,"colour":"#B83A8A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{}},{"id":"iridium","name":"Iridium","band":4,"colour":"#E6E6F2","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"PIERCING":[0,12]},"GRIP":{"DURABILITY":[160,0]}}},{"id":"knightmetal","name":"Knightmetal","band":4,"colour":"#7A9A4A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"PIERCING":[0,10]},"GRIP":{"DURABILITY":[180,0]}}},{"id":"magentite","name":"Magentite","band":4,"colour":"#E83AB8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"RECHARGE":[0,-14]}}},{"id":"mana_diamond","name":"Mana Diamond","band":4,"colour":"#5AD8F0","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,14]}}},{"id":"manyullyn","name":"Manyullyn","band":4,"colour":"#8A4FB0","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"DAMAGE":[0,12]}}},{"id":"gobber_nether","name":"Nether Gobber","band":4,"colour":"#E86A3A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{}},{"id":"netherite","name":"Netherite","band":4,"colour":"#4A3F44","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"PIERCING":[0,10]},"GRIP":{"DURABILITY":[200,0]}}},{"id":"plutonium","name":"Plutonium","band":4,"colour":"#8AE83A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"DAMAGE":[0,14]}}},{"id":"refined_obsidian","name":"Refined Obsidian","band":4,"colour":"#4A3B6B","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"PIERCING":[0,10]},"GRIP":{"DURABILITY":[200,0]}}},{"id":"soulsteel","name":"Soulsteel","band":4,"colour":"#3A5A6B","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"PIERCING":[0,12]}}},{"id":"superconductive","name":"Superconductive Alloy","band":4,"colour":"#4AD6FF","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"RECHARGE":[0,-18]}}},{"id":"terrasteel","name":"Terrasteel","band":4,"colour":"#5AD86A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"DAMAGE":[0,12]}}},{"id":"titaniumcarbide","name":"Titanium Carbide","band":4,"colour":"#5C6B74","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"PIERCING":[0,8]},"GRIP":{"DURABILITY":[240,0]}}},{"id":"vanadiumsteel","name":"Vanadium Steel","band":4,"colour":"#8E9AA0","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"GRIP":{"DURABILITY":[220,0]}}},{"id":"vibrant_alloy","name":"Vibrant Alloy","band":4,"colour":"#A8D83A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"CAPACITY":[0,16],"RECHARGE":[0,-10]}}},{"id":"vibrant_crystal","name":"Vibrant Crystal","band":4,"colour":"#A8E83A","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,12]}}},{"id":"dragonstone","name":"Dragonstone","band":5,"colour":"#E85AC8","kinds":["OPTIC"],"own":{"OPTIC":{"ZOOM":[0,18],"SPREAD":[0,-12]}}},{"id":"gobber_end","name":"End Gobber","band":5,"colour":"#C8A8F0","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{}},{"id":"end_steel","name":"End Steel","band":5,"colour":"#D8D8A8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"PIERCING":[0,12]},"GRIP":{"DURABILITY":[300,0]}}},{"id":"illyrium","name":"Illyrium","band":5,"colour":"#19D3B0","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"DAMAGE":[0,8]},"CELL":{"CAPACITY":[0,8]},"GRIP":{"FIRE_RATE":[0,4]},"OPTIC":{"ZOOM":[0,8]}}},{"id":"ludicrite","name":"Ludicrite","band":5,"colour":"#E8E83A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"CAPACITY":[0,16],"RECHARGE":[0,-12]}}},{"id":"ridiculite","name":"Ridiculite","band":5,"colour":"#E83A3A","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"DAMAGE":[0,10]}}},{"id":"unobtainium","name":"Unobtainium","band":5,"colour":"#C86AE8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"PIERCING":[0,14]},"GRIP":{"DURABILITY":[400,0]}}},{"id":"unobtainium_allthemodium_alloy","name":"Unobtainium-Allthemodium Alloy","band":5,"colour":"#E0A0E8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"DAMAGE":[0,10],"PIERCING":[0,10]}}},{"id":"unobtainium_vibranium_alloy","name":"Unobtainium-Vibranium Alloy","band":5,"colour":"#8AE8E0","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"CAPACITY":[0,14],"RECHARGE":[0,-10]}}},{"id":"vibranium","name":"Vibranium","band":5,"colour":"#3AD8C8","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"CELL":{"CAPACITY":[0,16]},"BARREL":{"RANGE":[0,12]}}},{"id":"vibranium_allthemodium_alloy","name":"Vibranium-Allthemodium Alloy","band":5,"colour":"#A8E8A0","kinds":["BARREL","CELL","GRIP","OPTIC","STOCK"],"own":{"BARREL":{"DAMAGE":[0,8],"RANGE":[0,10]}}}],"bands":{"1":{"BARREL":{"DAMAGE":[0,0],"RANGE":[0,0]},"CELL":{"CAPACITY":[0,0],"RECHARGE":[0,0.0]},"GRIP":{"FIRE_RATE":[0,0.0],"SPREAD":[0,0.0]},"OPTIC":{"ZOOM":[0,0.0],"SPREAD":[0,0.0]},"STOCK":{"SPREAD":[0,0]},"ANY":{"DURABILITY":[0,0],"HEAT_CAP":[0,0]}},"2":{"BARREL":{"DAMAGE":[0,8],"RANGE":[0,8]},"CELL":{"CAPACITY":[0,8],"RECHARGE":[0,-4.8]},"GRIP":{"FIRE_RATE":[0,4.0],"SPREAD":[0,-4.8]},"OPTIC":{"ZOOM":[0,4.0],"SPREAD":[0,-3.2]},"STOCK":{"SPREAD":[0,-3]},"ANY":{"DURABILITY":[60,0],"HEAT_CAP":[6,0]}},"3":{"BARREL":{"DAMAGE":[0,16],"RANGE":[0,16]},"CELL":{"CAPACITY":[0,16],"RECHARGE":[0,-9.6]},"GRIP":{"FIRE_RATE":[0,8.0],"SPREAD":[0,-9.6]},"OPTIC":{"ZOOM":[0,8.0],"SPREAD":[0,-6.4]},"STOCK":{"SPREAD":[0,-6]},"ANY":{"DURABILITY":[140,0],"HEAT_CAP":[12,0]}},"4":{"BARREL":{"DAMAGE":[0,26],"RANGE":[0,26]},"CELL":{"CAPACITY":[0,26],"RECHARGE":[0,-15.6]},"GRIP":{"FIRE_RATE":[0,13.0],"SPREAD":[0,-15.6]},"OPTIC":{"ZOOM":[0,13.0],"SPREAD":[0,-10.4]},"STOCK":{"SPREAD":[0,-9]},"ANY":{"DURABILITY":[260,0],"HEAT_CAP":[20,0]}},"5":{"BARREL":{"DAMAGE":[0,38],"RANGE":[0,38]},"CELL":{"CAPACITY":[0,38],"RECHARGE":[0,-22.8]},"GRIP":{"FIRE_RATE":[0,19.0],"SPREAD":[0,-22.8]},"OPTIC":{"ZOOM":[0,19.0],"SPREAD":[0,-15.2]},"STOCK":{"SPREAD":[0,-12]},"ANY":{"DURABILITY":[420,0],"HEAT_CAP":[30,0]}}},"vox":{"weapon_core":[[-3,4,-4,2,4,-4,3],[-3,4,1,2,4,1,3],[-3,5,-4,-3,7,-4,3],[-3,5,1,-3,7,1,3],[-2,4,-3,1,4,0,2],[-2,5,-3,1,6,0,1],[-2,7,-3,1,7,-3,2],[-2,7,-2,-2,7,0,2],[-1,7,-2,0,7,-1,1],[-1,7,0,1,7,0,2],[1,7,-2,1,7,-1,2],[2,5,-4,2,7,-4,3],[2,5,1,2,7,1,3]],"focused_barrel":[[-3,0,13,2,0,14,3],[-3,0,23,2,0,23,3],[-3,1,13,-3,5,14,3],[-3,1,16,2,4,16,0],[-3,1,18,2,4,18,0],[-3,1,23,-3,5,23,3],[-2,1,15,1,4,15,0],[-2,1,17,1,4,17,0],[-2,1,19,1,4,22,0],[-2,1,24,1,4,24,0],[-2,5,13,2,5,14,3],[-2,5,23,2,5,23,3],[-1,2,25,0,3,25,5],[-1,5,15,0,5,21,4],[2,1,13,2,4,14,3],[2,1,23,2,4,23,3]],"scatter_barrel":[[-3,0,13,2,0,14,3],[-3,0,18,2,0,18,3],[-3,0,20,2,0,21,0],[-3,1,13,-3,5,14,3],[-3,1,18,-3,5,18,3],[-3,1,20,-3,5,21,0],[-2,1,15,1,4,17,0],[-2,1,19,1,4,19,0],[-2,1,21,1,4,21,5],[-2,5,13,2,5,14,3],[-2,5,18,2,5,18,3],[-2,5,20,2,5,21,0],[2,1,13,2,4,14,3],[2,1,18,2,4,18,3],[2,1,20,2,4,21,0]],"thermal_barrel":[[-3,0,13,2,0,14,3],[-3,0,22,2,0,22,3],[-3,1,13,-3,5,14,3],[-3,1,22,-3,5,22,3],[-2,1,15,1,4,21,0],[-2,1,23,1,4,23,0],[-2,5,13,2,5,14,3],[-2,5,22,2,5,22,3],[-1,0,15,0,0,15,6],[-1,0,17,0,0,17,6],[-1,0,19,0,0,19,6],[-1,0,21,0,0,21,6],[-1,2,24,0,3,24,5],[-1,5,15,0,5,15,6],[-1,5,17,0,5,17,6],[-1,5,19,0,5,19,6],[-1,5,21,0,5,21,6],[2,1,13,2,4,14,3],[2,1,22,2,4,22,3]],"pulse_barrel":[[-3,0,13,2,0,14,3],[-3,0,22,2,0,22,3],[-3,1,13,-3,5,14,3],[-3,1,22,-3,5,22,3],[-2,1,15,1,4,21,0],[-2,1,23,1,4,23,0],[-2,5,13,2,5,14,3],[-2,5,22,-2,5,22,3],[-1,2,24,0,3,24,5],[-1,5,16,0,5,16,5],[-1,5,19,0,5,19,5],[-1,5,22,0,5,22,5],[1,5,22,2,5,22,3],[2,1,13,2,4,14,3],[2,1,22,2,4,22,3]],"energy_cell":[[-2,-6,-8,1,-6,-3,4],[-2,-5,-8,1,-1,-8,0],[-2,-5,-7,1,-5,-3,0],[-2,-4,-7,-2,-2,-4,5],[-2,-4,-3,1,-2,-3,0],[-2,-1,-7,1,-1,-4,0],[-2,-1,-3,1,-1,-3,3],[-1,-4,-7,0,-2,-4,0],[1,-4,-7,1,-2,-4,5]],"overcharge_cell":[[-2,-6,-8,1,-6,-3,4],[-2,-5,-8,1,-2,-8,0],[-2,-5,-7,1,-5,-3,0],[-2,-4,-7,-2,-2,-4,6],[-2,-4,-3,1,-2,-3,0],[-2,-1,-8,1,-1,-3,3],[-1,-4,-7,0,-2,-4,0],[1,-4,-7,1,-2,-4,6]],"magazine":[[-2,-6,-8,1,-6,-3,3],[-2,-5,-8,-2,-5,-3,4],[-2,-4,-8,1,-4,-3,0],[-2,-3,-8,-2,-3,-3,4],[-2,-2,-8,1,-1,-4,0],[-2,-2,-3,1,-2,-3,0],[-2,-1,-3,1,-1,-3,3],[-1,-5,-8,0,-5,-3,0],[-1,-3,-8,0,-3,-3,0],[1,-5,-8,1,-5,-3,4],[1,-3,-8,1,-3,-3,4]],"emp_cell":[[-2,-6,-8,1,-6,-3,4],[-2,-5,-8,1,-1,-8,0],[-2,-5,-7,1,-5,-3,0],[-2,-4,-7,-2,-4,-7,7],[-2,-4,-6,1,-4,-6,0],[-2,-4,-5,-2,-4,-5,7],[-2,-4,-4,1,-4,-3,0],[-2,-3,-7,1,-1,-7,0],[-2,-3,-6,-2,-3,-6,7],[-2,-3,-5,1,-1,-5,0],[-2,-3,-4,-2,-3,-4,7],[-2,-3,-3,1,-2,-3,0],[-2,-2,-6,1,-1,-6,0],[-2,-2,-4,1,-1,-4,0],[-2,-1,-3,1,-1,-3,3],[-1,-4,-7,0,-4,-7,0],[-1,-4,-5,0,-4,-5,0],[-1,-3,-6,0,-3,-6,0],[-1,-3,-4,0,-3,-4,0],[1,-4,-7,1,-4,-7,7],[1,-4,-5,1,-4,-5,7],[1,-3,-6,1,-3,-6,7],[1,-3,-4,1,-3,-4,7]],"standard_grip":[[-2,-10,-14,1,-10,-10,4],[-2,-9,-14,1,-9,-12,0],[-2,-9,-11,1,-9,-11,4],[-2,-8,-13,1,-7,-9,0],[-2,-6,-12,1,-5,-10,0],[-2,-6,-9,1,-6,-9,4],[-2,-5,-9,1,-1,-9,0],[-2,-5,-8,1,-4,-8,0],[-2,-4,-11,1,-3,-10,0],[-2,-4,-7,1,-4,-7,0],[-2,-3,-8,1,-3,-8,4],[-2,-2,-10,1,-1,-10,0],[-2,-2,-8,1,-1,-6,0]],"light_grip":[[-2,-9,-13,0,-9,-9,4],[-2,-8,-13,0,-7,-9,0],[-2,-6,-12,0,-5,-10,0],[-2,-6,-9,0,-6,-9,4],[-2,-5,-9,0,-1,-9,0],[-2,-5,-8,0,-4,-8,0],[-2,-4,-11,0,-3,-10,0],[-2,-4,-7,0,-4,-7,0],[-2,-3,-8,0,-3,-8,4],[-2,-2,-10,0,-1,-10,0],[-2,-2,-8,0,-1,-6,0]],"heavy_grip":[[-3,-12,-16,2,-12,-9,4],[-2,-11,-15,1,-11,-11,0],[-2,-10,-14,1,-9,-12,0],[-2,-10,-11,1,-10,-10,0],[-2,-9,-11,1,-9,-11,4],[-2,-8,-13,1,-7,-9,0],[-2,-6,-12,1,-5,-10,0],[-2,-6,-9,1,-6,-9,4],[-2,-5,-9,1,-1,-9,0],[-2,-5,-8,1,-4,-8,0],[-2,-4,-11,1,-3,-10,0],[-2,-4,-7,1,-4,-7,0],[-2,-3,-8,1,-3,-8,4],[-2,-2,-10,1,-1,-10,0],[-2,-2,-8,1,-1,-6,0]],"iron_sight":[[-2,7,-4,-2,8,-4,0],[-1,4,-9,0,6,-6,4],[-1,7,-9,0,8,-8,0],[-1,7,-4,0,7,-4,3],[1,7,-4,1,8,-4,0]],"scope":[[-2,9,-7,-2,9,-7,3],[-1,4,-9,0,7,-6,4],[-1,8,-10,0,10,-4,0],[-1,8,-3,0,9,-3,5],[-1,11,-9,0,11,-9,3],[1,9,-7,1,9,-7,3]],"holo_sight":[[-2,6,-6,1,6,-6,0],[-2,7,-6,-2,9,-6,0],[-1,4,-9,0,5,-6,4],[-1,6,-8,0,6,-7,3],[-1,7,-6,0,8,-6,5],[-1,9,-6,1,9,-6,0],[1,7,-6,1,8,-6,0]],"compact_stock":[[-3,0,-17,2,0,-16,3],[-3,1,-17,-3,5,-16,3],[-2,-2,-23,1,3,-22,4],[-2,1,-17,1,4,-16,0],[-2,4,-23,1,4,-22,3],[-2,5,-23,1,5,-22,4],[-2,5,-17,2,5,-16,3],[-1,-1,-21,0,4,-21,0],[-1,2,-20,0,4,-18,0],[2,1,-17,2,4,-16,3]],"skeleton_stock":[[-3,0,-17,2,0,-16,3],[-3,1,-17,-3,5,-16,3],[-2,-5,-28,1,-5,-27,4],[-2,-4,-28,1,-4,-27,3],[-2,-3,-28,1,3,-27,4],[-2,1,-17,1,4,-16,0],[-2,4,-28,1,4,-27,3],[-2,5,-28,1,5,-27,4],[-2,5,-17,2,5,-16,3],[-1,-5,-26,0,-4,-26,0],[-1,-4,-25,0,-3,-24,0],[-1,-3,-23,0,-2,-22,0],[-1,-2,-21,0,-1,-20,0],[-1,-1,-19,0,0,-18,0],[-1,1,-26,0,2,-26,3],[-1,3,-26,0,4,-18,0],[2,1,-17,2,4,-16,3]],"braced_stock":[[-3,0,-17,2,0,-16,3],[-3,1,-17,-3,5,-16,3],[-2,-5,-29,1,-5,-28,4],[-2,-4,-29,1,-4,-28,3],[-2,-4,-27,1,4,-26,0],[-2,-3,-29,1,3,-28,4],[-2,-3,-25,1,4,-25,0],[-2,-3,-24,1,-2,-24,0],[-2,-2,-23,1,-2,-22,0],[-2,-1,-24,-2,2,-21,4],[-2,-1,-20,1,4,-20,0],[-2,0,-19,1,4,-18,0],[-2,1,-17,1,4,-16,0],[-2,3,-24,1,4,-21,0],[-2,4,-29,1,4,-28,3],[-2,5,-29,1,5,-28,4],[-2,5,-17,2,5,-16,3],[-1,-1,-24,0,2,-21,0],[-1,5,-26,0,5,-19,4],[1,-1,-24,1,2,-21,4],[2,1,-17,2,4,-16,3]],"longshot_rails":[[-2,-3,0,1,-3,2,3],[-2,-2,0,-2,7,2,3],[-1,-4,20,0,-3,22,3],[-1,-3,19,0,-3,19,3],[-1,-2,0,0,0,2,0],[-1,-2,3,0,-2,3,4],[-1,-2,4,0,0,6,0],[-1,-2,7,0,-2,7,4],[-1,-2,8,0,0,10,0],[-1,-2,11,0,-2,11,4],[-1,-2,12,0,0,14,0],[-1,-2,15,0,-2,15,4],[-1,-2,16,0,0,18,0],[-1,-2,19,0,-2,19,4],[-1,-2,20,0,0,22,0],[-1,-2,23,0,0,24,3],[-1,-1,3,0,0,3,0],[-1,-1,7,0,0,7,0],[-1,-1,11,0,0,11,0],[-1,-1,15,0,0,15,0],[-1,-1,19,0,0,19,0],[-1,1,0,0,3,2,4],[-1,1,6,0,1,6,4],[-1,1,12,0,1,12,4],[-1,1,18,0,1,18,4],[-1,2,6,0,2,6,5],[-1,2,12,0,2,12,5],[-1,2,18,0,2,18,5],[-1,3,6,0,3,6,4],[-1,3,12,0,3,12,4],[-1,3,18,0,3,18,4],[-1,4,0,0,6,2,0],[-1,4,3,0,5,22,0],[-1,4,23,0,6,24,3],[-1,6,3,0,6,3,4],[-1,6,4,0,6,6,0],[-1,6,7,0,6,7,4],[-1,6,8,0,6,10,0],[-1,6,11,0,6,11,4],[-1,6,12,0,6,14,0],[-1,6,15,0,6,15,4],[-1,6,16,0,6,18,0],[-1,6,19,0,6,19,4],[-1,6,20,0,6,22,0],[-1,7,0,1,7,2,3],[-1,7,19,0,7,22,3],[-1,8,20,0,8,22,3],[1,-2,0,1,6,2,3]],"snap_rails":[[-2,-3,0,1,-3,2,3],[-2,-3,4,1,-3,4,5],[-2,-3,6,1,-3,6,5],[-2,-2,0,-2,7,2,3],[-2,-2,4,-2,1,4,5],[-2,-2,6,-2,1,6,5],[-2,3,4,1,3,4,5],[-2,3,6,1,3,6,5],[-2,4,4,-2,7,4,5],[-2,4,6,-2,7,6,5],[-1,-2,0,0,0,2,0],[-1,-2,3,0,-2,3,4],[-1,-2,4,0,0,6,0],[-1,-2,7,0,-2,7,4],[-1,-2,8,0,0,10,0],[-1,-2,11,0,-2,11,4],[-1,-2,12,0,0,14,0],[-1,-2,15,0,0,15,3],[-1,-1,3,0,0,3,0],[-1,-1,7,0,0,7,0],[-1,-1,11,0,0,11,0],[-1,1,0,0,3,2,4],[-1,1,4,1,1,4,5],[-1,1,6,1,1,6,5],[-1,1,7,0,1,7,4],[-1,1,10,0,1,10,4],[-1,1,13,0,1,13,4],[-1,2,7,0,2,7,5],[-1,2,10,0,2,10,5],[-1,2,13,0,2,13,5],[-1,3,7,0,3,7,4],[-1,3,10,0,3,10,4],[-1,3,13,0,3,13,4],[-1,4,0,0,6,2,0],[-1,4,3,0,5,14,0],[-1,4,15,0,6,15,3],[-1,6,3,0,6,3,4],[-1,6,4,0,6,6,0],[-1,6,7,0,6,7,4],[-1,6,8,0,6,10,0],[-1,6,11,0,6,11,4],[-1,6,12,0,6,14,0],[-1,7,0,1,7,2,3],[-1,7,4,1,7,4,5],[-1,7,6,1,7,6,5],[1,-2,0,1,6,2,3],[1,-2,4,1,0,4,5],[1,-2,6,1,0,6,5],[1,4,4,1,6,4,5],[1,4,6,1,6,6,5]],"long_scope":[[-3,-2,17,2,3,17,3],[-3,-2,18,2,3,22,0],[-3,-2,23,2,-2,23,0],[-3,-2,24,2,-2,24,3],[-3,-1,23,-3,3,23,0],[-3,-1,24,-3,3,24,3],[-2,-1,8,1,2,8,3],[-2,-1,9,1,2,16,0],[-2,-1,23,1,2,23,5],[-2,3,23,2,3,23,0],[-2,3,24,2,3,24,3],[-1,-4,10,0,-4,15,2],[-1,-3,11,0,-2,14,4],[-1,0,-1,0,1,-1,5],[-1,0,0,0,1,1,0],[-1,0,2,0,0,7,0],[-1,1,2,0,1,2,4],[-1,1,3,0,1,3,0],[-1,1,4,0,1,4,4],[-1,1,5,0,1,5,0],[-1,1,6,0,1,6,4],[-1,1,7,0,1,7,0],[-1,3,12,0,3,13,3],[2,-1,23,2,2,23,0],[2,-1,24,2,2,24,3]],"frame_pistol":[[-3,1,-9,-3,2,11,3],[-2,-2,-4,1,-1,-4,4],[-2,-2,-3,-2,-1,-1,4],[-2,0,-12,1,5,-10,2],[-2,0,-9,1,2,12,2],[-2,3,-9,-2,3,-9,2],[-2,3,-7,-2,3,-5,2],[-2,3,-3,-2,3,-1,2],[-2,3,1,-2,3,3,2],[-2,3,5,-2,3,7,2],[-2,3,9,-2,3,11,2],[-1,-2,-3,0,-1,-3,3],[-1,-2,-1,1,-1,-1,4],[-1,6,-12,0,6,-11,3],[1,-2,-3,1,-1,-2,4],[1,3,-9,1,3,-9,2],[1,3,-7,1,3,-5,2],[1,3,-3,1,3,-1,2],[1,3,1,1,3,3,2],[1,3,5,1,3,7,2],[1,3,9,1,3,11,2],[2,1,-9,2,2,11,3]],"frame_lance":[[-3,1,-13,-3,2,13,3],[-2,-2,-9,1,-1,-9,4],[-2,-2,-8,-2,-1,-6,4],[-2,0,-17,1,5,-15,2],[-2,0,-14,1,2,14,2],[-2,3,-14,-2,3,-13,2],[-2,3,-11,-2,3,-9,2],[-2,3,-7,-2,3,-5,2],[-2,3,-3,-2,3,-1,2],[-2,3,1,-2,3,3,2],[-2,3,5,-2,3,7,2],[-2,3,9,-2,3,11,2],[-2,3,13,-2,3,14,2],[-1,-2,-8,0,-1,-8,3],[-1,-2,-6,1,-1,-6,4],[-1,6,-17,0,6,-16,3],[1,-2,-8,1,-1,-7,4],[1,3,-14,1,3,-13,2],[1,3,-11,1,3,-9,2],[1,3,-7,1,3,-5,2],[1,3,-3,1,3,-1,2],[1,3,1,1,3,3,2],[1,3,5,1,3,7,2],[1,3,9,1,3,11,2],[1,3,13,1,3,14,2],[2,1,-13,2,2,13,3]]},"classes":{"laser_pistol":{"name":"Laser Pistol","slots":["BARREL","CELL","GRIP","OPTIC"],"base":{"DAMAGE":4.0,"PIERCING":0,"RANGE":24,"FIRE_RATE":2.5,"CHARGE_TIME":0,"CAPACITY":24,"RECHARGE":60,"SPREAD":2.0,"ZOOM":1,"HEAT_CAP":50,"BLOCK_DAMAGE":0,"RICOCHETS":0,"DURABILITY":300},"growth":1},"longshot_lance":{"name":"Longshot Lance","slots":["BARREL","CELL","GRIP","OPTIC","STOCK"],"base":{"DAMAGE":30.0,"PIERCING":20,"RANGE":400,"FIRE_RATE":0.5,"CHARGE_TIME":1.5,"CAPACITY":6,"RECHARGE":100,"SPREAD":0.1,"ZOOM":4,"HEAT_CAP":60,"BLOCK_DAMAGE":8,"RICOCHETS":0,"DURABILITY":250},"growth":0.193}},"adv":{" ":4,"!":2,"\"":4,"#":6,"$":6,"%":6,"&":6,"'":2,"(":4,")":4,"*":4,"+":6,",":2,"-":6,".":2,"/":6,"0":6,"1":6,"2":6,"3":6,"4":6,"5":6,"6":6,"7":6,"8":6,"9":6,":":2,";":2,"<":5,"=":6,">":5,"?":6,"@":7,"A":6,"B":6,"C":6,"D":6,"E":6,"F":6,"G":6,"H":6,"I":4,"J":6,"K":6,"L":6,"M":6,"N":6,"O":6,"P":6,"Q":6,"R":6,"S":6,"T":6,"U":6,"V":6,"W":6,"X":6,"Y":6,"Z":6,"[":4,"\\":6,"]":4,"^":6,"_":6,"`":3,"a":6,"b":6,"c":6,"d":6,"e":6,"f":5,"g":6,"h":6,"i":2,"j":6,"k":5,"l":3,"m":6,"n":6,"o":6,"p":6,"q":6,"r":6,"s":6,"t":4,"u":6,"v":6,"w":6,"x":6,"y":6,"z":6,"{":4,"|":2,"}":4,"~":7,"×":6,"·":2}};
+  var C = { panel: '#10151C', slot: '#0C0E12', dim: '#2A2F3A', muted: '#9AA3B5', text: '#E6EBF2', teal: '#19D3B0', gold: '#FFD23A', violet: '#B58CFF', red: '#FF6B5C', faint: '#3A4150', line: '#1A1F27', green: '#6FD08C', pip: '#1B222B', view: '#0A0D11' };
+  var LOWER = { CHARGE_TIME: 1, RECHARGE: 1, SPREAD: 1 };
+  var TIER = [1.0, 1.25, 1.55, 1.9, 2.3], TIER_COL = ['#9AA3B5', '#19D3B0', '#4DA3FF', '#B58CFF', '#FFD23A'], ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+  var ROLLS = ['Normal', 'Rare', 'Epic', 'S Tier'], ROLL_W = [1.0, 1.10, 1.20, 1.35], ROLL_COL = ['#9AA3B5', '#4DA3FF', '#B58CFF', '#FFD23A'];
+  var ROLE_COL = [null, null, '#2E343D', '#D9B23A', '#14181E', '#19D3B0', '#FF6B5C', '#B58CFF'];
+  var STAT_NAME = { DAMAGE: 'DAMAGE', BLOCK_DAMAGE: 'BLOCK DAMAGE', PIERCING: 'PIERCING', RANGE: 'RANGE', FIRE_RATE: 'FIRE RATE', CHARGE_TIME: 'CHARGE TIME', CAPACITY: 'CAPACITY', RECHARGE: 'RECHARGE', SPREAD: 'SPREAD', ZOOM: 'ZOOM', HEAT_CAP: 'HEAT', DURABILITY: 'DURABILITY' };
+  var WORD = { DAMAGE: 'Damage', BLOCK_DAMAGE: 'Block damage', PIERCING: 'Piercing', RANGE: 'Range', FIRE_RATE: 'Fire rate', CHARGE_TIME: 'Charge time', CAPACITY: 'Capacity', RECHARGE: 'Recharge', SPREAD: 'Spread', ZOOM: 'Zoom', HEAT_CAP: 'Heat', DURABILITY: 'Durability' };
+  var MOST = { DAMAGE: 70, PIERCING: 75, RANGE: 400, FIRE_RATE: 12, CHARGE_TIME: 3, CAPACITY: 100, RECHARGE: 120, SPREAD: 6, ZOOM: 12, HEAT_CAP: 200, BLOCK_DAMAGE: 16, DURABILITY: 2000 };
+  var ORDER = ['DAMAGE', 'BLOCK_DAMAGE', 'FIRE_RATE', 'CHARGE_TIME', 'RANGE', 'SPREAD', 'CAPACITY', 'RECHARGE', 'HEAT_CAP', 'PIERCING', 'ZOOM', 'DURABILITY'];
+  var CARRIED = { iron: 1, copper: 1, tetrium: 1, steel: 1, magnatite: 1, gold: 1 };
+  // where each slot's piece sits on each weapon, as a shift of the part's own voxels (x, y, z), and which way it flies in
+  var SEAT = {
+    laser_pistol: { FRAME: [0, 0, 0], CORE: [0, 0, 0], BARREL: [0, 0, 0], CELL: [0, 0, 0], GRIP: [0, 0, 0], OPTIC: [0, 0, 0] },
+    longshot_lance: { FRAME: [0, 0, 0], CORE: [0, 0, -3], BARREL: [0, 0, 2], CELL: [0, 0, 8], GRIP: [0, 0, -5], OPTIC: [0, 0, -3], STOCK: [0, 0, -2] }
+  };
+  var OWN_SEAT = { longshot_rails: [0, 0, 15], snap_rails: [0, 0, 15], long_scope: [-6, 5, -14] };
+  var FLY = { BARREL: [0, 0, 26], CELL: [0, -14, 0], GRIP: [0, -16, -8], OPTIC: [0, 16, -4], CORE: [0, 20, 0], STOCK: [0, 0, -24], FRAME: [0, 0, 0] };
+  var START = {
+    laser_pistol: { tier: 2, roll: 0, parts: { BARREL: ['focused_barrel', 'tetrium'], CELL: ['energy_cell', 'steel'], GRIP: ['standard_grip', 'magnatite'], OPTIC: ['iron_sight', 'tetrium'] } },
+    longshot_lance: { tier: 2, roll: 0, parts: { BARREL: ['longshot_rails', 'tetrium'], CELL: ['energy_cell', 'steel'], GRIP: ['standard_grip', 'magnatite'], OPTIC: ['long_scope', 'tetrium'], STOCK: ['skeleton_stock', 'iron'] } }
+  };
+  var MAT = {}; D.mats.forEach(function (m) { MAT[m.id] = m; });
+  function typesFor(cls, kind) { return Object.keys(D.types).filter(function (t) { var d = D.types[t]; return d.kind === kind && (!d.classes.length || d.classes.indexOf(cls) >= 0); }); }
+  function matsFor(kind) { return D.mats.filter(function (m) { return m.kinds.indexOf(kind) >= 0; }); }
+  function shortName(t) { return D.types[t].name.replace(/ (Barrel|Cell|Grip|Sight|Stock|Rails)$/, ''); }
+  function copy(o) { return JSON.parse(JSON.stringify(o)); }
+
+  // the sheet by the server's steps (SheetCalculator): base, the Core's tier, each part, the weapon's roll, the class's Damage share
+  function add(into, src) { for (var st in (src || {})) { into[st] = into[st] || [0, 0]; into[st][0] += src[st][0]; into[st][1] += src[st][1]; } return into; }
+  function dmg(m, v) { var c = m.DAMAGE || [0, 0]; return (v + c[0]) * (1 + c[1] / 100); }
+  function compute(cls, plan) {
+    var K = D.classes[cls], s = {}, k, mult = TIER[plan.tier - 1], shared = K.growth < 1, losses = 1;
+    for (k in K.base) s[k] = LOWER[k] ? K.base[k] / mult : K.base[k] * mult;
+    K.slots.forEach(function (kind) {
+      var p = plan.parts[kind], mat = MAT[p[1]], band = D.bands[String(mat.band)] || {};
+      var typeM = add({}, D.types[p[0]].mods), matM = add(add(add({}, band[kind]), band.ANY), mat.own[kind]), all = add(add({}, typeM), matM), before = s.DAMAGE;
+      for (var st in all) s[st] = ((s[st] || 0) + all[st][0]) * (1 + all[st][1] / 100);
+      if (shared && before > 0) {
+        var gains = {}, loss = 1;
+        [typeM, matM].forEach(function (piece) { var alone = dmg(piece, before); if (alone < before) loss *= Math.max(0, alone / before); else add(gains, piece); });
+        if (loss < 1) { s.DAMAGE = dmg(gains, before); losses *= loss; }
+      }
+    });
+    for (k in s) s[k] = LOWER[k] ? s[k] / ROLL_W[plan.roll] : s[k] * ROLL_W[plan.roll];
+    if (shared) { var ch = s.DAMAGE - K.base.DAMAGE; if (ch > 0) s.DAMAGE = K.base.DAMAGE + ch * K.growth; s.DAMAGE *= losses; }
+    for (k in s) s[k] = Math.max(0, s[k]);
+    s.PIERCING = Math.min(75, s.PIERCING || 0); s.RANGE = Math.min(400, s.RANGE || 0);
+    return s;
+  }
+  function number(st, v) {
+    if (st === 'PIERCING') return Math.round(v) + '%'; if (st === 'ZOOM') return v.toFixed(1) + 'x'; if (st === 'CHARGE_TIME') return v.toFixed(2) + ' s'; if (st === 'RECHARGE') return Math.round(v) + ' t';
+    if (st === 'SPREAD') return v < 1 ? v.toFixed(2) : v.toFixed(1); if (st === 'DAMAGE' || st === 'FIRE_RATE') return v.toFixed(v < 1 ? 2 : 1); return String(Math.round(v));
+  }
+  function share(st, v) { return Math.min(1, Math.sqrt(Math.max(0, v) / MOST[st])); }
+  function better(st, now, was) { if (Math.abs(now - was) < 0.004 * Math.max(0.05, Math.abs(was))) return 0; return (LOWER[st] ? now < was : now > was) ? 1 : -1; }
+
+  // text at the game font's widths
+  function tw(s, scale) { var w = 0; for (var i = 0; i < s.length; i++) w += D.adv[s[i]] || 6; return w * (scale || 1); }
+  function txt(ctx, s, x, y, colour, scale) {
+    scale = scale || 1; ctx.fillStyle = colour || C.text; ctx.font = '11px VT323, monospace'; ctx.textBaseline = 'alphabetic';
+    for (var i = 0; i < s.length; i++) { var a = D.adv[s[i]] || 6; ctx.save(); ctx.translate(x, y + 7.5 * scale); ctx.scale(a / 4.4 * scale, 1.2 * scale); ctx.fillText(s[i], 0, 0); ctx.restore(); x += a * scale; }
+    return x;
+  }
+  function small(ctx, s, x, y, colour) { return txt(ctx, s, x, y, colour, 0.5); }
+  function cut(s, w) { if (tw(s) <= w) return s; var out = ''; for (var i = 0; i < s.length && tw(out + s[i] + '..') <= w; i++) out += s[i]; return out + '..'; }
+  function rect(ctx, x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
+  function frame(ctx, x, y, w, h, c) { rect(ctx, x, y, w, 1, c); rect(ctx, x, y + h - 1, w, 1, c); rect(ctx, x, y, 1, h, c); rect(ctx, x + w - 1, y, 1, h, c); }
+  function shade(hex, f) { var n = parseInt(hex.slice(1), 16), r = Math.min(255, Math.round((n >> 16) * f)), g = Math.min(255, Math.round(((n >> 8) & 255) * f)), b = Math.min(255, Math.round((n & 255) * f)); return 'rgb(' + r + ',' + g + ',' + b + ')'; }
+  function hash(x, y, z) { var h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791); h = ((h ^ (h >> 13)) * 1274126177) >>> 0; return (h % 1000) / 1000; }
+  function roleColour(role, mat, glow) { return role === 0 ? mat : role === 1 ? glow : ROLE_COL[role]; }
+
+  // a part's picture: its voxels from the side, a pixel a voxel
+  var ICONS = {};
+  function icon(name, mat, glow) {
+    var key = name + mat + glow; if (ICONS[key]) return ICONS[key];
+    var boxes = D.vox[name], z0 = 99, z1 = -99, y0 = 99, y1 = -99;
+    boxes.forEach(function (b) { z0 = Math.min(z0, b[2]); z1 = Math.max(z1, b[5]); y0 = Math.min(y0, b[1]); y1 = Math.max(y1, b[4]); });
+    var c = document.createElement('canvas'); c.width = z1 - z0 + 1; c.height = y1 - y0 + 1; var x = c.getContext('2d');
+    boxes.slice().sort(function (a, b) { return b[3] - a[3]; }).forEach(function (b) {
+      var col = roleColour(b[6], mat, glow);
+      for (var z = b[2]; z <= b[5]; z++) for (var y = b[1]; y <= b[4]; y++) { x.fillStyle = shade(col, b[6] === 1 || b[6] === 5 ? 1 : [1, 0.86, 0.72][Math.floor(hash(z, y, b[6]) * 3)]); x.fillRect(z - z0, y1 - y, 1, 1); }
+    });
+    return (ICONS[key] = c);
+  }
+  function drawIcon(ctx, name, mat, glow, cx, cy, maxW, maxH) {
+    var c = icon(name, mat, glow), s = Math.max(1, Math.min(3, Math.floor(Math.min(maxW / c.width, maxH / c.height) * 2) / 2));
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(c, Math.round(cx - c.width * s / 2), Math.round(cy - c.height * s / 2), c.width * s, c.height * s);
+  }
+
+  // the weapon in the window: three.js, one group a slot
+  var VW = 200, VH = 112, glCanvas = document.createElement('canvas'), renderer = null, scene, camera, root, groups = {}, shown = {}, spin = 0.45, turning = true;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: false, alpha: true }); renderer.setSize(VW * 2, VH * 2, false);
+    scene = new THREE.Scene(); camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -400, 400); camera.position.set(-60, 14, 0); camera.lookAt(0, 0, 0);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.62)); var sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-40, 60, -20); scene.add(sun);
+    root = new THREE.Group(); scene.add(root);
+  } catch (e) { renderer = null; }
+  function build(slot, name, mat, glow, seat, fly) {
+    var key = name + mat + glow + seat.join(); if (shown[slot] === key) return; var had = shown[slot]; shown[slot] = key;
+    if (groups[slot]) root.remove(groups[slot]);
+    var g = new THREE.Group();
+    D.vox[name].forEach(function (b) {
+      var col = roleColour(b[6], mat, glow), lit = b[6] === 1 || b[6] === 5;
+      var m = lit ? new THREE.MeshBasicMaterial({ color: col }) : new THREE.MeshLambertMaterial({ color: shade(col, [1, 0.9, 0.8][Math.floor(hash(b[0], b[1], b[2]) * 3)]) });
+      var mesh = new THREE.Mesh(new THREE.BoxGeometry(b[3] - b[0] + 1, b[4] - b[1] + 1, b[5] - b[2] + 1), m);
+      mesh.position.set((b[0] + b[3] + 1) / 2 + seat[0], (b[1] + b[4] + 1) / 2 + seat[1], (b[2] + b[5] + 1) / 2 + seat[2]); g.add(mesh);
+    });
+    g.userData.fly = fly && had ? 1 : 0; groups[slot] = g; root.add(g);
+  }
+  function setGun(cls, plan) {
+    if (!renderer) return;
+    var glow = TIER_COL[plan.tier - 1], seats = SEAT[cls], lance = cls === 'longshot_lance';
+    for (var s in groups) if (!seats[s]) { root.remove(groups[s]); delete groups[s]; delete shown[s]; }
+    build('FRAME', lance ? 'frame_lance' : 'frame_pistol', '#888888', glow, seats.FRAME, false);
+    build('CORE', 'weapon_core', '#888888', glow, seats.CORE, true);
+    D.classes[cls].slots.forEach(function (k) { var p = plan.parts[k]; build(k, p[0], MAT[p[1]].colour, glow, lance && OWN_SEAT[p[0]] ? OWN_SEAT[p[0]] : seats[k], true); });
+    var box = new THREE.Box3().setFromObject(root), was = root.rotation.y; root.rotation.y = 0; root.position.set(0, 0, 0); box = new THREE.Box3().setFromObject(root);
+    var c = box.getCenter(new THREE.Vector3()), len = box.max.z - box.min.z, span = Math.max(56, len * 1.18);
+    root.userData.centre = c; root.rotation.y = was;
+    camera.left = -span / 2; camera.right = span / 2; camera.top = span * VH / VW / 2; camera.bottom = -span * VH / VW / 2; camera.updateProjectionMatrix();
+  }
+  function renderGun(dt) {
+    if (!renderer) return;
+    if (turning) spin += dt * 0.35;
+    var c = root.userData.centre || new THREE.Vector3(); root.rotation.y = spin;
+    root.position.set(-(c.z * Math.sin(spin) + c.x * Math.cos(spin)), -c.y, -(c.z * Math.cos(spin) - c.x * Math.sin(spin)));
+    for (var s in groups) { var g = groups[s], f = FLY[s] || [0, 0, 0]; g.userData.fly *= Math.pow(0.002, dt); g.position.set(f[0] * g.userData.fly, f[1] * g.userData.fly, f[2] * g.userData.fly); }
+    renderer.render(scene, camera);
+  }
+
+  // the tab
+  var canvas = document.getElementById('tab'), ctx = canvas.getContext('2d');
+  var st = { cls: 'laser_pistol', plan: copy(START.laser_pistol), kept: copy(START.laser_pistol), tried: null, tab: 'BARREL', scroll: {}, hover: null, metal: null, regs: [], mouse: null, drag: null };
+  function hit(x, y, w, h, o) { o.x = x; o.y = y; o.w = w; o.h = h; st.regs.push(o); }
+  function over(x, y, w, h) { var m = st.mouse; return m && m.x >= x && m.x < x + w && m.y >= y && m.y < y + h; }
+  function tryOn(key, fn) { if (st.hover === key) return; st.hover = key; st.tried = copy(st.plan); fn(st.tried); setGun(st.cls, st.tried); }
+  function keep(fn) { st.kept = copy(st.plan); fn(st.plan); st.tried = null; st.hover = null; setGun(st.cls, st.plan); }
+  function needs() {
+    var n = {}; D.classes[st.cls].slots.forEach(function (k) { var p = st.plan.parts[k]; n[p[1]] = (n[p[1]] || 0) + D.types[p[0]].cost; });
+    return Object.keys(n).map(function (m) { return MAT[m].name + ' ' + n[m]; }).join(', ');
+  }
+  function ownText(m, kind) {
+    var band = D.bands[String(m.band)] || {}, all = add(add(add({}, band[kind]), band.ANY), m.own[kind]), out = [];
+    ORDER.forEach(function (s2) { var c = all[s2]; if (!c || (!c[0] && !c[1])) return; out.push(WORD[s2] + ' ' + (c[0] ? (c[0] > 0 ? '+' : '') + c[0] : '') + (c[1] ? (c[1] > 0 ? '+' : '') + (Math.round(c[1] * 10) / 10) + '%' : '')); });
+    return out.join('  ');
+  }
+  function draw() {
+    st.regs = []; ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.imageSmoothingEnabled = false;
+    var cls = st.cls, K = D.classes[cls], plan = st.plan, showing = st.tried || plan, glow = TIER_COL[showing.tier - 1];
+    rect(ctx, 0, 0, 340, 240, C.panel); frame(ctx, 0, 0, 340, 240, C.dim);
+    small(ctx, 'WEAPON ASSEMBLER', 6, 6, C.muted); txt(ctx, K.name, 90, 4, C.text);
+    rect(ctx, 252, 3, 38, 13, C.slot); frame(ctx, 252, 3, 38, 13, C.dim); txt(ctx, 'BUILD', 257, 5, C.muted);
+    rect(ctx, 294, 3, 40, 13, C.slot); frame(ctx, 294, 3, 40, 13, C.teal); txt(ctx, 'PLAN', 303, 5, C.teal);
+    // the weapon
+    rect(ctx, 6, 18, VW, VH, C.view); frame(ctx, 6, 18, VW, VH, C.line);
+    if (renderer) { ctx.imageSmoothingEnabled = false; ctx.drawImage(glCanvas, 6, 18, VW, VH); } else small(ctx, 'THE WEAPON NEEDS WEBGL TO DRAW', 60, 70, C.faint);
+    small(ctx, st.tried ? 'TRYING IT ON: CLICK TO KEEP' : 'DRAG TO TURN', 10, 123, st.tried ? C.gold : C.faint);
+    hit(6, 18, VW, VH, { drag: true });
+    // the card
+    var now = compute(cls, showing), was = compute(cls, st.tried ? plan : st.kept), rows = ORDER.filter(function (s2) { return K.base[s2] > 0 || s2 === 'PIERCING'; }), pitch = rows.length > 10 ? 8 : 9;
+    rect(ctx, 210, 18, 124, VH, C.slot); frame(ctx, 210, 18, 124, VH, C.line);
+    var fp = now.DAMAGE * now.FIRE_RATE, fpWas = was.DAMAGE * was.FIRE_RATE, fb = Math.abs(fp - fpWas) < 0.05 ? 0 : fp > fpWas ? 1 : -1;
+    var fx = txt(ctx, fp.toFixed(1), 214, 19, fb > 0 ? C.green : fb < 0 ? C.red : C.gold, 1.5); small(ctx, 'FIREPOWER', fx + 4, 21, C.muted); small(ctx, 'DAMAGE A SECOND', fx + 4, 27, C.faint);
+    rows.forEach(function (s2, i) {
+      var y = 33 + (rows.length > 10 ? 0 : 2) + i * pitch, b = better(s2, now[s2], was[s2]), a = Math.round(share(s2, now[s2]) * 8), w0 = Math.round(share(s2, was[s2]) * 8);
+      small(ctx, STAT_NAME[s2], 214, y + 2, C.muted);
+      for (var p = 0; p < 8; p++) rect(ctx, 262 + p * 4, y + 1, 3, 5, p < Math.min(a, w0) ? C.teal : p < a ? (b >= 0 ? C.green : C.teal) : p < w0 ? C.red : C.pip);
+      var v = number(s2, now[s2]); txt(ctx, v, 331 - tw(v), y - 1, b > 0 ? C.green : b < 0 ? C.red : C.text);
+    });
+    // the tray's tabs
+    var tabs = K.slots.concat(['CORE', 'ROLL']), tx = 6;
+    tabs.forEach(function (k) {
+      var w = tw(k) + 9, on = st.tab === k; rect(ctx, tx, 134, w, 13, C.slot); frame(ctx, tx, 134, w, 13, on ? C.teal : over(tx, 134, w, 13) ? C.muted : C.dim); txt(ctx, k, tx + 5, 136, on ? C.teal : C.muted);
+      (function (k2) { hit(tx, 134, w, 13, { click: function () { st.tab = k2; st.tried = null; st.hover = null; setGun(st.cls, st.plan); } }); })(k); tx += w + 2;
+    });
+    // the pictures
+    var kind = st.tab, tiles = [];
+    if (plan.parts[kind]) typesFor(cls, kind).forEach(function (t) { tiles.push({ key: 't' + t, name: shortName(t), on: plan.parts[kind][0] === t, pic: function (cx, cy, w) { drawIcon(ctx, t, MAT[showing.parts[kind][1]].colour, glow, cx, cy, w - 4, 32); }, apply: function (p) { p.parts[kind][0] = t; } }); });
+    else if (kind === 'CORE') ROMAN.forEach(function (r, i) { tiles.push({ key: 'c' + i, name: 'Tier ' + r, on: plan.tier === i + 1, colour: TIER_COL[i], pic: function (cx, cy) { drawIcon(ctx, 'weapon_core', '#888888', TIER_COL[i], cx, cy, 40, 30); }, apply: function (p) { p.tier = i + 1; } }); });
+    else ROLLS.forEach(function (r, i) { tiles.push({ key: 'r' + i, name: r, on: plan.roll === i, colour: ROLL_COL[i], pic: function (cx, cy) { for (var q = 0; q < 7; q++) rect(ctx, cx - 7 + Math.abs(3 - q) * 2 - (q > 3 ? (q - 3) * 0 : 0), cy - 10 + q * 3, 14 - Math.abs(3 - q) * 4, 3, shade(ROLL_COL[i], 1 - q * 0.06)); }, apply: function (p) { p.roll = i; } }); });
+    var n = tiles.length, tw2 = Math.min(64, Math.floor((328 - (n - 1) * 2) / n));
+    tiles.forEach(function (t, i) {
+      var x = 6 + i * (tw2 + 2), hov = over(x, 150, tw2, 50);
+      rect(ctx, x, 150, tw2, 50, C.slot); frame(ctx, x, 150, tw2, 50, t.on ? C.teal : hov ? C.muted : C.line); if (t.on) frame(ctx, x + 1, 151, tw2 - 2, 48, '#0F3D36');
+      t.pic(x + tw2 / 2, 170, tw2); var nm = cut(t.name, tw2 - 4); txt(ctx, nm, Math.round(x + (tw2 - tw(nm)) / 2), 189, t.on ? C.teal : t.colour || C.text);
+      hit(x, 150, tw2, 50, { key: t.key, hover: t.apply, click: t.apply });
+    });
+    // the metals
+    if (plan.parts[kind]) {
+      var list = matsFor(kind), per = 24, sc = Math.max(0, Math.min(list.length - per, st.scroll[kind] || 0)); st.scroll[kind] = sc; st.metal = null;
+      small(ctx, 'METAL', 6, 208, C.muted);
+      rect(ctx, 30, 204, 9, 12, C.slot); frame(ctx, 30, 204, 9, 12, sc > 0 ? C.muted : C.line); txt(ctx, '<', 32, 206, sc > 0 ? C.teal : C.faint);
+      hit(30, 204, 9, 12, { click: function () { st.scroll[kind] = sc - 8; } });
+      for (var i = 0; i < per && sc + i < list.length; i++) {
+        var m = list[sc + i], x = 42 + i * 12, on = plan.parts[kind][1] === m.id, hv = over(x, 204, 11, 12);
+        rect(ctx, x, 204, 11, 12, m.colour); rect(ctx, x + 1, 205, 9, 2, 'rgba(255,255,255,0.35)'); rect(ctx, x + 1, 213, 9, 2, 'rgba(0,0,0,0.3)'); frame(ctx, x, 204, 11, 12, on ? C.text : hv ? C.muted : C.line);
+        if (CARRIED[m.id]) rect(ctx, x + 8, 205, 2, 2, C.gold);
+        if (hv) st.metal = m;
+        (function (m2) { hit(x, 204, 11, 12, { key: 'm' + m2.id, hover: function (p) { p.parts[kind][1] = m2.id; }, click: function (p) { p.parts[kind][1] = m2.id; } }); })(m);
+      }
+      var more = sc + per < list.length; rect(ctx, 331 - 0, 204, 0, 0, C.slot);
+      rect(ctx, 325, 204, 9, 12, C.slot); frame(ctx, 325, 204, 9, 12, more ? C.muted : C.line); txt(ctx, '>', 327, 206, more ? C.teal : C.faint);
+      hit(325, 204, 9, 12, { click: function () { st.scroll[kind] = sc + 8; } });
+      hit(30, 202, 304, 16, { wheel: function (d) { st.scroll[kind] = sc + d * 4; } });
+      var mm = st.metal || MAT[plan.parts[kind][1]], x2 = txt(ctx, mm.name, 6, 219, st.metal ? C.gold : C.teal); x2 = small(ctx, 'BAND ' + mm.band, x2 + 6, 222, C.muted);
+      small(ctx, cut(ownText(mm, kind).toUpperCase(), 600), x2 + 8, 222, C.muted);
+      small(ctx, (sc + 1) + ' TO ' + Math.min(list.length, sc + per) + ' OF ' + list.length, 334 - tw((sc + 1) + ' TO ' + Math.min(list.length, sc + per) + ' OF ' + list.length, 0.5), 222, C.faint);
+    } else small(ctx, kind === 'CORE' ? 'THE CORE SETS THE TIER: EVERY STAT GROWS WITH IT, AND ITS GLOW SHOWS ON THE WEAPON' : 'A ROLL IS LUCK AT THE ASSEMBLER, AND A CATALYST SHIFTS THE ODDS. HERE YOU SEE WHAT EACH WOULD GIVE', 6, 208, C.muted);
+    // the foot
+    small(ctx, 'THE FABRICATOR NEEDS', 6, 230, C.violet); small(ctx, cut(needs(), 330), 6 + tw('THE FABRICATOR NEEDS', 0.5) + 5, 230, C.text);
+    small(ctx, 'NOTHING IS SPENT HERE', 6, 235, C.faint);
+    var fo = over(272, 226, 62, 11); rect(ctx, 272, 226, 62, 11, C.slot); frame(ctx, 272, 226, 62, 11, fo ? C.teal : C.muted); txt(ctx, 'FROM BUILD', 276, 227, fo ? C.teal : C.muted);
+    hit(272, 226, 62, 11, { click: function () { st.kept = copy(st.plan); st.plan = copy(START[st.cls]); st.tried = null; st.hover = null; setGun(st.cls, st.plan); } });
+  }
+  function at(ev) { var r = canvas.getBoundingClientRect(); return { x: (ev.clientX - r.left) / r.width * 340, y: (ev.clientY - r.top) / r.height * 240 }; }
+  function find(p, what) { for (var i = st.regs.length - 1; i >= 0; i--) { var g = st.regs[i]; if (g[what] && p.x >= g.x && p.x < g.x + g.w && p.y >= g.y && p.y < g.y + g.h) return g; } return null; }
+  canvas.addEventListener('pointermove', function (ev) {
+    st.mouse = at(ev);
+    if (st.drag) { spin = st.drag.s + (ev.clientX - st.drag.x) * 0.012; return; }
+    var g = find(st.mouse, 'hover');
+    if (g) tryOn(g.key, g.hover); else if (st.tried) { st.tried = null; st.hover = null; setGun(st.cls, st.plan); }
+    canvas.style.cursor = find(st.mouse, 'click') ? 'pointer' : find(st.mouse, 'drag') ? 'grab' : 'default';
+  });
+  canvas.addEventListener('pointerleave', function () { st.mouse = null; if (st.tried) { st.tried = null; st.hover = null; setGun(st.cls, st.plan); } });
+  canvas.addEventListener('pointerdown', function (ev) { var p = at(ev); if (find(p, 'drag')) { st.drag = { x: ev.clientX, s: spin }; turning = false; canvas.setPointerCapture(ev.pointerId); } });
+  canvas.addEventListener('pointerup', function () { st.drag = null; });
+  canvas.addEventListener('click', function (ev) { var g = find(at(ev), 'click'); if (!g) return; if (g.key) keep(g.click); else g.click(); });
+  canvas.addEventListener('wheel', function (ev) { var g = find(at(ev), 'wheel'); if (g) { ev.preventDefault(); g.wheel(ev.deltaY > 0 ? 1 : -1); } }, { passive: false });
+
+  var keys = document.getElementById('keys');
+  ['laser_pistol', 'longshot_lance'].forEach(function (c) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = D.classes[c].name; b.setAttribute('aria-pressed', String(c === st.cls));
+    b.addEventListener('click', function () { st.cls = c; st.plan = copy(START[c]); st.kept = copy(st.plan); st.tried = null; st.hover = null; st.tab = 'BARREL'; shown = {}; for (var s in groups) root.remove(groups[s]); groups = {}; setGun(c, st.plan); Array.prototype.forEach.call(keys.querySelectorAll('button'), function (x) { x.setAttribute('aria-pressed', String(x === b)); }); });
+    keys.appendChild(b);
+  });
+  setGun(st.cls, st.plan);
+  var last = performance.now();
+  function loop(t) { var dt = Math.min(0.05, (t - last) / 1000); last = t; renderGun(dt); draw(); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+})();
+</script>

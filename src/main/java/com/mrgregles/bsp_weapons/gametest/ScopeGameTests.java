@@ -113,9 +113,9 @@ public class ScopeGameTests {
         p.setItemInHand(InteractionHand.OFF_HAND, holo);
         h.assertTrue(Scoping.scopeWeapon(p) == holo && Scoping.set(p, true, t - Scoping.RAISE_TICKS) && Scoping.scoped(p, holo) && !Scoping.scoped(p, plain), "a Holo Sight in the other hand is looked down; the plain pistol's shots are not scoped");
         // a spectator and the dead look down nothing
-        p.setGameMode(GameType.SPECTATOR);
+        TestPlayers.setMode(p, GameType.SPECTATOR);
         h.assertTrue(!Scoping.scoped(p) && !Scoping.set(p, true), "a spectator does not");
-        p.setGameMode(GameType.SURVIVAL);
+        TestPlayers.setMode(p, GameType.SURVIVAL);
         h.assertTrue(Scoping.set(p, true), "back in the world they may");
         p.setHealth(0);
         h.assertTrue(!Scoping.scoped(p), "the dead do not");

@@ -24,6 +24,7 @@ public final class ClientSetup {
     public static void register(IEventBus modBus) {
         modBus.addListener(ClientSetup::onItemColours);
         modBus.addListener(ClientSetup::onClientSetup);
+        modBus.addListener(WeaponPreview::registerModels);
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerEntityRenderer(ModEntities.LASER_BOLT.get(), LaserBoltRenderer::new);
             e.registerEntityRenderer(ModEntities.HEAVY_SLUG.get(), SlugRenderer::new);
