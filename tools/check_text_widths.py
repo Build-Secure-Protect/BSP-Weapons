@@ -24,6 +24,10 @@ FONT_JAR = os.path.expanduser("~/.gradle/caches/forge_gradle/minecraft_repo/vers
 # the Board (WeaponEnhancerScreen): title 140, keys w - 8, slot labels 36, one status line of 286, name 124
 # the Catalogue (WeaponFabricatorScreen): title 123, tabs 36, slot labels 46, MAKE 34, price 68, need names 84, odds 162, status 162 x 2
 BOXES = [
+    # the plate over a Test Dummy (client/TestDummyRenderer, 112 wide with 6 a side): the count and what is right of it share a row of 100
+    ("plate.idle", (), 100, 1), ("plate.hit", (), 34, 1), ("plate.hits", ("999",), 40, 1), ("plate.in_all", ("999.9",), 58, 1), ("plate.down", ("99.9",), 58, 1), ("plate.unarmoured", ("9999",), 100, 1), ("plate.per_second", (), 12, 1),
+    # the plate over a Range Target (client/RangeTargetRenderer): the same width; Block and Signal share a row, the count (44) and the distance (56) another; a hit with no figure has that row to itself
+    ("plate.shoot", (), 100, 1), ("plate.unread", (), 100, 1), ("plate.block", ("99.9",), 50, 1), ("plate.signal", ("15",), 50, 1), ("plate.from", ("99.9",), 56, 1), ("plate.from", ("999",), 56, 1),
     ("gui.assembler.title", (), 150, 1), ("gui.assembler.assemble", (), 52, 1), ("gui.assembler.take_apart", (), 122, 1),
     ("gui.assembler.build", (), 34, 1), ("gui.assembler.plan", (), 34, 1),
     # the PLAN tab, the Bench (client/PlanTab, 340 wide): half-scale strings in twice their box; the key 56

@@ -596,3 +596,77 @@ Nothing of the tab's drawing runs headless, and none of it has been seen in a cl
 - [ ] Click the chosen part's own picture: the slot empties, the foot reads NOT COMPLETE in red with what is missing, and the piece leaves the weapon.
 - [ ] Pictures are the items' own icons at twice their size; say if any name under a picture is cut short in a way that reads badly (the whole name shows under the pointer).
 - [ ] FROM BUILD takes what is in the BUILD slots again.
+
+## 2026-12-06: the Test Dummy's rules (unreleased)
+
+Headless: the `dummy` batches (ten tests) and one more in `region_guard`. They check what a burst counts (the rate from the second hit, the quiet time, the hearts and how long they lasted), a hit written down and named and never taken from the dummy, the half-second rule, armour's share by the game's own formula, a shot of this mod's shown before and after armour, a lance fired at it, a critical hit marked, an effect ticking as hits, worn armour keeping its durability and being saved, dressing, swapping, stripping and clearing by hand, picking up with its item and armour dropped, staying put beside a blast, placing and its facing, eight a chunk, and with `-PwithBsp` a region that lets a stranger hit it but not place, dress, strip or pick it up.
+
+Not run headless, to try in a client. Its recipe is in the last section. Its look is in the next section.
+- [ ] Take a Test Dummy from the BSP-Weapons tab and use it on the ground: it stands there facing you. You cannot walk through it.
+- [ ] Hit it with a sword, a bow, a Laser Pistol and something from another mod (a Tinkers' tool, a Create potato cannon): each time a line over its head names the weapon, the hit and, from the second hit, damage a second. It never dies and never moves.
+- [ ] Use an iron chestplate on it: it wears it, and the same hit reads lower. Sneak and use an empty hand: the piece comes back. Use an empty hand without sneaking: the line goes.
+- [ ] Hold fire on it with a Pulse Repeater Rifle and compare damage a second with the rifle's sheet (Damage times Fire rate). A living thing takes a second hit inside half a second only for what it adds over the first, so the figure may be far below the sheet's: say what you see.
+- [ ] Set it alight or splash it with Poison: the hits tick and are named.
+- [ ] Sneak and punch it: it drops as its item with its armour beside it.
+- [ ] Place nine in one chunk: the ninth is refused with a line over the hotbar.
+- [ ] In single player, all of the above once (the headless tests run on a dedicated server only).
+
+## 2026-12-06: the Range Target's rules (unreleased)
+
+Headless: the `target` batches (six tests). They check the signal by nearness to a face's centre and the sum of a swing, a shot of this mod's read with its Block damage, its distance and its signal, no block damage ever breaking the target, the figures reaching a client whole, the signal ending a second after the last hit, arrows (plain and fully drawn), a trident, a snowball, a projectile that cannot be read, clearing with an empty hand, a swing with a diamond sword, a lance fired at it, placing and its facing, and mining with a pickaxe.
+
+Not run headless, to try in a client. No recipe yet (creative tab). Its look is in a later section.
+- [ ] Place a Range Target with redstone dust beside it. Shoot its centre with a bow or a Laser Pistol: the dust lights its whole length for a second. Hit near the edge: only the first dust or two.
+- [ ] Punch it with a sword: the dust lights. In creative a punch breaks it at once; try this in survival.
+- [ ] Shoot it with a Longshot Lance until a plank wall beside it has broken: the target still stands.
+- [ ] Mine it with a pickaxe: it breaks about as fast as an iron block and drops itself. By hand it drops nothing.
+- [ ] The machines (Assembler, Enhancer, Fabricator): mine one with a pickaxe in survival and say whether it drops. They ask for the right tool and this mod names no tool for them, so they may drop nothing.
+
+## 2026-12-06: the Test Dummy's look (unreleased)
+
+Headless: one more test in `dummy_numbers` (where on the dummy a hit is said to have landed, the hit's packet read back whole, nonsense refused, and the figures a client keeps: 64 at most, each for 900 milliseconds).
+
+None of the drawing runs headless and none of it has been seen in a client: the frame, the plate and the jumping figures are drawn by new code (`client/TestDummyRenderer`, `SparringFrame`, `VoxelMesh`) that no test can run. Compare with the mock-up (`tools/preview/dummy_target_refined.html`) and say what differs:
+- [ ] **The frame shows**, the right way up and facing you when placed: a base plate with a teal ring, a gold-ringed post, a body with a lit core and gold frame in the chest, shoulders and arms, a head with a lit visor and an aerial. Say if it is upside down, facing away, dark, inside out (you see into it), tiny or huge. It should be a player's height.
+- [ ] A turning ring of lit pieces hangs just over its head.
+- [ ] Hit it: the body rocks back from the post and swings upright; the base stays still. Say which way it rocks.
+- [ ] Put on a helmet, chestplate, leggings and boots one at a time: a shell on the head (the aerial goes), a chestplate with shoulder plates and a window over the core, a hip guard, two boots on the base. Each is roughly the armour's own colour (iron light grey, diamond teal, netherite dark, another mod's its own).
+- [ ] **The plate** floats a block over its head and turns to face you from any side: a dark panel with a teal edge. Before a hit it reads the dummy's name, two dashes and "Hit me" over ten full hearts.
+- [ ] After hits: the weapon's name on top; the last hit large on the left (gold after a critical hit); damage a second large in teal on the right with "/s"; the hearts emptying; under them the count on the left and the total on the right, which becomes "Down 2.4s" in red when the hearts are gone; and "Unarmoured 30.0" in gold on the last row when it wears armour. Say if text is mirrored, upside down, behind the panel, or runs off it.
+- [ ] Each hit throws a figure up from where it struck; it rises and fades in under a second, gold and larger for a critical hit.
+- [ ] Walk more than 32 blocks away: the plate and the figures are gone, the frame still shows.
+- [ ] With several dummies in view, the frame rate stays steady.
+
+## 2026-12-06: the Range Target's look (unreleased)
+
+Headless: one more test in `target` (a hit leaves a mark where it struck, the last twelve are kept, they reach a client as they are, a longer or wilder list from a server is cut and brought inside the block, an empty hand clears them, the plate's space is drawn with the block).
+
+The block's model is generated (`tools/gen_block_models.py`) and the plate, the lens light and the marks are drawn by new code (`client/RangeTargetRenderer`, `Plate`) that no test can run. None of it has been seen in a client. Compare with the mock-up (`tools/preview/dummy_target_refined.html`):
+- [ ] **The block**: a dark cased block with its twelve edges cut, and on the side facing you when placed a red centre, a gold ring and a teal ring. The red and teal glow in the dark. Vents and gold studs on the two sides, a small lens on top, a port behind. Nothing behind the cut edges looks see-through from the wrong side (no holes into the world).
+- [ ] Its item in the hand and in a slot looks like the block.
+- [ ] **The plate** floats over it, turned to you, reading "Range Target", two dashes and "Shoot me". A faint teal light widens up from the lens to it.
+- [ ] Shoot it with a Longshot Lance: the Lance's name, the hit large, "Block 8.0" in gold and "Signal" with its number in red, then the count and "12.0 blocks". Damage a second shows from the second hit.
+- [ ] A gold spot shows where each shot struck and fades in two seconds; spray it with a Pulse Repeater and the spread shows as a cloud of spots, never more than twelve.
+- [ ] Punch it with a sword in survival: the sword's name and its damage.
+- [ ] Hit it with another mod's gun: if the plate reads "?" and "No figure", that projectile cannot be read by a block; use the Test Dummy for it.
+- [ ] Walk more than 32 blocks away: the plate, the light and the spots are gone.
+
+## 2026-12-06: the Test Dummy's and the Range Target's recipes (unreleased)
+
+Headless: batch `crafting` (each grid makes one of its item; a grid short of a piece or with the wrong piece makes nothing; a mix of the two grids makes nothing). The tooltips and the JEI pages are text only and have not been seen in a client.
+
+- [ ] On a crafting table: a hay bale over an armour stand between two iron ingots, redstone dust under it, makes a Test Dummy.
+- [ ] On a crafting table: the game's Target between two iron ingots, an iron ingot over it, redstone dust under it, makes a Range Target.
+- [ ] In survival, pick up an armour stand or a hay bale: the Test Dummy's recipe appears in the recipe book. Pick up a Target: the Range Target's does. Both show in JEI with the grid laid out as above.
+- [ ] Each item's tooltip has one grey line saying what it does, and its JEI information page reads whole, with no line cut off.
+
+## 2026-12-06: the audit's fixes to the Test Dummy and the Range Target (unreleased)
+
+Headless: the dummy's armour test rewritten so a wrong figure fails it (it could not fail before), with a worn piece that breaks put back whole; one test in `dummy` (creative gets the old piece back, adventure changes nothing, the space the dummy is drawn for covers its plate); one in `crafting` (each recipe has its recipe-book unlock).
+
+- [ ] Stand a block or two from a dummy and look up at its plate: the plate, the ring over the head and the jumping figures stay in view. Say if they blink out as you look up.
+- [ ] In creative, put a chestplate on a dummy that wears one: the one it wore is in your inventory.
+- [ ] In adventure mode (`/gamemode adventure`): armour does not go on, sneaking takes nothing off, a sneaking punch is a hit.
+- [ ] Put a Thorns chestplate with almost no durability on a dummy and hit it many times: the chestplate stays on.
+- [ ] Hit a Range Target with a projectile it cannot read: the plate's bottom line reads "No figure" whole, with no distance beside it.
+- [ ] Shoot a Range Target from 100 blocks or more with someone near it: the distance reads "100 blocks", not cut.

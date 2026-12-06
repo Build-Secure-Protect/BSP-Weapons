@@ -86,6 +86,8 @@ public final class Jei implements IModPlugin {
         registration.addIngredientInfo(ModItems.WEAPON_ASSEMBLER.get(), info(MACHINES[0]));
         registration.addIngredientInfo(ModItems.WEAPON_ENHANCER.get(), info(MACHINES[1]));
         registration.addIngredientInfo(ModItems.WEAPON_FABRICATOR.get(), info(MACHINES[2]));
+        registration.addIngredientInfo(ModItems.TEST_DUMMY.get(), info("test_dummy"));
+        registration.addIngredientInfo(ModItems.RANGE_TARGET.get(), info("range_target"));
     }
 
     private static Component info(String machine) {

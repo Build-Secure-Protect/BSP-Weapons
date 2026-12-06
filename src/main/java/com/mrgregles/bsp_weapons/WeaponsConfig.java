@@ -26,6 +26,7 @@ public final class WeaponsConfig {
     public static final ForgeConfigSpec.DoubleValue REPAIR_SHARE;
     public static final ForgeConfigSpec.IntValue FABRICATOR_CAPACITY, FABRICATOR_MAX_RECEIVE, PART_CHARGE, CHIP_CHARGE, ENGRAM_CHARGE, CORE_CHARGE_PER_TIER, CATALYST_CHARGE, ROUND_CHARGE, OTHER_CHARGE, FABRICATE_TICKS;
 
+    public static final ForgeConfigSpec.IntValue DUMMY_QUIET_SECONDS, DUMMIES_PER_CHUNK;
     public static final ForgeConfigSpec.BooleanValue ENGRAM_LOOT;
     public static final ForgeConfigSpec.DoubleValue ENGRAM_CHANCE, RARE_ENGRAM_CHANCE;
 
@@ -82,6 +83,10 @@ public final class WeaponsConfig {
         ROUND_CHARGE = b.comment("Forge Energy a batch of rounds draws.").defineInRange("roundCharge", 100, 0, 100000000);
         OTHER_CHARGE = b.comment("Forge Energy a fabricating recipe of any other kind draws.").defineInRange("otherCharge", 1000, 0, 100000000);
         FABRICATE_TICKS = b.comment("Ticks every job takes from its start to the product reaching OUT (D99: about four seconds).").defineInRange("fabricateTicks", 80, 1, 72000);
+        b.pop();
+        b.push("dummy");
+        DUMMY_QUIET_SECONDS = b.comment("Seconds without a hit after which a Test Dummy's burst has ended: its hearts fill, and the next hit starts a fresh count.").defineInRange("quietSeconds", 5, 1, 600);
+        DUMMIES_PER_CHUNK = b.comment("Test Dummies that may be placed in one chunk.").defineInRange("perChunk", 8, 0, 256);
         b.pop();
         b.push("loot");
         ENGRAM_LOOT = b.comment("Engrams turn up in chest loot (D32). False: none are added, for a pack that hands them out another way.").define("engramLoot", true);

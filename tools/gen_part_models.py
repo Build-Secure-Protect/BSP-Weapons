@@ -266,6 +266,14 @@ def energy_round():
     return Part("energy_round").fill(0, 0, 0, 1, 1, 6, GUNMETAL).fill(0, 0, 7, 1, 1, 8, TEAL).fill(0, 0, 2, 1, 1, 2, GOLD).fill(0, 0, 0, 1, 1, 0, DARK)
 
 
+def test_dummy():
+    """D293: the Sparring Frame as an item, small: a base plate, a sprung post, a body with a lit core, shoulders, a head with a visor."""
+    p = Part("test_dummy").fill(0, 0, 0, 5, 0, 5, GUNMETAL).fill(1, 0, 1, 4, 0, 4, DARK)
+    p.fill(2, 1, 2, 3, 3, 3, GOLD).fill(2, 2, 2, 3, 2, 3, DARK)
+    p.fill(1, 4, 2, 4, 8, 3, GUNMETAL).fill(2, 6, 3, 3, 7, 3, TEAL).fill(0, 8, 2, 5, 8, 3, GUNMETAL).fill(0, 5, 2, 0, 7, 3, DARK).fill(5, 5, 2, 5, 7, 3, DARK)
+    return p.fill(2, 9, 1, 3, 11, 4, GUNMETAL).fill(2, 10, 4, 3, 10, 4, TEAL).fill(0, 8, 2, 0, 8, 3, GOLD).fill(5, 8, 2, 5, 8, 3, GOLD)
+
+
 def heavy_slug():
     """D226: the Dart. A dark bar of plus-shaped section, twelve voxels long, four fins at the tail, a gold band, a gold nose."""
     p = Part("heavy_slug")
@@ -585,7 +593,7 @@ def main():
         d.mkdir(parents=True, exist_ok=True)
     # remove only what this script writes (gen_block_models.py writes the machines' item models)
     for old in list(models_dir.glob("*.json")) + list(textures_dir.glob("part_*.png")):
-        if old.name not in ("weapon_assembler.json", "weapon_enhancer.json", "weapon_fabricator.json"):
+        if old.name not in ("weapon_assembler.json", "weapon_enhancer.json", "weapon_fabricator.json", "range_target.json"):
             old.unlink()
     for name, (colour, shades) in TEXTURES.items():
         (textures_dir / f"{name}.png").write_bytes(texture(colour, shades))
@@ -593,7 +601,7 @@ def main():
     print(f"textures: {len(TEXTURES) + 1}")
     all_parts = parts()
     by_name = {p.name: p for p in all_parts}
-    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram()]:
+    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram(), test_dummy()]:
         data, n = model(part)
         (models_dir / f"{part.name}.json").write_text(json.dumps(data, indent=2) + "\n")
         print(f"{part.name}: {len(part.cubes)} voxels -> {n} cubes, gui scale {data['display']['gui']['scale'][0]}")

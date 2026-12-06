@@ -77,6 +77,52 @@ public class RegionGuardGameTests {
         h.succeed();
     }
 
+    /** The Test Dummy under Region Guard (D287, D288): hitting it is never PvP; placing, dressing and picking up are for whoever may place and break blocks there. */
+    @GameTest(template = EMPTY, batch = "region_guard")
+    public void a_dummy_in_a_region_measures_anyone_and_is_changed_only_by_who_may_build_there(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        String region = REGION + "_dummy";
+        DummyGameTests.clear(h);
+        ServerPlayer p = player(h, new BlockPos(11, 2, 4));
+        var item = com.mrgregles.bsp_weapons.registry.ModItems.TEST_DUMMY.get();
+        var chestplate = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE);
+        if (RegionGuard.installed()) {
+            Rg.remove(level, region);
+            String made = Rg.protect(level, region, h.absolutePos(new BlockPos(10, 1, 2)), h.absolutePos(new BlockPos(14, 6, 6)));
+            String flagged = made == null ? Rg.flag(level, region, "pvp", "deny") : made;
+            h.assertTrue(flagged == null, "a protected region with PvP denied is drawn: " + flagged);
+        }
+        try {
+            boolean stranger = RegionGuard.installed();
+            var dummy = DummyGameTests.dummy(h, new BlockPos(12, 2, 4)); // stands inside the region
+            h.assertTrue(dummy.hurt(level.damageSources().playerAttack(p), 5f) && dummy.hits() == 1, "a hit is read where PvP is denied");
+            h.assertTrue(dummy.mayChange(p) != stranger, "who may break blocks there may change it");
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, chestplate.copy());
+            var dressed = dummy.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            h.assertTrue(stranger ? dressed == net.minecraft.world.InteractionResult.FAIL && p.getMainHandItem().is(net.minecraft.world.item.Items.IRON_CHESTPLATE) && dummy.hits() == 1
+                    : dressed == net.minecraft.world.InteractionResult.SUCCESS, "a stranger cannot dress it and keeps the piece");
+            dummy.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+            p.setShiftKeyDown(true);
+            if (stranger) {
+                h.assertTrue(dummy.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND) == net.minecraft.world.InteractionResult.FAIL && p.getMainHandItem().isEmpty(), "nor strip it");
+                h.assertTrue(!dummy.skipAttackInteraction(p) && !dummy.isRemoved(), "nor pick it up");
+                var stack = new net.minecraft.world.item.ItemStack(item, 2);
+                h.setBlock(new BlockPos(13, 1, 5), Blocks.STONE);
+                BlockPos on = h.absolutePos(new BlockPos(13, 1, 5));
+                var ctx = new net.minecraft.world.item.context.UseOnContext(level, p, net.minecraft.world.InteractionHand.MAIN_HAND, stack, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(on).add(0, 0.5, 0), net.minecraft.core.Direction.UP, on, false));
+                h.assertTrue(item.useOn(ctx) == net.minecraft.world.InteractionResult.FAIL && stack.getCount() == 2, "nor place one there");
+                h.assertTrue(!RegionGuard.failed(), "every question reached Region Guard's api");
+            } else {
+                h.assertTrue(dummy.skipAttackInteraction(p) && dummy.isRemoved(), "without Region Guard anyone picks it up");
+            }
+        } finally {
+            if (RegionGuard.installed()) Rg.remove(level, region);
+            DummyGameTests.clear(h);
+        }
+        h.succeed();
+    }
+
     /** Region Guard's own classes, for a run that has them. */
     private static final class Rg {
         private static com.mrgregles.bsp_region_guard.api.RegionGuardApi api() {

@@ -1,0 +1,592 @@
+
+<title>Dummy and Target Refined</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: header with the shared firing controls; three small firing ranges side by side, each a turning voxel scene with a test dummy on the left and a target block on the right, all three hit by the same shots; the points to decide. BSP dark-board look, single theme by choice. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  header, .wrap { max-width: 1320px; margin: 0 auto 16px; }
+  header { display: grid; gap: 6px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0; color: var(--gold); text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 90ch; }
+  .main { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 1050px) { .main { grid-template-columns: 1fr; } }
+  .stage.wide { aspect-ratio: 16 / 11; }
+  .stage.item { aspect-ratio: 1 / 1; cursor: default; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .pair figure { margin: 0; min-width: 0; } .pair figcaption { font-family: var(--pixel); font-size: 18px; color: var(--text); padding: 6px 14px 0; }
+  .pair p { margin: 0; padding: 2px 14px 10px; color: var(--muted); font-size: 13px; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 1050px) { .three { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--dim); min-width: 0; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 4px; flex-wrap: wrap; }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 0; color: var(--violet); }
+  .head small { font-family: var(--pixel); font-size: 17px; color: var(--muted); }
+  .stage { position: relative; background: var(--slot); aspect-ratio: 1 / 1; max-width: 100%; overflow: hidden; border-top: 1px solid var(--dim); border-bottom: 1px solid var(--dim); cursor: crosshair; touch-action: pan-y; }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .tag { position: absolute; transform: translate(-50%, 0); font-family: var(--pixel); font-size: 16px; line-height: 1; color: var(--muted); background: rgba(12,14,18,0.8); border: 1px solid var(--dim); padding: 2px 6px; pointer-events: none; white-space: nowrap; }
+  .pop { position: absolute; transform: translate(-50%, -50%); font-family: var(--pixel); font-size: 28px; line-height: 1; color: #fff; text-shadow: 2px 2px 0 #000, 0 0 8px rgba(0,0,0,0.9); pointer-events: none; white-space: nowrap; animation: rise 0.9s ease-out forwards; }
+  .pop.crit { color: var(--gold); font-size: 36px; }
+  .pop.none { color: var(--muted); font-size: 20px; }
+  @keyframes rise { from { opacity: 1; margin-top: 0; } 70% { opacity: 1; } to { opacity: 0; margin-top: -54px; } }
+  @media (prefers-reduced-motion: reduce) { .pop { animation: fade 0.9s linear forwards; } @keyframes fade { from { opacity: 1; } to { opacity: 0; } } }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 8px 0 0; align-items: center; }
+  .group { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .k { font-family: var(--pixel); font-size: 17px; color: var(--muted); margin-right: 4px; }
+  button { font-family: var(--pixel); font-size: 17px; line-height: 1; color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 4px 8px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+  button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+  button.fire { border-color: var(--gold); color: var(--gold); }
+  .details { padding: 10px 14px 14px; display: grid; gap: 8px; align-content: start; color: var(--muted); }
+  .details b { color: var(--text); font-weight: 500; }
+  .details ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+  .blurb { margin: 0; padding: 8px 14px 14px; color: var(--muted); max-width: 95ch; }
+  .points { padding: 4px 14px 14px; }
+  .points ol { margin: 0; padding-left: 22px; display: grid; gap: 7px; color: var(--muted); max-width: 100ch; }
+  .points li::marker { color: var(--gold); font-family: var(--pixel); }
+  .points b { color: var(--text); font-weight: 500; }
+</style>
+
+<header>
+  <h1>SPARRING FRAME AND RANGE TARGET, REFINED</h1>
+  <p>The look you picked, with your answers in it: armour goes on piece by piece, the target reads a sword swing as well as a shot, and it gives a redstone signal that is stronger the nearer the centre a hit lands (the dust between the two lights up). Both measure for anyone. Click the range to fire; drag to turn it.</p>
+  <div class="controls">
+    <div class="group"><span class="k">WEAPON</span><span data-g="weapon"></span></div>
+    <div class="group"><span class="k">AIM AT</span><span data-g="aim"></span></div>
+    <div class="group"><span class="k">AIM</span><span data-g="spread"></span></div>
+    <div class="group"><button type="button" class="fire" id="one">FIRE ONE</button><span data-g="hold"></span><button type="button" id="reset">RESET</button></div>
+  </div>
+  <div class="controls">
+    <div class="group"><span class="k">ARMOUR OF</span><span data-g="armour"></span></div>
+    <div class="group"><span class="k">PIECES ON</span><span data-g="pieces"></span></div>
+    <div class="group"><span class="k">SWAY</span><span data-g="spin"></span></div>
+  </div>
+</header>
+
+<div class="wrap main">
+  <section class="card">
+    <div class="head"><h2>ON THE RANGE</h2><small>Test Dummy, Range Target, a line of redstone dust</small></div>
+    <div class="stage wide" data-stage="A"></div>
+    <div class="details">
+      <ul>
+        <li><b>The plate names what hit</b>, then the last hit, damage a second, the ten hearts, the count and total, and in gold the unarmoured figure when armour took some.</li>
+        <li><b>Helmet and chestplate</b> go on the head and chest; <b>leggings</b> hang as a hip guard, since the frame has a post where legs would be; <b>boots</b> stand on the base plate either side of the post.</li>
+        <li><b>The target's plate</b> shows the hit, damage a second, Block damage, the signal it gave and how far away the hit came from. A swing reads the weapon's Attack Damage.</li>
+        <li><b>Both stand for everyone</b>: nothing knocks them down, and they are picked up by whoever may break blocks there.</li>
+      </ul>
+    </div>
+  </section>
+  <section class="card">
+    <div class="head"><h2>IN THE BAG</h2><small>the two items</small></div>
+    <div class="pair">
+      <figure><div class="stage item" data-item="dummy"></div><figcaption>Test Dummy</figcaption><p>Hay bale over an armour stand between two iron ingots, redstone dust under it.</p></figure>
+      <figure><div class="stage item" data-item="target"></div><figcaption>Range Target</figcaption><p>The game's Target between two iron ingots, an iron ingot over it, redstone dust under it.</p></figure>
+    </div>
+    <div class="details">
+      <ul>
+        <li>Both are made on a crafting table and show in JEI.</li>
+        <li>The dummy is placed like an armour stand, facing the player who placed it. It never moves, dies or drops anything but itself and what it wears.</li>
+        <li>Use an armour piece on it to dress it; sneak and use an empty hand to take the last piece off; use an empty hand to clear the figures.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>POINTS TO CONFIRM</h2><small>"all defaults" takes the first sentence of each</small></div>
+    <div class="points">
+      <ol>
+        <li><b>Armour on a frame without legs.</b> Default: as drawn, leggings as a hip guard and boots standing on the base. Other: the frame gets two legs in place of the post, and stops rocking on a spring.</li>
+        <li><b>The target and Block damage.</b> Default: it shows a shot's Block damage and never breaks from it, for anyone. Other: it shows it and also takes it, breaking into its item like an iron block would.</li>
+        <li><b>The dummy and people.</b> Default: shots and swings land on it, and players walk through it as they do an armour stand. Other: it is solid to players too.</li>
+        <li><b>A swing on the target.</b> Default: read from the weapon's Attack Damage at the strength of the swing, with no critical hits; holding the click still mines the block, as slowly as an iron block. Other: it cannot be mined at all, only picked up by sneaking and breaking.</li>
+        <li><b>The signal.</b> Default: 1 at the edge to 15 at the centre, for one second, from any shot or swing. Other: from shots only.</li>
+        <li><b>The name on the plate.</b> Default: the item in the attacker's hand, or the source when there is none ("Creeper", "Fire", "Poison"). Other: no name.</li>
+        <li><b>The plate.</b> Default: floats one block over the dummy's head, about two blocks wide, and turns to face each player. Other: fixed to the way the dummy faces.</li>
+        <li><b>How many.</b> Default: at most eight dummies in a chunk. Other: no limit.</li>
+        <li><b>The recipes.</b> Default: as written under IN THE BAG. Other: tell me what they should cost.</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = window.THREE;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var GUN = 0x2E343D, GOLD = 0xD9B23A, DARK = 0x14181E, TEAL = 0x19D3B0, LIT = 0x7CFFE6, RED = 0xFF6B5C, STONE = 0x23272F;
+  var C_TEXT = '#E6EBF2', C_MUTED = '#9AA3B5', C_TEAL = '#19D3B0', C_GOLD = '#FFD23A', C_RED = '#FF6B5C', C_DIM = '#2A2F3A';
+  var WEAPONS = [
+    { n: 'LASER PISTOL', d: 4, rate: 2.5, p: 0, bd: 0, col: 0x7CFFE6, kind: 'bolt' },
+    { n: 'PULSE REPEATER', d: 3, rate: 8, p: 0, bd: 0, col: 0xFF8A7A, kind: 'bolt' },
+    { n: 'LONGSHOT LANCE', d: 30, rate: 0.5, p: 0.2, bd: 8, col: 0xFFD23A, kind: 'slug' },
+    { n: 'DIAMOND SWORD', d: 7, rate: 1.6, p: 0, bd: 0, col: 0xFFFFFF, kind: 'melee', crit: 0.3 },
+    { n: 'BOW', d: 9, rate: 1, p: 0, bd: 0, col: 0xC9A26B, kind: 'arrow', crit: 0.2 }
+  ];
+  var ARMOURS = [
+    { n: 'IRON', pts: [2, 6, 5, 2], t: 0, c: 0xD8D8D8, trim: 0x8C949F },
+    { n: 'DIAMOND', pts: [3, 8, 6, 3], t: 2, c: 0x4AEDD9, trim: 0x2BB5A5 },
+    { n: 'NETHERITE', pts: [3, 8, 6, 3], t: 3, c: 0x4A3F44, trim: 0xD9B23A }
+  ];
+  var PIECES = ['HELMET', 'CHESTPLATE', 'LEGGINGS', 'BOOTS'];
+  var QUIET = 5, DIST = 12;
+  var DX = -17, BX = 18, BY = 16;      // the dummy's and the block's places; the block sits on a plain block
+  function burst() { return { hits: 0, total: 0, first: 0, firstAt: 0, lastAt: -99, last: null, raw: 0, crit: false, bd: 0, health: 20, downAt: null, unread: false }; }
+  var sim = { weapon: 0, armour: 0, pieces: [true, true, true, true], wide: false, aim: 0, hold: false, spin: !reduced, cool: 0, now: 0, pending: [], dummy: burst(), block: burst() };
+
+  function worn() { var m = ARMOURS[sim.armour], a = 0, t = 0; sim.pieces.forEach(function (on, i) { if (on) { a += m.pts[i]; t += m.t; } }); return { a: a, t: t, c: m.c, trim: m.trim, on: sim.pieces, any: a > 0 }; }
+  function afterArmour(d, a, t) { var g = Math.min(20, Math.max(a * 0.2, a - d / (2 + t / 4))); return d * (1 - g / 25); }
+  function dps(b) { return b.hits >= 2 && b.lastAt > b.firstAt ? (b.total - b.first) / (b.lastAt - b.firstAt) : null; }
+  function quiet(b) { return sim.now - b.lastAt > QUIET; }
+  function fmt(n) { return n >= 100 ? n.toFixed(0) : n.toFixed(1); }
+
+  function land(target, jit) {
+    var w = WEAPONS[sim.weapon], b = sim[target], info = { target: target, jit: jit, w: w };
+    if (b.hits && quiet(b)) { b = sim[target] = burst(); }
+    var crit = !!w.crit && Math.random() < w.crit && !(target === 'block' && w.kind === 'melee'), raw = w.d * (crit ? 1.5 : 1), amt = raw;
+    if (target === 'dummy') { var ar = worn(); amt = raw * w.p + afterArmour(raw * (1 - w.p), ar.a, ar.t); }
+    b.unread = false; b.hits++; b.total += amt; if (b.hits === 1) { b.first = amt; b.firstAt = sim.now; }
+    b.lastAt = sim.now; b.last = amt; b.raw = raw; b.crit = crit; b.bd = w.bd; b.src = w.n;
+    if (target === 'block') { b.signal = Math.max(1, Math.ceil(15 * (1 - Math.max(Math.abs(jit.x), Math.abs(jit.y)) * 0.625))); }
+    if (target === 'dummy') { b.health = Math.max(0, b.health - amt); if (b.health <= 0 && b.downAt == null) b.downAt = sim.now - b.firstAt; }
+    info.amt = amt; info.crit = crit; return info;
+  }
+  function fire() {
+    var target = sim.aim === 0 ? 'dummy' : 'block', w = WEAPONS[sim.weapon];
+    var k = sim.wide ? 1 : 0.22, jit = { x: (Math.random() * 2 - 1) * k, y: (Math.random() * 2 - 1) * k }, fly = w.kind === 'melee' ? 0.05 : 0.13;
+    sim.pending.push({ t: sim.now + fly, target: target, jit: jit });
+    stages.forEach(function (s) { s.shoot(target, jit, w, fly); });
+    sim.cool = 1 / w.rate;
+  }
+
+  // ---------- voxels ----------
+  function hash(x, y, z) { var h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; }
+  function Vox() { this.c = {}; }
+  Vox.prototype.fill = function (x0, y0, z0, x1, y1, z1, col, glow) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) this.c[x + ',' + y + ',' + z] = glow ? -(col + 1) : col; return this; };
+  Vox.prototype.cut = function (x0, y0, z0, x1, y1, z1) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) delete this.c[x + ',' + y + ',' + z]; return this; };
+  Vox.prototype.hollow = function () { var c = this.c, gone = []; Object.keys(c).forEach(function (k) { var p = k.split(',').map(Number), x = p[0], y = p[1], z = p[2]; if (c[(x + 1) + ',' + y + ',' + z] != null && c[(x - 1) + ',' + y + ',' + z] != null && c[x + ',' + (y + 1) + ',' + z] != null && c[x + ',' + (y - 1) + ',' + z] != null && c[x + ',' + y + ',' + (z + 1)] != null && c[x + ',' + y + ',' + (z - 1)] != null) gone.push(k); }); gone.forEach(function (k) { delete c[k]; }); return this; };
+  Vox.prototype.lines = function (n) { var self = this; Object.keys(this.c).forEach(function (k) { if (Number(k.split(',')[1]) % n === 0) delete self.c[k]; }); return this; };
+  var box = new T.BoxGeometry(1, 1, 1);
+  Vox.prototype.group = function (holo) {       // holo: one see-through material of light for the whole shape
+    var self = this, c = this.c, lit = [], glow = [], g = new T.Group(), m = new T.Matrix4(), col = new T.Color();
+    Object.keys(c).forEach(function (k) {
+      var p = k.split(',').map(Number), x = p[0], y = p[1], z = p[2];
+      if (c[(x + 1) + ',' + y + ',' + z] != null && c[(x - 1) + ',' + y + ',' + z] != null && c[x + ',' + (y + 1) + ',' + z] != null && c[x + ',' + (y - 1) + ',' + z] != null && c[x + ',' + y + ',' + (z + 1)] != null && c[x + ',' + y + ',' + (z - 1)] != null) return;
+      (holo || c[k] < 0 ? glow : lit).push(k);
+    });
+    [[lit, new T.MeshLambertMaterial()], [glow, holo || new T.MeshBasicMaterial()]].forEach(function (pair) {
+      if (!pair[0].length) return;
+      var mesh = new T.InstancedMesh(box, pair[1], pair[0].length);
+      pair[0].forEach(function (k, i) {
+        var p = k.split(',').map(Number), h = hash(p[0], p[1], p[2]), v = self.c[k];
+        m.makeTranslation(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5); mesh.setMatrixAt(i, m);
+        if (holo) col.setHex(0xFFFFFF).multiplyScalar(h < 0.5 ? 1 : 0.8);
+        else { col.setHex(v < 0 ? -v - 1 : v); col.multiplyScalar(v < 0 ? (h < 0.6 ? 1 : 0.88) : (h < 0.5 ? 1.0 : (h < 0.82 ? 0.84 : 1.14))); }
+        mesh.setColorAt(i, col);
+      });
+      mesh.instanceColor.needsUpdate = true; g.add(mesh);
+    });
+    return g;
+  };
+  function bevel(v, x0, y0, z0, x1, y1, z1) {   // take the twelve edges off a box
+    var i;
+    for (i = x0; i <= x1; i++) { v.cut(i, y0, z0, i, y0, z0); v.cut(i, y1, z0, i, y1, z0); v.cut(i, y0, z1, i, y0, z1); v.cut(i, y1, z1, i, y1, z1); }
+    for (i = y0; i <= y1; i++) { v.cut(x0, i, z0, x0, i, z0); v.cut(x1, i, z0, x1, i, z0); v.cut(x0, i, z1, x0, i, z1); v.cut(x1, i, z1, x1, i, z1); }
+    for (i = z0; i <= z1; i++) { v.cut(x0, y0, i, x0, y0, i); v.cut(x1, y0, i, x1, y0, i); v.cut(x0, y1, i, x0, y1, i); v.cut(x1, y1, i, x1, y1, i); }
+  }
+
+  // ---------- the readouts, drawn in the game's font on a canvas ----------
+  var HEART = ['0110110', '1111111', '1111111', '1111111', '0111110', '0011100', '0001000'];
+  function heart(ctx, x, y, s, fill) {
+    for (var r = 0; r < 7; r++) for (var c = 0; c < 7; c++) if (HEART[r].charAt(c) === '1') {
+      ctx.fillStyle = fill === 2 || (fill === 1 && c < 4) ? C_RED : '#3A2226'; ctx.fillRect(x + c * s, y + r * s, s + 0.5, s + 0.5);
+    }
+  }
+  function txt(ctx, s, x, y, size, col, align) { ctx.font = size + 'px VT323, monospace'; ctx.fillStyle = col; ctx.textAlign = align || 'left'; ctx.fillText(s, x, y); }
+  function back(ctx, W, H, style) {
+    ctx.shadowBlur = 0; ctx.clearRect(0, 0, W, H);
+    if (style === 'plate') {
+      ctx.fillStyle = 'rgba(8,28,32,0.8)'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = C_TEAL; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, W - 3, H - 3);
+      ctx.fillStyle = C_TEAL; [[0, 0], [W - 14, 0], [0, H - 14], [W - 14, H - 14]].forEach(function (p) { ctx.fillRect(p[0], p[1], 14, 14); });
+    } else if (style === 'screen') {
+      ctx.fillStyle = '#06131A'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(255,255,255,0.035)'; for (var y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 2);
+    } else { ctx.shadowColor = C_TEAL; ctx.shadowBlur = 10; }
+  }
+  function drawDummy(cv, style) {
+    var ctx = cv.getContext('2d'), W = cv.width, H = cv.height, b = sim.dummy, d = dps(b);
+    back(ctx, W, H, style);
+    txt(ctx, b.src || 'TEST DUMMY', W / 2, 28, 26, C_TEAL, 'center'); ctx.fillStyle = C_TEAL; ctx.fillRect(14, 36, W - 28, 2);
+    txt(ctx, 'LAST HIT', 20, 62, 24, C_MUTED); txt(ctx, b.last == null ? '--' : fmt(b.last), 20, 130, 88, b.crit ? C_GOLD : C_TEXT);
+    txt(ctx, 'A SECOND', 196, 62, 24, C_MUTED); txt(ctx, d == null ? '--' : fmt(d), 196, 130, 88, C_TEAL);
+    var hp = Math.ceil(quiet(b) ? 20 : b.health);
+    for (var i = 0; i < 10; i++) heart(ctx, 20 + i * 22, 142, 2.5, hp >= 2 * (i + 1) ? 2 : (hp >= 2 * i + 1 ? 1 : 0));
+    if (b.downAt != null) txt(ctx, 'DOWN ' + b.downAt.toFixed(1) + 's', W - 18, 160, 26, C_RED, 'right');
+    txt(ctx, b.hits ? b.hits + (b.hits === 1 ? ' HIT' : ' HITS') + '  ' + fmt(b.total) + ' IN ALL' : 'HIT ME', 20, 196, 24, C_MUTED);
+    if (b.last != null && b.raw - b.last > 0.05) txt(ctx, 'UNARMOURED ' + fmt(b.raw), W - 18, 196, 24, C_GOLD, 'right');
+  }
+  function drawBlock(cv, style) {
+    var ctx = cv.getContext('2d'), W = cv.width, H = cv.height, b = sim.block, d = dps(b);
+    back(ctx, W, H, style);
+    txt(ctx, b.src || 'RANGE TARGET', W / 2, 28, 26, C_TEAL, 'center'); ctx.fillStyle = C_TEAL; ctx.fillRect(14, 36, W - 28, 2);
+    txt(ctx, 'LAST HIT', 20, 62, 24, C_MUTED); txt(ctx, b.last == null ? '--' : fmt(b.last), 20, 130, 88, b.crit ? C_GOLD : C_TEXT);
+    txt(ctx, 'A SECOND', 196, 62, 24, C_MUTED); txt(ctx, d == null ? '--' : fmt(d), 196, 130, 88, C_TEAL);
+    if (!b.hits) { txt(ctx, 'SHOOT ME', 20, 164, 26, C_MUTED); return; }
+    txt(ctx, 'BLOCK DAMAGE ' + fmt(b.bd), 20, 164, 26, b.bd > 0 ? C_GOLD : C_MUTED); txt(ctx, 'SIGNAL ' + b.signal, W - 18, 164, 26, C_RED, 'right');
+    txt(ctx, b.hits + (b.hits === 1 ? ' HIT' : ' HITS') + '  FROM ' + DIST + ' BLOCKS', 20, 196, 24, C_MUTED);
+  }
+  function drawFace(cv) {      // C's target: rings and figures on one square screen
+    var ctx = cv.getContext('2d'), W = cv.width, b = sim.block, d = dps(b), cx = W / 2, cy = W / 2 - 6;
+    back(ctx, W, W, 'screen');
+    [[96, C_TEAL, 8], [66, C_GOLD, 8], [36, C_DIM, 6]].forEach(function (r) { ctx.strokeStyle = r[1]; ctx.lineWidth = r[2]; ctx.beginPath(); ctx.arc(cx, cy, r[0], 0, Math.PI * 2); ctx.stroke(); });
+    ctx.fillStyle = C_RED; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.fill();
+    if (b.unread) { txt(ctx, 'A SWING READS ON THE DUMMY', cx, W - 12, 24, C_GOLD, 'center'); return; }
+    txt(ctx, b.last == null ? '--' : fmt(b.last), 10, W - 10, 52, b.crit ? C_GOLD : C_TEXT); txt(ctx, d == null ? '--' : fmt(d) + '/s', W - 10, W - 10, 52, C_TEAL, 'right');
+    if (b.hits) { txt(ctx, 'BLOCK ' + fmt(b.bd), 10, 26, 26, b.bd > 0 ? C_GOLD : C_MUTED); txt(ctx, DIST + ' m', W - 10, 26, 26, C_MUTED, 'right'); }
+  }
+  function drawHead(cv) {      // C's dummy: two figures on its face
+    var ctx = cv.getContext('2d'), W = cv.width, H = cv.height, b = sim.dummy, d = dps(b);
+    back(ctx, W, H, 'screen');
+    txt(ctx, 'LAST HIT', 20, 30, 24, C_MUTED); txt(ctx, b.last == null ? '--' : fmt(b.last), 20, 104, 92, b.crit ? C_GOLD : C_TEXT);
+    txt(ctx, 'A SECOND', 196, 30, 24, C_MUTED); txt(ctx, d == null ? '--' : fmt(d), 196, 104, 92, C_TEAL);
+    if (b.downAt != null) txt(ctx, 'DOWN ' + b.downAt.toFixed(1) + 's', W - 18, 162, 30, C_RED, 'right');
+    else if (b.last != null && b.raw - b.last > 0.05) txt(ctx, 'UNARMOURED ' + fmt(b.raw), W - 18, 162, 26, C_GOLD, 'right');
+    txt(ctx, b.hits ? b.hits + (b.hits === 1 ? ' HIT' : ' HITS') : 'HIT ME', 20, 162, 26, C_MUTED);
+  }
+  function screen(w, h, cw, ch, opts) {     // a plane carrying a canvas
+    var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+    var tex = new T.CanvasTexture(cv); tex.magFilter = T.NearestFilter;
+    var mat = new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: T.DoubleSide });
+    if (opts && opts.light) mat.blending = T.AdditiveBlending;
+    var mesh = new T.Mesh(new T.PlaneGeometry(w, h), mat); mesh.renderOrder = 5;
+    return { cv: cv, tex: tex, mesh: mesh };
+  }
+
+  // ---------- A: the sparring frame ----------
+  function frameBase(arm) {
+    var v = new Vox();
+    v.fill(-6, 0, -6, 5, 1, 5, GUN); bevel(v, -6, 0, -6, 5, 1, 5);
+    v.fill(-5, 2, -5, 4, 2, 4, DARK).fill(-4, 2, -4, 3, 2, 3, TEAL, true).fill(-3, 2, -3, 2, 2, 2, DARK);
+    [[-5, -5], [4, -5], [-5, 4], [4, 4]].forEach(function (p) { v.fill(p[0], 2, p[1], p[0], 2, p[1], GOLD); });
+    for (var y = 3; y <= 9; y++) { if (y % 2) v.fill(-2, y, -2, 1, y, 1, GOLD); v.fill(-1, y, -1, 0, y, 0, DARK); }
+    v.fill(-1, 2, -5, 0, 3, -4, DARK).fill(-1, 4, -4, 0, 4, -3, RED);        // the cable at the back
+    if (arm && arm.on[3]) [-5, 2].forEach(function (x) { v.fill(x, 3, -2, x + 2, 6, 1, arm.c).fill(x, 3, 2, x + 2, 4, 3, arm.c).fill(x, 6, -2, x + 2, 6, 1, arm.trim).fill(x, 3, -2, x + 2, 3, 3, arm.trim); });
+    return v;
+  }
+  function frameBody(arm) {     // the part that rocks, drawn from y 10 up
+    var v = new Vox();
+    if (arm && arm.on[0]) {
+      v.fill(-4, 27, -4, 3, 30, 3, arm.c).fill(-4, 27, -4, 3, 27, 3, arm.trim).cut(-2, 27, 3, 1, 28, 3).fill(-1, 31, -3, 0, 31, 2, arm.trim);
+    }
+    if (arm && arm.on[1]) {
+      v.fill(-5, 14, -3, 4, 22, 2, arm.c).fill(-5, 14, -3, 4, 14, 2, arm.trim).cut(-1, 18, 2, 0, 19, 2);
+      v.fill(-8, 21, -3, -5, 23, 2, arm.c).fill(4, 21, -3, 7, 23, 2, arm.c).fill(-8, 23, -3, -5, 23, 2, arm.trim).fill(4, 23, -3, 7, 23, 2, arm.trim);
+    }
+    if (arm && arm.on[2]) {
+      v.fill(-5, 9, -3, 4, 12, 2, arm.c).cut(-2, 9, -3, 1, 9, 2).fill(-5, 9, -3, -3, 9, 2, arm.trim).fill(2, 9, -3, 4, 9, 2, arm.trim).fill(-5, 12, -3, 4, 12, 2, arm.trim);
+    }
+    v.fill(-4, 10, -2, 3, 12, 1, GUN).fill(-4, 10, -2, 3, 10, 1, DARK);
+    v.fill(-4, 13, -2, 3, 22, 1, GUN).cut(-4, 13, -2, -4, 13, 1).cut(3, 13, -2, 3, 13, 1);
+    v.fill(-3, 15, 1, 2, 15, 1, DARK).fill(-2, 17, 1, 1, 20, 1, GOLD).fill(-1, 18, 1, 0, 19, 1, LIT, true);
+    v.fill(-4, 16, -1, -4, 16, 0, DARK).fill(3, 16, -1, 3, 16, 0, DARK).fill(-4, 19, -1, -4, 19, 0, DARK).fill(3, 19, -1, 3, 19, 0, DARK);
+    v.fill(-6, 21, -2, 5, 22, 1, GUN).fill(-6, 22, -2, -6, 22, 1, GOLD).fill(5, 22, -2, 5, 22, 1, GOLD);
+    v.fill(-6, 13, -1, -5, 20, 0, DARK).fill(4, 13, -1, 5, 20, 0, DARK).fill(-6, 12, -1, -5, 12, 0, GOLD).fill(4, 12, -1, 5, 12, 0, GOLD);
+    v.fill(-1, 23, -1, 0, 23, 0, DARK);
+    v.fill(-3, 24, -3, 2, 29, 2, GUN);
+    [[-3, -3], [2, -3], [-3, 2], [2, 2]].forEach(function (p) { v.cut(p[0], 29, p[1], p[0], 29, p[1]); });
+    v.fill(-2, 26, 2, 1, 27, 2, DARK).fill(-2, 27, 2, 1, 27, 2, LIT, true);
+    v.fill(-2, 14, -2, 1, 21, -2, DARK).fill(-1, 14, -2, 0, 21, -2, GOLD); [15, 17, 19].forEach(function (y) { v.fill(-3, y, -2, 2, y, -2, DARK); });    // spine and vents at the back
+    [[-4, 21], [3, 21], [-4, 14], [3, 14]].forEach(function (p) { v.fill(p[0], p[1], 1, p[0], p[1], 1, GOLD); });
+    if (!(arm && arm.on[0])) v.fill(2, 30, -1, 2, 32, -1, GOLD).fill(2, 33, -1, 2, 33, -1, LIT, true);
+    return v;
+  }
+  function ringBlock() {
+    var v = new Vox();
+    v.fill(0, 0, 0, 15, 15, 15, GUN); bevel(v, 0, 0, 0, 15, 15, 15);
+    for (var x = 1; x <= 14; x++) for (var y = 1; y <= 14; y++) {
+      var d = Math.hypot(x - 7.5, y - 7.5);
+      if (d < 1.6) v.fill(x, y, 15, x, y, 15, RED, true); else if (d < 3.2) v.fill(x, y, 15, x, y, 15, DARK); else if (d < 4.7) v.fill(x, y, 15, x, y, 15, GOLD);
+      else if (d < 6.0) v.fill(x, y, 15, x, y, 15, DARK); else if (d < 7.2) v.fill(x, y, 15, x, y, 15, TEAL, true);
+    }
+    [4, 7, 10].forEach(function (y) { v.fill(0, y, 4, 0, y, 11, DARK).fill(15, y, 4, 15, y, 11, DARK); });
+    [[2, 2], [2, 13], [13, 2], [13, 13]].forEach(function (p) { v.fill(0, p[0], p[1], 0, p[0], p[1], GOLD).fill(15, p[0], p[1], 15, p[0], p[1], GOLD); });
+    v.fill(5, 15, 5, 10, 15, 10, DARK).fill(6, 16, 6, 9, 16, 9, GOLD).fill(7, 16, 7, 8, 16, 8, LIT, true);
+    return v;
+  }
+  // ---------- B: hard light ----------
+  function pad() {
+    var v = new Vox();
+    v.fill(-7, 0, -7, 6, 1, 6, GUN); bevel(v, -7, 0, -7, 6, 1, 6);
+    for (var i = -6; i <= 5; i++) if ((i + 6) % 4 < 2) { v.fill(i, 1, 6, i, 1, 6, GOLD); v.fill(i, 1, -7, i, 1, -7, GOLD); }
+    v.fill(-5, 2, -5, 4, 2, 4, DARK).fill(-3, 2, -3, 2, 2, 2, GOLD).fill(-2, 2, -2, 1, 2, 1, LIT, true);
+    [[-7, -7], [5, -7], [-7, 5], [5, 5]].forEach(function (p) { v.fill(p[0], 2, p[1], p[0] + 1, 4, p[1] + 1, GUN).fill(p[0], 5, p[1], p[0] + 1, 5, p[1] + 1, LIT, true); });
+    return v;
+  }
+  function ghost() {       // a player's proportions: legs, body, arms, head
+    var v = new Vox();
+    v.fill(-4, 7, -2, 3, 18, 1, 1).cut(-1, 7, -2, 0, 7, 1);
+    v.fill(-4, 19, -2, 3, 30, 1, 1).fill(-8, 19, -2, -5, 30, 1, 1).fill(4, 19, -2, 7, 30, 1, 1);
+    v.fill(-4, 31, -4, 3, 38, 3, 1).cut(-3, 34, 3, -2, 35, 3).cut(1, 34, 3, 2, 35, 3);
+    return v.hollow().lines(3);
+  }
+  function ghostArmour() {
+    var v = new Vox();
+    v.fill(-5, 35, -5, 4, 39, 4, 1).cut(-4, 35, -4, 3, 38, 3).cut(-3, 35, 4, 2, 36, 4);
+    v.fill(-5, 20, -3, 4, 31, 2, 1).cut(-4, 20, -2, 3, 30, 1).fill(-9, 27, -3, -5, 31, 2, 1).fill(4, 27, -3, 8, 31, 2, 1).cut(-8, 27, -2, -5, 30, 1).cut(4, 27, -2, 7, 30, 1);
+    v.fill(-5, 7, -3, 4, 11, 2, 1).cut(-4, 7, -2, 3, 11, 1);
+    return v.lines(2);
+  }
+  function emitterBlock() {
+    var v = new Vox();
+    v.fill(0, 0, 0, 15, 15, 15, DARK); bevel(v, 0, 0, 0, 15, 15, 15);
+    v.cut(2, 2, 14, 13, 13, 15).fill(2, 2, 13, 13, 13, 13, GUN);
+    for (var i = 1; i <= 14; i++) { v.fill(i, 1, 15, i, 1, 15, GOLD); v.fill(i, 14, 15, i, 14, 15, GOLD); v.fill(1, i, 15, 1, i, 15, GOLD); v.fill(14, i, 15, 14, i, 15, GOLD); }
+    [[3, 3], [12, 3], [3, 12], [12, 12]].forEach(function (p) { v.fill(p[0], p[1], 14, p[0], p[1], 14, LIT, true); });
+    v.fill(7, 7, 14, 8, 8, 14, LIT, true);
+    [3, 12].forEach(function (y) { v.fill(0, y, 3, 0, y, 12, TEAL, true).fill(15, y, 3, 15, y, 12, TEAL, true); });
+    return v;
+  }
+  // ---------- C: the readout rig ----------
+  function rigBase() {
+    var v = new Vox();
+    v.fill(-6, 0, -5, 5, 2, 4, GUN); bevel(v, -6, 0, -5, 5, 2, 4);
+    for (var i = -5; i <= 4; i++) v.fill(i, 1, 4, i, 1, 4, (i + 5) % 4 < 2 ? GOLD : DARK);
+    v.fill(-8, 0, -1, -7, 0, 0, DARK).fill(6, 0, -1, 7, 0, 0, DARK).fill(-1, 0, -7, 0, 0, -6, DARK).fill(-1, 0, 5, 0, 0, 6, DARK);
+    v.fill(-2, 3, -2, 1, 9, 1, DARK).fill(-3, 6, -3, 2, 6, 2, GOLD).fill(2, 3, 0, 2, 9, 0, RED);
+    return v;
+  }
+  function rigBody(arm) {
+    var v = new Vox();
+    if (arm) {
+      v.fill(-10, 33, -3, 9, 34, 2, arm.c).fill(-10, 33, 2, 9, 33, 2, arm.trim).fill(-10, 25, -3, -10, 32, 2, arm.c).fill(9, 25, -3, 9, 32, 2, arm.c);
+      v.fill(-9, 18, -4, -6, 22, 3, arm.c).fill(5, 18, -4, 8, 22, 3, arm.c).fill(-9, 22, -4, -6, 22, 3, arm.trim).fill(5, 22, -4, 8, 22, 3, arm.trim);
+      v.fill(-6, 10, 3, 5, 21, 3, arm.c).cut(-4, 11, 3, 3, 20, 3).fill(-6, 10, 3, 5, 10, 3, arm.trim);
+    }
+    v.fill(-6, 10, -3, 5, 21, 2, GUN); bevel(v, -6, 10, -3, 5, 21, -3);
+    v.fill(-4, 11, 2, 3, 20, 2, DARK);
+    v.fill(-7, 18, -1, -7, 20, 0, GOLD).fill(6, 18, -1, 6, 20, 0, GOLD).fill(-6, 13, -4, 5, 13, -4, DARK).fill(-6, 17, -4, 5, 17, -4, DARK);
+    v.fill(-1, 22, -1, 0, 23, 0, DARK);
+    v.fill(-9, 24, -2, 8, 33, 1, GUN); [[-9, 24], [8, 24], [-9, 33], [8, 33]].forEach(function (p) { v.cut(p[0], p[1], -2, p[0], p[1], 1); });
+    v.fill(-8, 25, 1, 7, 32, 1, DARK);
+    for (var x = -7; x <= 6; x += 2) v.fill(x, 26, -3, x, 31, -3, DARK);
+    if (!arm) v.fill(-7, 34, 0, -7, 35, 0, GOLD).fill(-7, 36, 0, -7, 36, 0, RED, true).fill(6, 34, 0, 6, 35, 0, GOLD).fill(6, 36, 0, 6, 36, 0, RED, true);
+    return v;
+  }
+  function screenBlock() {
+    var v = new Vox();
+    v.fill(0, 0, 0, 15, 15, 15, GUN); bevel(v, 0, 0, 0, 15, 15, 15);
+    v.fill(1, 1, 15, 14, 14, 15, DARK).cut(2, 2, 15, 13, 13, 15).fill(2, 2, 14, 13, 13, 14, DARK);
+    [[1, 1], [14, 1], [1, 14], [14, 14]].forEach(function (p) { v.fill(p[0], p[1], 15, p[0], p[1], 15, GOLD); });
+    v.fill(0, 6, 5, 0, 9, 10, GOLD).fill(15, 6, 5, 15, 9, 10, GOLD).fill(0, 7, 6, 0, 8, 9, DARK).fill(15, 7, 6, 15, 8, 9, DARK);
+    for (var x = 3; x <= 12; x += 2) v.fill(x, 15, 3, x, 15, 12, DARK);
+    v.fill(13, 16, 13, 13, 18, 13, GOLD).fill(13, 19, 13, 13, 19, 13, RED, true);
+    return v;
+  }
+  function plinth() {
+    var v = new Vox(); v.fill(0, 0, 0, 15, 15, 15, STONE);
+    [3, 7, 11].forEach(function (y) { v.fill(0, y, 15, 15, y, 15, DARK).fill(0, y, 0, 0, y, 15, DARK).fill(15, y, 0, 15, y, 15, DARK); });
+    return v;
+  }
+
+  // ---------- a range ----------
+  var stages = [];
+  function Stage(el, kind) {
+    var self = this; this.el = el; this.kind = kind;
+    var renderer = new T.WebGLRenderer({ antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); el.appendChild(renderer.domElement);
+    var scene = new T.Scene(), camera = new T.PerspectiveCamera(32, 1, 1, 600); camera.position.set(0, 36, 124); camera.lookAt(0, 24, 0);
+    scene.add(new T.AmbientLight(0xffffff, 0.72)); var sun = new T.DirectionalLight(0xffffff, 0.7); sun.position.set(40, 70, 60); scene.add(sun);
+    var root = new T.Group(); scene.add(root);
+    var grid = new T.GridHelper(96, 6, 0x2A2F3A, 0x1B2029); root.add(grid);
+    var pl = plinth().group(); pl.position.set(BX - 8, 0, -8); root.add(pl);
+    var yaw = 0, t = 0, rock = 0, rockV = 0, flick = 0, ripple = 0;
+    var shots = [], marks = [], screens = [], lamps = [], dummyHolder = new T.Group(), pivot = null, ghostMat = null, armourMat = null, rings = [], halo = null, scan = null, faces = [], dusts = [];
+    dummyHolder.position.set(DX, 0, 0); root.add(dummyHolder);
+    var chestY = kind === 'A' ? 18 : (kind === 'B' ? 26 : 16), chestZ = kind === 'C' ? 4 : 3.2;
+
+    function buildDummy() {
+      while (dummyHolder.children.length) dummyHolder.remove(dummyHolder.children[0]);
+      var arm = worn(), body; if (!arm.any) arm = null;
+      if (kind === 'A') {
+        dummyHolder.add(frameBase(arm).group()); pivot = new T.Group(); pivot.position.y = 10; body = frameBody(arm).group(); body.position.y = -10; pivot.add(body); dummyHolder.add(pivot);
+      } else if (kind === 'B') {
+        dummyHolder.add(pad().group());
+        ghostMat = new T.MeshBasicMaterial({ color: TEAL, transparent: true, opacity: 0.3, blending: T.AdditiveBlending, depthWrite: false });
+        dummyHolder.add(ghost().group(ghostMat));
+        if (arm) { armourMat = new T.MeshBasicMaterial({ color: arm.light, transparent: true, opacity: 0.28, blending: T.AdditiveBlending, depthWrite: false }); dummyHolder.add(ghostArmour().group(armourMat)); }
+        var beam = new T.Mesh(new T.CylinderGeometry(5.5, 2, 5, 16, 1, true), new T.MeshBasicMaterial({ color: TEAL, transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); beam.position.y = 5; dummyHolder.add(beam);
+        scan = new T.Mesh(new T.TorusGeometry(10, 0.25, 6, 40), new T.MeshBasicMaterial({ color: LIT, transparent: true, opacity: 0.8, blending: T.AdditiveBlending, depthWrite: false })); scan.rotation.x = Math.PI / 2; dummyHolder.add(scan);
+      } else {
+        dummyHolder.add(rigBase().group()); pivot = new T.Group(); pivot.position.y = 10; body = rigBody(arm).group(); body.position.y = -10; pivot.add(body); dummyHolder.add(pivot);
+        var head = screen(16, 8, 360, 180); head.mesh.position.set(0, 29 - 10, 2.06); pivot.add(head.mesh); head.draw = function () { drawHead(head.cv); };
+        screens = screens.filter(function (s) { return !s.head; }); head.head = true; screens.push(head);
+        lamps = [];
+        for (var i = 0; i < 10; i++) {
+          var lamp = new T.Mesh(new T.BoxGeometry(2.4, 1.2, 0.5), new T.MeshBasicMaterial({ color: RED }));
+          lamp.position.set(i % 2 ? 1.6 : -1.6, 19.5 - Math.floor(i / 2) * 2 - 10, 3.2); pivot.add(lamp); lamps.push(lamp);
+        }
+      }
+    }
+    function buildFixed() {
+      var blk = (kind === 'A' ? ringBlock() : kind === 'B' ? emitterBlock() : screenBlock()).group(); blk.position.set(BX - 8, BY, -8); root.add(blk);
+      var s;
+      if (kind === 'A' || kind === 'B') {
+        var light = kind === 'B';
+        s = screen(28, 16.4, 360, 210, { light: light }); s.mesh.position.set(DX, 46, 0); s.bill = true; s.draw = function () { drawDummy(s.cv, 'plate'); }; root.add(s.mesh); screens.push(s);
+        var s2 = screen(22, 12.9, 360, 210, { light: light }); s2.mesh.position.set(BX, BY + 27, 0); s2.bill = true; s2.draw = function () { drawBlock(s2.cv, light ? 'light' : 'plate'); }; root.add(s2.mesh); screens.push(s2);
+      }
+      if (kind === 'A') {
+        for (var di = 0; di < 15; di++) { var dust = new T.Mesh(new T.BoxGeometry(1, 0.3, 1), new T.MeshBasicMaterial({ color: 0x4A1410 })); dust.position.set(BX - 9.5 - di * 1.25, 0.2, 0); root.add(dust); dusts.push(dust); }
+        halo = new T.Mesh(new T.TorusGeometry(5.2, 0.35, 8, 40), new T.MeshBasicMaterial({ color: LIT })); halo.rotation.x = Math.PI / 2; halo.position.set(DX, 36, 0); root.add(halo);
+        var cone = new T.Mesh(new T.CylinderGeometry(7, 0.6, 7, 16, 1, true), new T.MeshBasicMaterial({ color: TEAL, transparent: true, opacity: 0.14, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); cone.position.set(BX, BY + 20.5, 0); root.add(cone);
+      }
+      if (kind === 'B') {
+        [[6.2, 7.0, TEAL, 2.5], [3.6, 4.4, 0xFFD23A, 4], [0, 1.4, RED, 5.5]].forEach(function (r) {
+          var ring = new T.Mesh(new T.RingGeometry(r[0], r[1], 40), new T.MeshBasicMaterial({ color: r[2], transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+          ring.position.set(BX, BY + 8, 8 + r[3]); root.add(ring); rings.push(ring);
+        });
+      }
+      if (kind === 'C') {
+        s = screen(12, 12, 264, 264); s.mesh.position.set(BX, BY + 8, 7.06); s.draw = function () { drawFace(s.cv); }; root.add(s.mesh); screens.push(s);
+      }
+    }
+    function tag(text, x, y, z) { var d = document.createElement('div'); d.className = 'tag'; d.textContent = text; el.appendChild(d); faces.push({ d: d, p: new T.Vector3(x, y, z) }); }
+    buildDummy(); buildFixed();
+    tag('TEST DUMMY', DX, -3, 8); tag('RANGE TARGET', BX, -3, 8);
+    this.rebuild = function () { buildDummy(); };
+    this.redraw = function () { screens.forEach(function (s) { s.draw(); s.tex.needsUpdate = true; }); };
+
+    function hitPoint(target, jit) { return target === 'dummy' ? new T.Vector3(DX + jit.x * 2.5, chestY + jit.y * 4, chestZ) : new T.Vector3(BX + jit.x * 5, BY + 8 + jit.y * 5, kind === 'B' ? 13.6 : 8.2); }
+    function toScreen(p) { var v = p.clone().applyMatrix4(root.matrixWorld).project(camera); return { x: (v.x * 0.5 + 0.5) * el.clientWidth, y: (-v.y * 0.5 + 0.5) * el.clientHeight }; }
+    this.shoot = function (target, jit, w, fly) {
+      var to = hitPoint(target, jit), mesh;
+      if (w.kind === 'melee') {
+        mesh = new T.Mesh(new T.BoxGeometry(0.7, 20, 0.7), new T.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.9 })); mesh.position.copy(to); mesh.position.z += 3; mesh.rotation.z = -0.8;
+        root.add(mesh); shots.push({ mesh: mesh, slash: true, t: 0, life: 0.18 }); return;
+      }
+      var from = new T.Vector3(to.x + 10, 26, 96), len = w.kind === 'slug' ? 12 : (w.kind === 'arrow' ? 6 : 8), thick = w.kind === 'slug' ? 0.9 : 0.5;
+      mesh = new T.Mesh(new T.BoxGeometry(thick, thick, len), new T.MeshBasicMaterial({ color: w.col })); mesh.position.copy(from); mesh.lookAt(to); root.add(mesh);
+      shots.push({ mesh: mesh, from: from, to: to, t: 0, life: fly });
+    };
+    this.hit = function (info) {
+      var p = hitPoint(info.target, info.jit), s = toScreen(p), d = document.createElement('div');
+      d.className = 'pop' + (info.none ? ' none' : (info.crit ? ' crit' : '')); d.textContent = info.none ? 'not read' : fmt(info.amt) + (info.crit ? '!' : '');
+      d.style.left = s.x + 'px'; d.style.top = (s.y - 10) + 'px'; el.appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 950);
+      if (info.none) return;
+      if (info.target === 'dummy') { rockV -= Math.min(3.2, 0.9 + info.amt * 0.12); flick = 0.3; }
+      else {
+        ripple = 0.35;
+        var m = new T.Mesh(new T.PlaneGeometry(1.6, 1.6), new T.MeshBasicMaterial({ color: info.w.col, transparent: true, depthWrite: false })); m.position.copy(p); m.position.z += 0.15; m.renderOrder = 6; root.add(m); marks.push({ mesh: m, t: 0 });
+        if (marks.length > 14) { root.remove(marks[0].mesh); marks.shift(); }
+      }
+    };
+
+    var drag = null;
+    el.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, yaw: yaw, moved: false }; el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointermove', function (e) { if (!drag) return; var dx = e.clientX - drag.x; if (Math.abs(dx) > 4) drag.moved = true; if (drag.moved) yaw = drag.yaw + dx * 0.008; });
+    el.addEventListener('pointerup', function () { if (drag && !drag.moved) fire(); drag = null; });
+    el.addEventListener('pointercancel', function () { drag = null; });
+    function size() { var w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 0.9 ? 40 : 30; camera.updateProjectionMatrix(); }
+    if (window.ResizeObserver) new ResizeObserver(size).observe(el); size();
+
+    var inv = new T.Quaternion();
+    this.frame = function (dt) {
+      t += dt;
+      root.rotation.y = yaw + (sim.spin && !drag ? 0.32 * Math.sin(t * 0.45) : 0);
+      // the sprung post: a damped spring
+      rockV += (-90 * rock - 9 * rockV) * dt; rock += rockV * dt; if (pivot) pivot.rotation.x = Math.max(-0.5, Math.min(0.3, rock)) * (kind === 'C' ? 0.45 : 1);
+      var b = sim.dummy, hp = quiet(b) ? 20 : b.health;
+      if (ghostMat) {
+        flick = Math.max(0, flick - dt);
+        ghostMat.color.setHex(TEAL).lerp(new T.Color(RED), 1 - hp / 20);
+        ghostMat.opacity = flick > 0 && !reduced ? 0.12 + Math.random() * 0.4 : 0.3 + 0.04 * Math.sin(t * 3);
+      }
+      lamps.forEach(function (l, i) { l.material.color.setHex(Math.ceil(hp) >= 2 * (i + 1) ? RED : (Math.ceil(hp) >= 2 * i + 1 ? 0x9A4038 : 0x2A1416)); });
+      if (scan) scan.position.y = reduced ? 7 : 23 + 16 * Math.sin(t * 1.3);
+      var bb = sim.block, sig = bb.hits && sim.now - bb.lastAt < 1 ? bb.signal : 0; dusts.forEach(function (d, i) { d.material.color.setHex(i < sig ? 0xFF3B2E : 0x4A1410); });
+      if (halo) { halo.rotation.z += dt * 1.2; halo.position.y = 36 + 0.4 * Math.sin(t * 2); }
+      ripple = Math.max(0, ripple - dt);
+      rings.forEach(function (r, i) { var k = 1 + (reduced ? 0 : Math.sin((0.35 - ripple) * 18 - i) * ripple * 0.5); r.scale.set(k, k, 1); });
+      root.updateMatrixWorld(true); inv.copy(root.quaternion).invert();
+      screens.forEach(function (s) { if (s.bill) s.mesh.quaternion.copy(inv).multiply(camera.quaternion); });
+      for (var i = shots.length - 1; i >= 0; i--) {
+        var s = shots[i]; s.t += dt; var k = Math.min(1, s.t / s.life);
+        if (s.slash) { s.mesh.rotation.z = -0.8 + k * 1.6; s.mesh.material.opacity = 0.9 * (1 - k); } else s.mesh.position.lerpVectors(s.from, s.to, k);
+        if (k >= 1) { root.remove(s.mesh); shots.splice(i, 1); }
+      }
+      for (i = marks.length - 1; i >= 0; i--) { var m = marks[i]; m.t += dt; m.mesh.material.opacity = Math.max(0, 1 - m.t / 2); if (m.t > 2) { root.remove(m.mesh); marks.splice(i, 1); } }
+      faces.forEach(function (f) { var p = toScreen(f.p); f.d.style.left = p.x + 'px'; f.d.style.top = p.y + 'px'; });
+      renderer.render(scene, camera);
+    };
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-stage]'), function (el) { stages.push(new Stage(el, el.getAttribute('data-stage'))); });
+
+  function ItemStage(el, make, cy, r) {
+    var renderer = new T.WebGLRenderer({ antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); el.appendChild(renderer.domElement);
+    var scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 1, 400), g = make(), t = 0;
+    scene.add(new T.AmbientLight(0xffffff, 0.75)); var sun = new T.DirectionalLight(0xffffff, 0.7); sun.position.set(30, 60, 50); scene.add(sun); scene.add(g);
+    var c = new T.Vector3(0, cy, 0);
+    camera.position.set(0, cy + r * 0.8, r * 3.6); camera.lookAt(c);
+    function size() { var w = el.clientWidth, h = el.clientHeight; if (w && h) renderer.setSize(w, h, false); }
+    if (window.ResizeObserver) new ResizeObserver(size).observe(el); size();
+    this.frame = function (dt) { t += dt; g.rotation.y = reduced ? 0.6 : 0.6 + t * 0.6; renderer.render(scene, camera); };
+    this.redraw = this.rebuild = this.shoot = this.hit = function () {};
+  }
+  stages.push(new ItemStage(document.querySelector('[data-item="dummy"]'), function () { var g = new T.Group(), body = frameBody(null).group(); g.add(frameBase(null).group()); g.add(body); return g; }, 17, 19));
+  stages.push(new ItemStage(document.querySelector('[data-item="target"]'), function () { var g = new T.Group(), b = ringBlock().group(); b.position.set(-8, 0, -8); g.add(b); return g; }, 8, 13));
+
+  // ---------- controls ----------
+  function buttons(key, labels, get, set, after) {
+    var h = document.querySelector('[data-g="' + key + '"]');
+    labels.forEach(function (label, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+      b.addEventListener('click', function () { set(i); sync(); if (after) after(); });
+      h.appendChild(b);
+    });
+    return function () { Array.prototype.forEach.call(h.querySelectorAll('button'), function (b, i) { b.setAttribute('aria-pressed', String(get() === i)); }); };
+  }
+  function clear() { sim.dummy = burst(); sim.block = burst(); sim.pending = []; }
+  var syncs = [
+    buttons('weapon', WEAPONS.map(function (w) { return w.n; }), function () { return sim.weapon; }, function (i) { sim.weapon = i; }, clear),
+    buttons('armour', ARMOURS.map(function (a) { return a.n; }), function () { return sim.armour; }, function (i) { sim.armour = i; }, function () { sim.dummy = burst(); stages.forEach(function (s) { s.rebuild(); }); }),
+    buttons('spread', ['STEADY', 'LOOSE'], function () { return sim.wide ? 1 : 0; }, function (i) { sim.wide = i === 1; }),
+    buttons('aim', ['THE DUMMY', 'THE TARGET'], function () { return sim.aim; }, function (i) { sim.aim = i; }),
+    buttons('hold', ['HOLD FIRE'], function () { return sim.hold ? 0 : 1; }, function () { sim.hold = !sim.hold; }),
+    buttons('spin', ['ON', 'OFF'], function () { return sim.spin ? 0 : 1; }, function (i) { sim.spin = i === 0; })
+  ];
+  (function () {
+    var h = document.querySelector('[data-g="pieces"]'), bs = PIECES.map(function (label, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = label; h.appendChild(b);
+      b.addEventListener('click', function () { sim.pieces[i] = !sim.pieces[i]; sim.dummy = burst(); sync(); stages.forEach(function (s) { s.rebuild(); }); }); return b;
+    });
+    syncs.push(function () { bs.forEach(function (b, i) { b.setAttribute('aria-pressed', String(sim.pieces[i])); }); });
+  })();
+  function sync() { syncs.forEach(function (f) { f(); }); }
+  sync();
+  document.getElementById('one').addEventListener('click', fire);
+  document.getElementById('reset').addEventListener('click', clear);
+
+  var last = performance.now(), sinceDraw = 1;
+  function loop(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now; sim.now += dt; sim.cool -= dt;
+    if (sim.hold && sim.cool <= 0) fire();
+    for (var i = sim.pending.length - 1; i >= 0; i--) if (sim.pending[i].t <= sim.now) {
+      var p = sim.pending.splice(i, 1)[0], info = land(p.target, p.jit); stages.forEach(function (s) { s.hit(info); }); sinceDraw = 1;
+    }
+    sinceDraw += dt; if (sinceDraw > 0.2) { sinceDraw = 0; stages.forEach(function (s) { s.redraw(); }); }
+    stages.forEach(function (s) { s.frame(dt); });
+    requestAnimationFrame(loop);
+  }
+  if (document.fonts && document.fonts.load) document.fonts.load('32px VT323').then(function () { sinceDraw = 1; });
+  requestAnimationFrame(loop);
+})();
+</script>

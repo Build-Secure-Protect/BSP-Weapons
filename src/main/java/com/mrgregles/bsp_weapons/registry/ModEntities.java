@@ -1,6 +1,7 @@
 package com.mrgregles.bsp_weapons.registry;
 
 import com.mrgregles.bsp_weapons.BspWeapons;
+import com.mrgregles.bsp_weapons.dummy.TestDummyEntity;
 import com.mrgregles.bsp_weapons.weapon.LaserBoltEntity;
 import com.mrgregles.bsp_weapons.weapon.SlugEntity;
 import net.minecraft.world.entity.EntityType;
@@ -10,7 +11,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
-/** The mod's entities: the energy weapons' lance and the projectile weapons' slug. */
+/** The mod's entities: the energy weapons' lance, the projectile weapons' slug and the Test Dummy. */
 public final class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, BspWeapons.MODID);
     public static final RegistryObject<EntityType<LaserBoltEntity>> LASER_BOLT = ENTITIES.register("laser_bolt",
@@ -20,10 +21,16 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<SlugEntity>> HEAVY_SLUG = ENTITIES.register("heavy_slug",
             () -> EntityType.Builder.<SlugEntity>of(SlugEntity::new, MobCategory.MISC).sized(0.2f, 0.2f).clientTrackingRange(16).updateInterval(1).setShouldReceiveVelocityUpdates(false).build("heavy_slug"));
 
+    /** The Test Dummy (D280, D297): a player's height and width. */
+    public static final RegistryObject<EntityType<TestDummyEntity>> TEST_DUMMY = ENTITIES.register("test_dummy",
+            () -> EntityType.Builder.<TestDummyEntity>of(TestDummyEntity::new, MobCategory.MISC).sized(0.6f, 1.8f).clientTrackingRange(8).updateInterval(3).build("test_dummy"));
+
     private ModEntities() {
     }
 
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
+        modBus.addListener((net.minecraftforge.event.entity.EntityAttributeCreationEvent e) -> e.put(TEST_DUMMY.get(), TestDummyEntity.attributes().build()));
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(TestDummyEntity::onCriticalHit);
     }
 }

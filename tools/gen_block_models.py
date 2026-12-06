@@ -142,6 +142,28 @@ def fabricator(parked=True):
     return b
 
 
+def target():
+    """D293: the Range Target, as tools/preview/dummy_target_refined.html draws it. A cased block with its edges taken off;
+    on the front (+z) a red centre, a gold ring and a teal ring; vents and gold studs on the sides; a lens on top; a port behind."""
+    p = Part("range_target").fill(0, 0, 0, 15, 15, 15, GUNMETAL)
+    for i in range(16):
+        for a, b in ((0, 0), (15, 0), (0, 15), (15, 15)):
+            p.cut(i, a, b, i, a, b).cut(a, i, b, a, i, b).cut(a, b, i, a, b, i)
+    for x in range(1, 15):
+        for y in range(1, 15):
+            d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+            role = RED if d < 1.6 else DARK if d < 3.2 else GOLD if d < 4.7 else DARK if d < 6.0 else TEAL if d < 7.2 else None
+            if role:
+                p.fill(x, y, 15, x, y, 15, role)
+    for y in (4, 7, 10):
+        p.fill(0, y, 4, 0, y, 11, DARK).fill(15, y, 4, 15, y, 11, DARK)
+    for a in (2, 13):
+        for b in (2, 13):
+            p.fill(0, a, b, 0, a, b, GOLD).fill(15, a, b, 15, a, b, GOLD)
+    p.fill(5, 15, 5, 10, 15, 10, DARK).fill(6, 16, 6, 9, 16, 9, GOLD).fill(7, 16, 7, 8, 16, 8, TEAL)
+    return p.fill(6, 6, 0, 9, 9, 0, DARK).fill(7, 7, 0, 8, 8, 0, GOLD)
+
+
 def gui_transform(part, fill=15.0):
     """The item model's gui transform (D124): the machine seen as every block item is (30 degrees down, 225 degrees round),
     scaled so its projection fills `fill` of the slot's 16 px and moved so the projection's centre sits on the slot's. The game
@@ -220,6 +242,20 @@ def main():
             "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [-2, 0, 0], "scale": [0.25, 0.25, 0.25]},
         },
     }, indent=2) + "\n")
+    # the Range Target (D293): one model, its front the south face, a variant a facing (its signal changes nothing seen)
+    t = target()
+    tdata, nt = block_model(t, False)
+    tdata["parent"] = "minecraft:block/block"
+    lit = {f"#{ROLE_TEXTURE[TEAL]}", f"#{ROLE_TEXTURE[RED]}"}
+    for element in tdata["elements"]:  # the rings and the lens glow whatever the light
+        if element["faces"]["north"]["texture"] in lit:
+            element["shade"] = False
+            element["forge_data"] = {"block_light": 15, "sky_light": 15}
+    (models / "range_target.json").write_text(json.dumps(tdata, indent=2) + "\n")
+    (states / "range_target.json").write_text(json.dumps({"variants": {f"facing={facing}": ({"model": "bsp_weapons:block/range_target", "y": y} if y else {"model": "bsp_weapons:block/range_target"})
+                                                                         for facing, y in turns.items()}}, indent=2) + "\n")
+    (item_models / "range_target.json").write_text(json.dumps({"parent": "bsp_weapons:block/range_target"}, indent=2) + "\n")
+    print(f"range_target: {len(t.cubes)} voxels -> {nt} cubes; blockstate 1; item model 1")
     print(f"weapon_assembler: {len(m.cubes)} voxels -> {n} cubes; blockstates 2; item model 1")
     e = enhancer()
     data, ne = block_model(e, False)

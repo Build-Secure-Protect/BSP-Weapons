@@ -304,12 +304,19 @@ CORE_RECIPES = {  # D103, D115: tier -> (material, extra or None)
 }
 
 
+def shaped(pattern, key, result):
+    return {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": pattern, "key": key, "result": {"item": result, "count": 1}}
+
+
 def recipes():
     out = [
         # R32: the Blank Engram on the crafting table
         ("blank_engram", {"type": "minecraft:crafting_shapeless",
                           "ingredients": [{"tag": "forge:ingots/iron"}] * 4 + [{"tag": "forge:dusts/redstone"}, {"tag": "forge:glass_panes"}],
                           "result": {"item": "bsp_weapons:blank_engram", "count": 1}}),
+        # D306: the Test Dummy and the Range Target on the crafting table
+        ("test_dummy", shaped([" H ", "IAI", " R "], {"H": {"item": "minecraft:hay_block"}, "A": {"item": "minecraft:armor_stand"}, "I": {"tag": "forge:ingots/iron"}, "R": {"tag": "forge:dusts/redstone"}}, "bsp_weapons:test_dummy")),
+        ("range_target", shaped([" I ", "ITI", " R "], {"T": {"item": "minecraft:target"}, "I": {"tag": "forge:ingots/iron"}, "R": {"tag": "forge:dusts/redstone"}}, "bsp_weapons:range_target")),
     ]
     for name, p in PATTERNS.items():  # D102: a class's Engram from a Blank Engram and its signature material
         if "signature" in p:
@@ -321,6 +328,30 @@ def recipes():
     out.append(("heavy_slug", fabricating("round", need("forge:ingots/iron", 1), {"item": "bsp_weapons:heavy_slug", "count": 4}, need("forge:ingots/tetrium", 1))))  # D227
     out.append(("energy_round", fabricating("round", need("forge:ingots/iron", 1), {"item": "bsp_weapons:energy_round", "count": 8}, need("forge:dusts/redstone", 1))))  # D104, D117
     return out
+
+
+# the recipe book shows a crafting recipe once the player has held one of these (the game's own recipes work the same way)
+UNLOCKS = {"test_dummy": ["minecraft:armor_stand", "minecraft:hay_block"], "range_target": ["minecraft:target"]}
+
+
+def unlocks():
+    d = OUT.parent / "advancements/recipes/misc"
+    if d.exists():
+        shutil.rmtree(d)
+    d.mkdir(parents=True)
+    for name, items in UNLOCKS.items():
+        recipe = f"bsp_weapons:{name}"
+        (d / f"{name}.json").write_text(json.dumps({
+            "parent": "minecraft:recipes/root",
+            "criteria": {
+                "has_item": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": items}]}},
+                "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipe": recipe}},
+            },
+            "requirements": [["has_item", "has_the_recipe"]],
+            "rewards": {"recipes": [recipe]},
+            "sends_telemetry_event": False,
+        }, indent=2) + "\n")
+    print(f"recipe unlocks: {len(UNLOCKS)}")
 
 
 def write(folder, items, root=None):
@@ -385,7 +416,15 @@ def main():
         "type": "minecraft:block",
         "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "bsp_weapons:weapon_fabricator"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
     }, indent=2) + "\n")
-    print("loot_tables: 3")
+    (LOOT / "range_target.json").write_text(json.dumps({
+        "type": "minecraft:block",
+        "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "bsp_weapons:range_target"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
+    }, indent=2) + "\n")
+    # D299: the Range Target is mined with a pickaxe, any pickaxe
+    mineable = Path(__file__).resolve().parent.parent / "src/main/resources/data/minecraft/tags/blocks/mineable"
+    mineable.mkdir(parents=True, exist_ok=True)
+    (mineable / "pickaxe.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:range_target"]}, indent=2) + "\n")
+    print("loot_tables: 4 (+1 mining tag)")
     dt = OUT.parent / "damage_type"
     dt.mkdir(parents=True, exist_ok=True)
     for name in ("laser", "slug"):  # the lance of an energy weapon; the slug of a projectile weapon (D204)
@@ -401,7 +440,7 @@ def main():
     proof = Path(__file__).resolve().parent.parent / "src/main/resources/data/bsp_weapons/tags/blocks"
     proof.mkdir(parents=True, exist_ok=True)
     (proof / "shot_proof.json").write_text(json.dumps({"replace": False, "values": [
-        {"id": "bsp_core:shatter_totem", "required": False}, {"id": "bsp_core:anti_totem", "required": False}]}, indent=2) + "\n")
+        {"id": "bsp_core:shatter_totem", "required": False}, {"id": "bsp_core:anti_totem", "required": False}, "bsp_weapons:range_target"]}, indent=2) + "\n")
     print("block tags: 1")
     # BSP-Core declares no forge ingot tags for its metals (request WP-R3 asks it to); until then this mod declares them
     ingot_tags = Path(__file__).resolve().parent.parent / "src/main/resources/data/forge/tags/items/ingots"
@@ -417,6 +456,7 @@ def main():
     write("augments", list(AUGMENTS.items()))
     write("catalysts", list(CATALYSTS.items()))
     write("recipes", recipes(), root=OUT.parent)
+    unlocks()
 
 
 if __name__ == "__main__":

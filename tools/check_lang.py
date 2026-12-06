@@ -46,12 +46,16 @@ def main():
         needed.add(f"item.{MOD}.{p.stem}_engram")
     for kind in ("engram", "core", "barrel", "cell", "grip", "optic", "stock", "roll", "weapon", "part", "chip_in", "repair", "material", "extra", "blank", "out"):
         needed.add(f"slot.{MOD}.{kind}")
-    for block in ("weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console"):
+    for block in ("weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "range_target"):
         needed.add(f"block.{MOD}.{block}")
     for key in ("laser", "laser.player", "slug", "slug.player"):
         needed.add(f"death.attack.{MOD}.{key}")
     needed.add(f"item.{MOD}.energy_round")
     needed.add(f"item.{MOD}.heavy_slug")
+    for key in (f"item.{MOD}.test_dummy", f"entity.{MOD}.test_dummy", f"message.{MOD}.dummy_limit", f"source.{MOD}.inFire", f"source.{MOD}.magic",
+                f"plate.{MOD}.idle", f"plate.{MOD}.hit", f"plate.{MOD}.hits", f"plate.{MOD}.in_all", f"plate.{MOD}.down", f"plate.{MOD}.unarmoured", f"plate.{MOD}.per_second",
+                f"plate.{MOD}.shoot", f"plate.{MOD}.unread", f"plate.{MOD}.block", f"plate.{MOD}.signal", f"plate.{MOD}.from"):
+        needed.add(key)
     for p in (DATA / "augments").glob("*.json"):
         needed.add(f"augment.{MOD}.{p.stem}")
     for kind in ("energy", "projectile", "thrown"):
@@ -76,7 +80,7 @@ def main():
     for tail in re.findall(r'words\("([a-z_]+)"', (SRC / "client/PlanTab.java").read_text()):
         needed.add(f"gui.{MOD}.assembler.plan.{tail}")
     # the machines' information pages are built as "jei." + MODID + ".info." + the machine's item name
-    for machine in ("weapon_assembler", "weapon_enhancer", "weapon_fabricator"):
+    for machine in ("weapon_assembler", "weapon_enhancer", "weapon_fabricator", "test_dummy", "range_target"):
         needed.add(f"jei.{MOD}.info.{machine}")
     # every sound event the code registers has an entry in sounds.json (tools/gen_sounds.py), and every entry a subtitle
     sounds = json.loads(SOUNDS.read_text())

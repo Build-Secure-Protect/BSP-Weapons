@@ -57,6 +57,12 @@ public final class ModBlocks {
     public static final RegistryObject<MenuType<WeaponFabricatorMenu>> WEAPON_FABRICATOR_MENU = MENUS.register("weapon_fabricator",
             () -> IForgeMenuType.create((windowId, inventory, data) -> new WeaponFabricatorMenu(windowId, inventory, data.readBlockPos())));
 
+    /** The Range Target (D281, D299): an iron block's hardness, mined with a pickaxe. */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.target.RangeTargetBlock> RANGE_TARGET = BLOCKS.register("range_target",
+            () -> new com.mrgregles.bsp_weapons.target.RangeTargetBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5.0f, 6.0f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion())); // its edges are cut: what is behind it shows
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.target.RangeTargetBlockEntity>> RANGE_TARGET_ENTITY = BLOCK_ENTITIES.register("range_target",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.target.RangeTargetBlockEntity::new, RANGE_TARGET.get()).build(null));
+
     private ModBlocks() {
     }
 

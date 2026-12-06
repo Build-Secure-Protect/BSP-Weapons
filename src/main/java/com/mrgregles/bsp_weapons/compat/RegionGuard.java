@@ -65,7 +65,27 @@ public final class RegionGuard {
         }
     }
 
+    /** Whether {@code player} may place something at {@code pos}: the {@code block-place} flag there. Answers as {@link #blockBreakAllowed} does. */
+    public static boolean blockPlaceAllowed(ServerLevel level, BlockPos pos, Player player) {
+        if (!LOADED) return true;
+        if (blockBroken) return false;
+        try {
+            return Api.blockPlace(level, pos, player);
+        } catch (LinkageError e) {
+            blockBroken = true;
+            com.mrgregles.bsp_weapons.BspWeapons.LOGGER.error("BSP-Weapons: Region Guard's api is not the one this build knows; nothing of this mod's is placed or broken while it is loaded ({})", e.toString());
+            return false;
+        } catch (RuntimeException e) {
+            com.mrgregles.bsp_weapons.BspWeapons.LOGGER.warn("BSP-Weapons: Region Guard refused a placing check, nothing is placed ({})", e.toString());
+            return false;
+        }
+    }
+
     private static final class Api {
+        static boolean blockPlace(ServerLevel level, BlockPos pos, Player player) {
+            return com.mrgregles.bsp_region_guard.api.RegionGuardApi.get().regions().allows(level, pos, com.mrgregles.bsp_region_guard.flag.Flags.BLOCK_PLACE, player);
+        }
+
         static boolean blockBreak(ServerLevel level, BlockPos pos, Player player) {
             return com.mrgregles.bsp_region_guard.api.RegionGuardApi.get().regions().allows(level, pos, com.mrgregles.bsp_region_guard.flag.Flags.BLOCK_BREAK, player);
         }

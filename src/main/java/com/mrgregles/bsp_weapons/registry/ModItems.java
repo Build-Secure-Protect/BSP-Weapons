@@ -68,11 +68,19 @@ public final class ModItems {
             lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".heavy_slug").withStyle(net.minecraft.ChatFormatting.GRAY));
         }
     });
+    /** Places a Test Dummy (D280, D291). */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.item.TestDummyItem> TEST_DUMMY = ITEMS.register("test_dummy", () -> new com.mrgregles.bsp_weapons.item.TestDummyItem(new Item.Properties().stacksTo(16)));
     /** The one chip item, named and tinted by the augment in its tag (D71, D86). */
     public static final RegistryObject<AugmentChipItem> AUGMENT_CHIP = ITEMS.register("augment_chip", () -> new AugmentChipItem(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<BlockItem> WEAPON_ASSEMBLER = ITEMS.register("weapon_assembler", () -> new BlockItem(ModBlocks.WEAPON_ASSEMBLER.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> WEAPON_ENHANCER = ITEMS.register("weapon_enhancer", () -> new BlockItem(ModBlocks.WEAPON_ENHANCER.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> WEAPON_FABRICATOR = ITEMS.register("weapon_fabricator", () -> new BlockItem(ModBlocks.WEAPON_FABRICATOR.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> RANGE_TARGET = ITEMS.register("range_target", () -> new BlockItem(ModBlocks.RANGE_TARGET.get(), new Item.Properties()) {
+        @Override
+        public void appendHoverText(net.minecraft.world.item.ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+            lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".range_target").withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    });
     public static final RegistryObject<CreativeModeTab> TAB;
 
     static {
@@ -104,6 +112,8 @@ public final class ModItems {
                     output.accept(WEAPON_ASSEMBLER.get());
                     output.accept(WEAPON_ENHANCER.get());
                     output.accept(WEAPON_FABRICATOR.get());
+                    output.accept(TEST_DUMMY.get());
+                    output.accept(RANGE_TARGET.get());
                     output.accept(BLANK_ENGRAM.get());
                     for (RegistryObject<EngramItem> e : ENGRAMS) output.accept(e.get());
                     for (RegistryObject<CatalystItem> c : CATALYST_ITEMS) output.accept(c.get());

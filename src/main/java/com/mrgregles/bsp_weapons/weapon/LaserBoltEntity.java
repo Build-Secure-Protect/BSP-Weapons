@@ -159,6 +159,7 @@ public class LaserBoltEntity extends Projectile {
             }
             var source = source(owner);
             float amount = Damage.amountFor(living, damage, piercing);
+            if (living instanceof com.mrgregles.bsp_weapons.dummy.TestDummyEntity dummy) dummy.expectUnarmoured(damage); // it shows the shot before armour beside what got through
             living.hurt(source, amount); // armour takes no wear from a laser (hurtArmor is not reachable from here); noted in the audit
             if (push > 0 && living.isAlive()) {
                 // the Knockback chip (D74): thrown back along the shot; vanilla's 0.4 of a hit is about a block, so a block of push is another 0.4
