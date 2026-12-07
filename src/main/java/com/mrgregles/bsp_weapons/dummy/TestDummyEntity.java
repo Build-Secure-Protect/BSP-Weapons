@@ -166,9 +166,27 @@ public class TestDummyEntity extends LivingEntity {
         expected = (float) damage;
     }
 
+    /** Damage that grows with the world's difficulty (a mob's, mostly) is scaled as it is on a player (D309). */
+    public static float scaled(DamageSource source, float amount, net.minecraft.world.Difficulty difficulty) {
+        if (!source.scalesWithDifficulty()) return amount;
+        return switch (difficulty) {
+            case PEACEFUL -> 0;
+            case EASY -> Math.min(amount / 2 + 1, amount);
+            case HARD -> amount * 1.5f;
+            default -> amount;
+        };
+    }
+
+    /** Thorns on a dummy's armour hurts nobody (D313): the hit a dummy's Thorns would deal is refused. */
+    public static void onAttacked(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        if (event.getSource().is(net.minecraft.world.damagesource.DamageTypes.THORNS) && event.getSource().getEntity() instanceof TestDummyEntity) event.setCanceled(true);
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide || isRemoved()) return false;
+        amount = scaled(source, amount, level().getDifficulty());
+        if (amount <= 0 && source.scalesWithDifficulty()) return false; // peaceful: as on a player, no hit at all
         try {
             return super.hurt(source, amount);
         } finally {
@@ -252,12 +270,23 @@ public class TestDummyEntity extends LivingEntity {
 
     @Override
     public void kill() {
+        dropWorn();
         remove(RemovalReason.KILLED);
     }
 
     @Override
     protected void onBelowWorld() {
+        dropWorn();
         discard();
+    }
+
+    /** What it wears is left where it stood (D307). */
+    private void dropWorn() {
+        if (level().isClientSide || isRemoved()) return;
+        for (int i = 0; i < armour.size(); i++) {
+            ItemStack piece = armour.set(i, ItemStack.EMPTY);
+            if (!piece.isEmpty()) spawnAtLocation(piece);
+        }
     }
 
     @Override
@@ -272,7 +301,15 @@ public class TestDummyEntity extends LivingEntity {
     // ---- it stays where it is put ----
     @Override
     public void move(MoverType type, Vec3 by) {
-        super.move(type, new Vec3(0, by.y, 0));
+        // a block pushed into it moves it out of the way, up too; nothing else lifts it (D308)
+        boolean shoved = type == MoverType.PISTON || type == MoverType.SHULKER_BOX || type == MoverType.SHULKER;
+        super.move(type, new Vec3(0, shoved ? by.y : Math.min(0, by.y), 0));
+    }
+
+    /** It only ever falls: a blast, a bubble column, a slime block or Levitation gives it no speed upward or sideways. */
+    @Override
+    public void setDeltaMovement(Vec3 speed) {
+        super.setDeltaMovement(new Vec3(0, Math.min(0, speed.y), 0));
     }
 
     @Override
@@ -325,8 +362,6 @@ public class TestDummyEntity extends LivingEntity {
     public void tick() {
         super.tick();
         if (level().isClientSide) return;
-        Vec3 v = getDeltaMovement();
-        if (v.x != 0 || v.z != 0) setDeltaMovement(0, v.y, 0);
         // worn armour takes no wear (D284): whatever a hit or an enchantment took from a piece is put back
         for (int i = 0; i < armour.size(); i++) {
             ItemStack piece = armour.get(i);
@@ -445,10 +480,7 @@ public class TestDummyEntity extends LivingEntity {
     /** Leaves as its item, with what it wears beside it. */
     public void pickUp(boolean withItem) {
         if (level().isClientSide || isRemoved()) return;
-        for (int i = 0; i < armour.size(); i++) {
-            ItemStack piece = armour.set(i, ItemStack.EMPTY);
-            if (!piece.isEmpty()) spawnAtLocation(piece);
-        }
+        dropWorn();
         if (withItem) spawnAtLocation(new ItemStack(ModItems.TEST_DUMMY.get()));
         playSound(SoundEvents.ARMOR_STAND_BREAK, 1f, 1f);
         discard();

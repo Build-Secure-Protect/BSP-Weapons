@@ -18,22 +18,29 @@ import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.CombatRules;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -199,6 +206,79 @@ public class DummyGameTests {
                 h.succeed();
             });
         });
+    }
+
+    @GameTest(template = EMPTY, batch = "dummy")
+    public void a_kill_leaves_its_armour_and_thorns_and_difficulty_are_a_players(GameTestHelper h) {
+        clear(h);
+        ServerLevel level = h.getLevel();
+        TestDummyEntity d = dummy(h, new BlockPos(8, 2, 4));
+        ServerPlayer p = player(h, new BlockPos(7, 2, 4));
+        Zombie zombie = EntityType.ZOMBIE.create(level);
+        // damage that grows with difficulty is scaled as on a player; a player's own is not
+        DamageSource bite = level.damageSources().mobAttack(zombie);
+        h.assertTrue(TestDummyEntity.scaled(bite, 10, Difficulty.PEACEFUL) == 0 && TestDummyEntity.scaled(bite, 10, Difficulty.EASY) == 6 && TestDummyEntity.scaled(bite, 1, Difficulty.EASY) == 1
+                && TestDummyEntity.scaled(bite, 10, Difficulty.NORMAL) == 10 && TestDummyEntity.scaled(bite, 10, Difficulty.HARD) == 15, "a mob's 10 is 0, 6, 10 and 15 by difficulty");
+        h.assertTrue(TestDummyEntity.scaled(level.damageSources().playerAttack(p), 10, Difficulty.HARD) == 10 && TestDummyEntity.scaled(level.damageSources().lava(), 10, Difficulty.EASY) == 10, "a player's hit and lava are never scaled");
+        float want = TestDummyEntity.scaled(bite, 10, level.getDifficulty());
+        boolean landed = d.hurt(bite, 10f);
+        h.assertTrue(want == 0 ? !landed && d.hits() == 0 : landed && d.lastHit() == want, "a mob's hit on the dummy reads as this world's difficulty makes it: " + d.lastHit() + " for " + want);
+        // Thorns on what it wears hurts nobody; anyone else's Thorns is left alone
+        ItemStack thorny = new ItemStack(Items.IRON_CHESTPLATE);
+        thorny.enchant(Enchantments.THORNS, 3);
+        d.setItemSlot(EquipmentSlot.CHEST, thorny);
+        h.assertTrue(!ForgeHooks.onLivingAttack(zombie, level.damageSources().thorns(d), 4f), "a dummy's Thorns is refused on a mob");
+        h.assertTrue(!ForgeHooks.onPlayerAttack(p, level.damageSources().thorns(d), 4f), "and on a player");
+        h.assertTrue(ForgeHooks.onLivingAttack(zombie, level.damageSources().thorns(p), 4f) && ForgeHooks.onLivingAttack(zombie, level.damageSources().playerAttack(p), 4f), "a player's Thorns and an ordinary hit go through");
+        // a kill command leaves what it wore
+        d.kill();
+        List<ItemEntity> left = level.getEntitiesOfClass(ItemEntity.class, box(h));
+        h.assertTrue(d.isRemoved() && left.size() == 1 && ItemStack.isSameItemSameTags(left.get(0).getItem(), thorny), "killed, it leaves its chestplate and nothing else: " + left.size());
+        left.forEach(ItemEntity::discard);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "dummy_blast", timeoutTicks = 200)
+    public void nothing_lifts_it_and_it_still_falls(GameTestHelper h) {
+        clear(h);
+        ServerLevel level = h.getLevel();
+        TestDummyEntity d = dummy(h, new BlockPos(8, 2, 12));
+        double y = d.getY();
+        d.setDeltaMovement(1, 2, -1);
+        h.assertTrue(d.getDeltaMovement().equals(Vec3.ZERO), "it takes no speed upward or sideways: " + d.getDeltaMovement());
+        d.setDeltaMovement(0, -0.5, 0);
+        h.assertTrue(d.getDeltaMovement().y == -0.5, "it takes speed downward");
+        d.setDeltaMovement(Vec3.ZERO);
+        d.move(MoverType.SELF, new Vec3(1, 1, 1));
+        h.assertTrue(d.getY() == y && d.getX() == h.absoluteVec(Vec3.atBottomCenterOf(new BlockPos(8, 2, 12))).x, "its own movement does not raise it");
+        d.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200, 3));
+        level.explode(null, d.getX(), d.getY() - 0.2, d.getZ() + 1.5, 3f, Level.ExplosionInteraction.NONE);
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(d.getY() <= y + 1e-6, "a blast beside it and Levitation leave it on the ground: " + (d.getY() - y));
+            // the block under it goes: it falls
+            h.setBlock(new BlockPos(8, 1, 12), Blocks.AIR);
+            d.removeAllEffects();
+            h.runAfterDelay(20, () -> {
+                h.assertTrue(d.getY() < y - 0.5, "with nothing under it, it falls: " + (d.getY() - y));
+                d.discard();
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "dummy")
+    public void shots_of_this_mod_land_whole_inside_the_half_second(GameTestHelper h) {
+        clear(h);
+        ServerLevel level = h.getLevel();
+        TestDummyEntity d = dummy(h, new BlockPos(8, 2, 4));
+        ServerPlayer p = player(h, new BlockPos(2, 2, 4));
+        for (int i = 0; i < 4; i++) h.assertTrue(d.hurt(Damage.laser(level, null, p), 5f), "shot " + (i + 1) + " of a burst in one tick lands");
+        h.assertTrue(d.hits() == 4 && d.lastHit() == 5 && d.total() == 20, "four shots of 5 read 20 in all: " + d.total());
+        h.assertTrue(d.hurt(Damage.slug(level, null, p), 3f) && d.hits() == 5 && d.lastHit() == 3, "a smaller slug straight after lands whole too");
+        // an ordinary hit inside the half second does not
+        h.assertTrue(!d.hurt(level.damageSources().playerAttack(p), 3f) && d.hits() == 5, "where an ordinary smaller hit does nothing");
+        d.discard();
+        h.succeed();
     }
 
     @GameTest(template = EMPTY, batch = "dummy")

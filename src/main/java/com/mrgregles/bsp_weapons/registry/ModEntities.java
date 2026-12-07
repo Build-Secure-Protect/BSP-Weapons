@@ -32,5 +32,6 @@ public final class ModEntities {
         ENTITIES.register(modBus);
         modBus.addListener((net.minecraftforge.event.entity.EntityAttributeCreationEvent e) -> e.put(TEST_DUMMY.get(), TestDummyEntity.attributes().build()));
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(TestDummyEntity::onCriticalHit);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(TestDummyEntity::onAttacked);
     }
 }

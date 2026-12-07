@@ -670,3 +670,17 @@ Headless: the dummy's armour test rewritten so a wrong figure fails it (it could
 - [ ] Put a Thorns chestplate with almost no durability on a dummy and hit it many times: the chestplate stays on.
 - [ ] Hit a Range Target with a projectile it cannot read: the plate's bottom line reads "No figure" whole, with no distance beside it.
 - [ ] Shoot a Range Target from 100 blocks or more with someone near it: the distance reads "100 blocks", not cut.
+
+## 2026-12-07: the audit's decisions on the Test Dummy and the Range Target (unreleased)
+
+Headless: three tests in the `dummy` batches (a kill command leaves the armour, a dummy's Thorns is refused, a mob's damage by difficulty; nothing lifts it and it still falls; four shots of this mod's in one tick each land whole) and the `target` tests changed (a snowball and an arrow that is not the game's own have no figure, a spectral arrow has one, a swing leaves the cooldown as it was). Not covered headless: a bubble column and a slime block under a dummy, and a dummy fallen out of the world (what it wore is dropped there and falls after it, so it is lost all the same).
+
+- [ ] Dress a dummy and run `/kill @e[type=bsp_weapons:test_dummy]`: the armour lies where it stood.
+- [ ] Set off TNT beside a dummy, and stand one on a bubble column or a slime block on a piston: it stays down.
+- [ ] Dig out the block under a dummy: it falls and lands.
+- [ ] On Hard, let a zombie hit a dummy, then on Easy: the figure is larger on Hard.
+- [ ] Put Thorns armour on a dummy and punch it: you take no damage.
+- [ ] Hold fire on a dummy with a Pulse Repeater: every shot throws its figure and the count rises with each, with damage a second near the weapon's sheet.
+- [ ] Punch a Range Target with a sword, then hit a mob at once: the hit on the mob is as strong as the attack indicator shows.
+- [ ] Throw a snowball at a Range Target: "?" and "No figure", with the signal still given.
+

@@ -17,14 +17,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
-import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -140,16 +139,16 @@ public class RangeTargetBlockEntity extends BlockEntity {
         if (projectile instanceof LaserBoltEntity bolt) {
             amount = (float) bolt.damage();
             block = (float) (bolt.blockDamage() * (owner instanceof ServerPlayer player ? BlockDamage.miningShare(sl, worldPosition, getBlockState(), player) : 1));
-        } else if (projectile instanceof ThrownTrident) {
+        } else if (projectile.getType() == EntityType.TRIDENT) {
             amount = 8;
-        } else if (projectile instanceof AbstractArrow arrow) {
+        } else if (projectile instanceof AbstractArrow arrow && (projectile.getType() == EntityType.ARROW || projectile.getType() == EntityType.SPECTRAL_ARROW)) {
             int damage = Mth.ceil(Mth.clamp(arrow.getDeltaMovement().length() * arrow.getBaseDamage(), 0, Integer.MAX_VALUE));
             if (arrow.isCritArrow()) {
                 critical = true;
                 damage = (int) Math.min((long) sl.random.nextInt(damage / 2 + 2) + damage, Integer.MAX_VALUE);
             }
             amount = damage;
-        } else if (!(projectile instanceof ThrowableItemProjectile)) {
+        } else { // D311: anything else, another mod's arrow and a thrown item too, is a hit with no figure
             read = false;
         }
         ItemStack held = owner instanceof LivingEntity living ? living.getMainHandItem() : ItemStack.EMPTY;
@@ -161,7 +160,6 @@ public class RangeTargetBlockEntity extends BlockEntity {
         float strength = player.getAttackStrengthScale(0.5f);
         ItemStack held = player.getMainHandItem();
         float amount = swingDamage(player.getAttributeValue(Attributes.ATTACK_DAMAGE), EnchantmentHelper.getDamageBonus(held, MobType.UNDEFINED), strength);
-        player.resetAttackStrengthTicker(); // the next swing straight after is as weak as it would be on a creature
         Direction face = getBlockState().getValue(RangeTargetBlock.FACING);
         Vec3 at = Vec3.atCenterOf(worldPosition).add(face.getStepX() * 0.5, 0, face.getStepZ() * 0.5);
         if (player.pick(player.getBlockReach(), 1f, false) instanceof BlockHitResult looked && looked.getBlockPos().equals(worldPosition)) {

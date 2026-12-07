@@ -17,7 +17,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.SpectralArrow;
 import net.minecraft.world.entity.projectile.SmallFireball;
 import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.entity.projectile.ThrownTrident;
@@ -133,15 +136,30 @@ public class TargetGameTests {
         state(h).onProjectileHit(level, state(h), west(h, 0, 0), new ThrownTrident(level, p, new ItemStack(Items.TRIDENT)));
         h.assertTrue(t.lastHit() == 8 && !t.lastWasCritical(), "a trident reads 8: " + t.lastHit());
         state(h).onProjectileHit(level, state(h), west(h, 0.45, 0), new Snowball(level, p));
-        h.assertTrue(t.hits() == 4 && t.lastHit() == 0 && t.signal() == 2, "a snowball is a hit of nothing, near the edge: " + t.signal());
+        h.assertTrue(t.unread() && t.hits() == 3 && t.signal() == 2, "a snowball is a hit with no figure, near the edge: " + t.signal());
         float total = t.total();
         state(h).onProjectileHit(level, state(h), west(h, 0, 0), new SmallFireball(level, p, 1, 0, 0));
-        h.assertTrue(t.unread() && t.hits() == 4 && t.total() == total && t.signal() == 15, "a projectile it cannot work out is a hit with no figure, and still gives its signal");
-        state(h).onProjectileHit(level, state(h), west(h, 0, 0), new Snowball(level, p));
-        h.assertTrue(!t.unread() && t.hits() == 5, "the next one it can read is read");
+        h.assertTrue(t.unread() && t.hits() == 3 && t.total() == total && t.signal() == 15, "a projectile it cannot work out is a hit with no figure, and still gives its signal");
+        // another mod's arrow is built on the game's but is not the game's: its damage is its own affair
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        AbstractArrow other = new AbstractArrow((EntityType) EntityType.SNOWBALL, level) {
+            @Override
+            protected ItemStack getPickupItem() {
+                return ItemStack.EMPTY;
+            }
+        };
+        other.setBaseDamage(2);
+        other.setDeltaMovement(3, 0, 0);
+        state(h).onProjectileHit(level, state(h), west(h, 0, 0), other);
+        h.assertTrue(t.unread() && t.hits() == 3 && t.total() == total, "an arrow that is not the game's own has no figure");
+        SpectralArrow spectral = new SpectralArrow(level, p);
+        spectral.setBaseDamage(2);
+        spectral.setDeltaMovement(3, 0, 0);
+        state(h).onProjectileHit(level, state(h), west(h, 0, 0), spectral);
+        h.assertTrue(!t.unread() && t.hits() == 4 && t.lastHit() == 6, "the next one it can read, a spectral arrow, is read: " + t.lastHit());
         // an empty hand clears the figures; a full one does not
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
-        h.assertTrue(!state(h).use(level, p, InteractionHand.MAIN_HAND, west(h, 0, 0)).consumesAction() && t.hits() == 5, "a stick in the hand clears nothing");
+        h.assertTrue(!state(h).use(level, p, InteractionHand.MAIN_HAND, west(h, 0, 0)).consumesAction() && t.hits() == 4, "a stick in the hand clears nothing");
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         h.assertTrue(state(h).use(level, p, InteractionHand.MAIN_HAND, west(h, 0, 0)).consumesAction() && t.hits() == 0 && t.total() == 0 && t.distance() == -1, "an empty hand clears the figures");
         h.setBlock(AT, Blocks.AIR);
@@ -158,8 +176,18 @@ public class TargetGameTests {
         p.setItemInHand(InteractionHand.MAIN_HAND, sword);
         p.getAttributes().addTransientAttributeModifiers(sword.getAttributeModifiers(EquipmentSlot.MAINHAND)); // a test's player is not ticked, which is what gives a held item its numbers
         h.assertTrue(p.getAttributeValue(Attributes.ATTACK_DAMAGE) == 7, "a diamond sword in the hand is 7: " + p.getAttributeValue(Attributes.ATTACK_DAMAGE));
+        // half way through its cooldown; a test's player is not ticked, so the count is set by hand
+        try {
+            java.lang.reflect.Field ticker = net.minecraft.world.entity.LivingEntity.class.getDeclaredField("attackStrengthTicker");
+            ticker.setAccessible(true);
+            ticker.setInt(p, 6);
+        } catch (ReflectiveOperationException e) {
+            h.fail("the swing's count could not be set: " + e);
+        }
         float strength = p.getAttackStrengthScale(0.5f);
+        h.assertTrue(strength > 0.3f && strength < 0.9f, "a swing part way through: " + strength);
         state(h).attack(level, pos, p);
+        h.assertTrue(p.getAttackStrengthScale(0.5f) == strength, "reading a swing leaves the player's cooldown as it was: " + p.getAttackStrengthScale(0.5f));
         h.assertTrue(t.hits() == 1 && near(t.lastHit(), RangeTargetBlockEntity.swingDamage(7, 0, strength)) && !t.lastWasCritical(), "the swing reads the sword at the swing's strength: " + t.lastHit());
         h.assertTrue(t.blockDamage() == 0 && t.signal() >= 1 && state(h).getValue(RangeTargetBlock.POWER) == t.signal(), "with a signal where the player was looking: " + t.signal());
         h.assertTrue(Math.abs(t.distance() - 1.5) < 0.05 && t.source().getString().equals(sword.getHoverName().getString()), "from a block and a half, named for the sword: " + t.distance());
