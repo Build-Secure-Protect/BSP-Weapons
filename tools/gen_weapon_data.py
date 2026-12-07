@@ -317,6 +317,11 @@ def recipes():
         # D306: the Test Dummy and the Range Target on the crafting table
         ("test_dummy", shaped([" H ", "IAI", " R "], {"H": {"item": "minecraft:hay_block"}, "A": {"item": "minecraft:armor_stand"}, "I": {"tag": "forge:ingots/iron"}, "R": {"tag": "forge:dusts/redstone"}}, "bsp_weapons:test_dummy")),
         ("range_target", shaped([" I ", "ITI", " R "], {"T": {"item": "minecraft:target"}, "I": {"tag": "forge:ingots/iron"}, "R": {"tag": "forge:dusts/redstone"}}, "bsp_weapons:range_target")),
+        # D315: the machines on the crafting table. The Fabricator from the game's own materials; the Assembler takes a
+        # Weapon Core of any tier (a Core with no tag is Tier I, so no tier is asked); the Enhancer a Tier II Core and Tetrium
+        ("weapon_fabricator", shaped(["IRI", "IPI", "ICI"], {"I": {"tag": "forge:ingots/iron"}, "R": {"tag": "forge:storage_blocks/redstone"}, "P": {"item": "minecraft:piston"}, "C": {"item": "minecraft:crafting_table"}}, "bsp_weapons:weapon_fabricator")),
+        ("weapon_assembler", shaped(["IGI", "IWI", "ICI"], {"I": {"tag": "forge:ingots/iron"}, "G": {"tag": "forge:glass_panes"}, "W": {"item": "bsp_weapons:weapon_core"}, "C": {"item": "minecraft:crafting_table"}}, "bsp_weapons:weapon_assembler")),
+        ("weapon_enhancer", shaped(["TAT", "TWT", "TRT"], {"T": {"tag": "forge:ingots/tetrium"}, "A": {"item": "minecraft:amethyst_shard"}, "W": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "R": {"tag": "forge:storage_blocks/redstone"}}, "bsp_weapons:weapon_enhancer")),
     ]
     for name, p in PATTERNS.items():  # D102: a class's Engram from a Blank Engram and its signature material
         if "signature" in p:
@@ -331,7 +336,15 @@ def recipes():
 
 
 # the recipe book shows a crafting recipe once the player has held one of these (the game's own recipes work the same way)
-UNLOCKS = {"test_dummy": ["minecraft:armor_stand", "minecraft:hay_block"], "range_target": ["minecraft:target"]}
+# a list is what the player must hold, every entry at once
+UNLOCKS = {
+    "test_dummy": [{"items": ["minecraft:armor_stand", "minecraft:hay_block"]}],
+    "range_target": [{"items": ["minecraft:target"]}],
+    "weapon_fabricator": [{"items": ["minecraft:piston"]}],
+    "weapon_assembler": [{"items": ["bsp_weapons:weapon_core"]}],
+    "weapon_enhancer": [{"tag": "forge:ingots/tetrium"}],
+    "blank_engram": [{"tag": "forge:ingots/iron"}, {"tag": "forge:dusts/redstone"}],
+}
 
 
 def unlocks():
@@ -344,7 +357,7 @@ def unlocks():
         (d / f"{name}.json").write_text(json.dumps({
             "parent": "minecraft:recipes/root",
             "criteria": {
-                "has_item": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": items}]}},
+                "has_item": {"trigger": "minecraft:inventory_changed", "conditions": {"items": items}},
                 "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipe": recipe}},
             },
             "requirements": [["has_item", "has_the_recipe"]],
@@ -420,10 +433,12 @@ def main():
         "type": "minecraft:block",
         "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "bsp_weapons:range_target"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
     }, indent=2) + "\n")
-    # D299: the Range Target is mined with a pickaxe, any pickaxe
+    # D299: the Range Target is mined with a pickaxe, any pickaxe; so are the machines and their second halves, which ask for
+    # the right tool and dropped nothing while no tag named one
     mineable = Path(__file__).resolve().parent.parent / "src/main/resources/data/minecraft/tags/blocks/mineable"
     mineable.mkdir(parents=True, exist_ok=True)
-    (mineable / "pickaxe.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:range_target"]}, indent=2) + "\n")
+    (mineable / "pickaxe.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:range_target"] + [f"bsp_weapons:{b}" for b in (
+        "weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console")]}, indent=2) + "\n")
     print("loot_tables: 4 (+1 mining tag)")
     dt = OUT.parent / "damage_type"
     dt.mkdir(parents=True, exist_ok=True)

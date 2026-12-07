@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
@@ -28,6 +29,12 @@ public class CraftingGameTests {
 
     /** What the crafting table gives for a 3×3 grid, row by row; null leaves a square empty. */
     private static ItemStack craft(GameTestHelper h, Item... grid) {
+        ItemStack[] stacks = new ItemStack[grid.length];
+        for (int i = 0; i < grid.length; i++) stacks[i] = grid[i] == null ? ItemStack.EMPTY : new ItemStack(grid[i]);
+        return craft(h, stacks);
+    }
+
+    private static ItemStack craft(GameTestHelper h, ItemStack... grid) {
         CraftingContainer table = new TransientCraftingContainer(new AbstractContainerMenu(null, -1) {
             @Override
             public ItemStack quickMoveStack(Player player, int slot) {
@@ -39,7 +46,7 @@ public class CraftingGameTests {
                 return true;
             }
         }, 3, 3);
-        for (int i = 0; i < grid.length; i++) if (grid[i] != null) table.setItem(i, new ItemStack(grid[i]));
+        for (int i = 0; i < grid.length; i++) table.setItem(i, grid[i].copy());
         return h.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, table, h.getLevel())
                 .map(r -> r.assemble(table, h.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
     }
@@ -82,7 +89,7 @@ public class CraftingGameTests {
 
     @GameTest(template = EMPTY, batch = "crafting")
     public void each_recipe_is_unlocked_in_the_recipe_book_by_holding_its_main_piece(GameTestHelper h) {
-        for (String name : new String[] {"test_dummy", "range_target"}) {
+        for (String name : new String[] {"test_dummy", "range_target", "weapon_fabricator", "weapon_assembler", "weapon_enhancer", "blank_engram"}) {
             ResourceLocation recipe = new ResourceLocation(BspWeapons.MODID, name);
             Advancement unlock = h.getLevel().getServer().getAdvancements().getAdvancement(new ResourceLocation(BspWeapons.MODID, "recipes/misc/" + name));
             h.assertTrue(unlock != null, name + " has an unlock");
@@ -90,6 +97,33 @@ public class CraftingGameTests {
             h.assertTrue(h.getLevel().getRecipeManager().byKey(recipe).isPresent(), "and that recipe exists");
             h.assertTrue(unlock.getCriteria().containsKey("has_item") && unlock.getCriteria().containsKey("has_the_recipe") && unlock.getRequirements().length == 1, name + " unlocks on either");
         }
+        h.succeed();
+    }
+
+    private static ItemStack s(Item item) {
+        return new ItemStack(item);
+    }
+
+    @GameTest(template = EMPTY, batch = "crafting")
+    public void the_three_machines_are_made_on_the_table(GameTestHelper h) {
+        Item tetriumItem = ForgeRegistries.ITEMS.getValue(new ResourceLocation("bsp_core", "tetrium_ingot"));
+        if (tetriumItem == null || tetriumItem == Items.AIR) h.fail("bsp_core:tetrium_ingot is not registered in the test run");
+        ItemStack i = s(Items.IRON_INGOT), t = s(tetriumItem), table = s(Items.CRAFTING_TABLE), redstone = s(Items.REDSTONE_BLOCK);
+        ItemStack made = craft(h, i, redstone, i, i, s(Items.PISTON), i, i, table, i);
+        h.assertTrue(made.is(ModItems.WEAPON_FABRICATOR.get()) && made.getCount() == 1, "the Fabricator from the game's own materials: " + made);
+        h.assertTrue(craft(h, i, redstone, i, i, s(Items.STICKY_PISTON), i, i, table, i).isEmpty(), "a sticky piston is not a piston");
+        // the Assembler takes a Core of any tier, and one with no tag, which is Tier I
+        for (ItemStack core : new ItemStack[] {ModItems.WEAPON_CORE.get().of(1), ModItems.WEAPON_CORE.get().of(3), s(ModItems.WEAPON_CORE.get())}) {
+            made = craft(h, i, s(Items.GLASS_PANE), i, i, core, i, i, table, i);
+            h.assertTrue(made.is(ModItems.WEAPON_ASSEMBLER.get()) && made.getCount() == 1, "the Assembler round a Core " + core.getTag() + ": " + made);
+        }
+        h.assertTrue(craft(h, i, s(Items.GLASS_PANE), i, i, redstone, i, i, table, i).isEmpty(), "and nothing without a Core");
+        // the Enhancer takes a Tier II Core and Tetrium
+        made = craft(h, t, s(Items.AMETHYST_SHARD), t, t, ModItems.WEAPON_CORE.get().of(2), t, t, redstone, t);
+        h.assertTrue(made.is(ModItems.WEAPON_ENHANCER.get()) && made.getCount() == 1, "the Enhancer round a Tier II Core: " + made);
+        h.assertTrue(craft(h, t, s(Items.AMETHYST_SHARD), t, t, ModItems.WEAPON_CORE.get().of(1), t, t, redstone, t).isEmpty(), "a Tier I Core makes no Enhancer");
+        h.assertTrue(craft(h, t, s(Items.AMETHYST_SHARD), t, t, s(ModItems.WEAPON_CORE.get()), t, t, redstone, t).isEmpty(), "nor a Core with no tag");
+        h.assertTrue(craft(h, i, s(Items.AMETHYST_SHARD), i, i, ModItems.WEAPON_CORE.get().of(2), i, i, redstone, i).isEmpty(), "nor iron in place of Tetrium");
         h.succeed();
     }
 

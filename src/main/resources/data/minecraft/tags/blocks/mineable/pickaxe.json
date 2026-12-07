@@ -1,6 +1,12 @@
 {
   "replace": false,
   "values": [
-    "bsp_weapons:range_target"
+    "bsp_weapons:range_target",
+    "bsp_weapons:weapon_assembler",
+    "bsp_weapons:weapon_assembler_part",
+    "bsp_weapons:weapon_enhancer",
+    "bsp_weapons:weapon_enhancer_top",
+    "bsp_weapons:weapon_fabricator",
+    "bsp_weapons:weapon_fabricator_console"
   ]
 }

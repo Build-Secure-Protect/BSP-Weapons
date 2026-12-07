@@ -684,3 +684,21 @@ Headless: three tests in the `dummy` batches (a kill command leaves the armour, 
 - [ ] Punch a Range Target with a sword, then hit a mob at once: the hit on the mob is as strong as the attack indicator shows.
 - [ ] Throw a snowball at a Range Target: "?" and "No figure", with the signal still given.
 
+## 2026-12-07: the machines' drop (unreleased)
+
+Headless: batch `machine_drop` (a wooden pickaxe is the right tool for the three machines and their second halves, an axe and a bare hand are not; mined with a pickaxe each machine drops itself once; a second half has no drop of its own). It failed before the change: no tool was right, so a machine mined at its main block dropped nothing.
+
+- [ ] In survival, mine each machine at its main block with a pickaxe: it breaks at a steady pace and drops itself, with whatever was in it.
+- [ ] Mine each at its other half (the Assembler's console side, the Enhancer's top, the Fabricator's console space): one machine drops, never two.
+- [ ] Mine one by hand at its main block: slow, and nothing drops.
+
+## 2026-12-07: the machines' recipes (unreleased)
+
+Headless: one more test in `crafting` (the Fabricator from the game's own materials and not with a sticky piston; the Assembler round a Core of Tier I, Tier III and one with no tag, and not without a Core; the Enhancer round a Tier II Core and Tetrium, and not with a Tier I Core, a Core with no tag, or iron), and the unlock test covers all six recipes.
+
+- [ ] Craft a Weapon Fabricator: iron, redstone block, iron / iron, piston, iron / iron, crafting table, iron.
+- [ ] Make a Tier I Weapon Core in it, then craft a Weapon Assembler: iron, glass pane, iron / iron, the Core, iron / iron, crafting table, iron.
+- [ ] Make a Tier II Core, then craft a Weapon Enhancer: Tetrium, amethyst shard, Tetrium / Tetrium, the Core, Tetrium / Tetrium, redstone block, Tetrium. A Tier I or Tier III Core in its place makes nothing.
+- [ ] The three show in JEI as crafting recipes, the Enhancer's with a Tier II Core in the middle.
+- [ ] In survival the recipe book gains the Fabricator when you pick up a piston, the Assembler with a Weapon Core, the Enhancer with a Tetrium ingot, the Blank Engram with an iron ingot and redstone dust in the inventory together.
+
