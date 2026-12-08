@@ -785,3 +785,9 @@ Not run headless: every drawing change below, and wading.
 - [ ] Drink a Potion of Invisibility with one on the shoulder and one on the back: both still show, as a held sword does.
 - [ ] Wade through ankle-deep water with it in hand: you cannot sprint. Dive and swim: full speed.
 - [ ] With two players each carrying one on the shoulder and one on the back, the colours and lamps of all four stay right from frame to frame.
+
+## 2026-12-08: the shove, and tests at night (unreleased)
+
+Headless: 172 required GameTests in all. The test server's worlds are set to midnight with the clock stopped before the first test (`gametest/TestNight`), so no mob a test stands under the sky burns; `pass_through_data` asserts the hour and the stopped clock. A game's own server is not touched.
+
+- [ ] Shoot a zombie on flat ground with a full charge: it is thrown about two blocks. Say if that reads as right for the weapon.

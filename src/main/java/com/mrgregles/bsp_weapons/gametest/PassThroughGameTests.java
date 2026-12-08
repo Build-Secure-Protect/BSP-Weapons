@@ -181,6 +181,7 @@ public class PassThroughGameTests {
 
     @GameTest(template = EMPTY, batch = "pass_through_data")
     public void a_class_names_how_many_its_slug_goes_through_and_the_lance_names_none(GameTestHelper h) {
+        h.assertTrue(h.getLevel().isNight() && h.getLevel().getDayTime() % 24000 == TestNight.MIDNIGHT && !h.getLevel().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DAYLIGHT), "the tests are run at night, the clock stopped: " + h.getLevel().getDayTime());
         Pattern lance = WeaponData.pattern(id("longshot_lance"));
         h.assertTrue(lance.through() == 0 && lance.passLoss() == 0 && WeaponData.pattern(id("laser_pistol")).through() == 0, "the Lance's slug stops in the first thing it hits, as before");
         Pattern driver = new Pattern(id("test_driver"), WeaponKind.PROJECTILE, List.of(PartKind.BARREL), new Sheet(), null, 0, 0, 1, false, 1, 1, null, 3, 0.25);
