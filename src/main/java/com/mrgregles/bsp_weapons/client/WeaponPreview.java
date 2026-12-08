@@ -93,6 +93,11 @@ final class WeaponPreview {
         follow(plan);
         flight.replaceAll((k, f) -> Math.max(0, f - dt / FLIGHT_SECONDS));
         ResourceLocation pattern = plan.pattern();
+        com.mrgregles.bsp_weapons.parts.Pattern planned = com.mrgregles.bsp_weapons.data.WeaponData.pattern(pattern);
+        if (planned != null && planned.shoulder() && com.mrgregles.bsp_weapons.weapon.ShoulderFit.of(pattern) != null) {
+            whole(g, x, y, w, h, plan, com.mrgregles.bsp_weapons.weapon.ShoulderFit.of(pattern));
+            return;
+        }
         WeaponSeats.Box frame = WeaponSeats.frameBox(pattern);
         ResourceLocation frameModel = WeaponSeats.frameModel(pattern);
         if (frame == null || frameModel == null) return; // a weapon with no frame of its own: the window stays empty
@@ -133,6 +138,51 @@ final class WeaponPreview {
             ItemStack stack = item.of(p.material(), plan.roll());
             piece(g, items, stack, items.getModel(stack, null, null, 0), b.centre(), kind);
         }
+        g.flush();
+        pose.popPose();
+        g.disableScissor();
+    }
+
+    private ItemStack wholeStack = ItemStack.EMPTY;
+    private String wholeKey = "";
+
+    /**
+     * A shoulder weapon (D355): its own model whole, about its middle, tinted by the plan's metals and with the hook of
+     * the plan's stock. Its parts do not look like the part items the other weapons are built from here. The stack is
+     * made again only when the plan changes, so its colours are not worked out afresh every frame.
+     */
+    private void whole(GuiGraphics g, int x, int y, int w, int h, Plan plan, com.mrgregles.bsp_weapons.weapon.ShoulderFit.Fit fit) {
+        com.mrgregles.bsp_weapons.item.WeaponItem item = ModItems.weapon(plan.pattern());
+        if (item == null) return;
+        StringBuilder key = new StringBuilder(plan.pattern().toString()).append('|').append(plan.tier());
+        java.util.List<PartSpec> parts = new java.util.ArrayList<>();
+        for (PartKind kind : plan.slots()) {
+            PartSpec p = plan.part(kind);
+            if (p == null) continue;
+            parts.add(p);
+            key.append('|').append(key(p));
+        }
+        if (!key.toString().equals(wholeKey)) {
+            wholeKey = key.toString();
+            wholeStack = new ItemStack(item);
+            com.mrgregles.bsp_weapons.item.WeaponItem.setSpec(wholeStack, new com.mrgregles.bsp_weapons.parts.WeaponSpec(plan.pattern(), plan.tier(), parts, plan.roll(), java.util.List.of()));
+        }
+        Minecraft mc = Minecraft.getInstance();
+        ItemRenderer items = mc.getItemRenderer();
+        float length = fit.length(), height = Math.max(20, fit.height());
+        float scale = Math.min(w * 0.84f / length, h * 0.78f / height);
+        PoseStack pose = g.pose();
+        g.enableScissor(x + 1, y + 1, x + w - 1, y + h - 1);
+        pose.pushPose();
+        pose.translate(x + w / 2f, y + h / 2f, 200);
+        pose.mulPoseMatrix(new Matrix4f().scaling(1, -1, 1));
+        pose.scale(scale, scale, scale);
+        pose.mulPose(Axis.XP.rotationDegrees(TILT_DEGREES));
+        pose.mulPose(Axis.YP.rotation(spin + (float) Math.PI / 2));
+        Lighting.setupFor3DItems();
+        float size = 16 / fit.unit(); // the model is drawn at fewer units a voxel than a part's: here a voxel is one unit again
+        pose.scale(size, size, size);
+        items.render(wholeStack, ItemDisplayContext.NONE, false, pose, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, items.getModel(wholeStack, mc.level, null, 0));
         g.flush();
         pose.popPose();
         g.disableScissor();

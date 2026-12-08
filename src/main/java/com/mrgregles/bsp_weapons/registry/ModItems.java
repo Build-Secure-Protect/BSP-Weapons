@@ -38,7 +38,7 @@ public final class ModItems {
     /** The part types that are items, in creative-tab order; each name is also its model and its data file. */
     public static final String[][] PART_TYPES = {
             {"focused_barrel", "BARREL"}, {"scatter_barrel", "BARREL"}, {"thermal_barrel", "BARREL"}, {"pulse_barrel", "BARREL"},
-            {"longshot_rails", "BARREL"}, {"snap_rails", "BARREL"},
+            {"longshot_rails", "BARREL"}, {"snap_rails", "BARREL"}, {"breach_head", "BARREL"}, {"skewer_head", "BARREL"},
             {"energy_cell", "CELL"}, {"overcharge_cell", "CELL"}, {"magazine", "CELL"}, {"emp_cell", "CELL"},
             {"standard_grip", "GRIP"}, {"light_grip", "GRIP"}, {"heavy_grip", "GRIP"},
             {"iron_sight", "OPTIC"}, {"scope", "OPTIC"}, {"holo_sight", "OPTIC"}, {"long_scope", "OPTIC"},
@@ -47,7 +47,7 @@ public final class ModItems {
     public static final List<RegistryObject<PartItem>> PARTS;
     public static final RegistryObject<CoreItem> WEAPON_CORE = ITEMS.register("weapon_core", () -> new CoreItem(new Item.Properties().stacksTo(16)));
     /** The weapon classes that are items, with their engrams; each name is a pattern data file and a weapon model. */
-    public static final String[] WEAPONS = {"laser_pistol", "pulse_repeater_rifle", "longshot_lance"};
+    public static final String[] WEAPONS = {"laser_pistol", "pulse_repeater_rifle", "longshot_lance", "mag_driver"};
     public static final String[] CATALYSTS = {"lapis_catalyst", "magnatite_catalyst", "illyrium_catalyst", "allthemodium_catalyst"};
     public static final List<RegistryObject<WeaponItem>> WEAPON_ITEMS;
     public static final List<RegistryObject<EngramItem>> ENGRAMS;
@@ -61,7 +61,7 @@ public final class ModItems {
             lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".energy_round").withStyle(net.minecraft.ChatFormatting.GRAY));
         }
     });
-    /** The round the Longshot Lance loads (D219, D226 to D228). */
+    /** The round the Longshot Lance and the Mag Driver load (D219, D226 to D228, D327). */
     public static final RegistryObject<Item> HEAVY_SLUG = ITEMS.register("heavy_slug", () -> new Item(new Item.Properties().stacksTo(32)) {
         @Override
         public void appendHoverText(net.minecraft.world.item.ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {

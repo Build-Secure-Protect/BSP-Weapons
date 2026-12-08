@@ -14,11 +14,25 @@ import java.util.List;
  * weapon is fired without looking down its scope (D209), 1 for a class that fires the same either way; {@code automatic} classes fire for as long as the button is held (D188);
  * {@code muzzles} is how many barrels its shots leave in turn (D196), a look only; {@code damageGrowth} is the share
  * of the Damage a Core's tier, the parts and the rolls would add that this class takes (D229), 1 for all of it;
- * {@code round} is the item a weapon of this class loads when it loads rounds (D219), none named for the Energy Round.
+ * {@code round} is the item a weapon of this class loads when it loads rounds (D219), none named for the Energy Round;
+ * {@code through} is how many living things a slug of this class goes on through, hurting each (D323), 0 for a slug that
+ * stops in the first, and {@code passLoss} is the share of its Damage it loses with each one;
+ * {@code earlyShot} is the least share of the charge that fires a shot (D322), the shot then being weaker in step, 0 for a
+ * class that fires only when fully charged; {@code shove} is the blocks a hit throws its target back (D329);
+ * {@code kick} is the blocks a fully charged shot pushes its shooter back (D329); {@code noSprint} classes cannot be
+ * sprinted with in hand (D342); {@code damageType} is the kind of damage its shots deal (D331), none named for its
+ * kind's own; {@code stockRounds} is the rounds its magazine gains for each band of metal its stock is above the
+ * first (D347); {@code shoulder} classes are carried on the shoulder and hang across the back while they are in the
+ * hotbar and out of the hands (D339, D345); {@code damageCap} is the most Damage its tier, parts and rolls can
+ * give it, before its chips (D361), 0 for no ceiling; {@code chargeInWait} classes may begin their charge during the wait
+ * between shots, so that the wait is the whole time from one full shot to the next (D362).
  */
 public record Pattern(ResourceLocation id, WeaponKind kind, List<PartKind> slots, Sheet base, @Nullable Need signature,
                       double shotHeat, double shotWear, double hipSpread, boolean automatic, int muzzles,
-                      double damageGrowth, @Nullable ResourceLocation round) {
+                      double damageGrowth, @Nullable ResourceLocation round, int through, double passLoss,
+                      double earlyShot, double shove, double kick, boolean noSprint,
+                      @Nullable ResourceLocation damageType, double stockRounds, boolean shoulder,
+                      double damageCap, boolean chargeInWait) {
 
     public Pattern {
         if (slots.contains(PartKind.CORE)) throw new IllegalArgumentException(id + ": the Core is every pattern's first slot and is not listed");
@@ -29,6 +43,57 @@ public record Pattern(ResourceLocation id, WeaponKind kind, List<PartKind> slots
         if (Double.isNaN(hipSpread) || hipSpread < 1 || hipSpread > 100) throw new IllegalArgumentException(id + ": hip_spread must be 1 to 100, not " + hipSpread);
         if (Double.isNaN(damageGrowth) || damageGrowth <= 0 || damageGrowth > 1) throw new IllegalArgumentException(id + ": damage_growth must be above 0 and at most 1, not " + damageGrowth);
         if (muzzles < 1 || muzzles > 4) throw new IllegalArgumentException(id + ": muzzles must be 1 to 4, not " + muzzles);
+        if (through < 0 || through > MAX_THROUGH) throw new IllegalArgumentException(id + ": passes_through must be 0 to " + MAX_THROUGH + ", not " + through);
+        if (Double.isNaN(passLoss) || passLoss < 0 || passLoss > 1) throw new IllegalArgumentException(id + ": pass_loss must be 0 to 1, not " + passLoss);
+        if (Double.isNaN(earlyShot) || earlyShot < 0 || earlyShot > 1) throw new IllegalArgumentException(id + ": early_shot must be 0 to 1, not " + earlyShot);
+        if (Double.isNaN(shove) || shove < 0 || shove > MAX_SHOVE) throw new IllegalArgumentException(id + ": shove must be 0 to " + MAX_SHOVE + ", not " + shove);
+        if (Double.isNaN(kick) || kick < 0 || kick > MAX_SHOVE) throw new IllegalArgumentException(id + ": kick must be 0 to " + MAX_SHOVE + ", not " + kick);
+        if (Double.isNaN(stockRounds) || stockRounds < 0 || stockRounds > 16) throw new IllegalArgumentException(id + ": stock_rounds must be 0 to 16, not " + stockRounds);
+        if (Double.isNaN(damageCap) || damageCap < 0 || damageCap > 1_000_000) throw new IllegalArgumentException(id + ": damage_cap must be 0 or more, not " + damageCap);
+    }
+
+    /** A class with no ceiling on its Damage, whose charge waits for the wait between shots to end. */
+    public Pattern(ResourceLocation id, WeaponKind kind, List<PartKind> slots, Sheet base, @Nullable Need signature,
+                   double shotHeat, double shotWear, double hipSpread, boolean automatic, int muzzles,
+                   double damageGrowth, @Nullable ResourceLocation round, int through, double passLoss,
+                   double earlyShot, double shove, double kick, boolean noSprint, @Nullable ResourceLocation damageType, double stockRounds, boolean shoulder) {
+        this(id, kind, slots, base, signature, shotHeat, shotWear, hipSpread, automatic, muzzles, damageGrowth, round, through, passLoss, earlyShot, shove, kick, noSprint, damageType, stockRounds, shoulder, 0, false);
+    }
+
+    /** A class carried in the hand. */
+    public Pattern(ResourceLocation id, WeaponKind kind, List<PartKind> slots, Sheet base, @Nullable Need signature,
+                   double shotHeat, double shotWear, double hipSpread, boolean automatic, int muzzles,
+                   double damageGrowth, @Nullable ResourceLocation round, int through, double passLoss,
+                   double earlyShot, double shove, double kick, boolean noSprint, @Nullable ResourceLocation damageType, double stockRounds) {
+        this(id, kind, slots, base, signature, shotHeat, shotWear, hipSpread, automatic, muzzles, damageGrowth, round, through, passLoss, earlyShot, shove, kick, noSprint, damageType, stockRounds, false);
+    }
+
+    /** A class that deals its kind's own damage and whose stock adds no rounds. */
+    public Pattern(ResourceLocation id, WeaponKind kind, List<PartKind> slots, Sheet base, @Nullable Need signature,
+                   double shotHeat, double shotWear, double hipSpread, boolean automatic, int muzzles,
+                   double damageGrowth, @Nullable ResourceLocation round, int through, double passLoss,
+                   double earlyShot, double shove, double kick, boolean noSprint) {
+        this(id, kind, slots, base, signature, shotHeat, shotWear, hipSpread, automatic, muzzles, damageGrowth, round, through, passLoss, earlyShot, shove, kick, noSprint, null, 0, false);
+    }
+
+    /** The most blocks a class may throw a target or its own shooter. */
+    public static final double MAX_SHOVE = 5;
+
+    /** A class with no early shot, shove or kick, that may be sprinted with. */
+    public Pattern(ResourceLocation id, WeaponKind kind, List<PartKind> slots, Sheet base, @Nullable Need signature,
+                   double shotHeat, double shotWear, double hipSpread, boolean automatic, int muzzles,
+                   double damageGrowth, @Nullable ResourceLocation round, int through, double passLoss) {
+        this(id, kind, slots, base, signature, shotHeat, shotWear, hipSpread, automatic, muzzles, damageGrowth, round, through, passLoss, 0, 0, 0, false, null, 0, false);
+    }
+
+    /** The most living things any slug goes through: it bounds what one shot can cost the server. */
+    public static final int MAX_THROUGH = 8;
+
+    /** A class whose slug stops in the first thing it hits. */
+    public Pattern(ResourceLocation id, WeaponKind kind, List<PartKind> slots, Sheet base, @Nullable Need signature,
+                   double shotHeat, double shotWear, double hipSpread, boolean automatic, int muzzles,
+                   double damageGrowth, @Nullable ResourceLocation round) {
+        this(id, kind, slots, base, signature, shotHeat, shotWear, hipSpread, automatic, muzzles, damageGrowth, round, 0, 0, 0, 0, 0, false, null, 0, false);
     }
 
     /** A class whose Damage grows as every stat does and that loads the Energy Round. */

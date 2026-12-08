@@ -1,0 +1,13 @@
+{
+  "kind": "BARREL",
+  "modifiers": {
+    "CHARGE_TIME": {
+      "percent": 20
+    }
+  },
+  "classes": [
+    "bsp_weapons:mag_driver"
+  ],
+  "passes_through": 1,
+  "cost": 3
+}

@@ -9,6 +9,7 @@ takes the tier colour (tint index 1). Edit this script, never the output.
   python3 tools/gen_part_models.py
 """
 import json
+import math
 import struct
 import zlib
 from pathlib import Path
@@ -215,6 +216,39 @@ def parts():
             r.fill(-2, y0, z, 1, y1, z, TEAL).fill(-1, y0 + 1, z, 0, y1 - 1, z, MAT)                    # a lit coil round each prong
     r.fill(-1, 4, 15, 0, 6, 15, GOLD).fill(-1, -2, 15, 0, 0, 15, GOLD)
     out.append(r)
+    # the Mag Driver's two barrels (D353, D354), drawn in a space of their own like the Lance's rails: each begins at z 0
+    def bevel(p, x0, y0, z0, x1, y1, z1):
+        return p.cut(x0, y0, z0, x0, y0, z1).cut(x1, y0, z0, x1, y0, z1).cut(x0, y1, z0, x0, y1, z1).cut(x1, y1, z0, x1, y1, z1)
+
+    # the Breach Head, the Ram: a short stub of the beam, a ribbed head, a stepped gold ram narrowing to a dark point
+    b = Part("breach_head").fill(-4, 0, 0, 3, 9, 7, MAT)
+    bevel(b, -4, 0, 0, 3, 9, 7)
+    b.fill(-5, -1, 0, 4, 10, 1, GOLD)
+    bevel(b, -5, -1, 0, 4, 10, 1).fill(-4, 0, 0, 3, 9, 1, GUNMETAL)
+    b.fill(-4, 4, 3, -4, 5, 6, DARK).fill(3, 4, 3, 3, 5, 6, DARK).fill(-4, 4, 4, -4, 5, 6, TEAL).fill(3, 4, 4, 3, 5, 6, TEAL)
+    b.fill(-6, -2, 8, 5, 11, 16, MAT)
+    bevel(b, -6, -2, 8, 5, 11, 16)
+    for z in (9, 12, 15):
+        b.fill(-6, -1, z, -6, 10, z, DARK).fill(5, -1, z, 5, 10, z, DARK).fill(-5, 11, z, 4, 11, z, DARK)       # ribs
+    b.fill(-5, -1, 17, 4, 10, 18, GOLD).fill(-4, 0, 19, 3, 9, 20, GOLD).fill(-3, 1, 21, 2, 8, 22, MAT).fill(-2, 2, 23, 1, 7, 23, GOLD).fill(-1, 3, 24, 0, 6, 25, DARK)
+    for x, y in ((-5, -1), (4, -1), (-5, 10), (4, 10)):
+        b.fill(x, y, 19, x, y, 19, TEAL)
+    out.append(b)
+    # the Skewer Head, the Crown: a fluted slab, a gold band, four gold-tipped corner spikes round a lit centre
+    s = Part("skewer_head").fill(-4, 0, 0, 3, 9, 15, MAT)
+    bevel(s, -4, 0, 0, 3, 9, 15)
+    s.fill(-5, -1, 0, 4, 10, 1, GOLD)
+    bevel(s, -5, -1, 0, 4, 10, 1).fill(-4, 0, 0, 3, 9, 1, GUNMETAL)
+    for y in (2, 5, 7):
+        s.fill(-4, y, 3, -4, y, 14, DARK).fill(3, y, 3, 3, y, 14, DARK)                                     # flutes
+    for x in (-2, 1):
+        s.fill(x, 9, 3, x, 9, 14, DARK)
+    s.fill(-4, 0, 16, 3, 9, 16, GOLD)
+    bevel(s, -4, 0, 16, 3, 9, 16)
+    for x, y in ((-4, 1), (2, 1), (-4, 7), (2, 7)):
+        s.fill(x, y, 17, x + 1, y + 1, 21, MAT).fill(x, y, 22, x + 1, y + 1, 23, GOLD)                      # the crown
+    s.fill(-2, 3, 17, 1, 6, 17, DARK).fill(-1, 4, 17, 0, 5, 18, TEAL)
+    out.append(s)
     # the Long Scope, Drawn Out: three widening stages, a gold ring at each joint, the widest open on a lit lens
     o = Part("long_scope").fill(-1, 0, 0, 0, 1, 8, MAT).fill(-1, 0, -1, 0, 1, -1, TEAL)
     o.fill(-2, -1, 9, 1, 2, 17, MAT).fill(-3, -2, 18, 2, 3, 24, MAT).cut(-2, -1, 24, 1, 2, 24).fill(-2, -1, 23, 1, 2, 23, TEAL)
@@ -226,14 +260,16 @@ def parts():
     return out
 
 
-def engram(name="laser_pistol_engram", twin=False, prongs=False):
+def engram(name="laser_pistol_engram", twin=False, prongs=False, hammer=False):
     """D61: the Data Chip. A gunmetal cartridge, gold contacts along one end, a notch, a teal glyph window; the rifle's glyph is
     two bars, the Longshot Lance's two prongs running the other way with a node between them (D252)."""
     p = Part(name).fill(0, 0, 0, 7, 1, 9, GUNMETAL).cut(0, 0, 0, 0, 1, 0).fill(1, 1, 1, 6, 1, 8, LIGHT)
     for x in (1, 3, 5):
         p.fill(x, 0, 9, x, 1, 9, GOLD).fill(x, 1, 8, x, 1, 8, GOLD)
     p.fill(2, 2, 2, 5, 2, 5, DARK).fill(2, 1, 6, 5, 1, 6, GOLD)
-    if prongs:
+    if hammer:  # the Mag Driver's: a beam with a hammer head
+        p.fill(2, 2, 3, 4, 2, 4, TEAL).fill(5, 2, 2, 5, 2, 5, GOLD)
+    elif prongs:
         p.fill(2, 2, 2, 2, 2, 5, TEAL).fill(5, 2, 2, 5, 2, 5, TEAL).fill(3, 2, 3, 4, 2, 3, GOLD)
     elif twin:
         p.fill(2, 2, 2, 5, 2, 2, TEAL).fill(2, 2, 4, 5, 2, 4, TEAL)
@@ -426,6 +462,100 @@ for _n in range(len(LANCE_NODES)):
     LIT.add(f"node{_n}")
 
 
+# ---- the Mag Driver (D339, D346): carried on the shoulder. A slab-sided beam with a hammer head; its back is the stock, a hook
+# curved down behind the shoulder, with the magazine set into the curve. Whatever barrel is fitted it shows the one beam
+# (D349); the hook is whichever of the three stocks is fitted (D348). The five lights of the channel, the hook's vents and
+# the bore are the charge nodes; the magazine's windows are tinted one by one as rounds are spent (D351); the nine breech
+# lamps are always on the model and dark where no chip is fitted, so there is one model a stock, not one a lamp count.
+DRIVER_UNIT = 0.39  # 121 voxels: 47.2 of a model's 48 units
+DRIVER_WINDOWS = 8  # the windows of the full hook; the short hook shows the first of them
+TINT_ROUND = TINT_NODE + len(LANCE_NODES)  # window i takes tint 21 + i
+DRIVER_LAMPS = [(-5, -5, 8, -8, -7), (4, 4, 8, -8, -7), (-5, -5, 6, -8, -7), (4, 4, 6, -8, -7), (-5, -5, 4, -8, -7), (4, 4, 4, -8, -7),
+                (-3, -2, 11, -9, -9), (-1, 0, 11, -9, -9), (1, 2, 11, -9, -9)]
+DRIVER_SHOULDER = (0, -3, 0)  # the middle of the saddle's underside: the point that rests on the shoulder
+
+
+def driver_hook(w, stock):
+    """stock 0 the Compact Stock (a short hook), 1 the Skeleton Stock (open ribs), 2 the Braced Stock (the full hook with a keel)."""
+    cy, cz, end = -12, -12, (196 if stock == 0 else 236)
+    mag_end = end - 12
+    for y in range(-44, 15):
+        for z in range(-44, -11):
+            dy, dz = y + 0.5 - cy, z + 0.5 - cz
+            r, th = math.hypot(dy, dz), math.degrees(math.atan2(dy, dz)) % 360
+            if th < 90 or th > end:
+                continue
+            if stock == 2 and 23.5 < r <= 26 and 120 < th < end - 14:
+                w.fill(-1, y, z, 0, y, z, "mat_stock")                                                    # the keel
+                continue
+            if r < 12 or r > 23.5:
+                continue
+            role = "mat_stock"
+            if r < 13.1:
+                role = DARK                                                                           # the padding
+            elif r > 22.3:
+                role = "node2" if (104 < th < end - 8 and int(th // 9) % 2 == 0) else GUNMETAL           # the spine and its vents
+            if th > end - 5 or th < 94:
+                role = GOLD
+            mag = 15 <= r <= 20.6 and 116 <= th <= mag_end
+            if stock == 1 and not mag and role == "mat_stock" and int(th // 11) % 2 == 1 and 100 < th < end - 6:
+                continue                                                                              # open ribs
+            w.fill(-5, y, z, 4, y, z, role)
+            if mag:
+                lip = th < 119 or th > mag_end - 3
+                w.fill(-6, y, z, 5, y, z, GOLD if lip else "mat_cell")
+                if not lip and 17 <= r <= 18.7 and (th - 120) % 13 < 7 and th >= 120:
+                    window = f"round{min(DRIVER_WINDOWS - 1, int((th - 120) // 13))}"
+                    w.fill(-6, y, z, -6, y, z, window).fill(5, y, z, 5, y, z, window)
+                elif not lip and (r < 15.9 or r > 19.8):
+                    w.fill(-6, y, z, -6, y, z, DARK).fill(5, y, z, 5, y, z, DARK)
+
+
+def mag_driver(stock):
+    w = Part("mag_driver")
+    w.fill(-5, 0, -12, 4, 11, 78, "mat_barrel")                                                        # the beam
+    w.cut(-5, 0, -12, -5, 0, 78).cut(4, 0, -12, 4, 0, 78).cut(-5, 11, -12, -5, 11, 78).cut(4, 11, -12, 4, 11, 78)
+    w.fill(-6, -1, -12, 5, 12, -11, GOLD).fill(-6, -1, 11, 5, 12, 12, GOLD).fill(-5, 0, -10, 4, 11, 10, GUNMETAL)   # the jacket over the shoulder
+    w.fill(-5, 4, 16, -5, 7, 68, DARK).fill(4, 4, 16, 4, 7, 68, DARK)                                   # the channel, each side
+    for n, z in enumerate((18, 28, 38, 48, 58)):
+        w.fill(-5, 5, z, -5, 6, z + 7, f"node{n}").fill(4, 5, z, 4, 6, z + 7, f"node{n}")
+    for z in range(48, 67, 4):
+        w.cut(-3, 11, z, 2, 11, z + 1)                                                                # vent notches
+    w.fill(-7, -3, 70, 6, 14, 82, "mat_barrel")                                                        # the hammer head
+    w.cut(-7, -3, 70, -7, -3, 82).cut(6, -3, 70, 6, -3, 82).cut(-7, 14, 70, -7, 14, 82).cut(6, 14, 70, 6, 14, 82).cut(-7, -3, 70, 6, -2, 70).cut(-7, 13, 70, 6, 14, 70)
+    w.fill(-7, -2, 81, 6, 13, 82, GOLD).fill(-5, 0, 82, 4, 11, 82, GUNMETAL).fill(-2, 3, 82, 1, 8, 82, DARK).fill(-1, 4, 82, 0, 7, 82, "node4")
+    for z in (73, 77):
+        w.fill(-7, 2, z, -7, 9, z + 1, DARK).fill(6, 2, z, 6, 9, z + 1, DARK)
+    for z in range(38, 64, 5):
+        w.fill(-4, -3, z, 3, -1, z + 1, DARK)                                                         # cooling fins
+    w.fill(-1, -2, 37, 0, -1, 65, GUNMETAL)
+    w.fill(-1, 12, 24, 0, 15, 25, DARK).fill(-1, 12, 44, 0, 15, 45, DARK).fill(-1, 16, 24, 0, 17, 45, GUNMETAL).fill(-1, 17, 30, 0, 17, 39, GOLD)   # carry handle
+    driver_hook(w, stock)
+    w.fill(-3, 12, -3, 2, 15, -3, GOLD).fill(-3, 12, 2, 2, 15, 2, GOLD).fill(-2, 12, -2, 1, 15, 1, "core_glow")       # the Core's cradle
+    w.fill(-2, 12, -2, 1, 12, 1, GUNMETAL).fill(-2, 15, -2, 1, 15, 1, GUNMETAL).fill(-1, 15, -1, 0, 15, 0, "core_glow")
+    w.fill(-6, -3, -10, 5, -1, 10, "mat_stock").fill(-5, -3, -9, 4, -3, 9, DARK).fill(-6, -2, -10, 5, -2, -10, GOLD).fill(-6, -2, 10, 5, -2, 10, GOLD)   # the saddle
+    w.fill(-6, -6, -6, -6, -3, 6, "mat_stock").fill(-6, -6, -6, -6, -6, 6, DARK)
+    w.fill(-2, -3, 22, 1, -1, 34, GUNMETAL)                                                            # the grip under the beam
+    for i in range(9):
+        back = i // 2
+        w.fill(-2, -4 - i, 26 - back, 1, -4 - i, 30 - back, "mat_grip")
+        if i % 3 == 2:
+            w.fill(-2, -4 - i, 30 - back, 1, -4 - i, 30 - back, DARK)
+    w.fill(-2, -13, 22, 1, -13, 26, DARK)
+    w.fill(-1, -8, 31, 0, -8, 35, DARK).fill(-1, -8, 35, 0, -4, 35, DARK).fill(-1, -6, 32, 0, -5, 32, GOLD)
+    w.fill(4, 11, 28, 9, 12, 30, DARK).fill(10, 10, 24, 13, 14, 38, "mat_optic").fill(11, 11, 39, 12, 13, 39, "weapon_teal").fill(11, 11, 23, 12, 13, 23, "weapon_teal")   # the boxed sight
+    w.fill(10, 15, 28, 13, 15, 29, GOLD).fill(10, 15, 33, 13, 15, 34, GOLD)
+    for i, (x0, x1, y, z0, z1) in enumerate(DRIVER_LAMPS):
+        w.fill(x0, y, z0, x1, y, z1, f"lamp{i}")
+    return w
+
+
+for _n in range(DRIVER_WINDOWS):
+    ROLE_TEXTURE[f"round{_n}"] = "part_glow"
+    TINT[f"round{_n}"] = TINT_ROUND + _n
+    LIT.add(f"round{_n}")
+
+
 def frame():
     """The Spine Rail frame: fixed colours, never tinted."""
     f = Part("frame").fill(-2, 0, -10, 1, 3, 12, GUNMETAL).cut(-1, 3, -10, 0, 3, 12)
@@ -466,7 +596,10 @@ SEATS = {
     "pulse_repeater_rifle": {"CORE": (0, 0, -1), "BARREL": (0, 0, 2), "CELL": (0, 0, 9), "GRIP": (0, 0, -3), "OPTIC": (0, 0, -2), "STOCK": (0, 0, 0)},
     "longshot_lance": {"CORE": (0, 0, -3), "BARREL": (0, 0, 2), "CELL": (0, 0, 8), "GRIP": (0, 0, -5), "OPTIC": (0, 0, -3), "STOCK": (0, 0, -2)},
 }
-OWN_SEATS = {"longshot_rails": (0, 0, 15), "snap_rails": (0, 0, 15), "long_scope": (-5, 5, -14)}  # its widest stage against the rail's side strip
+# the PLAN tab draws a Mag Driver as its own whole model (D355), so these seats and its frame are never drawn: they give its
+# parts a place in the seats file like every weapon's, on the Lance's frame
+SEATS["mag_driver"] = dict(SEATS["longshot_lance"])
+OWN_SEATS = {"longshot_rails": (0, 0, 15), "snap_rails": (0, 0, 15), "breach_head": (0, 0, 15), "skewer_head": (0, 0, 15), "long_scope": (-5, 5, -14)}  # its widest stage against the rail's side strip
 
 
 def bounds(part):
@@ -509,10 +642,15 @@ WEAPON_DISPLAY = {
     "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.28, 0.28, 0.28]},
     "ground": {"scale": [0.2, 0.2, 0.2], "translation": [0, 2, 0]},
     "fixed": {"rotation": [0, 90, 0], "scale": [0.4, 0.4, 0.4]},
-    "thirdperson_righthand": {"rotation": [0, 90, 0], "translation": [0, 3, 1], "scale": [0.27, 0.27, 0.27]},
-    "thirdperson_lefthand": {"rotation": [0, -90, 0], "translation": [0, 3, 1], "scale": [0.27, 0.27, 0.27]},
-    "firstperson_righthand": {"rotation": [0, 90, 0], "translation": [1, 2, 0], "scale": [0.3, 0.3, 0.3]},
-    "firstperson_lefthand": {"rotation": [0, -90, 0], "translation": [-1, 2, 0], "scale": [0.3, 0.3, 0.3]},
+    # D359. A weapon's muzzle is the model's +z and its top +y. In first person the view looks down -z, so half a turn about y
+    # points the muzzle forward. In third person the game first turns a held item a quarter back about x and half about y
+    # (v -> (-x, -z, -y) in the arm's space, where forward is -z and up is -y); a quarter about x and then half about y of
+    # our own before that sends the muzzle forward and the top up. The left hand's entries equal the right's: the game
+    # mirrors them itself.
+    "thirdperson_righthand": {"rotation": [90, 180, 0], "translation": [0, 3, 1], "scale": [0.27, 0.27, 0.27]},
+    "thirdperson_lefthand": {"rotation": [90, 180, 0], "translation": [0, 3, 1], "scale": [0.27, 0.27, 0.27]},
+    "firstperson_righthand": {"rotation": [0, 180, 0], "translation": [1, 2, 0], "scale": [0.3, 0.3, 0.3]},
+    "firstperson_lefthand": {"rotation": [0, 180, 0], "translation": [1, 2, 0], "scale": [0.3, 0.3, 0.3]},
 }
 
 
@@ -601,14 +739,16 @@ def main():
     print(f"textures: {len(TEXTURES) + 1}")
     all_parts = parts()
     by_name = {p.name: p for p in all_parts}
-    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram(), test_dummy()]:
+    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), engram("mag_driver_engram", hammer=True), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram(), test_dummy()]:
         data, n = model(part)
         (models_dir / f"{part.name}.json").write_text(json.dumps(data, indent=2) + "\n")
         print(f"{part.name}: {len(part.cubes)} voxels -> {n} cubes, gui scale {data['display']['gui']['scale'][0]}")
     # the three frames the PLAN tab builds a weapon on, and where each part sits on each (not items: the client asks for these models by name)
     pistol_frame = frame()
     pistol_frame.name = "frame_laser_pistol"
-    frames = {"laser_pistol": pistol_frame, "pulse_repeater_rifle": rifle_frame(), "longshot_lance": lance_frame()}
+    driver_frame = lance_frame()
+    driver_frame.name = "frame_mag_driver"
+    frames = {"laser_pistol": pistol_frame, "pulse_repeater_rifle": rifle_frame(), "longshot_lance": lance_frame(), "mag_driver": driver_frame}
     for f in frames.values():
         data, n = model(f)
         (models_dir / f"{f.name}.json").write_text(json.dumps(data, indent=2) + "\n")
@@ -664,6 +804,43 @@ def main():
                 data["overrides"] = overrides
             (models_dir / f"{lance_name(st, chips)}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
     print(f"longshot_lance: {len(l.cubes)} voxels -> {n} cubes with the Braced Stock and every lamp lit, {length} voxels long, {len(overrides) + 1} models")
+
+    # the Mag Driver: one model a stock. It is drawn on the shoulder and across the back by the client's own layer, which
+    # asks for the bare model, so its two in-hand transforms in third person draw nothing; in first person it is raised
+    # to the shoulder; in a slot, on the ground and in a frame it is fitted to the pistol's length like the others
+    longest = mag_driver(2)
+    b = bounds(longest)
+    length = b[5] - b[2]
+    fit = 40 / (length * DRIVER_UNIT)
+    display = {k: dict(v, scale=[round(c * (1 / DRIVER_UNIT if "person" in k else fit), 4) for c in v["scale"]]) for k, v in WEAPON_DISPLAY.items()}
+    # first person: the saddle's underside about where the right shoulder is from the eye (0.36 right, 0.32 down, 0.1 behind,
+    # in blocks), worked from the game's own first-person place for a held item (0.56, -0.52, -0.72) and the saddle's place in
+    # the model after the half turn
+    display["firstperson_righthand"] = dict(display["firstperson_righthand"], translation=[-4.25, 2.15, 6.4])
+    display["firstperson_lefthand"] = dict(display["firstperson_lefthand"], translation=[-4.25, 2.15, 6.4])
+    def driver_name(stock):
+        return "mag_driver" if stock == 0 else f"mag_driver_s{stock}"
+    # in a player's hand the client's own layer draws it on the shoulder, so a player's weapon takes a model whose two
+    # third-person in-hand transforms draw nothing (the item's "shouldered" property); a mob or an armour stand that holds one
+    # shows it in the hand like any weapon (D366). The last match wins: stock by stock, then the same for a player
+    overrides = [{"predicate": {"bsp_weapons:stock": st}, "model": f"bsp_weapons:item/{driver_name(st)}"} for st in (1, 2)]
+    overrides += [{"predicate": {"bsp_weapons:stock": st, "bsp_weapons:shouldered": 1}, "model": f"bsp_weapons:item/{driver_name(st)}_shouldered"} for st in (0, 1, 2)]
+    nothing = {hand: dict(display[hand], scale=[0, 0, 0]) for hand in ("thirdperson_righthand", "thirdperson_lefthand")}
+    for st in range(len(RIFLE_STOCKS)):
+        (models_dir / f"{driver_name(st)}_shouldered.json").write_text(json.dumps({"parent": f"bsp_weapons:item/{driver_name(st)}", "display": nothing}, indent=2) + "\n")
+    for st in range(len(RIFLE_STOCKS)):
+        d = mag_driver(st)
+        data, n = model(d, display, DRIVER_UNIT, longest)
+        if st == 0:
+            data["overrides"] = overrides
+        (models_dir / f"{driver_name(st)}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
+        print(f"mag_driver, stock {st}: {len(d.cubes)} voxels -> {n} cubes")
+    # where the client's layer finds the shoulder on the model: the saddle's underside, from the model's middle, in model units
+    centre = [(b[i] + b[i + 3]) / 2 for i in range(3)]
+    shoulder = [round((DRIVER_SHOULDER[i] - centre[i]) * DRIVER_UNIT, 4) for i in range(3)]
+    middle = [round(((0, -10, 22)[i] - centre[i]) * DRIVER_UNIT, 4) for i in range(3)]
+    (ASSETS / "shoulder_weapons.json").write_text(json.dumps({"mag_driver": {"unit": DRIVER_UNIT, "shoulder": shoulder, "middle": middle, "length": length, "height": b[4] - b[1]}}, indent=1) + "\n")
+    print(f"mag_driver: {length} voxels long, bounds {b}, shoulder at {shoulder}, middle at {middle}")
 
 
 if __name__ == "__main__":

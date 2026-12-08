@@ -45,7 +45,11 @@ public class WeaponItem extends Item {
     /** The stock's metal, after the lamps; and the stock types in the order a weapon's models are numbered by (the item's "stock" property). */
     public static final int STOCK_TINT = LAMP_TINT + LAMPS;
     /** The charge nodes of a weapon that has them (D244): node i is tint {@code NODE_TINT + i}, lit from the breech forward as the charge fills. */
-    public static final int NODE_TINT = STOCK_TINT + 1, NODES = 5, TINT_COUNT = NODE_TINT + NODES;
+    public static final int NODE_TINT = STOCK_TINT + 1, NODES = 5;
+    /** The windows of a magazine that shows its rounds (D351): window i is tint {@code ROUND_TINT + i}, the first nearest the breech and the last to go dark. */
+    public static final int ROUND_TINT = NODE_TINT + NODES, ROUNDS = 8, SHORT_HOOK_ROUNDS = 5, TINT_COUNT = ROUND_TINT + ROUNDS;
+    /** An unlit lamp on a model that always carries its lamps. */
+    public static final int LAMP_DARK = 0x14181E;
     public static final int NODE_DARK = 0x123B36, NODE_LIT = 0x7CFFE6, NODE_FULL = 0xFFD23A;
     /** How full the charge of whoever holds this very stack is, 0 to 1; the client supplies it, and it is 0 where nobody asks. */
     public static java.util.function.ToDoubleFunction<ItemStack> CHARGE_OF = stack -> 0;
@@ -104,6 +108,60 @@ public class WeaponItem extends Item {
         return spec.pattern().equals(item.pattern) ? spec : null; // a pistol's tag on a rifle item is no weapon
     }
 
+    /**
+     * How many of its magazine's windows are lit: the share of the magazine that is loaded, over the windows its hook
+     * shows (eight, or five on the Compact Stock's short hook), any round at all lighting at least one.
+     */
+    public static int litWindows(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        long now = clientTime();
+        int loaded = tag == null ? 0 : tag.getInt(Firing.CHARGE);
+        if (tag != null && tag == litTag && now == litTick && loaded == litLoaded) return litCount; // eight windows ask in one frame: the sheet is worked out for the first
+        Sheet sheet = Firing.sheetOf(stack);
+        int capacity = sheet == null ? 0 : (int) Math.round(sheet.get(Stat.CAPACITY));
+        int rounds = Math.max(0, Math.min(capacity, loaded));
+        litLoaded = loaded;
+        int lit = litWindows(rounds, capacity, stockShape(stack) == 0 ? SHORT_HOOK_ROUNDS : ROUNDS);
+        litTag = tag;
+        litTick = now;
+        litCount = lit;
+        return lit;
+    }
+
+    private static CompoundTag litTag;
+    private static long litTick = Long.MIN_VALUE;
+    private static int litCount, litLoaded;
+
+    public static int litWindows(int rounds, int capacity, int windows) {
+        if (rounds <= 0 || capacity <= 0 || windows <= 0) return 0;
+        return Math.max(1, Math.min(windows, (int) Math.ceil(Math.min(rounds, capacity) * (double) windows / capacity - 1e-9)));
+    }
+
+    /** Whether the weapon's class is carried on the shoulder. */
+    public static boolean shoulder(ItemStack stack) {
+        WeaponSpec spec = specOf(stack);
+        com.mrgregles.bsp_weapons.parts.Pattern p = spec == null ? null : WeaponData.pattern(spec.pattern());
+        return p != null && p.shoulder();
+    }
+
+    /** Whether a player's shoulder is where this very stack is drawn: its class is a shoulder class (asked first, with no reading of its tag), its build is one, and its model's fit is known. */
+    public static boolean onShoulder(ItemStack stack) {
+        if (!(stack.getItem() instanceof WeaponItem item)) return false;
+        com.mrgregles.bsp_weapons.parts.Pattern p = WeaponData.pattern(item.pattern);
+        return p != null && p.shoulder() && shoulder(stack) && com.mrgregles.bsp_weapons.weapon.ShoulderFit.of(item.pattern) != null;
+    }
+
+    /** A shoulder weapon in the main hand is steadied with both arms, as a crossbow is held (D339); the client only. */
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
+            @Override
+            public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(net.minecraft.world.entity.LivingEntity holder, InteractionHand hand, ItemStack stack) {
+                return hand == InteractionHand.MAIN_HAND && onShoulder(stack) ? net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD : null;
+            }
+        });
+    }
+
     /** How many breech lamps the weapon's model lights: its fitted chips, whether or not they have points left. */
     public static int lampCount(ItemStack stack) {
         WeaponSpec spec = specOf(stack);
@@ -119,7 +177,10 @@ public class WeaponItem extends Item {
 
     /** A lamp's colour: its chip's augment's, dimmed to a trace when the chip is burnt out; white for a lamp with no chip. */
     private static int lampColour(WeaponSpec spec, int lamp) {
-        if (lamp >= spec.augments().size()) return 0xFFFFFF;
+        if (lamp >= spec.augments().size()) { // a class whose model always carries its nine lamps shows the unused ones dark
+            com.mrgregles.bsp_weapons.parts.Pattern p = WeaponData.pattern(spec.pattern());
+            return p != null && p.shoulder() ? LAMP_DARK : 0xFFFFFF;
+        }
         com.mrgregles.bsp_weapons.parts.FittedChip chip = spec.augments().get(lamp);
         com.mrgregles.bsp_weapons.parts.Augment a = WeaponData.augment(chip.augment());
         int c = a == null ? com.mrgregles.bsp_weapons.parts.Augment.DEFAULT_COLOUR : a.colour();
@@ -148,6 +209,7 @@ public class WeaponItem extends Item {
             return tierColour;
         }
         if (tint >= LAMP_TINT && tint < LAMP_TINT + LAMPS) return lampColour(spec, tint - LAMP_TINT);
+        if (tint >= ROUND_TINT && tint < ROUND_TINT + ROUNDS) return tint - ROUND_TINT < litWindows(stack) ? NODE_LIT : NODE_DARK;
         if (tint >= NODE_TINT && tint < NODE_TINT + NODES) return nodeColour(tint - NODE_TINT, CHARGE_OF.applyAsDouble(stack));
         if (tint != STOCK_TINT && (tint < 0 || tint >= TINTS.length)) return 0xFFFFFF;
         PartSpec p = spec.part(tint == STOCK_TINT ? PartKind.STOCK : TINTS[tint]);
@@ -180,6 +242,8 @@ public class WeaponItem extends Item {
         if (com.mrgregles.bsp_weapons.weapon.WeaponEnergy.holdsEnergy(stack)) {
             lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".energy", String.format(Locale.ROOT, "%,d", com.mrgregles.bsp_weapons.weapon.WeaponEnergy.stored(stack)), String.format(Locale.ROOT, "%,d", com.mrgregles.bsp_weapons.weapon.WeaponEnergy.capacity(stack))).withStyle(ChatFormatting.AQUA));
         }
+        int through = Firing.throughOf(spec, WeaponData.pattern(spec.pattern()));
+        if (through > 0) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".through", through).withStyle(ChatFormatting.GRAY));
         for (Stat s : SHOWN_WHEN_SET) { // the stats only some weapons have: listed where they are more than nothing
             if (sheet.get(s) > 0) lines.add(Component.translatable("stat." + BspWeapons.MODID + "." + s.id()).withStyle(ChatFormatting.GRAY).append(Component.literal(" " + number(s, sheet.get(s))).withStyle(ChatFormatting.AQUA)));
         }
@@ -232,8 +296,13 @@ public class WeaponItem extends Item {
     /** A reload that has run its time is settled in the holder's hand, so the next press finds the magazine loaded on both sides. */
     @Override
     public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity holder, int slot, boolean selected) {
-        if (level.isClientSide || !(holder instanceof net.minecraft.world.entity.LivingEntity living)) return;
+        if (!(holder instanceof net.minecraft.world.entity.LivingEntity living)) return;
         if (!selected && living.getOffhandItem() != stack) return;
+        if (living.isSprinting()) { // both sides: the holder's own client stops the sprint, the server stops it for everyone else
+            WeaponSpec spec = specOf(stack);
+            Firing.holdBack(living, spec == null ? null : WeaponData.pattern(spec.pattern()));
+        }
+        if (level.isClientSide) return;
         CompoundTag t = stack.getTag();
         if (t != null && t.contains(Firing.RELOAD_UNTIL) && t.getLong(Firing.RELOAD_UNTIL) <= level.getGameTime()) Firing.settle(stack, level.getGameTime(), living);
     }
@@ -263,15 +332,27 @@ public class WeaponItem extends Item {
         return automatic(stack) || charges(stack) ? 72000 : 0;
     }
 
-    /** The button is let go: a weapon held for its whole Charge time fires, and one let go early does nothing and spends nothing (D206). */
+    /**
+     * The button is let go: a weapon held for its whole Charge time fires, and one let go early does nothing and spends
+     * nothing (D206), unless its class has an early shot, which then fires weaker in step with the charge (D322).
+     */
     @Override
     public void releaseUsing(ItemStack stack, Level level, net.minecraft.world.entity.LivingEntity holder, int remaining) {
         if (!(level instanceof ServerLevel sl)) return;
         int needed = Firing.chargeTicks(stack);
-        if (needed <= 0 || getUseDuration(stack) - remaining < needed) return;
-        if (Firing.tryFire(sl, holder, stack) == Firing.Refusal.NONE && holder instanceof Player player) {
+        if (needed <= 0) return;
+        WeaponSpec spec = specOf(stack);
+        com.mrgregles.bsp_weapons.parts.Pattern pattern = spec == null ? null : WeaponData.pattern(spec.pattern());
+        double share = Firing.chargedShare(getUseDuration(stack) - remaining, needed, pattern == null ? 0 : pattern.earlyShot());
+        if (share <= 0) return;
+        if (Firing.tryFire(sl, holder, stack, share) == Firing.Refusal.NONE && holder instanceof Player player) {
             Sheet sheet = Firing.sheetOf(stack);
-            if (sheet != null) player.getCooldowns().addCooldown(this, Firing.waitTicks(stack, sheet));
+            // the hand is held back until a charge may begin: the whole wait, or, for a class whose charge runs inside the
+            // wait (D362), the wait less its Charge time; the server refuses a shot sooner than the wait whatever is held
+            if (sheet != null) {
+                int hold = Firing.waitTicks(stack, sheet) - (pattern != null && pattern.chargeInWait() ? needed : 0);
+                if (hold > 0) player.getCooldowns().addCooldown(this, hold);
+            }
         }
     }
 
@@ -340,6 +421,7 @@ public class WeaponItem extends Item {
     /** "6.4", "8%", "36": one decimal where it matters, none where it does not. */
     public static String number(Stat s, double v) {
         if (s == Stat.PIERCING) return Math.round(v) + "%";
+        if (s == Stat.FIRE_RATE && Math.abs(v * 10 - Math.round(v * 10)) > 0.2) return String.format(Locale.ROOT, "%.2f", v); // 0.67 a second is not 0.7
         if (s == Stat.DAMAGE || s == Stat.FIRE_RATE || s == Stat.SPREAD || s == Stat.CHARGE_TIME) return String.format(Locale.ROOT, "%.1f", v);
         return String.valueOf(Math.round(v));
     }

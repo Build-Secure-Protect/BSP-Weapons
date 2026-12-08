@@ -120,7 +120,17 @@ public final class WeaponData {
         int muzzles = o.has("muzzles") ? o.get("muzzles").getAsInt() : 1;
         double damageGrowth = o.has("damage_growth") ? Modifiers.finite(o.get("damage_growth").getAsDouble(), "damage_growth") : 1;
         ResourceLocation round = o.has("round") ? new ResourceLocation(string(o, "round")) : null;
-        return new Pattern(id, kind, slots, base, signature, shotHeat, shotWear, hipSpread, automatic, muzzles, damageGrowth, round);
+        int through = o.has("passes_through") ? o.get("passes_through").getAsInt() : 0;
+        double passLoss = o.has("pass_loss") ? Modifiers.finite(o.get("pass_loss").getAsDouble(), "pass_loss") : 0;
+        double earlyShot = o.has("early_shot") ? Modifiers.finite(o.get("early_shot").getAsDouble(), "early_shot") : 0;
+        double shove = o.has("shove") ? Modifiers.finite(o.get("shove").getAsDouble(), "shove") : 0;
+        double kick = o.has("kick") ? Modifiers.finite(o.get("kick").getAsDouble(), "kick") : 0;
+        boolean noSprint = o.has("no_sprint") && o.get("no_sprint").getAsBoolean();
+        ResourceLocation damageType = o.has("damage_type") ? new ResourceLocation(string(o, "damage_type")) : null;
+        double stockRounds = o.has("stock_rounds") ? Modifiers.finite(o.get("stock_rounds").getAsDouble(), "stock_rounds") : 0;
+        return new Pattern(id, kind, slots, base, signature, shotHeat, shotWear, hipSpread, automatic, muzzles, damageGrowth, round, through, passLoss, earlyShot, shove, kick, noSprint, damageType, stockRounds,
+                o.has("carry") && "shoulder".equals(o.get("carry").getAsString()),
+                o.has("damage_cap") ? Modifiers.finite(o.get("damage_cap").getAsDouble(), "damage_cap") : 0, o.has("charge_in_wait") && o.get("charge_in_wait").getAsBoolean());
     }
 
     static WeaponMaterial readMaterial(ResourceLocation id, JsonObject o) {
@@ -163,7 +173,7 @@ public final class WeaponData {
         String ammo = o.has("ammo") ? o.get("ammo").getAsString() : PartType.ENERGY;
         if (!ammo.equals(PartType.ENERGY) && !ammo.equals(PartType.ROUNDS)) throw new IllegalArgumentException("ammo must be energy or rounds, not '" + ammo + "'");
         int cost = o.has("cost") ? o.get("cost").getAsInt() : PartType.defaultCost(kind);
-        return new PartType(id, kind, m, ids(o, "classes"), ammo, cost);
+        return new PartType(id, kind, m, ids(o, "classes"), ammo, cost, o.has("passes_through") ? o.get("passes_through").getAsInt() : 0);
     }
 
     static Augment readAugment(ResourceLocation id, JsonObject o) {

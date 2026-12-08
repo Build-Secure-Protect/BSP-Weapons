@@ -393,7 +393,7 @@ public class LanceGameTests {
             h.assertTrue(LanceGameTests.class.getResource("/assets/" + BspWeapons.MODID + "/models/item/" + name + ".json") != null, "the Lance's model for stock " + stock + " and " + chips + " lamps");
         }
         // the nodes: dark, then lit one by one from the breech, then all gold
-        h.assertTrue(WeaponItem.NODE_TINT == 16 && WeaponItem.NODES == 5 && WeaponItem.TINT_COUNT == 21, "the nodes are tints 16 to 20, after the stock's");
+        h.assertTrue(WeaponItem.NODE_TINT == 16 && WeaponItem.NODES == 5 && WeaponItem.ROUND_TINT == 21 && WeaponItem.TINT_COUNT == 29, "the nodes are tints 16 to 20, after the stock's, and a magazine's windows 21 to 28");
         int[] lit = new int[6];
         double[] at = {0, 0.1, 0.39, 0.41, 0.99, 1};
         for (int i = 0; i < at.length; i++) for (int n = 0; n < 5; n++) if (WeaponItem.nodeColour(n, at[i]) != WeaponItem.NODE_DARK) lit[i]++;

@@ -38,6 +38,10 @@ public class BspWeapons {
         MinecraftForge.EVENT_BUS.addListener(WeaponsNetwork::onDatapackSync);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.Scoping::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.Scoping::onLogout);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.BackCarry::onPlayerTick);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.BackCarry::onStartTracking);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.BackCarry::onLogout);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.BackCarry::onRespawn);
         if (FMLEnvironment.dist == Dist.CLIENT) com.mrgregles.bsp_weapons.client.ClientSetup.register(context.getModEventBus());
         LOGGER.info("BSP-Weapons loaded");
     }

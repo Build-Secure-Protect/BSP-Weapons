@@ -31,7 +31,9 @@ import java.util.function.Supplier;
  * every {@code /reload}. Lists are capped on the reading side so a bad packet cannot ask for more than a few thousand
  * entries. Patterns and catalysts feed the assembler's screen; augments name and tint the chips (protocol 2); part costs,
  * chip ingredients and engram signatures feed the fabricator's needs line (protocol 3); a class's heat a shot, whether it is
- * automatic and its muzzles tell the client how the weapon is held and fired (protocol 4).
+ * automatic and its muzzles tell the client how the weapon is held and fired (protocol 4); what its slug goes through, its
+ * early shot, shove, kick, whether it may be sprinted with, its kind of damage and its stock's rounds, and what a part adds to
+ * what a slug goes through (protocol 7).
  */
 public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, Map<Integer, BandDefaults> bands, Map<ResourceLocation, PartType> partTypes,
                                Map<ResourceLocation, Pattern> patterns, Map<ResourceLocation, Catalyst> catalysts, Map<ResourceLocation, Augment> augments) {
@@ -75,6 +77,7 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             for (ResourceLocation c : t.classes()) buf.writeResourceLocation(c);
             buf.writeBoolean(t.holdsEnergy());
             buf.writeVarInt(t.cost());
+            buf.writeByte(t.through());
         }
         buf.writeVarInt(patterns.size());
         for (Pattern p : patterns.values()) {
@@ -93,6 +96,18 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             buf.writeDouble(p.damageGrowth());
             buf.writeBoolean(p.round() != null);
             if (p.round() != null) buf.writeResourceLocation(p.round());
+            buf.writeByte(p.through());
+            buf.writeDouble(p.passLoss());
+            buf.writeDouble(p.earlyShot());
+            buf.writeDouble(p.shove());
+            buf.writeDouble(p.kick());
+            buf.writeBoolean(p.noSprint());
+            buf.writeBoolean(p.damageType() != null);
+            if (p.damageType() != null) buf.writeResourceLocation(p.damageType());
+            buf.writeDouble(p.stockRounds());
+            buf.writeBoolean(p.shoulder());
+            buf.writeDouble(p.damageCap());
+            buf.writeBoolean(p.chargeInWait());
         }
         buf.writeVarInt(catalysts.size());
         for (Catalyst c : catalysts.values()) {
@@ -117,6 +132,11 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             buf.writeVarInt(a.ingredients().size());
             for (Need need : a.ingredients()) need.write(buf);
         }
+    }
+
+    /** A share as a client may be told it: 0 to 1, and 0 for what is no number. */
+    private static double unit(double v) {
+        return Double.isNaN(v) ? 0 : Math.max(0, Math.min(1, v));
     }
 
     public static WeaponDataPacket decode(FriendlyByteBuf buf) {
@@ -158,7 +178,8 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             for (int j = 0; j < cc; j++) classes.add(buf.readResourceLocation());
             boolean energy = buf.readBoolean();
             int cost = Math.max(1, Math.min(Need.MAX_COUNT, buf.readVarInt()));
-            types.put(id, new PartType(id, k, m, classes, energy ? PartType.ENERGY : PartType.ROUNDS, cost));
+            int more = Math.max(0, Math.min(Pattern.MAX_THROUGH, buf.readByte()));
+            types.put(id, new PartType(id, k, m, classes, energy ? PartType.ENERGY : PartType.ROUNDS, cost, more));
         }
         Map<ResourceLocation, Pattern> patterns = new HashMap<>();
         int pn = Math.min(MAX_ENTRIES, buf.readVarInt());
@@ -181,10 +202,20 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             int muzzles = Math.max(1, Math.min(4, buf.readByte()));
             double growth = buf.readDouble();
             ResourceLocation round = buf.readBoolean() ? buf.readResourceLocation() : null;
+            int through = Math.max(0, Math.min(Pattern.MAX_THROUGH, buf.readByte()));
+            double passLoss = unit(buf.readDouble()), earlyShot = unit(buf.readDouble());
+            double shove = unit(buf.readDouble() / Pattern.MAX_SHOVE) * Pattern.MAX_SHOVE, kick = unit(buf.readDouble() / Pattern.MAX_SHOVE) * Pattern.MAX_SHOVE;
+            boolean noSprint = buf.readBoolean();
+            ResourceLocation damageType = buf.readBoolean() ? buf.readResourceLocation() : null;
+            double stockRounds = unit(buf.readDouble() / 16) * 16;
+            boolean shoulder = buf.readBoolean();
+            double damageCap = buf.readDouble();
+            if (!(damageCap >= 0 && damageCap <= 1_000_000)) damageCap = 0;
+            boolean chargeInWait = buf.readBoolean();
             patterns.put(id, new Pattern(id, kind, slots, base, signature, Double.isNaN(shotHeat) ? 0 : Math.max(0, Math.min(1000, shotHeat)),
                     Double.isNaN(shotWear) ? 0 : Math.max(0, Math.min(100, shotWear)),
                     Double.isNaN(hipSpread) ? 1 : Math.max(1, Math.min(100, hipSpread)), automatic, muzzles,
-                    growth > 0 && growth <= 1 ? growth : 1, round));
+                    growth > 0 && growth <= 1 ? growth : 1, round, through, passLoss, earlyShot, shove, kick, noSprint, damageType, stockRounds, shoulder, damageCap, chargeInWait));
         }
         Map<ResourceLocation, Catalyst> catalysts = new HashMap<>();
         int cn = Math.min(MAX_ENTRIES, buf.readVarInt());

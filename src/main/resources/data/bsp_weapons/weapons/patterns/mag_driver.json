@@ -1,0 +1,44 @@
+{
+  "kind": "PROJECTILE",
+  "slots": [
+    "BARREL",
+    "CELL",
+    "GRIP",
+    "OPTIC",
+    "STOCK"
+  ],
+  "base": {
+    "DAMAGE": 20.0,
+    "PIERCING": 50,
+    "RANGE": 80,
+    "FIRE_RATE": 0.67,
+    "CHARGE_TIME": 0.8,
+    "CAPACITY": 8,
+    "RECHARGE": 80,
+    "SPREAD": 0.6,
+    "ZOOM": 1,
+    "HEAT_CAP": 80,
+    "BLOCK_DAMAGE": 14,
+    "RICOCHETS": 0,
+    "DURABILITY": 350
+  },
+  "shot_heat": 25,
+  "shot_wear": 2,
+  "damage_growth": 0.4,
+  "round": "bsp_weapons:heavy_slug",
+  "passes_through": 3,
+  "pass_loss": 0.25,
+  "early_shot": 0.5,
+  "shove": 1,
+  "kick": 0.5,
+  "no_sprint": true,
+  "damage_type": "bsp_weapons:rail",
+  "stock_rounds": 1,
+  "carry": "shoulder",
+  "damage_cap": 48,
+  "charge_in_wait": true,
+  "signature": {
+    "tag": "forge:ingots/charged_magnatite",
+    "count": 8
+  }
+}

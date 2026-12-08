@@ -1,0 +1,15 @@
+{
+  "kind": "BARREL",
+  "modifiers": {
+    "BLOCK_DAMAGE": {
+      "flat": 6
+    },
+    "DAMAGE": {
+      "percent": -10
+    }
+  },
+  "classes": [
+    "bsp_weapons:mag_driver"
+  ],
+  "cost": 3
+}

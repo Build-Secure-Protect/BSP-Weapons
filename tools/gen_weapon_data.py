@@ -180,8 +180,9 @@ MATERIALS = [
 ]
 
 # ---- part types (D6): the shape and behaviour chosen at the parts machine ---------------------------------------------------
-STOCK_CLASSES = ["bsp_weapons:pulse_repeater_rifle", "bsp_weapons:longshot_lance"]
-LANCE_ONLY = ["bsp_weapons:longshot_lance"]
+STOCK_CLASSES = ["bsp_weapons:pulse_repeater_rifle", "bsp_weapons:longshot_lance", "bsp_weapons:mag_driver"]
+SLUG_CLASSES = ["bsp_weapons:longshot_lance", "bsp_weapons:mag_driver"]  # D214, D328: the Lance's own parts fit the Mag Driver too
+DRIVER_ONLY = ["bsp_weapons:mag_driver"]
 PART_TYPES = {
     "focused_barrel": {"kind": "BARREL", "modifiers": merge(pct(range=20), pct(spread=-30))},
     "scatter_barrel": {"kind": "BARREL", "modifiers": merge(pct(damage=15, spread=80), pct(range=-35))},
@@ -202,9 +203,13 @@ PART_TYPES = {
     "skeleton_stock": {"kind": "STOCK", "modifiers": pct(spread=-15), "classes": STOCK_CLASSES},
     "braced_stock": {"kind": "STOCK", "modifiers": merge(pct(spread=-30, fire_rate=-8), flat(durability=60)), "classes": STOCK_CLASSES, "cost": 3},
     # D214: the Longshot Lance's own rails and scope; every other barrel and optic fits it too
-    "longshot_rails": {"kind": "BARREL", "modifiers": merge(pct(range=25), pct(charge_time=20)), "classes": LANCE_ONLY},
-    "snap_rails": {"kind": "BARREL", "modifiers": merge(pct(charge_time=-30), pct(damage=-15)), "classes": LANCE_ONLY},
-    "long_scope": {"kind": "OPTIC", "modifiers": merge(flat(zoom=6), pct(spread=-30), pct(charge_time=10)), "classes": LANCE_ONLY},
+    "longshot_rails": {"kind": "BARREL", "modifiers": merge(pct(range=25), pct(charge_time=20)), "classes": SLUG_CLASSES},
+    "snap_rails": {"kind": "BARREL", "modifiers": merge(pct(charge_time=-30), pct(damage=-15)), "classes": SLUG_CLASSES},
+    "long_scope": {"kind": "OPTIC", "modifiers": merge(flat(zoom=6), pct(spread=-30), pct(charge_time=10)), "classes": SLUG_CLASSES},
+    # D349: the Mag Driver's own barrels. The Breach Head's 6 makes the class's 14 block damage 20; the Skewer Head's slug
+    # goes through one more living thing
+    "breach_head": {"kind": "BARREL", "modifiers": merge(flat(block_damage=6), pct(damage=-10)), "classes": DRIVER_ONLY},
+    "skewer_head": {"kind": "BARREL", "modifiers": pct(charge_time=20), "classes": DRIVER_ONLY, "passes_through": 1},
 }
 # D100: the ingots or gems of the chosen material one part costs at the Weapon Fabricator
 PART_COST = {"BARREL": 3, "CELL": 2, "GRIP": 2, "OPTIC": 1, "STOCK": 2}
@@ -244,8 +249,30 @@ PATTERNS = {
         "hip_spread": 8,  # D209: eight times wider when not looking down the scope
         # D229: a Core's tier, the parts and the rolls add this share of the Damage they usually would: 30 becomes 50 at the top, not 134
         "damage_growth": 0.193,
+        "damage_cap": 50,  # D361: the same ceiling for the Lance, at its decided 50
         "round": "bsp_weapons:heavy_slug",  # D219, D249: what it loads, whatever its Cell
         "signature": {"tag": "forge:ingots/illyrium", "count": 8},  # D213
+    },
+    # D321 to D352: the Mag Driver, carried on the shoulder: a short charge, a Heavy Slug that goes on through what it hits
+    "mag_driver": {
+        "kind": "PROJECTILE",
+        "slots": ["BARREL", "CELL", "GRIP", "OPTIC", "STOCK"],
+        # D326, D343: one shot every second and a half; D324: half of a hit skips armour; D325: stone in one shot
+        "base": {"DAMAGE": 20.0, "PIERCING": 50, "RANGE": 80, "FIRE_RATE": 0.67, "CHARGE_TIME": 0.8, "CAPACITY": 8, "RECHARGE": 80,
+                 "SPREAD": 0.6, "ZOOM": 1, "HEAT_CAP": 80, "BLOCK_DAMAGE": 14, "RICOCHETS": 0, "DURABILITY": 350},
+        "shot_heat": 25, "shot_wear": 2,
+        "damage_growth": 0.4,  # D343: 20 becomes about 48 at the very top, under the Lance's 50
+        "round": "bsp_weapons:heavy_slug",  # D327
+        "passes_through": 3, "pass_loss": 0.25,  # D323
+        "early_shot": 0.5,  # D322: from half charge on, weaker in step
+        "shove": 1, "kick": 0.5,  # D329: a hit throws the target a block; a full charge pushes the shooter half a block
+        "no_sprint": True,  # D342
+        "damage_type": "bsp_weapons:rail",  # D331
+        "stock_rounds": 1,  # D347: a round more for each band of metal its stock is above the first
+        "carry": "shoulder",  # D339, D345: on the shoulder in the hand, across the back in the hotbar
+        "damage_cap": 48,  # D361: what its tier, parts and rolls can give it, before chips
+        "charge_in_wait": True,  # D362: the charge may begin during the wait, so a full shot comes every second and a half
+        "signature": {"tag": "forge:ingots/charged_magnatite", "count": 8},  # D331
     },
 }
 
@@ -385,9 +412,9 @@ RARE_TABLES = ["minecraft:chests/stronghold_*", "minecraft:chests/bastion_*", "m
 
 
 # D191: how likely each class's Engram is against the others when a chest gives one: the rifle's half as likely as the pistol's
-LOOT_WEIGHT = {"laser_pistol": 2, "pulse_repeater_rifle": 1, "longshot_lance": 1}
+LOOT_WEIGHT = {"laser_pistol": 2, "pulse_repeater_rifle": 1, "longshot_lance": 1, "mag_driver": 1}  # D331: at the Lance's chance
 # D213: the classes whose Engram the ordinary chests never hold; the rare chests' rule and the mod's own table do
-RARE_ONLY = {"longshot_lance"}
+RARE_ONLY = {"longshot_lance", "mag_driver"}
 
 
 def loot_modifiers():
@@ -442,14 +469,14 @@ def main():
     print("loot_tables: 4 (+1 mining tag)")
     dt = OUT.parent / "damage_type"
     dt.mkdir(parents=True, exist_ok=True)
-    for name in ("laser", "slug"):  # the lance of an energy weapon; the slug of a projectile weapon (D204)
+    for name in ("laser", "slug", "rail"):  # the lance of an energy weapon; the slug of a projectile weapon (D204); the Mag Driver's (D331)
         (dt / f"{name}.json").write_text(json.dumps({"message_id": f"bsp_weapons.{name}", "exhaustion": 0.1, "scaling": "when_caused_by_living_non_player"}, indent=2) + "\n")
     # the pierced share skips armour by the maths in Damage, so the type itself bypasses armour; Projectile Protection applies
     tags = Path(__file__).resolve().parent.parent / "src/main/resources/data/minecraft/tags/damage_type"
     tags.mkdir(parents=True, exist_ok=True)
     for tag in ("bypasses_armor", "is_projectile", "bypasses_cooldown"):
-        (tags / f"{tag}.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:laser", "bsp_weapons:slug"]}, indent=2) + "\n")
-    print("damage_type: 2 (+3 tags)")
+        (tags / f"{tag}.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:laser", "bsp_weapons:slug", "bsp_weapons:rail"]}, indent=2) + "\n")
+    print("damage_type: 3 (+3 tags)")
     # D26: blocks no shot ever breaks, whatever the regions say; a datapack can add to it. BSP-Core's are named as optional
     # entries, so the tag loads without that mod's blocks too
     proof = Path(__file__).resolve().parent.parent / "src/main/resources/data/bsp_weapons/tags/blocks"

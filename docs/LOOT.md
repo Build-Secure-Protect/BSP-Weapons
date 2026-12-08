@@ -17,7 +17,7 @@ Only a container's loot counts: what a broken block or a killed creature drops n
 
 Lootr's chests roll the same loot tables, once for each player who opens them, so each player has their own chance.
 
-When a chest gives an engram, which one is drawn by weight: the Laser Pistol Engram counts 2 and the Pulse Repeater Rifle Engram 1, so of three engrams found about two are the pistol's and one the rifle's. The chance above is for any engram, so with the two weapons an ordinary chest holds the pistol's about 2 times in 100 and the rifle's about 1 time in 100.
+When a chest gives an engram, which one is drawn by weight. In ordinary chests the Laser Pistol Engram counts 2 and the Pulse Repeater Rifle Engram 1, so of three engrams found there about two are the pistol's and one the rifle's: an ordinary chest holds the pistol's about 2 times in 100 and the rifle's about 1 time in 100. The Longshot Lance Engram and the Mag Driver Engram count 0 in ordinary chests and 1 each in the rare ones, where the pistol's counts 2 and the rifle's 1: of five engrams found in rare chests about two are the pistol's and one each the other three's.
 
 ## Changing which chests and which engrams
 

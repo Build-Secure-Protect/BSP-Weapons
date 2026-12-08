@@ -1,0 +1,323 @@
+<title>Mag Driver Barrel Icons</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: header with the shared switches; two rows of three turning voxel part icons, a line-up at one scale, the points to decide, each with its notes; a range where the shot goes through three targets into a wall; a side-on line-up with the other weapons at one scale; the points to decide. BSP dark-board look, single theme by choice. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  header, .wrap { max-width: 1320px; margin: 0 auto 16px; }
+  header { display: grid; gap: 6px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0; color: var(--gold); text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 85ch; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 1050px) { .three { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--dim); min-width: 0; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 4px; flex-wrap: wrap; }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 0; color: var(--violet); }
+  .head small { font-family: var(--pixel); font-size: 17px; color: var(--muted); }
+  .stage { position: relative; background: var(--slot); aspect-ratio: 4 / 3; max-width: 100%; overflow: hidden; border-top: 1px solid var(--dim); border-bottom: 1px solid var(--dim); cursor: grab; touch-action: pan-y; }
+  .stage.lineup { aspect-ratio: 9 / 2; cursor: default; }
+  @media (max-width: 800px) { .stage.lineup { aspect-ratio: 1 / 1; } }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .stage .grid { position: absolute; inset: 0; background-image: linear-gradient(var(--dim) 1px, transparent 1px), linear-gradient(90deg, var(--dim) 1px, transparent 1px); background-size: 32px 32px; opacity: 0.3; pointer-events: none; }
+  .tag { position: absolute; transform: translate(-50%, 0); font-family: var(--pixel); font-size: 16px; line-height: 1; color: var(--text); background: rgba(12,14,18,0.8); border: 1px solid var(--dim); padding: 2px 6px; pointer-events: none; white-space: nowrap; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 8px 0 0; align-items: center; }
+  .group { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .k { font-family: var(--pixel); font-size: 17px; color: var(--muted); margin-right: 4px; }
+  button { font-family: var(--pixel); font-size: 17px; line-height: 1; color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 4px 8px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+  button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+  .details { padding: 10px 14px 14px; display: grid; gap: 8px; align-content: start; color: var(--muted); }
+  .details b { color: var(--text); font-weight: 500; }
+  .details ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+  .blurb { margin: 0; padding: 8px 14px 14px; color: var(--muted); max-width: 95ch; }
+  .points { padding: 4px 14px 14px; }
+  .points ol { margin: 0; padding-left: 22px; display: grid; gap: 7px; color: var(--muted); max-width: 100ch; }
+  .points li::marker { color: var(--gold); font-family: var(--pixel); }
+  .points b { color: var(--text); font-weight: 500; }
+  .stage.shot { aspect-ratio: 3 / 1; cursor: default; }
+  @media (max-width: 800px) { .stage.shot { aspect-ratio: 4 / 3; } }
+  .tag.hit { color: var(--gold); border-color: var(--gold); font-size: 20px; }
+  .tag.note { color: var(--teal); }
+  .card .controls { padding: 8px 14px; }
+  .stage.eye { aspect-ratio: 16 / 9; cursor: default; }
+  .two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 0; }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+  .two.model { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  @media (max-width: 900px) { .two.model { grid-template-columns: 1fr; } }
+  .two .stage { border-top: 0; }
+</style>
+
+<header>
+  <h1>THE MAG DRIVER'S TWO BARRELS</h1>
+  <p>Three shapes each for the Breach Head and the Skewer Head as part items: what you see in a slot, in JEI and in the Fabricator's list. On the weapon the beam looks the same whichever is fitted. Drag a model to turn it; METAL tints all six.</p>
+  <div class="controls">
+    <div class="group"><span class="k">METAL</span><span data-g="set"></span></div>
+    <div class="group"><span class="k">TURN</span><span data-g="spin"></span></div>
+  </div>
+</header>
+
+<div class="wrap"><section class="card"><div class="head"><h2>BREACH HEAD</h2><small>Block damage 20 where the weapon has 14, Damage a tenth lower</small></div></section></div>
+<div class="wrap three">
+  <section class="card">
+    <div class="head"><h2>A: HAMMER</h2><small data-len="BA"></small></div>
+    <div class="stage" data-stage="BA"><div class="grid"></div></div>
+    <div class="details"><ul><li><b>The weapon's own hammer head</b> on a short stub of the beam, with its gold face and brake ports.</li><li>Says plainly which part of the weapon it is.</li></ul></div>
+  </section>
+  <section class="card">
+    <div class="head"><h2>B: RAM</h2><small data-len="BB"></small></div>
+    <div class="stage" data-stage="BB"><div class="grid"></div></div>
+    <div class="details"><ul><li><b>A stepped gold ram</b> on the head's face, narrowing to a dark point, with ribs down the head's sides.</li><li>Reads as the wall breaker of the two at a glance.</li></ul></div>
+  </section>
+  <section class="card">
+    <div class="head"><h2>C: CHARGE BLOCK</h2><small data-len="BC"></small></div>
+    <div class="stage" data-stage="BC"><div class="grid"></div></div>
+    <div class="details"><ul><li><b>A squat block</b> with a lit window in each side, bound by two gold straps.</li><li>The most its own shape; least like the weapon's muzzle.</li></ul></div>
+  </section>
+</div>
+
+<div class="wrap"><section class="card"><div class="head"><h2>SKEWER HEAD</h2><small>through a fourth target, a charge a fifth longer</small></div></section></div>
+<div class="wrap three">
+  <section class="card">
+    <div class="head"><h2>A: LONG SPIKE</h2><small data-len="SA"></small></div>
+    <div class="stage" data-stage="SA"><div class="grid"></div></div>
+    <div class="details"><ul><li><b>A gold collar and a spike in three stages</b>, each narrower, with a lit ring at each joint and a gold tip.</li><li>The longest and thinnest: a skewer by its outline.</li></ul></div>
+  </section>
+  <section class="card">
+    <div class="head"><h2>B: BORE SLEEVE</h2><small data-len="SB"></small></div>
+    <div class="stage" data-stage="SB"><div class="grid"></div></div>
+    <div class="details"><ul><li><b>A stub of the beam with three gold alignment rings</b> and a narrow dark sleeve run out of its face, lit at the bore.</li><li>Keeps the beam's slab look; the sleeve says 'goes further in'.</li></ul></div>
+  </section>
+  <section class="card">
+    <div class="head"><h2>C: CROWN</h2><small data-len="SC"></small></div>
+    <div class="stage" data-stage="SC"><div class="grid"></div></div>
+    <div class="details"><ul><li><b>A fluted slab</b> ending in four corner spikes with gold tips round a lit centre.</li><li>The most ornate; reads as a piercing crown.</li></ul></div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>SIDE BY SIDE</h2><small>the six beside the Focused Barrel and the Longshot Rails, at one scale</small></div>
+    <div class="stage lineup" data-lineup><div class="grid"></div></div>
+    <p class="blurb">Part icons are drawn at the pistol's scale, so each is about the size of the barrels you already have in a slot.</p>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>POINTS TO DECIDE</h2><small>"all defaults" takes the first sentence of each</small></div>
+    <div class="points">
+      <ol>
+        <li><b>The Breach Head's icon.</b> Default: B, Ram. Others: A, Hammer; C, Charge Block.</li>
+        <li><b>The Skewer Head's icon.</b> Default: A, Long Spike. Others: B, Bore Sleeve; C, Crown.</li>
+        <li><b>The Mag Driver on the Assembler's PLAN tab.</b> Default: the tab shows the Mag Driver's own model whole, tinted by the metals you pick and changing its hook with the stock, because its parts do not look like the pistol-sized part items the other weapons are built from there. Other: build it from the part items on a frame like the others, which would not look like the weapon.</li>
+        <li><b>On the Assembler itself.</b> Default: like every weapon it lies under the dome fitted to the pistol's length, and the hologram shows it whole; while parts are being put in, the hologram shows each part item in its place along the beam (barrel at the front, cell and stock at the back, grip under, optic at the side, Core on top). Other: tell me what you would rather see.</li>
+        <li><b>The stock's tooltip.</b> Default: a stock's own tooltip gains a line "Mag Driver: +2 rounds" (the figure for its metal), so the rule can be read before the weapon is built. Other: no line; the weapon's Capacity shows it.</li>
+        <li><b>The JEI page.</b> Default: the Mag Driver and its Engram get an information page: "Carried on the shoulder and fired from it after a short charge; let go from half charge on for a weaker shot. Loads Heavy Slugs. Its slug goes through three living things, weaker after each, and stops at a block or a Test Dummy. A full charge pushes you back. It cannot be sprinted with in hand. A stock of better metal holds more rounds." Other: no page.</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = window.THREE;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var GUNMETAL = 0x2E343D, GOLD = 0xD9B23A, DARK = 0x14181E;
+  var SETS = [
+    { name: 'TETRIUM', b: 0x6B4FA3, title: 'Tetrium' },
+    { name: 'IRON', b: 0xB9BDC4, title: 'Iron' },
+    { name: 'MAGNATITE', b: 0x5C7FB8, title: 'Magnatite' },
+    { name: 'UNOBTAINIUM', b: 0xB04BE0, title: 'Unobtainium' }
+  ];
+  var TIERS = [0x9AA3B5], state = { charge: 2, set: 0, tier: 0, spin: !reduced };
+
+  function hash(x, y, z) { var h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; }
+  function Vox() { this.cubes = {}; }
+  Vox.prototype.fill = function (x0, y0, z0, x1, y1, z1, role) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) this.cubes[x + ',' + y + ',' + z] = role; return this; };
+  Vox.prototype.cut = function (x0, y0, z0, x1, y1, z1) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) delete this.cubes[x + ',' + y + ',' + z]; return this; };
+  // "ch1".."ch5" are the charge lights, lit in order: CHARGE 0 lights none, 1 the first three, 2 all
+  function colourOf(role, charge) {
+    var s = SETS[state.set]; if (charge == null) charge = state.charge;
+    if (typeof role === 'string' && role.length === 1 && s[role] != null) return [s[role], false];
+    if (role === 'core') return [TIERS[state.tier], true]; if (role === 'teal') return [0x19D3B0, true];
+    if (typeof role === 'string' && role.slice(0, 2) === 'ch') { var n = Number(role.slice(2)), lit = charge === 2 || (charge === 1 && n <= 3); return lit ? [0x7CFFE6, true] : [0x123B36, false]; }
+    return [role, false];
+  }
+  var box = new T.BoxGeometry(1, 1, 1);
+  Vox.prototype.group = function (charge) {
+    var self = this, lit = [], glow = [], g = new T.Group(), m = new T.Matrix4(), c = new T.Color();
+    Object.keys(this.cubes).forEach(function (k) { (colourOf(self.cubes[k], charge)[1] ? glow : lit).push(k); });
+    [[lit, new T.MeshLambertMaterial()], [glow, new T.MeshBasicMaterial()]].forEach(function (pair) {
+      if (!pair[0].length) return;
+      var mesh = new T.InstancedMesh(box, pair[1], pair[0].length);
+      pair[0].forEach(function (k, i) {
+        var p = k.split(',').map(Number), h = hash(p[0], p[1], p[2]);
+        m.makeTranslation(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5); mesh.setMatrixAt(i, m);
+        c.setHex(colourOf(self.cubes[k], charge)[0]); c.multiplyScalar(pair[1].isMeshBasicMaterial ? (h < 0.6 ? 1 : 0.88) : (h < 0.5 ? 1.0 : (h < 0.82 ? 0.84 : 1.14))); mesh.setColorAt(i, c);
+      });
+      mesh.instanceColor.needsUpdate = true; g.add(mesh);
+    });
+    return g;
+  };
+  Vox.prototype.bounds = function () { var b = new T.Box3(); Object.keys(this.cubes).forEach(function (k) { var p = k.split(',').map(Number); b.expandByPoint(new T.Vector3(p[0], p[1], p[2])); b.expandByPoint(new T.Vector3(p[0] + 1, p[1] + 1, p[2] + 1)); }); return b; };
+
+  // shared pieces. Forward is +z, up is +y, x is the width (-3..2).
+
+  // part icons: forward is +z, up is +y; 'b' is the part's metal
+  function bevel(v, x0, y0, z0, x1, y1, z1) { v.cut(x0, y0, z0, x0, y0, z1).cut(x1, y0, z0, x1, y0, z1).cut(x0, y1, z0, x0, y1, z1).cut(x1, y1, z0, x1, y1, z1); }
+  function stub(v, z0, z1) {                                  // a short length of the beam with its channel
+    v.fill(-4, 0, z0, 3, 9, z1, 'b'); bevel(v, -4, 0, z0, 3, 9, z1);
+    v.fill(-5, -1, z0, 4, 10, z0 + 1, GOLD); bevel(v, -5, -1, z0, 4, 10, z0 + 1); v.fill(-4, 0, z0, 3, 9, z0 + 1, GUNMETAL);
+    v.fill(-4, 4, z0 + 3, -4, 5, z1 - 1, DARK).fill(3, 4, z0 + 3, 3, 5, z1 - 1, DARK);
+    v.fill(-4, 4, z0 + 4, -4, 5, z0 + 6, 'teal').fill(3, 4, z0 + 4, 3, 5, z0 + 6, 'teal');
+  }
+  function breachA() {
+    var v = new Vox(); stub(v, 0, 9);
+    v.fill(-6, -2, 10, 5, 11, 19, 'b'); bevel(v, -6, -2, 10, 5, 11, 19); v.cut(-6, -2, 10, 5, -1, 10).cut(-6, 10, 10, 5, 11, 10);
+    v.fill(-6, -1, 18, 5, 10, 19, GOLD).fill(-4, 1, 19, 3, 8, 19, GUNMETAL).fill(-2, 3, 19, 1, 6, 19, DARK).fill(-1, 4, 19, 0, 5, 19, 'teal');
+    [12, 15].forEach(function (z) { v.fill(-6, 2, z, -6, 7, z + 1, DARK).fill(5, 2, z, 5, 7, z + 1, DARK); });
+    return v;
+  }
+  function breachB() {
+    var v = new Vox(); stub(v, 0, 7);
+    v.fill(-6, -2, 8, 5, 11, 16, 'b'); bevel(v, -6, -2, 8, 5, 11, 16);
+    [9, 12, 15].forEach(function (z) { v.fill(-6, -1, z, -6, 10, z, DARK).fill(5, -1, z, 5, 10, z, DARK); v.fill(-5, 11, z, 4, 11, z, DARK); });   // ribs
+    v.fill(-5, -1, 17, 4, 10, 18, GOLD).fill(-4, 0, 19, 3, 9, 20, GOLD).fill(-3, 1, 21, 2, 8, 22, 'b').fill(-2, 2, 23, 1, 7, 23, GOLD).fill(-1, 3, 24, 0, 6, 25, DARK);   // the stepped ram
+    [[-5, -1], [4, -1], [-5, 10], [4, 10]].forEach(function (c) { v.fill(c[0], c[1], 19, c[0], c[1], 19, 'teal'); });
+    return v;
+  }
+  function breachC() {
+    var v = new Vox();
+    v.fill(-3, 1, 0, 2, 8, 5, 'b').fill(-4, 0, 0, 3, 9, 1, GOLD).fill(-3, 1, 0, 2, 8, 1, GUNMETAL);
+    v.fill(-6, -2, 6, 5, 11, 18, 'b'); bevel(v, -6, -2, 6, 5, 11, 18); v.cut(-6, -2, 6, 5, -2, 6).cut(-6, 11, 6, 5, 11, 6).cut(-6, -2, 18, 5, -2, 18).cut(-6, 11, 18, 5, 11, 18);
+    v.fill(-6, 2, 9, -6, 7, 15, DARK).fill(5, 2, 9, 5, 7, 15, DARK).fill(-6, 3, 10, -6, 6, 14, 'teal').fill(5, 3, 10, 5, 6, 14, 'teal');   // lit windows
+    v.fill(-3, 11, 9, 2, 11, 15, DARK).fill(-2, 11, 10, 1, 11, 14, 'teal');
+    [8, 16].forEach(function (z) { v.fill(-6, -1, z, 5, 10, z, GOLD).fill(-5, -2, z, 4, 11, z, GOLD); });   // straps
+    v.fill(-2, 3, 19, 1, 6, 19, DARK).fill(-1, 4, 19, 0, 5, 19, 'teal');
+    return v;
+  }
+  function skewerA() {
+    var v = new Vox();
+    v.fill(-4, 0, 0, 3, 7, 3, GOLD); bevel(v, -4, 0, 0, 3, 7, 3); v.fill(-3, 1, 0, 2, 6, 0, GUNMETAL);
+    v.fill(-3, 1, 4, 2, 6, 11, 'b'); bevel(v, -3, 1, 4, 2, 6, 11); v.fill(-3, 1, 12, 2, 6, 12, 'teal'); bevel(v, -3, 1, 12, 2, 6, 12);
+    v.fill(-2, 2, 13, 1, 5, 20, 'b').fill(-2, 2, 21, 1, 5, 21, 'teal').fill(-1, 3, 22, 0, 4, 27, 'b').fill(-1, 3, 28, 0, 4, 30, GOLD);
+    v.fill(-1, 7, 5, 0, 7, 10, DARK).fill(-1, 0, 5, 0, 0, 10, DARK);
+    return v;
+  }
+  function skewerB() {
+    var v = new Vox(); stub(v, 0, 13);
+    [4, 8, 12].forEach(function (z) { v.fill(-5, -1, z, 4, 10, z, GOLD); bevel(v, -5, -1, z, 4, 10, z); });
+    v.fill(-4, 0, 14, 3, 9, 15, GUNMETAL); bevel(v, -4, 0, 14, 3, 9, 15);
+    v.fill(-2, 3, 16, 1, 6, 25, DARK).fill(-2, 3, 20, 1, 6, 20, GOLD).fill(-2, 3, 25, 1, 6, 25, GOLD).fill(-1, 4, 26, 0, 5, 26, 'teal');
+    v.fill(-1, 10, 2, 0, 11, 11, DARK);
+    return v;
+  }
+  function skewerC() {
+    var v = new Vox();
+    v.fill(-4, 0, 0, 3, 9, 15, 'b'); bevel(v, -4, 0, 0, 3, 9, 15);
+    v.fill(-5, -1, 0, 4, 10, 1, GOLD); bevel(v, -5, -1, 0, 4, 10, 1); v.fill(-4, 0, 0, 3, 9, 1, GUNMETAL);
+    [2, 5, 7].forEach(function (y) { v.fill(-4, y, 3, -4, y, 14, DARK).fill(3, y, 3, 3, y, 14, DARK); });   // flutes
+    [-2, 1].forEach(function (x) { v.fill(x, 9, 3, x, 9, 14, DARK); });
+    v.fill(-4, 0, 16, 3, 9, 16, GOLD); bevel(v, -4, 0, 16, 3, 9, 16);
+    [[-4, 1], [2, 1], [-4, 7], [2, 7]].forEach(function (c) { v.fill(c[0], c[1], 17, c[0] + 1, c[1] + 1, 21, 'b').fill(c[0], c[1], 22, c[0] + 1, c[1] + 1, 23, GOLD); });   // the crown
+    v.fill(-2, 3, 17, 1, 6, 17, DARK).fill(-1, 4, 17, 0, 5, 18, 'teal');
+    return v;
+  }
+  function focusedBarrel() {
+    var v = new Vox();
+    v.fill(-2, 1, 0, 1, 4, 11, 'b').fill(-1, 2, 12, 0, 3, 12, 'teal').fill(-3, 0, 10, 2, 5, 10, GOLD).cut(-2, 1, 10, 1, 4, 10).fill(-3, 0, 0, 2, 5, 1, GOLD).cut(-2, 1, 0, 1, 4, 1).fill(-1, 5, 2, 0, 5, 8, DARK);
+    return v;
+  }
+  function longshotRails() {                                  // the Stout Pair, as built
+    var v = new Vox();
+    v.fill(-2, 3, 0, 1, 7, 22, 'b').fill(-2, -3, 0, 1, 1, 22, 'b').fill(-3, -4, 0, 2, 8, 2, GOLD).fill(-2, -3, 0, 1, 7, 2, GUNMETAL);
+    [6, 12, 18].forEach(function (z) { v.fill(-1, 2, z, 0, 2, z, 'teal'); });
+    v.fill(-1, 4, 23, 0, 6, 24, GOLD).fill(-1, -2, 23, 0, 0, 24, GOLD);
+    return v;
+  }
+  var BUILD = { BA: breachA, BB: breachB, BC: breachC, SA: skewerA, SB: skewerB, SC: skewerC };
+
+  function lights(scene) {
+    scene.add(new T.HemisphereLight(0xC9D6E8, 0x1A1F27, 0.85));
+    var key = new T.DirectionalLight(0xFFF3DC, 0.75); key.position.set(30, 50, 40); scene.add(key);
+    var rim = new T.DirectionalLight(0x19D3B0, 0.2); rim.position.set(-30, 10, -40); scene.add(rim);
+  }
+  function centred(vox) { var g = vox.group(), c = vox.bounds().getCenter(new T.Vector3()), h = new T.Group(); g.position.copy(c).negate(); h.add(g); return h; }
+  function fit(el, renderer, onSize) { function resize() { var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); onSize(r.width / r.height); } if (window.ResizeObserver) new ResizeObserver(resize).observe(el); else window.addEventListener('resize', resize); resize(); }
+
+
+
+
+  var stages = Object.keys(BUILD).map(function (key) {
+    var el = document.querySelector('[data-stage="' + key + '"]');
+    var renderer = new T.WebGLRenderer({ antialias: false, alpha: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputEncoding = T.sRGBEncoding;
+    el.insertBefore(renderer.domElement, el.firstChild);
+    var scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 4 / 3, 0.1, 900); camera.position.set(0, 16, 78); camera.lookAt(0, 0, 0); lights(scene);
+    var holder = new T.Group(); scene.add(holder);
+    var st = { yaw: 0.8, dragging: false, lastX: 0, model: null };
+    el.addEventListener('pointerdown', function (ev) { st.dragging = true; st.lastX = ev.clientX; el.setPointerCapture(ev.pointerId); });
+    el.addEventListener('pointermove', function (ev) { if (!st.dragging) return; st.yaw += (ev.clientX - st.lastX) * 0.01; st.lastX = ev.clientX; });
+    el.addEventListener('pointerup', function () { st.dragging = false; }); el.addEventListener('pointercancel', function () { st.dragging = false; });
+    fit(el, renderer, function (aspect) { camera.aspect = aspect; camera.updateProjectionMatrix(); });
+    st.rebuild = function () { if (st.model) holder.remove(st.model); var v = BUILD[key](), b = v.bounds(); st.model = centred(v); holder.add(st.model); document.querySelector('[data-len="' + key + '"]').textContent = (b.max.z - b.min.z) + ' long, ' + (b.max.x - b.min.x) + ' wide'; };
+    st.frame = function (dt) { if (state.spin && !st.dragging) st.yaw += dt * 0.5; holder.rotation.y = st.yaw; renderer.render(scene, camera); };
+    return st;
+  });
+
+  var lineEl = document.querySelector('[data-lineup]'), lineRenderer = new T.WebGLRenderer({ antialias: false, alpha: true });
+  lineRenderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); lineRenderer.outputEncoding = T.sRGBEncoding; lineEl.insertBefore(lineRenderer.domElement, lineEl.firstChild);
+  var lineScene = new T.Scene(), lineCamera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 900), lineHolder = new T.Group(), lineAspect = 4.5, tags = [];
+  lights(lineScene); var front = new T.DirectionalLight(0xFFFFFF, 0.5); front.position.set(-60, 20, 0); lineScene.add(front); lineScene.add(lineHolder);
+  lineCamera.position.set(-300, 90, -160); lineCamera.lookAt(0, 0, 0);
+  var LINE = [['Focused Barrel', focusedBarrel], ['Longshot Rails', longshotRails], ['Breach A', breachA], ['Breach B', breachB], ['Breach C', breachC], ['Skewer A', skewerA], ['Skewer B', skewerB], ['Skewer C', skewerC]];
+  function layoutLine() {
+    while (lineHolder.children.length) lineHolder.remove(lineHolder.children[0]);
+    tags.forEach(function (t) { t.remove(); }); tags = [];
+    var items = LINE.map(function (e) { var v = e[1](), b = v.bounds(); return { name: e[0], vox: v, b: b }; });
+    var perRow = lineAspect < 2 ? 2 : 8, rows = Math.ceil(items.length / perRow), cell = 34, rowH = 40;
+    var w = Math.max(perRow * cell, rows * rowH * lineAspect), h = w / lineAspect;
+    lineCamera.left = -w / 2; lineCamera.right = w / 2; lineCamera.top = h / 2; lineCamera.bottom = -h / 2; lineCamera.updateProjectionMatrix();
+    var pv = new T.Vector3();
+    items.forEach(function (it, i) {
+      var col = i % perRow, row = Math.floor(i / perRow), c = it.b.getCenter(new T.Vector3());
+      var holder = new T.Group(), g = it.vox.group(); g.position.copy(c).negate(); holder.add(g);
+      // spread along the screen's own left-to-right, which for this camera is world z minus x
+      var along = (col - (perRow - 1) / 2) * cell, down = ((rows - 1) / 2 - row) * rowH;
+      holder.position.set(-along * 0.47, down, along * 0.88); lineHolder.add(holder);
+      pv.copy(holder.position).project(lineCamera);
+      var tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = it.name;
+      tag.style.left = ((pv.x * 0.5 + 0.5) * 100) + '%'; tag.style.top = ((-pv.y * 0.5 + 0.5) * 100 + 34 / rows) + '%'; lineEl.appendChild(tag); tags.push(tag);
+    });
+    lineRenderer.render(lineScene, lineCamera);
+  }
+  fit(lineEl, lineRenderer, function (aspect) { lineAspect = aspect; layoutLine(); });
+
+  function buttons(key, labels, get, set, titles) {
+    var h = document.querySelector('[data-g="' + key + '"]');
+    labels.forEach(function (label, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.id = key + '-' + i; b.textContent = label; if (titles) b.title = titles[i];
+      b.addEventListener('click', function () { set(i); sync(); stages.forEach(function (s) { s.rebuild(); }); layoutLine(); });
+      h.appendChild(b);
+    });
+    return function () { Array.prototype.forEach.call(h.querySelectorAll('button'), function (b, i) { b.setAttribute('aria-pressed', String(get() === i)); }); };
+  }
+  var syncs = [
+    buttons('set', SETS.map(function (s) { return s.name; }), function () { return state.set; }, function (i) { state.set = i; }, SETS.map(function (s) { return s.title; })),
+    buttons('spin', ['ON', 'OFF'], function () { return state.spin ? 0 : 1; }, function (i) { state.spin = i === 0; })
+  ];
+  function sync() { syncs.forEach(function (f) { f(); }); }
+  sync(); stages.forEach(function (s) { s.rebuild(); });
+  var last = performance.now();
+  function loop(now) { var dt = Math.min(0.05, (now - last) / 1000); last = now; stages.forEach(function (s) { s.frame(dt); }); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+})();
+</script>

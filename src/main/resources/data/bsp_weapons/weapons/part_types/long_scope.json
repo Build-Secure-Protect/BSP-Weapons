@@ -12,7 +12,8 @@
     }
   },
   "classes": [
-    "bsp_weapons:longshot_lance"
+    "bsp_weapons:longshot_lance",
+    "bsp_weapons:mag_driver"
   ],
   "cost": 1
 }

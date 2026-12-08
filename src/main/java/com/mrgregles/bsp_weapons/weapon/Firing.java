@@ -264,7 +264,66 @@ public final class Firing {
         return Math.max(0, Math.min(1, 1 - WeaponsConfig.WEAKNESS_SHOT_DAMAGE.get() * (weakness.getAmplifier() + 1))); // never more than the whole, whatever level another mod invents
     }
 
+    /**
+     * The share of a full shot that a charge held for {@code held} ticks fires (D322, D335): 1 at the whole Charge time
+     * or with no Charge time at all; for a class with an early shot, the share held once that least share is reached;
+     * 0 for a charge let go too soon, which fires nothing.
+     */
+    public static double chargedShare(int held, int needed, double earlyShot) {
+        if (needed <= 0 || held >= needed) return 1;
+        if (Double.isNaN(earlyShot) || earlyShot <= 0 || held <= 0) return 0;
+        double share = held / (double) needed;
+        return share + 1e-9 >= Math.min(1, earlyShot) ? share : 0;
+    }
+
+    /** How many living things this weapon's slug goes through: its class's count and what its parts add (D349), never above the cap. */
+    public static int throughOf(WeaponSpec spec, @Nullable com.mrgregles.bsp_weapons.parts.Pattern pattern) {
+        if (pattern == null || pattern.kind() != com.mrgregles.bsp_weapons.parts.WeaponKind.PROJECTILE) return 0;
+        int through = pattern.through();
+        for (com.mrgregles.bsp_weapons.parts.PartSpec part : spec.parts()) {
+            com.mrgregles.bsp_weapons.parts.PartType type = com.mrgregles.bsp_weapons.data.WeaponData.partType(part.type());
+            if (type != null) through += type.through();
+        }
+        return Math.max(0, Math.min(com.mrgregles.bsp_weapons.parts.Pattern.MAX_THROUGH, through));
+    }
+
+    /** The blocks a hit of this weapon throws its target back: its chips' push and its class's shove (D329), by the config's scale. */
+    public static double pushOf(WeaponSpec spec, @Nullable com.mrgregles.bsp_weapons.parts.Pattern pattern) {
+        return pushOf(spec) + (pattern == null ? 0 : pattern.shove() * WeaponsConfig.PUSH_SCALE.get());
+    }
+
+    /**
+     * The push a fully charged shot gives its own shooter (D329): back along the level of their aim, about the class's
+     * kick in blocks; none for a weaker shot, for a class with no kick, or for an aim straight up or down.
+     */
+    public static boolean kick(LivingEntity shooter, @Nullable com.mrgregles.bsp_weapons.parts.Pattern pattern, double share) {
+        if (pattern == null || pattern.kick() <= 0 || share < 1) return false;
+        Vec3 look = shooter.getLookAngle();
+        double flat = Math.sqrt(look.x * look.x + look.z * look.z);
+        if (flat < 1e-6) return false;
+        double speed = 0.4 * pattern.kick() * WeaponsConfig.PUSH_SCALE.get(); // 0.4 of speed is about a block along the ground, as for a hit's knockback
+        shooter.push(-look.x / flat * speed, 0, -look.z / flat * speed);
+        shooter.hurtMarked = true; // the shooter's own client is told
+        return true;
+    }
+
+    /** Stops a holder sprinting with a weapon whose class forbids it in hand (D342); true when it did. */
+    public static boolean holdBack(LivingEntity holder, @Nullable com.mrgregles.bsp_weapons.parts.Pattern pattern) {
+        if (pattern == null || !pattern.noSprint() || !holder.isSprinting()) return false;
+        // on foot only (D364): the game's one flag also drives swimming and a flying player's speed, which are left alone; wading is on foot
+        if (holder.isSwimming() || holder.isUnderWater() || holder.isFallFlying() || holder instanceof net.minecraft.world.entity.player.Player player && player.getAbilities().flying) return false;
+        holder.setSprinting(false);
+        return true;
+    }
+
     public static Refusal tryFire(ServerLevel level, LivingEntity shooter, ItemStack stack) {
+        return tryFire(level, shooter, stack, 1);
+    }
+
+    /** Fires a shot of {@code share} of the weapon's full one: its Damage, Range, block damage and push in step (D335). The shot costs the same whatever its share. */
+    public static Refusal tryFire(ServerLevel level, LivingEntity shooter, ItemStack stack, double share) {
+        if (Double.isNaN(share) || share <= 0 || !shooter.isAlive()) return Refusal.INVALID; // nobody fires after their death
+        share = Math.min(1, share);
         long now = level.getGameTime();
         Refusal why = check(stack, now, shooter);
         if (why != Refusal.NONE) return why;
@@ -274,16 +333,18 @@ public final class Firing {
         int colour = CoreItem.TIER_COLOURS[Math.max(1, Math.min(CoreItem.TIER_COLOURS.length, spec.coreTier())) - 1];
         com.mrgregles.bsp_weapons.parts.Pattern fired = com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern());
         boolean slug = fired != null && fired.kind() == com.mrgregles.bsp_weapons.parts.WeaponKind.PROJECTILE; // a projectile weapon fires a slug, any other the lance
-        double damage = sheet.get(Stat.DAMAGE) * weaknessShare(shooter);
-        LaserBoltEntity bolt = slug ? new SlugEntity(level, shooter, damage, sheet.get(Stat.PIERCING), sheet.get(Stat.RANGE), colour)
-                : new LaserBoltEntity(level, shooter, damage, sheet.get(Stat.PIERCING), sheet.get(Stat.RANGE), colour);
+        double damage = sheet.get(Stat.DAMAGE) * weaknessShare(shooter) * share, range = sheet.get(Stat.RANGE) * share;
+        LaserBoltEntity bolt = slug ? new SlugEntity(level, shooter, damage, sheet.get(Stat.PIERCING), range, colour)
+                : new LaserBoltEntity(level, shooter, damage, sheet.get(Stat.PIERCING), range, colour);
         Vec3 look = shooter.getLookAngle();
         double spread = Math.toRadians(spread(sheet, com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern()), Scoping.scoped(shooter, stack)));
         if (spread > 0) {
             look = look.add((level.random.nextDouble() - 0.5) * spread, (level.random.nextDouble() - 0.5) * spread, (level.random.nextDouble() - 0.5) * spread).normalize();
         }
-        bolt.push(pushOf(spec));
-        if (slug) bolt.blockDamage(sheet.get(Stat.BLOCK_DAMAGE)); // every projectile weapon damages blocks (D13); an energy weapon's lance does not
+        bolt.push(pushOf(spec, fired) * share);
+        if (slug) bolt.blockDamage(sheet.get(Stat.BLOCK_DAMAGE) * share); // every projectile weapon damages blocks (D13); an energy weapon's lance does not
+        if (slug) bolt.through(throughOf(spec, fired), fired.passLoss()); // a class's slug may go on through what it hits (D323)
+        if (slug) bolt.dealtAs(fired.damageType());
         bolt.fly(look.scale(slug ? WeaponsConfig.SLUG_SPEED.get() : WeaponsConfig.BOLT_SPEED.get()));
         com.mrgregles.bsp_weapons.parts.Pattern pattern = com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern());
         int muzzles = pattern == null ? 1 : pattern.muzzles();
@@ -293,6 +354,7 @@ public final class Firing {
             t.putInt(MUZZLE, (muzzle + 1) % muzzles);
         }
         level.addFreshEntity(bolt);
+        kick(shooter, fired, share);
         com.mrgregles.bsp_weapons.registry.ModSounds.play(shooter, com.mrgregles.bsp_weapons.registry.ModSounds.WEAPON_FIRE);
         // a shot on the tick it was first allowed carries what its wait was rounded up by; a later one starts afresh
         int waited = waitTicks(stack, sheet);

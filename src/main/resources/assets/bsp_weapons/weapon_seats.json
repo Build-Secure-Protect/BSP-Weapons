@@ -160,6 +160,22 @@
    8,
    16
   ],
+  "breach_head": [
+   -6,
+   -2,
+   0,
+   6,
+   12,
+   26
+  ],
+  "skewer_head": [
+   -5,
+   -1,
+   0,
+   5,
+   11,
+   24
+  ],
   "long_scope": [
    -3,
    -4,
@@ -194,6 +210,17 @@
   },
   "longshot_lance": {
    "model": "frame_longshot_lance",
+   "box": [
+    -3,
+    -2,
+    -17,
+    3,
+    7,
+    15
+   ]
+  },
+  "mag_driver": {
+   "model": "frame_mag_driver",
    "box": [
     -3,
     -2,
@@ -295,6 +322,38 @@
     0,
     -2
    ]
+  },
+  "mag_driver": {
+   "CORE": [
+    0,
+    0,
+    -3
+   ],
+   "BARREL": [
+    0,
+    0,
+    2
+   ],
+   "CELL": [
+    0,
+    0,
+    8
+   ],
+   "GRIP": [
+    0,
+    0,
+    -5
+   ],
+   "OPTIC": [
+    0,
+    0,
+    -3
+   ],
+   "STOCK": [
+    0,
+    0,
+    -2
+   ]
   }
  },
  "own": {
@@ -304,6 +363,16 @@
    15
   ],
   "snap_rails": [
+   0,
+   0,
+   15
+  ],
+  "breach_head": [
+   0,
+   0,
+   15
+  ],
+  "skewer_head": [
    0,
    0,
    15

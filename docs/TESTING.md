@@ -702,3 +702,86 @@ Headless: one more test in `crafting` (the Fabricator from the game's own materi
 - [ ] The three show in JEI as crafting recipes, the Enhancer's with a Tier II Core in the middle.
 - [ ] In survival the recipe book gains the Fabricator when you pick up a piston, the Assembler with a Weapon Core, the Enhancer with a Tetrium ingot, the Blank Engram with an iron ingot and redstone dust in the inventory together.
 
+## 2026-12-07: a slug that goes through what it hits (unreleased)
+
+Headless: four batches of one test each. `pass_through_line`: five husks in a line and a slug of 16 that goes through three, a quarter weaker after each: they take 16, 12 and 9, the fourth stops it unhurt, the fifth is never reached. `pass_through_wall`: it goes through one husk, a plank wall stops it and loses one block to its whole block damage, and the husk behind the wall is unhurt. `pass_through_dummy`: a Test Dummy behind one husk reads 12 and stops it. `pass_through_data`: counts outside 0 to 8 and losses outside 0 to 1 are refused, a shot holds no more than the cap, and the Longshot Lance's slug goes through nothing.
+
+The Mag Driver is the weapon that names a count: its checks are in its own section below.
+
+## 2026-12-07: a shot let go early, the shove, the kick, no sprinting (unreleased)
+
+Headless: batch `early_shot` (4). A sixteen-tick charge fires a whole shot at sixteen, three quarters at twelve, half at eight and nothing at seven; a class with no early shot fires only when full; a shot of half from a Longshot Lance carries Damage 15, Range 200 and block damage 4 with its piercing whole, and costs the round, wear and heat of any shot; no share fires nothing. A class's shove is added to its chips' push; a full charge pushes the shooter back along the level of the aim and a weaker one, a class with no kick, or an aim straight up does not. A class that forbids it stops a sprint and the Lance does not. The packet carries a class's six figures, and figures outside their ranges are refused.
+
+The Mag Driver names these: its checks are in its own section below. The Longshot Lance should behave exactly as before: let go a tick early it fires nothing, and it can be sprinted with.
+
+## 2026-12-07: the Mag Driver's data, barrels, Engram and rules (unreleased)
+
+Headless: 169 required GameTests in all. Batch `mag_driver` (3): the class's sheet and figures, its item and Engram, the Engram's recipe and its place in the rare chests only at the Lance's weight, what fits it (every barrel, optic and stock the Lance takes; the Breach Head and Skewer Head fit only it), and what the packet tells clients; Damage 20 at Tier I, about 30 at Tier V and about 48 at the top, under the Lance's; the Breach Head's block damage 20 and its tenth of the Damage counted whole at any tier; the Skewer Head's fourth target and twenty ticks of charge; 8 rounds with a band-1 stock and one more a band for a stock metal of every band; through the item, nothing let go at seven ticks, a half shot at eight (half the Damage, Range, block damage and shove, the piercing whole, a whole slug and two points spent, no push), a whole shot at sixteen with the shooter pushed back, and no sprinting with it in either hand. Batch `mag_driver_hit` (1): a hit on a bare husk is 19.84 (20 with half past its 2 armour), dealt as `bsp_weapons:rail`, the shooter's.
+
+- [ ] Write a Mag Driver Engram at the Fabricator from a Blank Engram and eight Charged Magnatite; assemble a Mag Driver with any barrel, cell, grip, optic and stock. 
+- [ ] Carry Heavy Slugs and hold use: it charges in under a second. Let go at once: nothing. Let go about halfway: a weaker shot. Hold to the full: you are pushed back about half a block.
+- [ ] Stand three mobs in a line and fire a full charge down it: all three are hit, each for less; a fourth behind them is not.
+- [ ] Fire a full charge at stone: it breaks in one shot. With a Breach Head, end stone does too.
+- [ ] Hit a Test Dummy: it reads the hit and the slug stops in it.
+- [ ] With the Mag Driver in hand you cannot sprint; with it only in the hotbar you can.
+- [ ] Its tooltip reads "Goes through 3 targets", and 4 with a Skewer Head; the Skewer Head's own tooltip reads "Goes through 1 more".
+- [ ] Fit a stock of a better metal: the tooltip's Capacity rises by one for each band.
+- [ ] Die to one: the death message names the Mag Driver.
+
+## 2026-12-07: the Mag Driver's look and carry (unreleased)
+
+Headless: 170 required GameTests in all; one more in `mag_driver`: the class is a shoulder weapon and the Lance is not; its three models are among the mod's files and its fit on the shoulder and the back is read; the magazine's windows (none for an empty magazine, all for a full one, any round lighting at least one, five on the short hook); its unused lamps dark; across the back only from the hotbar and out of both hands, the first such weapon, told as its build with no charge, heat or wear; the packet; what a client keeps and drops. None of the drawing can be run headless: every check below is by eye, and the placing on the shoulder, on the back and in first person was worked out on paper.
+
+- [ ] Hold a Mag Driver and look at yourself (F5): it rests on your right shoulder, the hook down behind it, the muzzle forward, both arms raised to it; it tips up and down with your look and follows a crouch.
+- [ ] With the main hand set to left in the options, it rests on the left shoulder.
+- [ ] In first person it sits raised at the right of the view, the sight near your eye, and does not cover the middle of the screen.
+- [ ] Put it in the hotbar and select another slot: it hangs across your back, muzzle up at the right shoulder. Another player sees the same within half a second, and sees it leave your back when you take it in hand or move it out of the hotbar.
+- [ ] Fit each of the three stocks: a short hook, an open-ribbed one, a full one with a keel.
+- [ ] Charge it: the five lights run forward along the beam, the hook's vents and the bore light, all gold when full.
+- [ ] Fire until empty: the magazine's windows go dark from the far end; reload and they light again.
+- [ ] Fit chips at the Enhancer: lamps on the jacket take their colours; the unused ones are dark.
+- [ ] In a slot, on the ground, in an item frame and in the machines it is whole and of a size with the other weapons.
+- [ ] With shaders on (Oculus), it still draws on the shoulder and the back.
+
+## 2026-12-07: the Mag Driver's barrels, the machines and the texts (unreleased)
+
+Headless: 171 required GameTests in all; one more in `mag_driver`: the two barrels' own shapes (26 and 24 voxels long); on the Assembler the weapon is fitted to the pistol's length by its model's own length and units, and each kind of part has a place of its own along it; a band-3 stock's tooltip says "Mag Driver: +2 rounds" once, an iron stock says nothing, and the Skewer Head says it goes through one more.
+
+- [ ] The Breach Head and the Skewer Head in a slot, in the creative tab and in the Fabricator's list: the ram and the crown, tinted by their metal.
+- [ ] On the Assembler's PLAN tab choose the Mag Driver: the whole weapon turns in the window; picking metals recolours its beam, magazine, hook, sight and grip, and picking a stock changes the hook. Choosing another weapon goes back to the part-built view.
+- [ ] Put a Mag Driver Engram, a Core and parts in the Assembler: the hologram shows each part along the weapon; assemble it: the weapon lies under the dome, as long as the others, and the hologram shows it whole.
+- [ ] Stand a Mag Driver in the Enhancer: it stands in the socket without reaching out of the machine.
+- [ ] Hover a stock of a better metal: "Mag Driver: +N rounds".
+- [ ] In JEI press U on a Mag Driver or its Engram: the information page.
+
+## 2026-12-07: the Mag Driver's audit, its fixes (unreleased)
+
+Headless: 172 required GameTests in all. One more batch, `pass_through_unhurt`: a target that cannot be hurt is gone through and counted and is not thrown, and the one behind takes the weakened hit and is. The lane tests stand husks, which the day does not burn; the plank wall is hit with a block damage that three quarters of would not break; the fifth in the line stands a whole step past the fourth. In `mag_driver`: Armour piercing 50 at Tier I and at Tier V with an S roll, and a Lance's 20; no build past 48 before chips, and an Overcharge chip's fifth on top of it; the hit on a bare husk is 19.84; no shot sooner than thirty ticks after the last while the hand is free after fourteen, and a Lance's hand held for its whole wait; a flying player's sprint left alone; of 2,500 engrams drawn from the rare rule about a fifth each are the Mag Driver's and the Lance's; a weapon on a back told with its chips' points as some or none and nothing else its tag held.
+
+Not run headless: every drawing change below, the server telling watchers of a weapon on a back, and a respawn.
+
+- [ ] Hold each of the four weapons: in first person and in F5 the muzzle points forward, not to the side, in either hand. (The first-person and in-hand places were set before the turn was corrected: say where each sits.)
+- [ ] Hold a Mag Driver in F5 and turn your head without turning your body: the weapon turns with your look. Crouch and look level: it stays level.
+- [ ] Put it in the other hand: it rests on the other shoulder.
+- [ ] Give one to an armour stand with arms, or let a zombie pick one up: it shows in the hand.
+- [ ] Fire full charges one after another, pressing as soon as you can: about a shot every second and a half.
+- [ ] Shoot a creative-mode friend standing in front of a mob: the friend is not thrown and takes nothing; the mob behind is hit for less.
+- [ ] With it in hand you can swim at full speed and, in creative, fly at full speed; on foot you cannot sprint.
+- [ ] A Tier V Mag Driver's tooltip reads Armour piercing 50 %, and a Tier V Lance's 20 %.
+- [ ] Die to each kind of weapon held by another player: the message names them; rename the weapon at an anvil and it names the weapon.
+- [ ] Die with a Mag Driver in the hotbar (not keeping your inventory): after respawning, no weapon shows on your back.
+
+
+## 2026-12-08: the Mag Driver's second audit, its fixes (unreleased)
+
+Headless: 172 required GameTests in all, none more; the existing ones try more. In `pass_through_line` each of the three husks hurt is thrown along the shot by more than a plain hit and the fourth is not. In `mag_driver`: no build with a Breach Head or Snap Rails passes the ceiling less that barrel's cost (43.2 and 40.8); a Breach Head or Skewer Head on a Lance or a rifle is no weapon; a kind of damage the server does not know gives no source; the weapon told from a back carries its rounds, a round more or less is told, and its windows show them; a Mag Driver item with no build is not drawn on a shoulder; a dead shooter's weapon does not fire or spend a round.
+
+Not run headless: every drawing change below, and wading.
+
+- [ ] Give yourself a Mag Driver by command with no build (`/give @s bsp_weapons:mag_driver`) and look in F5: it shows in the hand like any item, not nowhere.
+- [ ] Hold a built one and swim, crawl under a slab, and glide with an elytra, in F5: it lies along your body with the muzzle past your head.
+- [ ] Left-click with it on the shoulder in F5: the swing does not turn the weapon aside.
+- [ ] Load one, then switch to another hotbar slot and look at your back in F5: the magazine's windows stay lit as they were; fire some rounds, switch away again: fewer are lit.
+- [ ] Drink a Potion of Invisibility with one on the shoulder and one on the back: both still show, as a held sword does.
+- [ ] Wade through ankle-deep water with it in hand: you cannot sprint. Dive and swim: full speed.
+- [ ] With two players each carrying one on the shoulder and one on the back, the colours and lamps of all four stay right from frame to frame.

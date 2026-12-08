@@ -113,6 +113,14 @@ public class PartItem extends Item {
             lines.add(Component.translatable("stat." + BspWeapons.MODID + "." + e.getKey().id()).withStyle(ChatFormatting.GRAY)
                     .append(Component.literal(" " + v).withStyle(ChatFormatting.AQUA)));
         }
+        com.mrgregles.bsp_weapons.parts.PartType type = WeaponData.partType(spec.type());
+        if (type != null && type.through() > 0) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".part_through", type.through()).withStyle(ChatFormatting.GRAY));
+        if (type != null && spec.kind() == com.mrgregles.bsp_weapons.parts.PartKind.STOCK && material.band() > 1) {
+            // what this stock's metal adds on a class whose magazine grows with it (D347, D357), class by class in id order
+            WeaponData.patterns().values().stream().filter(p -> p.stockRounds() > 0 && type.allowedOn(p.id())).sorted(java.util.Comparator.comparing(p -> p.id().toString()))
+                    .forEach(p -> lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ((material.band() - 1) * p.stockRounds() == 1 ? ".stock_round" : ".stock_rounds"), Component.translatable("item." + p.id().getNamespace() + "." + p.id().getPath()),
+                            signed((material.band() - 1) * p.stockRounds(), false).substring(1)).withStyle(ChatFormatting.GRAY)));
+        }
     }
 
     /** A change as the tooltip writes it: the flat amount, then the percentage. */

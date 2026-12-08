@@ -9,9 +9,9 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
-/** The mod's channel. Protocol 6 (it added a hit on a Test Dummy; 5 it added a class's wear and hip-fire spread, the scope and the glint; 4 how a class fires): the part data to the client (2 added the augments, 3 the fabricator's costs, ingredients and signatures). Players need the same protocol as the server. */
+/** The mod's channel. Protocol 7 (it added what a class's slug goes through, its early shot, shove, kick and no sprinting, and the weapon on a player's back; 6 a hit on a Test Dummy; 5 it added a class's wear and hip-fire spread, the scope and the glint; 4 how a class fires): the part data to the client (2 added the augments, 3 the fabricator's costs, ingredients and signatures). Players need the same protocol as the server. */
 public final class WeaponsNetwork {
-    public static final String PROTOCOL = "6";
+    public static final String PROTOCOL = "7";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(new ResourceLocation(BspWeapons.MODID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
     private WeaponsNetwork() {
@@ -32,6 +32,8 @@ public final class WeaponsNetwork {
                 .encoder(GlintPacket::encode).decoder(GlintPacket::decode).consumerNetworkThread(GlintPacket::handle).add();
         CHANNEL.messageBuilder(DummyHitPacket.class, 6, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(DummyHitPacket::encode).decoder(DummyHitPacket::decode).consumerNetworkThread(DummyHitPacket::handle).add();
+        CHANNEL.messageBuilder(BackCarryPacket.class, 7, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(BackCarryPacket::encode).decoder(BackCarryPacket::decode).consumerNetworkThread(BackCarryPacket::handle).add();
     }
 
     /** On a join (one player) or a reload (everyone): the part data the client draws and reads. */

@@ -60,14 +60,18 @@ public final class AssemblerLook {
     /** The Longshot Lance: 83 voxels with its longest stock, drawn at 0.57 model units a voxel. */
     public static final float LANCE_LENGTH = 83, LANCE_UNIT = 0.57f;
 
+    private static final net.minecraft.resources.ResourceLocation DRIVER = new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "mag_driver");
+    /** The Mag Driver: 121 voxels, drawn at 0.39 model units a voxel. */
+    public static final float DRIVER_LENGTH = 121, DRIVER_UNIT = 0.39f;
+
     /** A weapon's voxel under the dome and in the hologram as a share of the pistol's: every weapon lies as long as the pistol does. */
     public static float voxel(@javax.annotation.Nullable net.minecraft.resources.ResourceLocation pattern) {
-        return RIFLE.equals(pattern) ? PISTOL_LENGTH / RIFLE_LENGTH : LANCE.equals(pattern) ? PISTOL_LENGTH / LANCE_LENGTH : 1;
+        return RIFLE.equals(pattern) ? PISTOL_LENGTH / RIFLE_LENGTH : LANCE.equals(pattern) ? PISTOL_LENGTH / LANCE_LENGTH : DRIVER.equals(pattern) ? PISTOL_LENGTH / DRIVER_LENGTH : 1;
     }
 
     /** How much the weapon's own item model is scaled to lie at {@link #voxel}: its model is drawn at fewer units a voxel than a part's. */
     public static float fit(@javax.annotation.Nullable net.minecraft.resources.ResourceLocation pattern) {
-        return RIFLE.equals(pattern) ? voxel(pattern) / RIFLE_UNIT : LANCE.equals(pattern) ? voxel(pattern) / LANCE_UNIT : 1;
+        return RIFLE.equals(pattern) ? voxel(pattern) / RIFLE_UNIT : LANCE.equals(pattern) ? voxel(pattern) / LANCE_UNIT : DRIVER.equals(pattern) ? voxel(pattern) / DRIVER_UNIT : 1;
     }
 
     /** Where a part's middle lies from the weapon's middle, in that weapon's own voxels (x its width, y up, z forward). */
@@ -82,6 +86,18 @@ public final class AssemblerLook {
                 case GRIP -> new Vec3(1.5, -4, -25);
                 case OPTIC -> new Vec3(-3, 6.5, -9);
                 case STOCK -> new Vec3(1.5, 1.5, -33.5);
+            };
+        }
+        if (DRIVER.equals(pattern)) {
+            // measured from the middle of its model (the generator's bounds: x -7 to 14, y -31 to 18, z -38 to 83): the barrel
+            // out along the beam, the cell and the stock back in the hook, the grip under the beam, the optic at its sight's side
+            return switch (kind) {
+                case CORE -> new Vec3(-3.5, 20.5, -22.5);
+                case BARREL -> new Vec3(-3.5, 11.5, 27.5);
+                case CELL -> new Vec3(-3.5, -5.5, -50.5);
+                case GRIP -> new Vec3(-3.5, -1.5, 5.5);
+                case OPTIC -> new Vec3(8, 18.5, 8.5);
+                case STOCK -> new Vec3(-3.5, 4.5, -42.5);
             };
         }
         if (!RIFLE.equals(pattern)) return place(kind);

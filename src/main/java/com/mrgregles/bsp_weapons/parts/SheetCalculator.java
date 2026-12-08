@@ -47,7 +47,16 @@ public final class SheetCalculator {
             double base = pattern.base().get(Stat.DAMAGE);
             double change = sheet.get(Stat.DAMAGE) - base;
             if (change > 0) sheet.set(Stat.DAMAGE, base + change * pattern.damageGrowth());
-            sheet.set(Stat.DAMAGE, sheet.get(Stat.DAMAGE) * losses);
+        }
+        // a class's ceiling (D361): what its tier, parts and rolls give stops there; a part's loss then comes off whole, as it
+        // does below the ceiling (D258), and the chips act on the result
+        if (pattern != null && pattern.damageCap() > 0 && sheet.has(Stat.DAMAGE) && sheet.get(Stat.DAMAGE) > pattern.damageCap()) sheet.set(Stat.DAMAGE, pattern.damageCap());
+        if (shared) sheet.set(Stat.DAMAGE, sheet.get(Stat.DAMAGE) * losses);
+        // a class may hold more rounds for a stock of better metal (D347): whole rounds, one lot for each band above the first
+        if (pattern != null && pattern.stockRounds() > 0 && sheet.has(Stat.CAPACITY)) {
+            PartSpec stock = spec.part(PartKind.STOCK);
+            WeaponMaterial metal = stock == null ? null : WeaponData.material(stock.material());
+            if (metal != null && metal.band() > 1) sheet.set(Stat.CAPACITY, sheet.get(Stat.CAPACITY) + (metal.band() - 1) * pattern.stockRounds());
         }
         for (FittedChip chip : spec.augments()) {
             Augment a = WeaponData.augment(chip.augment());

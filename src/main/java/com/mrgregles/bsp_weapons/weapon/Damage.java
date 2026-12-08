@@ -27,6 +27,9 @@ public final class Damage {
     /** A projectile weapon's slug (D204): the same rules as the laser, its own name in a death message. */
     public static final ResourceKey<DamageType> SLUG = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "slug"));
 
+    /** The Mag Driver's slug (D331): the same rules again, its own name in a death message. */
+    public static final ResourceKey<DamageType> RAIL = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "rail"));
+
     private Damage() {
     }
 
@@ -44,6 +47,13 @@ public final class Damage {
 
     public static DamageSource slug(Level level, @Nullable Entity slug, @Nullable Entity shooter) {
         return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(SLUG), slug, shooter);
+    }
+
+    /** A hit dealt as the named kind of damage, or null where this server knows no such kind. */
+    @Nullable
+    public static DamageSource named(Level level, ResourceLocation type, @Nullable Entity shot, @Nullable Entity shooter) {
+        return level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(ResourceKey.create(Registries.DAMAGE_TYPE, type))
+                .map(holder -> new DamageSource(holder, shot, shooter)).orElse(null);
     }
 
     public static DamageSource laser(Level level, @Nullable Entity bolt, @Nullable Entity shooter) {

@@ -30,7 +30,8 @@ public class SlugEntity extends LaserBoltEntity implements IEntityAdditionalSpaw
 
     @Override
     protected DamageSource source(@Nullable Entity owner) {
-        return Damage.slug(level(), this, owner);
+        DamageSource named = dealtAs() == null ? null : Damage.named(level(), dealtAs(), this, owner);
+        return named != null ? named : Damage.slug(level(), this, owner);
     }
 
     /** Blocks between the rings a slug leaves behind it (D243). */

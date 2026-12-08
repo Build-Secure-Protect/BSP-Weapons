@@ -75,7 +75,7 @@ public class RifleGameTests {
         h.assertTrue(p != null && p.slots().equals(List.of(PartKind.BARREL, PartKind.CELL, PartKind.GRIP, PartKind.OPTIC, PartKind.STOCK)), "barrel, cell, grip, optic and stock");
         Sheet b = p.base();
         h.assertTrue(b.get(Stat.DAMAGE) == 3 && b.get(Stat.FIRE_RATE) == 8 && b.get(Stat.RANGE) == 40 && b.get(Stat.CAPACITY) == 60 && b.get(Stat.SPREAD) == 3 && b.get(Stat.HEAT_CAP) == 80 && b.get(Stat.RECHARGE) == 80 && b.get(Stat.DURABILITY) == 500, "the sheet as decided (D189): " + b);
-        h.assertTrue(ModItems.WEAPONS.length == 3 && ModItems.WEAPONS[1].equals("pulse_repeater_rifle") && ModItems.weapon(RIFLE) != null && ModItems.weapon(RIFLE).pattern().equals(RIFLE), "the rifle is an item");
+        h.assertTrue(ModItems.WEAPONS.length == 4 && ModItems.WEAPONS[1].equals("pulse_repeater_rifle") && ModItems.weapon(RIFLE) != null && ModItems.weapon(RIFLE).pattern().equals(RIFLE), "the rifle is an item");
         ItemStack engram = new ItemStack(ModItems.ENGRAMS.get(1).get());
         h.assertTrue(EngramItem.patternOf(engram) == p && EngramItem.patternOf(new ItemStack(ModItems.ENGRAMS.get(0).get())).id().equals(PISTOL), "its Engram names it, the pistol's the pistol");
         // the item: its durability, its charge and that it fires

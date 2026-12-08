@@ -26,6 +26,7 @@
   "shot_wear": 2,
   "hip_spread": 8,
   "damage_growth": 0.193,
+  "damage_cap": 50,
   "round": "bsp_weapons:heavy_slug",
   "signature": {
     "tag": "forge:ingots/illyrium",

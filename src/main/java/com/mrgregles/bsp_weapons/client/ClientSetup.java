@@ -34,6 +34,11 @@ public final class ClientSetup {
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_ENHANCER_ENTITY.get(), WeaponEnhancerRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_ASSEMBLER_ENTITY.get(), WeaponAssemblerRenderer::new);
         });
+        modBus.addListener((EntityRenderersEvent.AddLayers e) -> {
+            for (String skin : e.getSkins()) {
+                if (e.getSkin(skin) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer renderer) renderer.addLayer(new ShoulderLayer(renderer));
+            }
+        });
         modBus.addListener(WeaponHud::register);
         ScopeClient.register(modBus);
         // the ready cue (D245): a click, for the one holding the weapon only, on the tick its charge becomes complete
@@ -45,7 +50,7 @@ public final class ClientSetup {
             charged = full;
         });
         ScopeClient.CHARGE = () -> { var player = net.minecraft.client.Minecraft.getInstance().player; return player == null ? 0 : WeaponItem.chargeShare(player); };
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> PlanTab.forget());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> { PlanTab.forget(); com.mrgregles.bsp_weapons.weapon.BackCarry.forget(); });
         // the game slows a player who is using an item to a fifth, as with a drawn bow; firing a held weapon is not that
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.MovementInputUpdateEvent e) -> {
             if (e.getEntity().isUsingItem() && !e.getEntity().isPassenger() && e.getEntity().getUseItem().getItem() instanceof WeaponItem
@@ -57,18 +62,32 @@ public final class ClientSetup {
     }
 
     private static boolean charged;
-    private static Object tintTag;
-    private static long tintTick = Long.MIN_VALUE;
-    private static final int[] tints = new int[WeaponItem.TINT_COUNT];
+    private static final int TINT_STACKS = 4;
+    private static final Object[] tintTags = new Object[TINT_STACKS];
+    private static final net.minecraft.world.item.Item[] tintItems = new net.minecraft.world.item.Item[TINT_STACKS];
+    private static final long[] tintTicks = new long[TINT_STACKS];
+    private static final int[][] tints = new int[TINT_STACKS][WeaponItem.TINT_COUNT];
+    private static int tintLast, tintNext;
 
-    /** A pistol has about two hundred tinted quads: its colours are worked out once per stack and tick, not per quad. */
+    /**
+     * A pistol has about two hundred tinted quads: its colours are worked out once per stack and tick, not per quad.
+     * The last few stacks are kept, so a weapon in a hand, one on a back and another carrier's do not push each other out
+     * within a frame.
+     */
     private static int weaponTint(net.minecraft.world.item.ItemStack stack, int tint) {
         long now = WeaponItem.CLIENT_TIME.getAsLong();
-        if (stack.getTag() != tintTag || now != tintTick) {
-            tintTag = stack.getTag(); tintTick = now;
-            for (int i = 0; i < tints.length; i++) tints[i] = WeaponItem.colourOf(stack, i);
+        Object tag = stack.getTag();
+        int at = -1;
+        if (tintItems[tintLast] == stack.getItem() && tintTags[tintLast] == tag && tintTicks[tintLast] == now) at = tintLast;
+        else for (int i = 0; i < TINT_STACKS; i++) if (tintItems[i] == stack.getItem() && tintTags[i] == tag && tintTicks[i] == now) { at = i; break; }
+        if (at < 0) {
+            at = tintNext;
+            tintNext = (tintNext + 1) % TINT_STACKS;
+            tintItems[at] = stack.getItem(); tintTags[at] = tag; tintTicks[at] = now;
+            for (int i = 0; i < tints[at].length; i++) tints[at][i] = WeaponItem.colourOf(stack, i);
         }
-        return tint >= 0 && tint < tints.length ? tints[tint] : 0xFFFFFF;
+        tintLast = at;
+        return tint >= 0 && tint < tints[at].length ? tints[at][tint] : 0xFFFFFF;
     }
 
     private static void onClientSetup(FMLClientSetupEvent event) {
@@ -80,6 +99,8 @@ public final class ClientSetup {
             for (var w : ModItems.WEAPON_ITEMS) {
                 net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "chips"), (stack, level, entity, seed) -> WeaponItem.lampCount(stack));
                 net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "stock"), (stack, level, entity, seed) -> WeaponItem.stockShape(stack));
+                // a shoulder weapon held by a player is drawn by the shoulder layer, not in the hand (D366): only one the layer does draw
+                net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "shouldered"), (stack, level, entity, seed) -> entity instanceof net.minecraft.world.entity.player.Player && WeaponItem.onShoulder(stack) ? 1 : 0);
             }
         });
         // the nodes on a weapon's model fill with the charge of whoever is holding that very weapon, this player or another (D244)

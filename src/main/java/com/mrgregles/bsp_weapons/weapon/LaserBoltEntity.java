@@ -29,7 +29,11 @@ import net.minecraftforge.network.NetworkHooks;
  */
 public class LaserBoltEntity extends Projectile {
     private static final EntityDataAccessor<Integer> COLOUR = SynchedEntityData.defineId(LaserBoltEntity.class, EntityDataSerializers.INT);
-    private double damage = 4, piercing = 0, range = 24, travelled, push, blockDamage;
+    private double damage = 4, piercing = 0, range = 24, travelled, push, blockDamage, passLoss;
+    private int through, passed;
+    private final java.util.List<Entity> struck = new java.util.ArrayList<>();
+    @javax.annotation.Nullable
+    private net.minecraft.resources.ResourceLocation dealtAs;
 
     public LaserBoltEntity(EntityType<? extends LaserBoltEntity> type, Level level) {
         super(type, level);
@@ -67,6 +71,35 @@ public class LaserBoltEntity extends Projectile {
 
     public double push() {
         return push;
+    }
+
+    /**
+     * How many living things the shot goes on through, hurting each, and the share of its Damage it loses with each
+     * (D323); none for a shot that stops in the first thing it hits. A Test Dummy, a block, a player it may not hurt
+     * and anything not alive still stop it (D337), and so does a living thing met after the last it may hurt, unhurt.
+     */
+    public void through(int count, double loss) {
+        this.through = Math.max(0, Math.min(com.mrgregles.bsp_weapons.parts.Pattern.MAX_THROUGH, count));
+        this.passLoss = Double.isNaN(loss) ? 0 : Math.max(0, Math.min(1, loss));
+    }
+
+    public int through() {
+        return through;
+    }
+
+    /** The kind of damage the shot's class names for its hits (D331); none for its own. */
+    public void dealtAs(@javax.annotation.Nullable net.minecraft.resources.ResourceLocation type) {
+        this.dealtAs = type;
+    }
+
+    @javax.annotation.Nullable
+    public net.minecraft.resources.ResourceLocation dealtAs() {
+        return dealtAs;
+    }
+
+    /** How many living things the shot has gone through so far. */
+    public int passed() {
+        return passed;
     }
 
     /** Sets the flight and faces along it, so the first frame drawn is already right. */
@@ -111,14 +144,18 @@ public class LaserBoltEntity extends Projectile {
             discard();
             return;
         }
-        HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-        if (hit.getType() != HitResult.Type.MISS && travelled + reach(hit) > range) { // what this step would meet lies past the Range: the shot ends short of it
-            discard();
-            return;
-        }
-        if (hit.getType() != HitResult.Type.MISS && !net.minecraftforge.event.ForgeEventFactory.onProjectileImpact(this, hit)) {
+        // a shot that goes through what it hits may meet several things in one step: each is looked for in turn, nearest first
+        for (int met = 0; met <= through; met++) {
+            HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+            if (hit.getType() == HitResult.Type.MISS) break;
+            if (travelled + reach(hit) > range) { // what this step would meet lies past the Range: the shot ends short of it
+                discard();
+                return;
+            }
+            if (net.minecraftforge.event.ForgeEventFactory.onProjectileImpact(this, hit)) break;
             onHit(hit);
             if (isRemoved()) return;
+            if (!(hit instanceof EntityHitResult e) || !struck.contains(e.getEntity())) break; // only a thing gone through is followed by a second look
         }
         Vec3 next = position().add(move);
         setPos(next.x, next.y, next.z);
@@ -139,7 +176,7 @@ public class LaserBoltEntity extends Projectile {
 
     @Override
     protected boolean canHitEntity(Entity target) {
-        return super.canHitEntity(target) && !(target instanceof LaserBoltEntity) && target != getOwner();
+        return super.canHitEntity(target) && !(target instanceof LaserBoltEntity) && target != getOwner() && !struck.contains(target);
     }
 
     @Override
@@ -157,11 +194,16 @@ public class LaserBoltEntity extends Projectile {
                     return;
                 }
             }
+            if (through > 0 && passed >= through) { // it has hurt all it may: the next living thing stops it, unhurt
+                level().broadcastEntityEvent(this, (byte) 3);
+                discard();
+                return;
+            }
             var source = source(owner);
             float amount = Damage.amountFor(living, damage, piercing);
             if (living instanceof com.mrgregles.bsp_weapons.dummy.TestDummyEntity dummy) dummy.expectUnarmoured(damage); // it shows the shot before armour beside what got through
-            living.hurt(source, amount); // armour takes no wear from a laser (hurtArmor is not reachable from here); noted in the audit
-            if (push > 0 && living.isAlive()) {
+            boolean hurt = living.hurt(source, amount); // armour takes no wear from a laser (hurtArmor is not reachable from here); noted in the audit
+            if (hurt && push > 0 && living.isAlive()) { // a target that took nothing is not thrown either (D363)
                 // the Knockback chip (D74): thrown back along the shot; vanilla's 0.4 of a hit is about a block, so a block of push is another 0.4
                 Vec3 along = getDeltaMovement();
                 double flat = Math.sqrt(along.x * along.x + along.z * along.z);
@@ -169,6 +211,14 @@ public class LaserBoltEntity extends Projectile {
                     living.knockback(0.4 * push, -along.x / flat, -along.z / flat);
                     living.hurtMarked = true;
                 }
+            }
+            if (passed < through && !(living instanceof com.mrgregles.bsp_weapons.dummy.TestDummyEntity)) {
+                // it goes on, weaker (D323); a team mate is hurt and counted like anyone (D336), a dummy stops it (D337)
+                passed++;
+                struck.add(living);
+                damage *= 1 - passLoss;
+                level().broadcastEntityEvent(this, (byte) 3);
+                return;
             }
         }
         level().broadcastEntityEvent(this, (byte) 3);
