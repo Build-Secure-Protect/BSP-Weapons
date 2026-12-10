@@ -30,7 +30,7 @@ import net.minecraftforge.network.NetworkHooks;
 public class LaserBoltEntity extends Projectile {
     private static final EntityDataAccessor<Integer> COLOUR = SynchedEntityData.defineId(LaserBoltEntity.class, EntityDataSerializers.INT);
     private double damage = 4, piercing = 0, range = 24, travelled, push, blockDamage, passLoss;
-    private int through, passed;
+    private int through, passed, disruptTicks;
     private final java.util.List<Entity> struck = new java.util.ArrayList<>();
     @javax.annotation.Nullable
     private net.minecraft.resources.ResourceLocation dealtAs;
@@ -58,6 +58,15 @@ public class LaserBoltEntity extends Projectile {
     /** The blocks a hit throws the target back along the shot, on top of the ordinary knockback of a hit (D74). */
     public void push(double blocks) {
         this.push = Math.max(0, blocks);
+    }
+
+    /** The ticks a hit that lands leaves its target Disrupted, and no more than Disrupted (D385): an EMP Cell's doing; 0 for none. */
+    public void disrupt(int ticks) {
+        this.disruptTicks = Math.max(0, Math.min(Disruption.MAX_DISRUPT_TICKS, ticks));
+    }
+
+    public int disruptTicks() {
+        return disruptTicks;
     }
 
     /** The block damage a hit on a block adds to it (D26); none for a shot that does not damage blocks. */
@@ -203,6 +212,7 @@ public class LaserBoltEntity extends Projectile {
             float amount = Damage.amountFor(living, damage, piercing);
             if (living instanceof com.mrgregles.bsp_weapons.dummy.TestDummyEntity dummy) dummy.expectUnarmoured(damage); // it shows the shot before armour beside what got through
             boolean hurt = living.hurt(source, amount); // armour takes no wear from a laser (hurtArmor is not reachable from here); noted in the audit
+            if (hurt && disruptTicks > 0) Disruption.apply(living, owner, disruptTicks, false);
             if (hurt && push > 0 && living.isAlive()) { // a target that took nothing is not thrown either (D363)
                 // the Knockback chip (D74): thrown back along the shot; vanilla's 0.4 of a hit is about a block, so a block of push is another 0.4
                 Vec3 along = getDeltaMovement();

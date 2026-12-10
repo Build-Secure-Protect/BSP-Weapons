@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ICI",
+    "CNC",
+    "ICI"
+  ],
+  "key": {
+    "I": {
+      "tag": "forge:ingots/illyrium"
+    },
+    "C": {
+      "tag": "forge:ingots/charged_magnatite"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    }
+  },
+  "result": {
+    "item": "bsp_weapons:grounding_charm",
+    "count": 1
+  }
+}

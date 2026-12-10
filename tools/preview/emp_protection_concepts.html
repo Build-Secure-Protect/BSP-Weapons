@@ -1,0 +1,386 @@
+<title>EMP Protection Concepts</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: header with the shared switches; three turning voxel protection blocks side by side with their notes; a floor scene where a pulse stops a covered machine and one out of reach; three turning charms; the points to decide. BSP dark-board look, single theme by choice. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  header, .wrap { max-width: 1320px; margin: 0 auto 16px; }
+  header { display: grid; gap: 6px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0; color: var(--gold); text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 85ch; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 1050px) { .three { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--dim); min-width: 0; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 4px; flex-wrap: wrap; }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 0; color: var(--violet); }
+  .head small { font-family: var(--pixel); font-size: 17px; color: var(--muted); }
+  .stage { position: relative; background: var(--slot); aspect-ratio: 4 / 3; max-width: 100%; overflow: hidden; border-top: 1px solid var(--dim); border-bottom: 1px solid var(--dim); cursor: grab; touch-action: pan-y; }
+  .stage.lineup { aspect-ratio: 9 / 2; cursor: default; }
+  @media (max-width: 800px) { .stage.lineup { aspect-ratio: 1 / 1; } }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .stage .grid { position: absolute; inset: 0; background-image: linear-gradient(var(--dim) 1px, transparent 1px), linear-gradient(90deg, var(--dim) 1px, transparent 1px); background-size: 32px 32px; opacity: 0.3; pointer-events: none; }
+  .tag { position: absolute; transform: translate(-50%, 0); font-family: var(--pixel); font-size: 16px; line-height: 1; color: var(--text); background: rgba(12,14,18,0.8); border: 1px solid var(--dim); padding: 2px 6px; pointer-events: none; white-space: nowrap; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 8px 0 0; align-items: center; }
+  .group { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .k { font-family: var(--pixel); font-size: 17px; color: var(--muted); margin-right: 4px; }
+  button { font-family: var(--pixel); font-size: 17px; line-height: 1; color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 4px 8px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+  button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+  .details { padding: 10px 14px 14px; display: grid; gap: 8px; align-content: start; color: var(--muted); }
+  .details b { color: var(--text); font-weight: 500; }
+  .details ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+  .blurb { margin: 0; padding: 8px 14px 14px; color: var(--muted); max-width: 95ch; }
+  .points { padding: 4px 14px 14px; }
+  .points ol { margin: 0; padding-left: 22px; display: grid; gap: 7px; color: var(--muted); max-width: 100ch; }
+  .points li::marker { color: var(--gold); font-family: var(--pixel); }
+  .points b { color: var(--text); font-weight: 500; }
+  .stage.shot { aspect-ratio: 3 / 1; cursor: default; }
+  @media (max-width: 800px) { .stage.shot { aspect-ratio: 4 / 3; } }
+  .tag.hit { color: var(--gold); border-color: var(--gold); font-size: 20px; }
+  .tag.note { color: var(--teal); }
+  .card .controls { padding: 8px 14px; }
+  .stage.eye { aspect-ratio: 16 / 9; cursor: default; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+</style>
+
+<header>
+  <h1>EMP PROTECTION: THE BLOCK, ITS UPGRADES AND THE CHARM</h1>
+  <p>Three shapes for the block that stands near machines and brings them back sooner after an Arc Disruptor's pulse, and three for the charm a player wears. The block holds eight charges of Charged Magnatite and takes three upgrades: 7 seconds off with the first, 5 with the second, 3 with the third, instead of 10. CHARGES and UPGRADES show how each shape tells you its state from across a room (CHARGES also wears the charms down, to show them dimming). Drag a model to turn it.</p>
+  <div class="controls">
+    <div class="group"><span class="k">CHARGES</span><span data-g="charges"></span></div>
+    <div class="group"><span class="k">UPGRADES</span><span data-g="ups"></span></div>
+    <div class="group"><span class="k">TURN</span><span data-g="spin"></span></div>
+  </div>
+</header>
+
+<div class="wrap three">
+  <section class="card">
+    <div class="head"><h2>A: PYLON</h2><small>two blocks tall</small></div>
+    <div class="stage" data-stage="A"><div class="grid"></div></div>
+    <div class="details">
+      <ul>
+        <li><b>A column of insulators</b> on a square base, with a small cage and a lit ball on top: the Arc Disruptor's own muzzle, turned upright and made to stand guard.</li>
+        <li><b>The upgrades are three rings</b> that sit round the column, one above the next, each lit in its own colour when fitted.</li>
+        <li><b>The charges are eight lamps</b> round the base, two a side, with a feed port between each pair for a hopper or a pipe.</li>
+        <li>The easiest to spot in a base, and the only one that needs headroom.</li>
+      </ul>
+    </div>
+  </section>
+  <section class="card">
+    <div class="head"><h2>B: GROUND ANVIL</h2><small>one block</small></div>
+    <div class="stage" data-stage="B"><div class="grid"></div></div>
+    <div class="details">
+      <ul>
+        <li><b>A squat block with a copper coil</b> wound round a dark core, four gold posts at the corners and a lit cap on the core.</li>
+        <li><b>The upgrades are three cartridges</b> that slot into each side, lit when fitted.</li>
+        <li><b>The charges are a row of eight lamps</b> along the front and the back of the base.</li>
+        <li>The most like a machine. It sits well in a row of Mekanism or Thermal blocks.</li>
+      </ul>
+    </div>
+  </section>
+  <section class="card">
+    <div class="head"><h2>C: FARADAY LANTERN</h2><small>one block</small></div>
+    <div class="stage" data-stage="C"><div class="grid"></div></div>
+    <div class="details">
+      <ul>
+        <li><b>A round cage of eight bars</b> between two plates, with a lit ball hanging in the middle and a ring handle on top.</li>
+        <li><b>The eight bars are the eight charges</b>: a bar is lit while its charge is there, so the cage goes dark bar by bar as pulses are answered.</li>
+        <li><b>The upgrades are three rings</b> round the ball inside the cage, low, middle and high.</li>
+        <li>The lightest. Its whole look is its state, with nothing to read.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>WHAT IT DOES</h2><small>the block shown follows the SHOWN switch, the times follow UPGRADES</small></div>
+    <div class="controls">
+      <div class="group"><span class="k">SHOWN</span><span data-g="shown"></span></div>
+    </div>
+    <div class="stage shot" data-cover><div class="grid"></div></div>
+    <p class="blurb">A pulse bursts between two machines. The near one stands within four blocks of the protection block, inside the marked box; the far one does not. Both stop and lose their energy. The covered one starts again after <span data-secs></span>, the other after 10 seconds, and the block spends one of its charges for the whole pulse however many machines it covered. The block itself is never stopped. Time runs three times as fast here.</p>
+  </section>
+</div>
+
+<div class="wrap three">
+  <section class="card">
+    <div class="head"><h2>CHARM A: COIL RING</h2><small data-wear="A"></small></div>
+    <div class="stage" data-charm="A"><div class="grid"></div></div>
+    <div class="details"><ul>
+      <li><b>A ring of wound copper</b> with dark bindings and a lit stone held at its centre, on a gold loop.</li>
+      <li>The stone dims as the charm wears out.</li>
+    </ul></div>
+  </section>
+  <section class="card">
+    <div class="head"><h2>CHARM B: CAGE LOCKET</h2><small data-wear="B"></small></div>
+    <div class="stage" data-charm="B"><div class="grid"></div></div>
+    <div class="details"><ul>
+      <li><b>A tiny cage</b> of six bars between gold caps with a lit bead inside: the Faraday Lantern, small enough to wear.</li>
+      <li>The bead dims as the charm wears out.</li>
+    </ul></div>
+  </section>
+  <section class="card">
+    <div class="head"><h2>CHARM C: GROUND SPIKE</h2><small data-wear="C"></small></div>
+    <div class="stage" data-charm="C"><div class="grid"></div></div>
+    <div class="details"><ul>
+      <li><b>A pointed crystal</b> hanging tip down from a gold collar, with a turn of copper wire wound down it.</li>
+      <li>The crystal dims from the tip up as the charm wears out.</li>
+    </ul></div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>POINTS TO DECIDE</h2><small>"all defaults" takes the first sentence of each</small></div>
+    <div class="points">
+      <ol>
+        <li><b>The block's shape.</b> Default: C, Faraday Lantern. Others: A, Pylon; B, Ground Anvil; or parts of one on another.</li>
+        <li><b>The charm's shape.</b> Default: B, Cage Locket. Others: A, Coil Ring; C, Ground Spike.</li>
+        <li><b>The block with no upgrade.</b> Default: it covers nothing until the first upgrade is fitted, so the steps are 10, 7, 5 and 3 seconds and the block is the housing. Other: the bare block already brings a hit down to 9 seconds.</li>
+        <li><b>Fitting the upgrades.</b> Default: three different items, fitted in order by using each on the block; each needs the one before it, all three stay inside, and a sneaking empty hand takes the last one back out. Other: one upgrade item, used on the block up to three times.</li>
+        <li><b>No screen.</b> Default: the block has no screen of its own: ingots and upgrades go in by hand, hopper or pipe, and its state is read from the block itself and from a small plate that shows above it while you look at it, as the Test Dummy's does. Other: a small screen with a charge slot and three upgrade slots.</li>
+        <li><b>Its reach.</b> Default: a box, every machine no more than four blocks from it in each direction, and faint lines mark that box while you look at the block. Others: a ball four blocks in radius; or no lines.</li>
+        <li><b>Two blocks over one machine.</b> Default: only one answers a pulse, the better upgraded of those that still have a charge, and only it spends a charge. Other: every block in reach spends a charge.</li>
+        <li><b>The upgrades' price.</b> Default: each is made at a crafting table from a Weapon Core and four ingots: the first a Tier II Core and Magnatite, the second a Tier III Core and Charged Magnatite, the third a Tier V Core and Illyrium. Other: a tier cheaper each.</li>
+        <li><b>Names.</b> Default: the Faraday Warden, Damping Rings I, II and III, and the Grounding Charm. Others: Surge Anchor, Surge Coils and Null Locket; or your own.</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = window.THREE;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var GUNMETAL = 0x2E343D, GOLD = 0xD9B23A, DARK = 0x14181E, COPPER = 0xB87333, STEEL = 0x5B6470;
+  var UPC = [0x19D3B0, 0x4DA3FF, 0xFFD23A];
+  var state = { charges: 8, ups: 3, spin: !reduced && location.hash !== '#still', shown: 'C', wear: 0 };
+
+  function hash(x, y, z) { var h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; }
+  function Vox() { this.cubes = {}; }
+  Vox.prototype.fill = function (x0, y0, z0, x1, y1, z1, role) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) this.cubes[x + ',' + y + ',' + z] = role; return this; };
+  Vox.prototype.cut = function (x0, y0, z0, x1, y1, z1) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) delete this.cubes[x + ',' + y + ',' + z]; return this; };
+  // "pip1".."pip8" are the charge lamps, "up1".."up3" the upgrade seats, "core" the lit heart (dim with no charge), "wearN" a charm's stone
+  function colourOf(role) {
+    if (typeof role !== 'string') return [role, false];
+    if (role.slice(0, 3) === 'pip') return Number(role.slice(3)) <= state.charges ? [0x7CFFE6, true] : [0x123B36, false];
+    if (role.slice(0, 2) === 'up') { var n = Number(role.slice(2)); return n <= state.ups ? [UPC[n - 1], true] : [0x1D222A, false]; }
+    if (role === 'core') return state.charges > 0 && state.ups > 0 ? [0xD8FFF8, true] : (state.charges > 0 ? [0x2E8F8A, true] : [0x123B36, false]);
+    if (role === 'teal') return [0x19D3B0, true];
+    if (role.slice(0, 4) === 'wear') return Number(role.slice(4)) > state.wear ? [0x7CFFE6, true] : [0x123B36, false];
+    return [0xFF00FF, false];
+  }
+  var box = new T.BoxGeometry(1, 1, 1);
+  Vox.prototype.group = function () {
+    var self = this, lit = [], glow = [], g = new T.Group(), m = new T.Matrix4(), c = new T.Color();
+    Object.keys(this.cubes).forEach(function (k) { (colourOf(self.cubes[k])[1] ? glow : lit).push(k); });
+    [[lit, new T.MeshLambertMaterial()], [glow, new T.MeshBasicMaterial()]].forEach(function (pair) {
+      if (!pair[0].length) return;
+      var mesh = new T.InstancedMesh(box, pair[1], pair[0].length);
+      pair[0].forEach(function (k, i) {
+        var p = k.split(',').map(Number), h = hash(p[0], p[1], p[2]);
+        m.makeTranslation(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5); mesh.setMatrixAt(i, m);
+        c.setHex(colourOf(self.cubes[k])[0]); c.multiplyScalar(pair[1].isMeshBasicMaterial ? (h < 0.6 ? 1 : 0.88) : (h < 0.5 ? 1.0 : (h < 0.82 ? 0.84 : 1.14))); mesh.setColorAt(i, c);
+      });
+      mesh.instanceColor.needsUpdate = true; g.add(mesh);
+    });
+    return g;
+  };
+  Vox.prototype.bounds = function () { var b = new T.Box3(); Object.keys(this.cubes).forEach(function (k) { var p = k.split(',').map(Number); b.expandByPoint(new T.Vector3(p[0], p[1], p[2])); b.expandByPoint(new T.Vector3(p[0] + 1, p[1] + 1, p[2] + 1)); }); return b; };
+  // an upright round section about (cx, cz): r its radius, r0 a hole
+  function cyl(v, cx, cz, r, y0, y1, role, r0) {
+    r0 = r0 || 0; var R = Math.ceil(r) + 1;
+    for (var x = -R; x < R; x++) for (var z = -R; z < R; z++) { var d = Math.sqrt((x + 0.5) * (x + 0.5) + (z + 0.5) * (z + 0.5)); if (d > r || d < r0) continue; v.fill(cx + x, y0, cz + z, cx + x, y1, cz + z, role); }
+  }
+  function ball(v, cx, cy, cz, r, role) {
+    var R = Math.ceil(r) + 1;
+    for (var x = -R; x < R; x++) for (var y = -R; y < R; y++) for (var z = -R; z < R; z++) if (Math.sqrt((x + 0.5) * (x + 0.5) + (y + 0.5) * (y + 0.5) + (z + 0.5) * (z + 0.5)) <= r) v.fill(cx + x, cy + y, cz + z, cx + x, cy + y, cz + z, role);
+  }
+
+  // The blocks: 16 voxels to a block, x and z from 0 to 15, y up from 0.
+  function pylon() {
+    var v = new Vox(), i;
+    v.fill(1, 0, 1, 14, 3, 14, GUNMETAL).cut(1, 0, 1, 1, 3, 1).cut(14, 0, 1, 14, 3, 1).cut(1, 0, 14, 1, 3, 14).cut(14, 0, 14, 14, 3, 14);
+    v.fill(2, 4, 2, 13, 4, 13, GOLD).fill(3, 4, 3, 12, 4, 12, GUNMETAL).fill(1, 0, 2, 14, 0, 13, DARK).fill(2, 0, 1, 13, 0, 14, DARK);
+    [[4, 1, 1], [10, 1, 2], [14, 4, 3], [14, 10, 4], [10, 14, 5], [4, 14, 6], [1, 10, 7], [1, 4, 8]].forEach(function (p) {   // eight lamps, two a side
+      if (p[1] === 1 || p[1] === 14) v.fill(p[0], 1, p[1], p[0] + 1, 2, p[1], 'pip' + p[2]); else v.fill(p[0], 1, p[1], p[0], 2, p[1] + 1, 'pip' + p[2]);
+    });
+    v.fill(7, 1, 1, 8, 2, 1, DARK).fill(7, 1, 14, 8, 2, 14, DARK).fill(1, 1, 7, 1, 2, 8, DARK).fill(14, 1, 7, 14, 2, 8, DARK);                              // feed ports
+    cyl(v, 8, 8, 4.2, 5, 5, GUNMETAL); cyl(v, 8, 8, 2.2, 6, 24, DARK);
+    for (i = 0; i < 3; i++) { var y = 7 + i * 6; cyl(v, 8, 8, 4.6, y, y, STEEL, 2.2); cyl(v, 8, 8, 3.7, y + 1, y + 2, 'up' + (i + 1), 2.2); cyl(v, 8, 8, 4.6, y + 3, y + 3, STEEL, 2.2); }
+    cyl(v, 8, 8, 5.2, 25, 25, GOLD); cyl(v, 8, 8, 3.2, 26, 26, GUNMETAL);
+    for (i = 0; i <= 24; i++) { var t = i / 24, yy = Math.round(26 + 6 * t), rr = 2.4 + 2.6 * Math.sin(Math.PI * t); [0, 1, 2, 3].forEach(function (a) { var ang = Math.PI / 4 + a * Math.PI / 2, x = Math.floor(8 + rr * Math.cos(ang)), z = Math.floor(8 + rr * Math.sin(ang)); v.fill(x, yy, z, x, yy, z, STEEL); }); }
+    ball(v, 8, 29, 8, 1.9, 'core'); cyl(v, 8, 8, 1.6, 32, 32, GOLD);
+    return v;
+  }
+  function anvil() {
+    var v = new Vox(), i;
+    v.fill(0, 0, 0, 15, 5, 15, GUNMETAL).cut(0, 5, 0, 15, 5, 0).cut(0, 5, 15, 15, 5, 15).cut(0, 5, 0, 0, 5, 15).cut(15, 5, 0, 15, 5, 15);
+    v.fill(0, 0, 0, 15, 0, 15, DARK).fill(1, 5, 1, 14, 5, 14, GOLD).fill(2, 5, 2, 13, 5, 13, GUNMETAL);
+    for (i = 0; i < 8; i++) { v.fill(1 + i * 2, 2, 0, 1 + i * 2, 3, 0, 'pip' + (i + 1)); v.fill(14 - i * 2, 2, 15, 14 - i * 2, 3, 15, 'pip' + (i + 1)); }      // eight lamps front and back
+    [[2, 1], [7, 2], [12, 3]].forEach(function (c) { v.fill(0, 1, c[0] - 1, 0, 4, c[0] + 1, GOLD).fill(0, 2, c[0], 0, 3, c[0], 'up' + c[1]).fill(0, 1, c[0], 0, 1, c[0], 'up' + c[1]); v.fill(15, 1, c[0] - 1, 15, 4, c[0] + 1, GOLD).fill(15, 2, c[0], 15, 3, c[0], 'up' + c[1]).fill(15, 1, c[0], 15, 1, c[0], 'up' + c[1]); });   // three cartridges a side
+    for (i = 6; i <= 11; i++) cyl(v, 8, 8, i % 2 ? 6.1 : 6.6, i, i, i % 2 ? 0x8F5A28 : COPPER, 4.4);                                                       // the coil
+    cyl(v, 8, 8, 4.4, 6, 12, DARK); cyl(v, 8, 8, 3.4, 13, 13, STEEL); cyl(v, 8, 8, 2.4, 13, 14, 'core'); cyl(v, 8, 8, 3.4, 12, 12, GOLD, 2.4);
+    [[1, 1], [13, 1], [1, 13], [13, 13]].forEach(function (p) { v.fill(p[0], 6, p[1], p[0] + 1, 12, p[1] + 1, GOLD).fill(p[0], 9, p[1], p[0] + 1, 9, p[1] + 1, DARK).fill(p[0], 13, p[1], p[0] + 1, 13, p[1] + 1, STEEL); });
+    return v;
+  }
+  function lantern() {
+    var v = new Vox(), i;
+    cyl(v, 8, 8, 7.2, 0, 1, GUNMETAL); cyl(v, 8, 8, 7.2, 0, 0, DARK); cyl(v, 8, 8, 7.2, 1, 1, GOLD, 6.2);
+    cyl(v, 8, 8, 7.2, 13, 14, GUNMETAL); cyl(v, 8, 8, 7.2, 13, 13, GOLD, 6.2); cyl(v, 8, 8, 3.2, 15, 15, STEEL);
+    v.fill(6, 15, 7, 6, 17, 8, GOLD).fill(9, 15, 7, 9, 17, 8, GOLD).fill(6, 18, 7, 9, 18, 8, GOLD);                                                          // the ring handle
+    for (i = 0; i < 8; i++) { var ang = Math.PI / 8 + i * Math.PI / 4, x = Math.floor(8 + 6.3 * Math.cos(ang)), z = Math.floor(8 + 6.3 * Math.sin(ang)); v.fill(x, 2, z, x, 12, z, 'pip' + (i + 1)); }   // eight bars: the charges
+    cyl(v, 8, 8, 1.2, 2, 3, DARK); cyl(v, 8, 8, 1.2, 11, 12, DARK);
+    ball(v, 8, 7, 8, 2.5, 'core');
+    cyl(v, 8, 8, 4.4, 4, 4, 'up1', 3.4); cyl(v, 8, 8, 4.8, 7, 7, 'up2', 3.8); cyl(v, 8, 8, 4.4, 10, 10, 'up3', 3.4);                                        // three rings round the ball
+    return v;
+  }
+  var BLOCKS = { A: pylon, B: anvil, C: lantern };
+
+  // The charms: small things on a gold loop, about a dozen voxels tall.
+  function loop(v, y) { v.fill(-1, y, 0, 0, y + 3, 0, GOLD).cut(-1, y + 1, 0, 0, y + 2, 0).fill(-2, y + 1, 0, -2, y + 2, 0, GOLD).fill(1, y + 1, 0, 1, y + 2, 0, GOLD); }
+  function coilRing() {
+    var v = new Vox();
+    for (var x = -7; x < 7; x++) for (var y = -7; y < 7; y++) for (var z = -2; z < 2; z++) {
+      var d = Math.sqrt((x + 0.5) * (x + 0.5) + (y + 0.5) * (y + 0.5)), q = (d - 4.6) * (d - 4.6) + (z + 0.5) * (z + 0.5);
+      if (q <= 2.6) { var a = Math.atan2(y + 0.5, x + 0.5), band = Math.floor((a + Math.PI) / (Math.PI / 6)); v.fill(x, y, z, x, y, z, band % 3 === 0 ? DARK : (band % 3 === 1 ? COPPER : 0x8F5A28)); }
+    }
+    v.fill(-1, -1, -1, 0, 0, 0, 'wear10').fill(-2, -1, -1, -2, 0, 0, 'wear20').fill(1, -1, -1, 1, 0, 0, 'wear20').fill(-1, 1, -1, 0, 1, 0, 'wear25').fill(-1, -2, -1, 0, -2, 0, 'wear25');
+    v.fill(-3, -1, 0, -3, 0, 0, GOLD).fill(2, -1, 0, 2, 0, 0, GOLD).fill(-1, 2, 0, 0, 2, 0, GOLD).fill(-1, -3, 0, 0, -3, 0, GOLD);
+    v.fill(-1, 6, -1, 0, 6, 0, GOLD); loop(v, 7);
+    return v;
+  }
+  function cageLocket() {
+    var v = new Vox(), i;
+    function round(y0, y1, r, role, r0) { r0 = r0 || 0; for (var x = -5; x < 5; x++) for (var z = -5; z < 5; z++) { var d = Math.sqrt((x + 0.5) * (x + 0.5) + (z + 0.5) * (z + 0.5)); if (d <= r && d >= r0) v.fill(x, y0, z, x, y1, z, role); } }
+    round(-6, -5, 3.3, GOLD); round(-7, -7, 1.6, GOLD); round(4, 5, 3.3, GOLD); round(6, 6, 2.2, GOLD);
+    for (i = 0; i < 6; i++) { var ang = i * Math.PI / 3 + 0.3, x = Math.floor(3.1 * Math.cos(ang)), z = Math.floor(3.1 * Math.sin(ang)); v.fill(x, -4, z, x, 3, z, STEEL); }
+    ball(v, 0, -1, 0, 1.2, 'wear10'); ball(v, 0, 0, 0, 0.9, 'wear20');
+    v.fill(-1, -3, -1, 0, -3, 0, 'wear25').fill(-1, 1, -1, 0, 1, 0, 'wear20');
+    loop(v, 7);
+    return v;
+  }
+  function groundSpike() {
+    var v = new Vox(), i;
+    v.fill(-2, 4, -2, 1, 5, 1, GOLD).fill(-1, 6, -1, 0, 6, 0, GOLD);
+    for (i = 0; i < 10; i++) { var w = i < 6 ? 1 : (i < 9 ? 0 : -1), role = 'wear' + (i < 4 ? 25 : (i < 7 ? 15 : 5)); if (w === 1) v.fill(-2, 3 - i, -2, 1, 3 - i, 1, role); else if (w === 0) v.fill(-1, 3 - i, -1, 0, 3 - i, 0, role); else v.fill(-1, 3 - i, -1, -1, 3 - i, -1, role); }
+    v.cut(-2, 3, -2, -2, -2, -2).cut(1, 3, -2, 1, -2, -2).cut(-2, 3, 1, -2, -2, 1).cut(1, 3, 1, 1, -2, 1);
+    [[-3, 2, 0], [0, 1, 2], [2, 0, -1], [-1, -1, -3], [-3, -2, -1], [0, -3, 2]].forEach(function (p) { v.fill(p[0], p[1], p[2], p[0], p[1], p[2], COPPER); });
+    [[-3, 2, -1], [-1, 1, 2], [2, 0, 0], [0, -1, -3], [-3, -2, 0]].forEach(function (p) { v.fill(p[0], p[1], p[2], p[0], p[1], p[2], 0x8F5A28); });
+    loop(v, 7);
+    return v;
+  }
+  var CHARMS = { A: coilRing, B: cageLocket, C: groundSpike };
+
+  function lights(scene) {
+    scene.add(new T.HemisphereLight(0xC9D6E8, 0x1A1F27, 0.85));
+    var key = new T.DirectionalLight(0xFFF3DC, 0.75); key.position.set(30, 50, 40); scene.add(key);
+    var rim = new T.DirectionalLight(0x19D3B0, 0.2); rim.position.set(-30, 10, -40); scene.add(rim);
+  }
+  function fit(el, renderer, onSize) { function resize() { var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); onSize(r.width / r.height); } if (window.ResizeObserver) new ResizeObserver(resize).observe(el); else window.addEventListener('resize', resize); resize(); }
+
+  function stage(el, build, dist, tilt) {
+    var renderer = new T.WebGLRenderer({ antialias: false, alpha: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputEncoding = T.sRGBEncoding;
+    el.insertBefore(renderer.domElement, el.firstChild);
+    var scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 4 / 3, 0.1, 3000); lights(scene);
+    var holder = new T.Group(); scene.add(holder);
+    var st = { yaw: 0.7, dragging: false, lastX: 0, model: null };
+    el.addEventListener('pointerdown', function (ev) { st.dragging = true; st.lastX = ev.clientX; el.setPointerCapture(ev.pointerId); });
+    el.addEventListener('pointermove', function (ev) { if (!st.dragging) return; st.yaw += (ev.clientX - st.lastX) * 0.01; st.lastX = ev.clientX; });
+    el.addEventListener('pointerup', function () { st.dragging = false; }); el.addEventListener('pointercancel', function () { st.dragging = false; });
+    fit(el, renderer, function (aspect) { camera.aspect = aspect; camera.updateProjectionMatrix(); });
+    st.rebuild = function () {
+      if (st.model) holder.remove(st.model);
+      var v = build(), c = v.bounds().getCenter(new T.Vector3()), g = v.group(); g.position.copy(c).negate(); st.model = g; holder.add(g);
+      camera.position.set(0, dist * tilt, dist); camera.lookAt(0, 0, 0);
+    };
+    st.frame = function (dt) { if (state.spin && !st.dragging) st.yaw += dt * 0.5; holder.rotation.y = st.yaw; renderer.render(scene, camera); };
+    return st;
+  }
+  var stages = [];
+  Object.keys(BLOCKS).forEach(function (k) { stages.push(stage(document.querySelector('[data-stage="' + k + '"]'), BLOCKS[k], k === 'A' ? 92 : 62, 0.42)); });
+  Object.keys(CHARMS).forEach(function (k) { stages.push(stage(document.querySelector('[data-charm="' + k + '"]'), CHARMS[k], 52, 0.2)); });
+
+  // WHAT IT DOES: a floor in blocks (8 units to a block), the protection block, its box of reach, a covered machine and one outside it
+  var SECS = [10, 7, 5, 3];
+  var coverEl = document.querySelector('[data-cover]'), coverR = new T.WebGLRenderer({ antialias: false, alpha: true });
+  coverR.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); coverR.outputEncoding = T.sRGBEncoding; coverEl.insertBefore(coverR.domElement, coverEl.firstChild);
+  var coverScene = new T.Scene(), coverCam = new T.PerspectiveCamera(24, 3, 1, 3000); lights(coverScene);
+  fit(coverEl, coverR, function (aspect) {
+    var vf = 24 * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * aspect), d = 62 / Math.tan(hf / 2);
+    coverCam.aspect = aspect; coverCam.position.set(-d * 0.35, d * 0.55, 20 - d * 0.8); coverCam.lookAt(2, 10, 20); coverCam.updateProjectionMatrix();
+  });
+  var floor = new T.Mesh(new T.BoxGeometry(160, 1, 120), new T.MeshLambertMaterial({ color: 0x161B22 })); floor.position.set(0, -0.5, 20); coverScene.add(floor);
+  for (var gx = -80; gx <= 80; gx += 8) { var l1 = new T.Mesh(new T.BoxGeometry(0.3, 0.1, 120), new T.MeshBasicMaterial({ color: 0x2A2F3A })); l1.position.set(gx, 0.06, 20); coverScene.add(l1); }
+  for (var gz = -40; gz <= 80; gz += 8) { var l2 = new T.Mesh(new T.BoxGeometry(160, 0.1, 0.3), new T.MeshBasicMaterial({ color: 0x2A2F3A })); l2.position.set(0, 0.06, gz); coverScene.add(l2); }
+  var reach = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(72, 40, 72)), new T.LineBasicMaterial({ color: 0x19D3B0, transparent: true, opacity: 0.7 })); reach.position.set(-28, 20, 20); coverScene.add(reach);
+  var blockHolder = new T.Group(); blockHolder.position.set(-32, 0, 16); blockHolder.scale.setScalar(0.5); coverScene.add(blockHolder);
+  function machine(lit) {
+    var v = new Vox(); v.fill(0, 0, 0, 7, 7, 7, GUNMETAL).fill(0, 0, 0, 7, 0, 7, DARK).fill(0, 7, 0, 7, 7, 7, GOLD).fill(1, 7, 1, 6, 7, 6, GUNMETAL);
+    v.fill(1, 2, 0, 6, 5, 0, DARK).fill(2, 3, 0, 3, 4, 0, lit ? 0x19D3B0 : 0x10302C).fill(5, 3, 0, 5, 4, 0, lit ? 0xFFD23A : 0x3A3216).fill(2, 2, 0, 5, 2, 0, lit ? 0x19D3B0 : 0x10302C);
+    v.fill(2, 8, 2, 5, 9, 5, DARK).fill(3, 10, 3, 4, 10, 4, lit ? 0xFF6B5C : 0x3A1C18);
+    return v;
+  }
+  function litGroup(v) { var g = new T.Group(), m = new T.Matrix4(), c = new T.Color(), keys = Object.keys(v.cubes), mesh = new T.InstancedMesh(box, new T.MeshLambertMaterial(), keys.length); keys.forEach(function (k, i) { var p = k.split(',').map(Number); m.makeTranslation(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5); mesh.setMatrixAt(i, m); c.setHex(v.cubes[k]); mesh.setColorAt(i, c); }); mesh.instanceColor.needsUpdate = true; g.add(mesh); return g; }
+  var MACH = [[-8, 12], [36, 12]].map(function (p) { var on = litGroup(machine(true)), off = litGroup(machine(false)); [on, off].forEach(function (g) { g.position.set(p[0], 0, p[1]); coverScene.add(g); }); return { on: on, off: off, x: p[0] + 4, z: p[1] + 4 }; });
+  var burst = new T.Mesh(new T.SphereGeometry(1, 20, 14), new T.MeshBasicMaterial({ color: 0x7CFFE6, wireframe: true, transparent: true })); burst.position.set(18, 6, 16); coverScene.add(burst);
+  var ring = new T.Mesh(new T.RingGeometry(23.2, 24, 48), new T.MeshBasicMaterial({ color: 0x19D3B0, transparent: true, side: T.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.set(18, 0.12, 16); coverScene.add(ring);
+  function tag(cls) { var e = document.createElement('div'); e.className = 'tag ' + cls; e.style.display = 'none'; coverEl.appendChild(e); return e; }
+  var tags = [tag('note'), tag('note'), tag('hit'), tag('')], pv = new T.Vector3();
+  function place(e, x, y, z, text) { pv.set(x, y, z).project(coverCam); e.style.left = ((pv.x * 0.5 + 0.5) * 100) + '%'; e.style.top = ((-pv.y * 0.5 + 0.5) * 100) + '%'; e.textContent = text; e.style.display = ''; }
+  function ease(x) { x = Math.max(0, Math.min(1, x)); return 1 - (1 - x) * (1 - x); }
+  var clock = { t: 0 }, CYCLE = 5.6, HIT = 0.9, RATE = 3;
+  function coverFrame(dt) {
+    clock.t += dt; if (clock.t >= CYCLE) clock.t = reduced ? CYCLE - 0.3 : 0;
+    var a = clock.t - HIT, hit = a >= 0, secs = [state.charges > 0 ? SECS[state.ups] : 10, 10];
+    burst.visible = hit && a < 0.5; if (burst.visible) { burst.scale.setScalar(1 + 23 * ease(a / 0.35)); burst.material.opacity = Math.max(0, 1 - a / 0.5); }
+    ring.visible = hit; ring.material.opacity = hit ? Math.max(0.25, 0.9 - a * 0.5) : 0;
+    MACH.forEach(function (mc, i) {
+      var left = secs[i] - a * RATE, off = hit && left > 0; mc.on.visible = !off; mc.off.visible = off;
+      if (off) place(tags[i], mc.x, 15, mc.z, (i === 0 ? (secs[0] < 10 ? 'covered: ' : 'not covered: ') : 'out of reach: ') + 'back in ' + Math.ceil(left) + ' s'); else if (hit) place(tags[i], mc.x, 15, mc.z, 'running'); else tags[i].style.display = 'none';
+    });
+    if (hit && a < 1.6 && state.charges > 0 && state.ups > 0) place(tags[2], -28, 22 + Math.min(3, a * 6), 20, 'one charge spent: ' + (state.charges - 1) + ' left'); else tags[2].style.display = 'none';
+    if (hit && state.charges === 0) place(tags[3], -28, 20, 20, 'no charges: covers nothing'); else if (hit && state.ups === 0) place(tags[3], -28, 20, 20, 'no upgrade: covers nothing'); else tags[3].style.display = 'none';
+    coverR.render(coverScene, coverCam);
+  }
+  function rebuildCover() {
+    while (blockHolder.children.length) blockHolder.remove(blockHolder.children[0]);
+    blockHolder.add(BLOCKS[state.shown]().group());
+    document.querySelector('[data-secs]').textContent = (state.charges > 0 ? SECS[state.ups] : 10) + ' seconds';
+    ['A', 'B', 'C'].forEach(function (k) { document.querySelector('[data-wear="' + k + '"]').textContent = (30 - state.wear) + ' of 30 left'; });
+  }
+
+  function buttons(key, labels, get, set) {
+    var h = document.querySelector('[data-g="' + key + '"]');
+    labels.forEach(function (label, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.id = key + '-' + i; b.textContent = label;
+      b.addEventListener('click', function () { set(i); sync(); stages.forEach(function (s) { s.rebuild(); }); rebuildCover(); });
+      h.appendChild(b);
+    });
+    return function () { Array.prototype.forEach.call(h.querySelectorAll('button'), function (b, i) { b.setAttribute('aria-pressed', String(get() === i)); }); };
+  }
+  var CH = [0, 3, 8];
+  var syncs = [
+    buttons('charges', ['NONE', '3', '8'], function () { return CH.indexOf(state.charges); }, function (i) { state.charges = CH[i]; state.wear = [28, 15, 0][i]; }),
+    buttons('ups', ['NONE', 'I', 'II', 'III'], function () { return state.ups; }, function (i) { state.ups = i; }),
+    buttons('spin', ['ON', 'OFF'], function () { return state.spin ? 0 : 1; }, function (i) { state.spin = i === 0; }),
+    buttons('shown', ['A', 'B', 'C'], function () { return 'ABC'.indexOf(state.shown); }, function (i) { state.shown = 'ABC'[i]; })
+  ];
+  function sync() { syncs.forEach(function (f) { f(); }); }
+  sync(); stages.forEach(function (s) { s.rebuild(); }); rebuildCover();
+  var last = performance.now();
+  function frame(now) { var dt = Math.min(0.05, (now - last) / 1000); last = now; stages.forEach(function (s) { s.frame(dt); }); coverFrame(dt); requestAnimationFrame(frame); }
+  requestAnimationFrame(frame);
+})();
+</script>

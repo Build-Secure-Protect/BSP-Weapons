@@ -1,0 +1,18 @@
+{
+  "kind": "BARREL",
+  "modifiers": {
+    "BURST": {
+      "flat": -1
+    },
+    "RANGE": {
+      "percent": 50
+    },
+    "SHOT_SPEED": {
+      "percent": 50
+    }
+  },
+  "classes": [
+    "bsp_weapons:arc_disruptor"
+  ],
+  "cost": 3
+}

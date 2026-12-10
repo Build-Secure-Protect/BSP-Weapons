@@ -180,9 +180,10 @@ MATERIALS = [
 ]
 
 # ---- part types (D6): the shape and behaviour chosen at the parts machine ---------------------------------------------------
-STOCK_CLASSES = ["bsp_weapons:pulse_repeater_rifle", "bsp_weapons:longshot_lance", "bsp_weapons:mag_driver"]
+STOCK_CLASSES = ["bsp_weapons:pulse_repeater_rifle", "bsp_weapons:longshot_lance", "bsp_weapons:mag_driver", "bsp_weapons:arc_disruptor"]
 SLUG_CLASSES = ["bsp_weapons:longshot_lance", "bsp_weapons:mag_driver"]  # D214, D328: the Lance's own parts fit the Mag Driver too
 DRIVER_ONLY = ["bsp_weapons:mag_driver"]
+EMP_ONLY = ["bsp_weapons:arc_disruptor"]
 PART_TYPES = {
     "focused_barrel": {"kind": "BARREL", "modifiers": merge(pct(range=20), pct(spread=-30))},
     "scatter_barrel": {"kind": "BARREL", "modifiers": merge(pct(damage=15, spread=80), pct(range=-35))},
@@ -191,7 +192,8 @@ PART_TYPES = {
     "energy_cell": {"kind": "CELL", "modifiers": {}, "ammo": "energy"},
     "overcharge_cell": {"kind": "CELL", "modifiers": merge(pct(damage=12), pct(recharge=30, capacity=-25)), "ammo": "energy"},
     "magazine": {"kind": "CELL", "modifiers": merge(pct(capacity=20), pct(recharge=15)), "ammo": "rounds"},
-    "emp_cell": {"kind": "CELL", "modifiers": merge(pct(damage=-30), pct(capacity=10)), "ammo": "energy"},
+    # D385: on a weapon with no Disruption of its own its hits Disrupt for a second; on the Arc Disruptor it adds half again
+    "emp_cell": {"kind": "CELL", "modifiers": merge(pct(damage=-30), pct(capacity=10), pct(disruption=50)), "ammo": "energy", "disrupt": 1},
     "standard_grip": {"kind": "GRIP", "modifiers": {}},
     "light_grip": {"kind": "GRIP", "modifiers": merge(pct(fire_rate=12, spread=10), flat(durability=-60))},
     "heavy_grip": {"kind": "GRIP", "modifiers": merge(pct(spread=-20, fire_rate=-8), flat(durability=120))},
@@ -210,6 +212,10 @@ PART_TYPES = {
     # goes through one more living thing
     "breach_head": {"kind": "BARREL", "modifiers": merge(flat(block_damage=6), pct(damage=-10)), "classes": DRIVER_ONLY},
     "skewer_head": {"kind": "BARREL", "modifiers": pct(charge_time=20), "classes": DRIVER_ONLY, "passes_through": 1},
+    # D405: the Arc Disruptor's own emitters. A burst that reaches a block further and a Range a quarter less; a ball half again as
+    # fast and as far whose burst reaches a block less
+    "flood_cage": {"kind": "BARREL", "modifiers": merge(flat(burst=1), pct(range=-25)), "classes": EMP_ONLY},
+    "needle_coil": {"kind": "BARREL", "modifiers": merge(flat(burst=-1), pct(range=50, shot_speed=50)), "classes": EMP_ONLY},
 }
 # D100: the ingots or gems of the chosen material one part costs at the Weapon Fabricator
 PART_COST = {"BARREL": 3, "CELL": 2, "GRIP": 2, "OPTIC": 1, "STOCK": 2}
@@ -273,6 +279,25 @@ PATTERNS = {
         "damage_cap": 48,  # D361: what its tier, parts and rolls can give it, before chips
         "charge_in_wait": True,  # D362: the charge may begin during the wait, so a full shot comes every second and a half
         "signature": {"tag": "forge:ingots/charged_magnatite", "count": 8},  # D331
+    },
+    # D374 to D406: the Arc Disruptor, the EMP rifle: a second of charge, a ball that bursts three blocks wide
+    "arc_disruptor": {
+        "kind": "ENERGY",
+        "slots": ["BARREL", "CELL", "GRIP", "OPTIC", "STOCK"],
+        # D382: little damage, a pulse every two seconds, six to a Cell; D406: heat 100 with 25 a pulse
+        # its own four (D377, D382, D404): three seconds of Disruption, a quarter of the energy, a burst of three blocks, a block a tick
+        "base": {"DAMAGE": 2.0, "PIERCING": 0, "RANGE": 32, "FIRE_RATE": 0.5, "CHARGE_TIME": 1.0, "CAPACITY": 6, "RECHARGE": 100,
+                 "SPREAD": 1.0, "ZOOM": 1, "HEAT_CAP": 100, "BLOCK_DAMAGE": 0, "RICOCHETS": 0, "DURABILITY": 300,
+                 "DISRUPTION": 3, "DRAIN": 25, "BURST": 3, "SHOT_SPEED": 1.0},
+        "shot_heat": 25, "shot_wear": 2,
+        "damage_growth": 0.25,  # D382: 2 becomes about 4 at the very top
+        "no_sprint": True,  # D397
+        "carry": "back",  # D395: in the hands like the rifle, across the back in the hotbar
+        "damage_type": "bsp_weapons:emp",  # D389
+        # D386: a pulse costs four shots' worth of energy; D382: Disruption to 6 s and Drain to 50 % at the very top (Tier V, an S roll)
+        "pulse": {"energy": 4, "growth": 0.475, "disrupt_cap": 6, "drain_cap": 50},
+        "overheat": {"cool_seconds": 80, "lock_ticks": 200, "wear": 15},  # D406
+        "signature": {"tag": "forge:ingots/charged_magnatite", "count": 6},  # D389
     },
 }
 
@@ -348,6 +373,14 @@ def recipes():
         # Weapon Core of any tier (a Core with no tag is Tier I, so no tier is asked); the Enhancer a Tier II Core and Tetrium
         ("weapon_fabricator", shaped(["IRI", "IPI", "ICI"], {"I": {"tag": "forge:ingots/iron"}, "R": {"tag": "forge:storage_blocks/redstone"}, "P": {"item": "minecraft:piston"}, "C": {"item": "minecraft:crafting_table"}}, "bsp_weapons:weapon_fabricator")),
         ("weapon_assembler", shaped(["IGI", "IWI", "ICI"], {"I": {"tag": "forge:ingots/iron"}, "G": {"tag": "forge:glass_panes"}, "W": {"item": "bsp_weapons:weapon_core"}, "C": {"item": "minecraft:crafting_table"}}, "bsp_weapons:weapon_assembler")),
+        # D415: the Faraday Warden: four Illyrium, four Charged Magnatite and a Tier IV Weapon Core
+        ("faraday_warden", shaped(["ICI", "CWC", "ICI"], {"I": {"tag": "forge:ingots/illyrium"}, "C": {"tag": "forge:ingots/charged_magnatite"}, "W": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 4}}}, "bsp_weapons:faraday_warden")),
+        # D424: its three Damping Rings, each a Weapon Core and four ingots: Tier II and Magnatite, Tier III and Charged Magnatite, Tier V and Illyrium
+        ("damping_ring_1", shaped([" M ", "MWM", " M "], {"M": {"tag": "forge:ingots/magnatite"}, "W": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}}, "bsp_weapons:damping_ring_1")),
+        ("damping_ring_2", shaped([" M ", "MWM", " M "], {"M": {"tag": "forge:ingots/charged_magnatite"}, "W": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 3}}}, "bsp_weapons:damping_ring_2")),
+        ("damping_ring_3", shaped([" M ", "MWM", " M "], {"M": {"tag": "forge:ingots/illyrium"}, "W": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 5}}}, "bsp_weapons:damping_ring_3")),
+        # D415: the Grounding Charm: four Illyrium, four Charged Magnatite and a Nether Star
+        ("grounding_charm", shaped(["ICI", "CNC", "ICI"], {"I": {"tag": "forge:ingots/illyrium"}, "C": {"tag": "forge:ingots/charged_magnatite"}, "N": {"item": "minecraft:nether_star"}}, "bsp_weapons:grounding_charm")),
         ("weapon_enhancer", shaped(["TAT", "TWT", "TRT"], {"T": {"tag": "forge:ingots/tetrium"}, "A": {"item": "minecraft:amethyst_shard"}, "W": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "R": {"tag": "forge:storage_blocks/redstone"}}, "bsp_weapons:weapon_enhancer")),
     ]
     for name, p in PATTERNS.items():  # D102: a class's Engram from a Blank Engram and its signature material
@@ -370,6 +403,11 @@ UNLOCKS = {
     "weapon_fabricator": [{"items": ["minecraft:piston"]}],
     "weapon_assembler": [{"items": ["bsp_weapons:weapon_core"]}],
     "weapon_enhancer": [{"tag": "forge:ingots/tetrium"}],
+    "faraday_warden": [{"tag": "forge:ingots/illyrium"}],
+    "grounding_charm": [{"items": ["minecraft:nether_star"]}],
+    "damping_ring_1": [{"items": ["bsp_weapons:faraday_warden"]}],
+    "damping_ring_2": [{"items": ["bsp_weapons:faraday_warden"]}],
+    "damping_ring_3": [{"items": ["bsp_weapons:faraday_warden"]}],
     "blank_engram": [{"tag": "forge:ingots/iron"}, {"tag": "forge:dusts/redstone"}],
 }
 
@@ -412,9 +450,9 @@ RARE_TABLES = ["minecraft:chests/stronghold_*", "minecraft:chests/bastion_*", "m
 
 
 # D191: how likely each class's Engram is against the others when a chest gives one: the rifle's half as likely as the pistol's
-LOOT_WEIGHT = {"laser_pistol": 2, "pulse_repeater_rifle": 1, "longshot_lance": 1, "mag_driver": 1}  # D331: at the Lance's chance
+LOOT_WEIGHT = {"laser_pistol": 2, "pulse_repeater_rifle": 1, "longshot_lance": 1, "mag_driver": 1, "arc_disruptor": 1}  # D331: at the Lance's chance
 # D213: the classes whose Engram the ordinary chests never hold; the rare chests' rule and the mod's own table do
-RARE_ONLY = {"longshot_lance", "mag_driver"}
+RARE_ONLY = {"longshot_lance", "mag_driver", "arc_disruptor"}  # D389: at the Lance's chance
 
 
 def loot_modifiers():
@@ -442,6 +480,12 @@ def loot_modifiers():
 LOOT = Path(__file__).resolve().parent.parent / "src/main/resources/data/bsp_weapons/loot_tables/blocks"
 
 
+EMP_PROOF = ['bsp_core:shatter_totem', 'bsp_core:anti_totem', 'bsp_core:decoy_totem', 'bsp_core:demo_totem', 'bsp_core:plasma_injector', 'bsp_core:totem_projector', 'bsp_core:projector_base', 'bsp_core:plasma_extractor', 'bsp_core:plasma_interface', 'bsp_core:plasma_repeater', 'bsp_core:plasma_valve', 'bsp_core:plasma_battery_1', 'bsp_core:plasma_battery_2', 'bsp_core:plasma_battery_3', 'bsp_core:plasma_battery_4']
+
+# an Induction Matrix is reached through its port alone: its cells and providers are inside it, and its casing holds nothing
+BATTERIES = ['mekanism:basic_energy_cube', 'mekanism:advanced_energy_cube', 'mekanism:elite_energy_cube', 'mekanism:ultimate_energy_cube', 'mekanism:creative_energy_cube', 'mekanism:induction_port', 'evolvedmekanism:overclocked_energy_cube', 'evolvedmekanism:quantum_energy_cube', 'evolvedmekanism:dense_energy_cube', 'evolvedmekanism:multiversal_energy_cube', 'thermal:energy_cell', 'powah:energy_cell_starter', 'powah:energy_cell_basic', 'powah:energy_cell_hardened', 'powah:energy_cell_blazing', 'powah:energy_cell_niotic', 'powah:energy_cell_spirited', 'powah:energy_cell_nitro', 'powah:energy_cell_creative', 'powah:ender_cell_starter', 'powah:ender_cell_basic', 'powah:ender_cell_hardened', 'powah:ender_cell_blazing', 'powah:ender_cell_niotic', 'powah:ender_cell_spirited', 'powah:ender_cell_nitro', 'enderio:basic_capacitor_bank', 'enderio:advanced_capacitor_bank', 'enderio:vibrant_capacitor_bank', 'rftoolspower:cell1', 'rftoolspower:cell2', 'rftoolspower:cell3', 'rftoolspower:dimensionalcell_simple', 'rftoolspower:dimensionalcell', 'rftoolspower:dimensionalcell_advanced', 'rftoolspower:dimensionalcell_creative', 'fluxnetworks:basic_flux_storage', 'fluxnetworks:herculean_flux_storage', 'fluxnetworks:gargantuan_flux_storage', 'ae2:energy_cell', 'ae2:dense_energy_cell', 'ae2:creative_energy_cell', 'megacells:mega_energy_cell', 'electrodynamics:batterybox', 'electrodynamics:lithiumbatterybox', 'electrodynamics:carbynebatterybox', 'createaddition:accumulator', 'createaddition:modular_accumulator', 'integrateddynamics:energy_battery', 'integrateddynamics:energy_battery_creative', 'wormhole:basic_energy_cell', 'wormhole:advanced_energy_cell', 'wormhole:creative_energy_cell', 'nuclearscience:quantumcapacitor', 'railcraft:nickel_iron_battery', 'railcraft:nickel_zinc_battery', 'railcraft:zinc_carbon_battery', 'railcraft:zinc_silver_battery']
+
+
 def main():
     LOOT.mkdir(parents=True, exist_ok=True)
     (LOOT / "weapon_assembler.json").write_text(json.dumps({
@@ -460,13 +504,17 @@ def main():
         "type": "minecraft:block",
         "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "bsp_weapons:range_target"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
     }, indent=2) + "\n")
+    (LOOT / "faraday_warden.json").write_text(json.dumps({
+        "type": "minecraft:block",
+        "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "bsp_weapons:faraday_warden"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
+    }, indent=2) + "\n")
     # D299: the Range Target is mined with a pickaxe, any pickaxe; so are the machines and their second halves, which ask for
     # the right tool and dropped nothing while no tag named one
     mineable = Path(__file__).resolve().parent.parent / "src/main/resources/data/minecraft/tags/blocks/mineable"
     mineable.mkdir(parents=True, exist_ok=True)
-    (mineable / "pickaxe.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:range_target"] + [f"bsp_weapons:{b}" for b in (
+    (mineable / "pickaxe.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:range_target", "bsp_weapons:faraday_warden"] + [f"bsp_weapons:{b}" for b in (
         "weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console")]}, indent=2) + "\n")
-    print("loot_tables: 4 (+1 mining tag)")
+    print("loot_tables: 5 (+1 mining tag)")
     dt = OUT.parent / "damage_type"
     dt.mkdir(parents=True, exist_ok=True)
     for name in ("laser", "slug", "rail"):  # the lance of an energy weapon; the slug of a projectile weapon (D204); the Mag Driver's (D331)
@@ -474,16 +522,39 @@ def main():
     # the pierced share skips armour by the maths in Damage, so the type itself bypasses armour; Projectile Protection applies
     tags = Path(__file__).resolve().parent.parent / "src/main/resources/data/minecraft/tags/damage_type"
     tags.mkdir(parents=True, exist_ok=True)
+    # D389: an EMP's pulse, and a shock whose shooter has gone. Armour counts against both whole, so neither bypasses it
+    for name in ("emp", "emp_shock"):
+        (dt / f"{name}.json").write_text(json.dumps({"message_id": f"bsp_weapons.{name}", "exhaustion": 0.1, "scaling": "when_caused_by_living_non_player"}, indent=2) + "\n")
     for tag in ("bypasses_armor", "is_projectile", "bypasses_cooldown"):
-        (tags / f"{tag}.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:laser", "bsp_weapons:slug", "bsp_weapons:rail"]}, indent=2) + "\n")
-    print("damage_type: 3 (+3 tags)")
+        # an EMP's two kinds are told from a refused hit by whether they hurt, so they too land whatever was hit a moment before
+        values = ["bsp_weapons:laser", "bsp_weapons:slug", "bsp_weapons:rail"] + (["bsp_weapons:emp", "bsp_weapons:emp_shock"] if tag == "bypasses_cooldown" else [])
+        (tags / f"{tag}.json").write_text(json.dumps({"replace": False, "values": values}, indent=2) + "\n")
+    # D379: what an EMP grounds or empties on a Disrupted player. Other mods' items are optional entries, so the tags load without them
+    item_tags = OUT.parent / "tags" / "items"
+    item_tags.mkdir(parents=True, exist_ok=True)
+    for tag, ids in (("emp_grounded", ("create_jetpack:jetpack", "create_jetpack:netherite_jetpack")),
+                     ("emp_emptied", ("powersuits:powerarmor_head", "powersuits:powerarmor_torso", "powersuits:powerarmor_legs", "powersuits:powerarmor_feet", "powersuits:powerfist"))):
+        (item_tags / f"{tag}.json").write_text(json.dumps({"replace": False, "values": [{"id": i, "required": False} for i in ids]}, indent=2) + "\n")
+    # D413, D416: Curios gives players no slot by itself, so this mod's data gives them one charm slot, and the Grounding Charm
+    # goes in it by Curios' own tag. Without Curios the game reads neither file
+    curios = OUT.parent / "curios" / "entities"
+    curios.mkdir(parents=True, exist_ok=True)
+    (curios / "charm.json").write_text(json.dumps({"entities": ["player"], "slots": ["charm"]}, indent=2) + "\n")
+    curio_tags = OUT.parent.parent / "curios" / "tags" / "items"
+    curio_tags.mkdir(parents=True, exist_ok=True)
+    (curio_tags / "charm.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:grounding_charm"]}, indent=2) + "\n")
+    print("damage_type: 5 (+3 tags, +2 item tags); curios: 1 slot file, 1 tag")
     # D26: blocks no shot ever breaks, whatever the regions say; a datapack can add to it. BSP-Core's are named as optional
     # entries, so the tag loads without that mod's blocks too
     proof = Path(__file__).resolve().parent.parent / "src/main/resources/data/bsp_weapons/tags/blocks"
     proof.mkdir(parents=True, exist_ok=True)
     (proof / "shot_proof.json").write_text(json.dumps({"replace": False, "values": [
         {"id": "bsp_core:shatter_totem", "required": False}, {"id": "bsp_core:anti_totem", "required": False}, "bsp_weapons:range_target"]}, indent=2) + "\n")
-    print("block tags: 1")
+    # D399: blocks no EMP stops or empties, whatever they hold: BSP-Core's totems, its Projector and its plasma blocks. A pack maker can add to it
+    (proof / "emp_proof.json").write_text(json.dumps({"replace": False, "values": [{"id": i, "required": False} for i in EMP_PROOF] + ["bsp_weapons:faraday_warden"]}, indent=2) + "\n")  # D412: nor a Warden
+    # D407, D426: the pack's energy storage blocks, which lose a tenth of what they hold to a burst where a machine loses all
+    (proof / "batteries.json").write_text(json.dumps({"replace": False, "values": [{"id": i, "required": False} for i in BATTERIES]}, indent=2) + "\n")
+    print("block tags: 3")
     # BSP-Core declares no forge ingot tags for its metals (request WP-R3 asks it to); until then this mod declares them
     ingot_tags = Path(__file__).resolve().parent.parent / "src/main/resources/data/forge/tags/items/ingots"
     ingot_tags.mkdir(parents=True, exist_ok=True)

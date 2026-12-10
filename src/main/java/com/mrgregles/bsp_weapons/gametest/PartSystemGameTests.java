@@ -83,7 +83,10 @@ public class PartSystemGameTests {
         }
         Pattern p = WeaponData.pattern(id("laser_pistol"));
         h.assertTrue(p.slots().equals(List.of(PartKind.BARREL, PartKind.CELL, PartKind.GRIP, PartKind.OPTIC)), "the pistol's slots");
-        for (Stat s : Stat.values()) h.assertTrue(p.base().has(s), "the pistol's base sheet sets " + s.id());
+        for (Stat s : Stat.values()) { // the four an EMP class alone has are not a pistol's to set
+            if (s == Stat.DISRUPTION || s == Stat.DRAIN || s == Stat.BURST || s == Stat.SHOT_SPEED) h.assertTrue(p.base().get(s) == 0, "a pistol has no " + s.id());
+            else h.assertTrue(p.base().has(s), "the pistol's base sheet sets " + s.id());
+        }
         h.succeed();
     }
 

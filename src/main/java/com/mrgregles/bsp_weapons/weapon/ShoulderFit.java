@@ -14,17 +14,20 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Where a shoulder weapon's model meets its carrier, read from {@code assets/bsp_weapons/shoulder_weapons.json}, which
- * the model generator writes beside the models: the model units a voxel takes, and two points measured from the model's
- * middle in model units, the one that rests on the shoulder and the one that lies on the middle of the back.
+ * Where the model of a weapon drawn on its carrier meets them, read from {@code assets/bsp_weapons/shoulder_weapons.json},
+ * which the model generator writes beside the models: the model units a voxel takes, and two points measured from the
+ * model's middle in model units, the one that rests on the shoulder and the one that lies on the middle of the back. A
+ * weapon that only hangs across the back (D395) names no shoulder point.
  */
 public final class ShoulderFit {
-    /** {@code unit}: model units a voxel. {@code shoulder} and {@code middle}: x, y, z from the model's middle, in model units. {@code length} and {@code height}: the model's, in voxels. */
-    public record Fit(float unit, float[] shoulder, float[] middle, float length, float height) {
+    /** {@code unit}: model units a voxel. {@code shoulder} and {@code middle}: x, y, z from the model's middle, in model units; the middle's own for a weapon with no shoulder point. {@code length} and {@code height}: the model's, in voxels. {@code depth}: the voxels from the middle point to the side that lies on the back. */
+    public record Fit(float unit, float[] shoulder, float[] middle, float length, float height, float depth) {
     }
 
     /** A player is 32 pixels tall and a weapon's voxel is the Laser Pistol's in the hand: 0.27 of a pixel (D40). */
     public static final float VOXEL_PIXELS = 0.27f;
+    /** The depth of a weapon whose fit names none: the Mag Driver's seven voxels. */
+    public static final float DEPTH = 7;
     private static final Map<String, Fit> FITS = new HashMap<>();
 
     static {
@@ -34,11 +37,13 @@ public final class ShoulderFit {
                 for (var e : root.entrySet()) {
                     JsonObject o = e.getValue().getAsJsonObject();
                     float unit = o.get("unit").getAsFloat();
-                    if (unit > 0 && unit <= 1) FITS.put(e.getKey(), new Fit(unit, point(o.getAsJsonArray("shoulder")), point(o.getAsJsonArray("middle")), o.get("length").getAsFloat(), o.get("height").getAsFloat()));
+                    float[] middle = point(o.getAsJsonArray("middle"));
+                    float depth = o.has("depth") ? o.get("depth").getAsFloat() : DEPTH;
+                    if (unit > 0 && unit <= 1 && depth >= 0 && depth <= 32) FITS.put(e.getKey(), new Fit(unit, o.has("shoulder") ? point(o.getAsJsonArray("shoulder")) : middle, middle, o.get("length").getAsFloat(), o.get("height").getAsFloat(), depth));
                 }
             }
         } catch (Exception e) {
-            BspWeapons.LOGGER.error("BSP-Weapons: the shoulder weapons' fit could not be read; they are not drawn on the body ({})", e.toString());
+            BspWeapons.LOGGER.error("BSP-Weapons: the fit of the weapons drawn on the body could not be read; they are not drawn there ({})", e.toString());
         }
     }
 

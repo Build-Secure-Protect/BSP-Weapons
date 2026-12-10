@@ -88,14 +88,22 @@ public final class Jei implements IModPlugin {
         registration.addIngredientInfo(ModItems.WEAPON_FABRICATOR.get(), info(MACHINES[2]));
         registration.addIngredientInfo(ModItems.TEST_DUMMY.get(), info("test_dummy"));
         registration.addIngredientInfo(ModItems.RANGE_TARGET.get(), info("range_target"));
-        // the Mag Driver and its Engram (D358): how it is carried and fired
-        net.minecraft.resources.ResourceLocation driver = new net.minecraft.resources.ResourceLocation(BspWeapons.MODID, "mag_driver");
+        // the Mag Driver and the Arc Disruptor, each with its Engram (D358): how it is carried and fired, and what its shot does
         for (int i = 0; i < ModItems.WEAPONS.length; i++) {
-            if (!ModItems.WEAPONS[i].equals(driver.getPath())) continue;
+            if (!INFO_WEAPONS.contains(ModItems.WEAPONS[i])) continue;
             registration.addIngredientInfo(java.util.List.of(new net.minecraft.world.item.ItemStack(ModItems.WEAPON_ITEMS.get(i).get()), new net.minecraft.world.item.ItemStack(ModItems.ENGRAMS.get(i).get())),
-                    mezz.jei.api.constants.VanillaTypes.ITEM_STACK, info("mag_driver"));
+                    mezz.jei.api.constants.VanillaTypes.ITEM_STACK, Component.translatable("jei." + BspWeapons.MODID + ".info." + ModItems.WEAPONS[i]));
         }
+        // the Faraday Warden with its three Damping Rings, and the Grounding Charm
+        java.util.List<net.minecraft.world.item.ItemStack> warden = new java.util.ArrayList<>();
+        warden.add(new net.minecraft.world.item.ItemStack(ModItems.FARADAY_WARDEN.get()));
+        for (var ring : ModItems.DAMPING_RINGS) warden.add(new net.minecraft.world.item.ItemStack(ring.get()));
+        registration.addIngredientInfo(warden, mezz.jei.api.constants.VanillaTypes.ITEM_STACK, info("faraday_warden"));
+        registration.addIngredientInfo(ModItems.GROUNDING_CHARM.get(), info("grounding_charm"));
     }
+
+    /** The weapon classes with a page of their own. */
+    public static final java.util.List<String> INFO_WEAPONS = java.util.List.of("mag_driver", "arc_disruptor");
 
     private static Component info(String machine) {
         return Component.translatable("jei." + BspWeapons.MODID + ".info." + machine);

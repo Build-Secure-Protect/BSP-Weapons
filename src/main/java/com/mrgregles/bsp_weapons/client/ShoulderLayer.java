@@ -21,7 +21,8 @@ import org.joml.Quaternionf;
 
 /**
  * Draws a shoulder weapon on a player (D339, D345): on the shoulder of the arm whose hand holds it, pointing where the
- * carrier looks, and across the back while it waits in the hotbar. Both hang from the body. In a player's hands the
+ * carrier looks, and across the back while it waits in the hotbar. Both hang from the body. A slung weapon (D395) is
+ * drawn across the back the same way and in the hands by the game. In a player's hands the
  * weapon's model is one whose in-hand transforms in third person draw nothing; this layer asks for the bare model and
  * places it by the points the model generator measured.
  */
@@ -48,7 +49,7 @@ public class ShoulderLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
             if (fit != null) {
                 pose.pushPose();
                 getParentModel().body.translateAndRotate(pose);
-                pose.translate(0, 6 * PIXEL, (2 + 7 * ShoulderFit.VOXEL_PIXELS) * PIXEL); // the middle of the back, the weapon's near side on it
+                pose.translate(0, 6 * PIXEL, (2 + fit.depth() * ShoulderFit.VOXEL_PIXELS) * PIXEL); // the middle of the back, the weapon's near side on it
                 pose.mulPose(SLUNG);
                 place(pose, fit, fit.middle());
                 draw(player, slung, pose, buffers, light);

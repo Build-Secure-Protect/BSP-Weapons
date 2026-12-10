@@ -63,6 +63,16 @@ public final class ModBlocks {
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.target.RangeTargetBlockEntity>> RANGE_TARGET_ENTITY = BLOCK_ENTITIES.register("range_target",
             () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.target.RangeTargetBlockEntity::new, RANGE_TARGET.get()).build(null));
 
+    /** The Faraday Warden (D409): a machine's hardness, mined with a pickaxe; it gives light only while it holds a charge. */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.warden.FaradayWardenBlock> FARADAY_WARDEN = BLOCKS.register("faraday_warden",
+            () -> new com.mrgregles.bsp_weapons.warden.FaradayWardenBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5f, 6.0f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()
+                    .lightLevel(s -> s.getValue(com.mrgregles.bsp_weapons.warden.FaradayWardenBlock.CHARGES) > 0 ? com.mrgregles.bsp_weapons.warden.FaradayWardenBlock.GLOW : 0)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.warden.FaradayWardenBlockEntity>> FARADAY_WARDEN_ENTITY = BLOCK_ENTITIES.register("faraday_warden",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.warden.FaradayWardenBlockEntity::new, FARADAY_WARDEN.get()).build(null));
+    public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.warden.FaradayWardenMenu>> FARADAY_WARDEN_MENU = MENUS.register("faraday_warden",
+            () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.warden.FaradayWardenMenu(windowId, inventory, data.readBlockPos())));
+
     private ModBlocks() {
     }
 

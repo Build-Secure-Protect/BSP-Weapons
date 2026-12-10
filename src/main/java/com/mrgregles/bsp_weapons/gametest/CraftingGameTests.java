@@ -89,7 +89,7 @@ public class CraftingGameTests {
 
     @GameTest(template = EMPTY, batch = "crafting")
     public void each_recipe_is_unlocked_in_the_recipe_book_by_holding_its_main_piece(GameTestHelper h) {
-        for (String name : new String[] {"test_dummy", "range_target", "weapon_fabricator", "weapon_assembler", "weapon_enhancer", "blank_engram"}) {
+        for (String name : new String[] {"test_dummy", "range_target", "weapon_fabricator", "weapon_assembler", "weapon_enhancer", "blank_engram", "faraday_warden", "damping_ring_1", "damping_ring_2", "damping_ring_3", "grounding_charm"}) {
             ResourceLocation recipe = new ResourceLocation(BspWeapons.MODID, name);
             Advancement unlock = h.getLevel().getServer().getAdvancements().getAdvancement(new ResourceLocation(BspWeapons.MODID, "recipes/misc/" + name));
             h.assertTrue(unlock != null, name + " has an unlock");
@@ -134,6 +134,36 @@ public class CraftingGameTests {
                 Items.IRON_INGOT, Items.TARGET, Items.IRON_INGOT,
                 null, Items.REDSTONE, null);
         h.assertTrue(made.isEmpty(), "a hay bale over a Target makes nothing, made " + made);
+        h.succeed();
+    }
+
+    /** D415, D424: the Faraday Warden round a Tier IV Core, and each Damping Ring round its own Core with its own metal. */
+    @GameTest(template = EMPTY, batch = "crafting")
+    public void the_faraday_warden_and_its_three_rings_are_made_on_the_table(GameTestHelper h) {
+        Item[] metal = new Item[3];
+        String[] names = {"magnatite_ingot", "charged_magnatite_ingot", "illyrium_ingot"};
+        for (int n = 0; n < 3; n++) {
+            metal[n] = ForgeRegistries.ITEMS.getValue(new ResourceLocation("bsp_core", names[n]));
+            if (metal[n] == null || metal[n] == Items.AIR) h.fail("bsp_core:" + names[n] + " is not registered in the test run");
+        }
+        ItemStack charged = s(metal[1]), illyrium = s(metal[2]), none = ItemStack.EMPTY;
+        ItemStack made = craft(h, illyrium, charged, illyrium, charged, ModItems.WEAPON_CORE.get().of(4), charged, illyrium, charged, illyrium);
+        h.assertTrue(made.is(ModItems.FARADAY_WARDEN.get()) && made.getCount() == 1, "four Illyrium, four Charged Magnatite and a Tier IV Core make one Warden: " + made);
+        h.assertTrue(craft(h, illyrium, charged, illyrium, charged, ModItems.WEAPON_CORE.get().of(3), charged, illyrium, charged, illyrium).isEmpty()
+                && craft(h, illyrium, charged, illyrium, charged, ModItems.WEAPON_CORE.get().of(5), charged, illyrium, charged, illyrium).isEmpty(), "a Tier III Core makes none, nor a Tier V");
+        h.assertTrue(craft(h, charged, charged, charged, charged, ModItems.WEAPON_CORE.get().of(4), charged, charged, charged, charged).isEmpty(), "nor does Charged Magnatite alone");
+        // D415: the Grounding Charm, the same eight ingots round a Nether Star
+        made = craft(h, illyrium, charged, illyrium, charged, s(Items.NETHER_STAR), charged, illyrium, charged, illyrium);
+        h.assertTrue(made.is(ModItems.GROUNDING_CHARM.get()) && made.getCount() == 1 && made.getDamageValue() == 0, "four Illyrium, four Charged Magnatite and a Nether Star make one whole Grounding Charm: " + made);
+        h.assertTrue(craft(h, illyrium, charged, illyrium, charged, s(Items.DIAMOND_BLOCK), charged, illyrium, charged, illyrium).isEmpty(), "a diamond block is no Nether Star");
+        int[] tier = {2, 3, 5};
+        for (int n = 0; n < 3; n++) {
+            ItemStack m = s(metal[n]);
+            made = craft(h, none, m, none, m, ModItems.WEAPON_CORE.get().of(tier[n]), m, none, m, none);
+            h.assertTrue(made.is(ModItems.DAMPING_RINGS.get(n).get()) && made.getCount() == 1, "Damping Ring " + (n + 1) + " round a Tier " + tier[n] + " Core: " + made);
+            h.assertTrue(craft(h, none, m, none, m, ModItems.WEAPON_CORE.get().of(tier[n] - 1), m, none, m, none).isEmpty(), "and not round the Core a tier below");
+        }
+        h.assertTrue(craft(h, none, s(metal[0]), none, s(metal[0]), ModItems.WEAPON_CORE.get().of(5), s(metal[0]), none, s(metal[0]), none).isEmpty(), "Magnatite round a Tier V Core is no third ring");
         h.succeed();
     }
 }

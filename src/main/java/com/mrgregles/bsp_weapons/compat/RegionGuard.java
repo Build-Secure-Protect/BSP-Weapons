@@ -12,7 +12,7 @@ import net.minecraftforge.fml.ModList;
  */
 public final class RegionGuard {
     private static final boolean LOADED = ModList.get().isLoaded("bsp_region_guard");
-    private static boolean pvpBroken, blockBroken;
+    private static boolean pvpBroken, blockBroken, empBroken;
 
     private RegionGuard() {
     }
@@ -81,7 +81,50 @@ public final class RegionGuard {
         }
     }
 
+    /** Registers this mod's own flag, {@code emp} (D387). Called once as the mod sets up; nothing happens without Region Guard. */
+    public static void registerFlags() {
+        if (!LOADED) return;
+        try {
+            Api.register();
+        } catch (LinkageError | RuntimeException e) {
+            empBroken = true;
+            com.mrgregles.bsp_weapons.BspWeapons.LOGGER.error("BSP-Weapons: Region Guard would not take this mod's flag; no EMP stops a machine while it is loaded ({})", e.toString());
+        }
+    }
+
+    /** Whether {@code player}'s EMP may act on the block at {@code pos}: this mod's {@code emp} flag there. Answers as {@link #blockBreakAllowed} does. */
+    public static boolean empAllowed(ServerLevel level, BlockPos pos, Player player) {
+        if (!LOADED) return true;
+        if (empBroken) return false;
+        try {
+            return Api.emp(level, pos, player);
+        } catch (LinkageError e) {
+            empBroken = true;
+            com.mrgregles.bsp_weapons.BspWeapons.LOGGER.error("BSP-Weapons: Region Guard's api is not the one this build knows; no EMP stops a machine while it is loaded ({})", e.toString());
+            return false;
+        } catch (RuntimeException e) {
+            com.mrgregles.bsp_weapons.BspWeapons.LOGGER.warn("BSP-Weapons: Region Guard refused an EMP check, the machine is left running ({})", e.toString());
+            return false;
+        }
+    }
+
+    /** The name of this mod's flag in Region Guard. */
+    public static final String EMP_FLAG = "emp";
+
     private static final class Api {
+        /** A build-type flag: where no region sets it, a region's owners and members may and everyone else may not; unset, it follows {@code build}. */
+        private static com.mrgregles.bsp_region_guard.flag.StateFlag emp;
+
+        static void register() {
+            if (emp == null) emp = com.mrgregles.bsp_region_guard.api.RegionGuardApi.get().regions().registerFlag(
+                    new com.mrgregles.bsp_region_guard.flag.StateFlag(EMP_FLAG, null, true, com.mrgregles.bsp_region_guard.flag.Flags.BUILD));
+        }
+
+        static boolean emp(ServerLevel level, BlockPos pos, Player player) {
+            if (emp == null) register();
+            return com.mrgregles.bsp_region_guard.api.RegionGuardApi.get().regions().allows(level, pos, emp, player);
+        }
+
         static boolean blockPlace(ServerLevel level, BlockPos pos, Player player) {
             return com.mrgregles.bsp_region_guard.api.RegionGuardApi.get().regions().allows(level, pos, com.mrgregles.bsp_region_guard.flag.Flags.BLOCK_PLACE, player);
         }

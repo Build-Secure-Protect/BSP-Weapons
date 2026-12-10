@@ -64,14 +64,18 @@ public final class AssemblerLook {
     /** The Mag Driver: 121 voxels, drawn at 0.39 model units a voxel. */
     public static final float DRIVER_LENGTH = 121, DRIVER_UNIT = 0.39f;
 
+    private static final net.minecraft.resources.ResourceLocation ARC = new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "arc_disruptor");
+    /** The Arc Disruptor: 84 voxels with its longest stock and emitter, drawn at 0.56 model units a voxel. */
+    public static final float ARC_LENGTH = 84, ARC_UNIT = 0.56f;
+
     /** A weapon's voxel under the dome and in the hologram as a share of the pistol's: every weapon lies as long as the pistol does. */
     public static float voxel(@javax.annotation.Nullable net.minecraft.resources.ResourceLocation pattern) {
-        return RIFLE.equals(pattern) ? PISTOL_LENGTH / RIFLE_LENGTH : LANCE.equals(pattern) ? PISTOL_LENGTH / LANCE_LENGTH : DRIVER.equals(pattern) ? PISTOL_LENGTH / DRIVER_LENGTH : 1;
+        return RIFLE.equals(pattern) ? PISTOL_LENGTH / RIFLE_LENGTH : LANCE.equals(pattern) ? PISTOL_LENGTH / LANCE_LENGTH : DRIVER.equals(pattern) ? PISTOL_LENGTH / DRIVER_LENGTH : ARC.equals(pattern) ? PISTOL_LENGTH / ARC_LENGTH : 1;
     }
 
     /** How much the weapon's own item model is scaled to lie at {@link #voxel}: its model is drawn at fewer units a voxel than a part's. */
     public static float fit(@javax.annotation.Nullable net.minecraft.resources.ResourceLocation pattern) {
-        return RIFLE.equals(pattern) ? voxel(pattern) / RIFLE_UNIT : LANCE.equals(pattern) ? voxel(pattern) / LANCE_UNIT : DRIVER.equals(pattern) ? voxel(pattern) / DRIVER_UNIT : 1;
+        return RIFLE.equals(pattern) ? voxel(pattern) / RIFLE_UNIT : LANCE.equals(pattern) ? voxel(pattern) / LANCE_UNIT : DRIVER.equals(pattern) ? voxel(pattern) / DRIVER_UNIT : ARC.equals(pattern) ? voxel(pattern) / ARC_UNIT : 1;
     }
 
     /** Where a part's middle lies from the weapon's middle, in that weapon's own voxels (x its width, y up, z forward). */
@@ -98,6 +102,18 @@ public final class AssemblerLook {
                 case GRIP -> new Vec3(-3.5, -1.5, 5.5);
                 case OPTIC -> new Vec3(8, 18.5, 8.5);
                 case STOCK -> new Vec3(-3.5, 4.5, -42.5);
+            };
+        }
+        if (ARC.equals(pattern)) {
+            // measured from the middle of its longest model (the generator's bounds: x -5 to 5, y -10 to 11, z -29 to 55): the
+            // long emitter puts that middle ahead of the cell; the stock a little inside its true place, as the Lance's is
+            return switch (kind) {
+                case CORE -> new Vec3(0, 5.5, -20);
+                case BARREL -> new Vec3(0, 1.5, 13.5);
+                case CELL -> new Vec3(0, -5.5, -10.5);
+                case GRIP -> new Vec3(0, -5.5, -25.5);
+                case OPTIC -> new Vec3(0, 7, -7);
+                case STOCK -> new Vec3(0, 0, -33.5);
             };
         }
         if (!RIFLE.equals(pattern)) return place(kind);

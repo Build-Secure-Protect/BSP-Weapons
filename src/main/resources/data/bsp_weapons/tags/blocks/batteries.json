@@ -1,0 +1,237 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "mekanism:basic_energy_cube",
+      "required": false
+    },
+    {
+      "id": "mekanism:advanced_energy_cube",
+      "required": false
+    },
+    {
+      "id": "mekanism:elite_energy_cube",
+      "required": false
+    },
+    {
+      "id": "mekanism:ultimate_energy_cube",
+      "required": false
+    },
+    {
+      "id": "mekanism:creative_energy_cube",
+      "required": false
+    },
+    {
+      "id": "mekanism:induction_port",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:overclocked_energy_cube",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:quantum_energy_cube",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:dense_energy_cube",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:multiversal_energy_cube",
+      "required": false
+    },
+    {
+      "id": "thermal:energy_cell",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cell_starter",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cell_basic",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cell_hardened",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cell_blazing",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cell_niotic",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cell_spirited",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cell_nitro",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cell_creative",
+      "required": false
+    },
+    {
+      "id": "powah:ender_cell_starter",
+      "required": false
+    },
+    {
+      "id": "powah:ender_cell_basic",
+      "required": false
+    },
+    {
+      "id": "powah:ender_cell_hardened",
+      "required": false
+    },
+    {
+      "id": "powah:ender_cell_blazing",
+      "required": false
+    },
+    {
+      "id": "powah:ender_cell_niotic",
+      "required": false
+    },
+    {
+      "id": "powah:ender_cell_spirited",
+      "required": false
+    },
+    {
+      "id": "powah:ender_cell_nitro",
+      "required": false
+    },
+    {
+      "id": "enderio:basic_capacitor_bank",
+      "required": false
+    },
+    {
+      "id": "enderio:advanced_capacitor_bank",
+      "required": false
+    },
+    {
+      "id": "enderio:vibrant_capacitor_bank",
+      "required": false
+    },
+    {
+      "id": "rftoolspower:cell1",
+      "required": false
+    },
+    {
+      "id": "rftoolspower:cell2",
+      "required": false
+    },
+    {
+      "id": "rftoolspower:cell3",
+      "required": false
+    },
+    {
+      "id": "rftoolspower:dimensionalcell_simple",
+      "required": false
+    },
+    {
+      "id": "rftoolspower:dimensionalcell",
+      "required": false
+    },
+    {
+      "id": "rftoolspower:dimensionalcell_advanced",
+      "required": false
+    },
+    {
+      "id": "rftoolspower:dimensionalcell_creative",
+      "required": false
+    },
+    {
+      "id": "fluxnetworks:basic_flux_storage",
+      "required": false
+    },
+    {
+      "id": "fluxnetworks:herculean_flux_storage",
+      "required": false
+    },
+    {
+      "id": "fluxnetworks:gargantuan_flux_storage",
+      "required": false
+    },
+    {
+      "id": "ae2:energy_cell",
+      "required": false
+    },
+    {
+      "id": "ae2:dense_energy_cell",
+      "required": false
+    },
+    {
+      "id": "ae2:creative_energy_cell",
+      "required": false
+    },
+    {
+      "id": "megacells:mega_energy_cell",
+      "required": false
+    },
+    {
+      "id": "electrodynamics:batterybox",
+      "required": false
+    },
+    {
+      "id": "electrodynamics:lithiumbatterybox",
+      "required": false
+    },
+    {
+      "id": "electrodynamics:carbynebatterybox",
+      "required": false
+    },
+    {
+      "id": "createaddition:accumulator",
+      "required": false
+    },
+    {
+      "id": "createaddition:modular_accumulator",
+      "required": false
+    },
+    {
+      "id": "integrateddynamics:energy_battery",
+      "required": false
+    },
+    {
+      "id": "integrateddynamics:energy_battery_creative",
+      "required": false
+    },
+    {
+      "id": "wormhole:basic_energy_cell",
+      "required": false
+    },
+    {
+      "id": "wormhole:advanced_energy_cell",
+      "required": false
+    },
+    {
+      "id": "wormhole:creative_energy_cell",
+      "required": false
+    },
+    {
+      "id": "nuclearscience:quantumcapacitor",
+      "required": false
+    },
+    {
+      "id": "railcraft:nickel_iron_battery",
+      "required": false
+    },
+    {
+      "id": "railcraft:nickel_zinc_battery",
+      "required": false
+    },
+    {
+      "id": "railcraft:zinc_carbon_battery",
+      "required": false
+    },
+    {
+      "id": "railcraft:zinc_silver_battery",
+      "required": false
+    }
+  ]
+}

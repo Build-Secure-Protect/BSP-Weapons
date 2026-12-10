@@ -26,13 +26,27 @@ public final class WeaponHud {
     private static double share;
     private static boolean locked, reloading, energy, empty;
     private static int capacity, charge;
-    private static String HEAT, OVERHEATED, RELOADING, NO_CHARGE, NO_ROUNDS;
+    private static String HEAT, OVERHEATED, RELOADING, NO_CHARGE, NO_ROUNDS, DISRUPTED;
+    private static boolean disrupted;
 
     private WeaponHud() {
     }
 
     public static void register(RegisterGuiOverlaysEvent event) {
-        event.registerAbove(VanillaGuiOverlay.EXPERIENCE_BAR.id(), "weapon", WeaponHud::draw); // after health, armour, food, air and mount bars, so Forge's heights are final
+        event.registerAbove(VanillaGuiOverlay.EXPERIENCE_BAR.id(), "weapon", WeaponHud::draw);
+        event.registerBelow(VanillaGuiOverlay.HOTBAR.id(), "emp_static", WeaponHud::drawStatic); // after health, armour, food, air and mount bars, so Forge's heights are final
+    }
+
+    /** Static over the view of a Disrupted player (D379): scattered flecks that change a few times a second, thin enough to see through. */
+    private static void drawStatic(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.options.hideGui || !com.mrgregles.bsp_weapons.weapon.Disruption.disrupted(mc.player)) return;
+        java.util.Random flecks = new java.util.Random(System.currentTimeMillis() / 90);
+        int count = Math.max(40, width * height / 2600);
+        for (int i = 0; i < count; i++) {
+            int x = flecks.nextInt(width), y = flecks.nextInt(height), w = 1 + flecks.nextInt(6), tone = flecks.nextInt(3);
+            g.fill(x, y, x + w, y + 1, tone == 0 ? 0x5519D3B0 : tone == 1 ? 0x44D8FFF8 : 0x66101418);
+        }
     }
 
     private static void draw(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
@@ -51,6 +65,7 @@ public final class WeaponHud {
             locked = Firing.locked(stack, now); reloading = Firing.reloading(stack, now);
             capacity = (int) Math.round(sheet.get(Stat.CAPACITY)); charge = reloading ? 0 : Firing.shots(stack);
             energy = com.mrgregles.bsp_weapons.weapon.WeaponEnergy.holdsEnergy(stack);
+            disrupted = com.mrgregles.bsp_weapons.weapon.Disruption.locks(mc.player, stack);
             empty = charge == 0 && !reloading && (energy || Firing.roundsCarried(mc.player, stack) == 0);
             if (HEAT == null) {
                 HEAT = Component.translatable("hud." + BspWeapons.MODID + ".heat").getString();
@@ -58,6 +73,7 @@ public final class WeaponHud {
                 RELOADING = Component.translatable("hud." + BspWeapons.MODID + ".reloading").getString();
                 NO_CHARGE = Component.translatable("hud." + BspWeapons.MODID + ".no_charge").getString();
                 NO_ROUNDS = Component.translatable("hud." + BspWeapons.MODID + ".no_rounds").getString();
+                DISRUPTED = Component.translatable("hud." + BspWeapons.MODID + ".disrupted").getString();
             }
         }
         int bottom = height - Math.max(gui.rightHeight, gui.leftHeight) - 4;
@@ -67,9 +83,9 @@ public final class WeaponHud {
         g.fill(bx, by, bx + bw, by + 6, SLOT);
         frame(g, bx, by, bw, 6, DIM);
         g.fill(bx + 1, by + 1, bx + 1 + (int) Math.round((bw - 2) * share), by + 5, share > 0.75 || locked ? RED : TEAL);
-        if (locked || reloading || empty) {
-            String word = locked ? OVERHEATED : reloading ? RELOADING : energy ? NO_CHARGE : NO_ROUNDS;
-            if ((now / 4) % 2 == 0 || reloading || empty) g.drawString(mc.font, word, bx + bw - mc.font.width(word), by - 20, locked || empty ? RED : TEAL, false);
+        if (disrupted || locked || reloading || empty) {
+            String word = disrupted ? DISRUPTED : locked ? OVERHEATED : reloading ? RELOADING : energy ? NO_CHARGE : NO_ROUNDS;
+            if ((now / 4) % 2 == 0 || !disrupted && (reloading || empty)) g.drawString(mc.font, word, bx + bw - mc.font.width(word), by - 20, disrupted || locked || empty ? RED : TEAL, false);
         }
         // charge, bottom left
         String count = String.valueOf(charge), of = " / " + capacity;

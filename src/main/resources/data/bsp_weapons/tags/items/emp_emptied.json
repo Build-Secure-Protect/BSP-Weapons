@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "powersuits:powerarmor_head",
+      "required": false
+    },
+    {
+      "id": "powersuits:powerarmor_torso",
+      "required": false
+    },
+    {
+      "id": "powersuits:powerarmor_legs",
+      "required": false
+    },
+    {
+      "id": "powersuits:powerarmor_feet",
+      "required": false
+    },
+    {
+      "id": "powersuits:powerfist",
+      "required": false
+    }
+  ]
+}

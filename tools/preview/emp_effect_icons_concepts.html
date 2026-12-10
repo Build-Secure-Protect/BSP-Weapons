@@ -1,0 +1,143 @@
+<title>EMP Effect Icons Concepts</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: a header; two rows of three effect icons, each drawn at the game's 18 pixels and enlarged, with how it sits in the corner of the screen; the points to decide. BSP dark-board look, single theme by choice. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  header, .wrap { max-width: 1320px; margin: 0 auto 16px; }
+  header { display: grid; gap: 6px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0; color: var(--gold); text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 85ch; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 1050px) { .three { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--dim); min-width: 0; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 4px; flex-wrap: wrap; }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 0; color: var(--violet); }
+  .head small { font-family: var(--pixel); font-size: 17px; color: var(--muted); }
+  .stage { position: relative; background: var(--slot); aspect-ratio: 4 / 3; max-width: 100%; overflow: hidden; border-top: 1px solid var(--dim); border-bottom: 1px solid var(--dim); cursor: grab; touch-action: pan-y; }
+  .stage.lineup { aspect-ratio: 9 / 2; cursor: default; }
+  @media (max-width: 800px) { .stage.lineup { aspect-ratio: 1 / 1; } }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .stage .grid { position: absolute; inset: 0; background-image: linear-gradient(var(--dim) 1px, transparent 1px), linear-gradient(90deg, var(--dim) 1px, transparent 1px); background-size: 32px 32px; opacity: 0.3; pointer-events: none; }
+  .tag { position: absolute; transform: translate(-50%, 0); font-family: var(--pixel); font-size: 16px; line-height: 1; color: var(--text); background: rgba(12,14,18,0.8); border: 1px solid var(--dim); padding: 2px 6px; pointer-events: none; white-space: nowrap; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 8px 0 0; align-items: center; }
+  .group { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .k { font-family: var(--pixel); font-size: 17px; color: var(--muted); margin-right: 4px; }
+  button { font-family: var(--pixel); font-size: 17px; line-height: 1; color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 4px 8px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+  button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+  .details { padding: 10px 14px 14px; display: grid; gap: 8px; align-content: start; color: var(--muted); }
+  .details b { color: var(--text); font-weight: 500; }
+  .details ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+  .blurb { margin: 0; padding: 8px 14px 14px; color: var(--muted); max-width: 95ch; }
+  .points { padding: 4px 14px 14px; }
+  .points ol { margin: 0; padding-left: 22px; display: grid; gap: 7px; color: var(--muted); max-width: 100ch; }
+  .points li::marker { color: var(--gold); font-family: var(--pixel); }
+  .points b { color: var(--text); font-weight: 500; }
+  .stage.shot { aspect-ratio: 3 / 1; cursor: default; }
+  .screen { background: var(--slot); border-top: 1px solid var(--dim); border-bottom: 1px solid var(--dim); padding: 14px; }
+  .screen canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+  @media (max-width: 800px) { .stage.shot { aspect-ratio: 4 / 3; } }
+  .tag.hit { color: var(--gold); border-color: var(--gold); font-size: 20px; }
+  .tag.note { color: var(--teal); }
+  .card .controls { padding: 8px 14px; }
+  .stage.eye { aspect-ratio: 16 / 9; cursor: default; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+  .icons { display: flex; gap: 18px; align-items: end; padding: 16px 14px; background: var(--slot); border-top: 1px solid var(--dim); border-bottom: 1px solid var(--dim); }
+  .icons canvas { image-rendering: pixelated; display: block; }
+  .icons .big { width: 144px; height: 144px; }
+  .icons .hud { width: 96px; height: 48px; }
+</style>
+
+<header>
+  <h1>DISRUPTED AND SHOCKED: THE EFFECT ICONS</h1>
+  <p>The two effects an Arc Disruptor leaves have no icons yet, so nothing shows in the corner of the screen while they last. Three drawings of each, at the game's own 18 pixels and enlarged eight times; beside each, how it sits in the game's effect frame at the top right of the screen.</p>
+</header>
+
+<div class="wrap three">
+  <section class="card">
+    <div class="head"><h2>DISRUPTED A: BROKEN BOLT</h2><small>18 x 18</small></div>
+    <div class="icons"><canvas class="big" data-icon="d1" width="18" height="18"></canvas><canvas class="hud" data-hud="d1" width="48" height="24"></canvas></div>
+    <div class="details"><ul><li><b>A teal lightning bolt</b> snapped in two, the halves knocked apart.</li><li>Reads as power cut off.</li></ul></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2>DISRUPTED B: DEAD CELL</h2><small>18 x 18</small></div>
+    <div class="icons"><canvas class="big" data-icon="d2" width="18" height="18"></canvas><canvas class="hud" data-hud="d2" width="48" height="24"></canvas></div>
+    <div class="details"><ul><li><b>An energy cell</b> with a dark window and a red stroke through it.</li><li>Says what it does: your energy weapons are out.</li></ul></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2>DISRUPTED C: STATIC</h2><small>18 x 18</small></div>
+    <div class="icons"><canvas class="big" data-icon="d3" width="18" height="18"></canvas><canvas class="hud" data-hud="d3" width="48" height="24"></canvas></div>
+    <div class="details"><ul><li><b>A screen of static</b>: scattered teal and dark pixels in a frame.</li><li>Matches the static on the screen while it lasts.</li></ul></div>
+  </section>
+
+</div>
+<div class="wrap three">
+  <section class="card">
+    <div class="head"><h2>SHOCKED A: ARC</h2><small>18 x 18</small></div>
+    <div class="icons"><canvas class="big" data-icon="s1" width="18" height="18"></canvas><canvas class="hud" data-hud="s1" width="48" height="24"></canvas></div>
+    <div class="details"><ul><li><b>A gold arc</b> jumping between two contacts.</li><li>The plainest sign of a shock.</li></ul></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2>SHOCKED B: STRUCK HEART</h2><small>18 x 18</small></div>
+    <div class="icons"><canvas class="big" data-icon="s2" width="18" height="18"></canvas><canvas class="hud" data-hud="s2" width="48" height="24"></canvas></div>
+    <div class="details"><ul><li><b>A heart</b> with a gold bolt across it.</li><li>Says it hurts, a little, over time.</li></ul></div>
+  </section>
+
+  <section class="card">
+    <div class="head"><h2>SHOCKED C: SPARKS</h2><small>18 x 18</small></div>
+    <div class="icons"><canvas class="big" data-icon="s3" width="18" height="18"></canvas><canvas class="hud" data-hud="s3" width="48" height="24"></canvas></div>
+    <div class="details"><ul><li><b>A burst of gold sparks</b> from a centre.</li><li>The same sparks that crawl over whoever is hit.</li></ul></div>
+  </section>
+
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>POINTS TO DECIDE</h2><small>"all defaults" takes the first sentence of each</small></div>
+    <div class="points">
+      <ol>
+        <li><b>Disrupted.</b> Default: A, Broken Bolt. Others: B, Dead Cell; C, Static.</li>
+        <li><b>Shocked.</b> Default: A, Arc. Others: B, Struck Heart; C, Sparks.</li>
+        <li><b>The emitters' own icons.</b> Default: each is the emitter end of the weapon as the refined page drew it (the rod, coils and cage of the Flood Cage and of the Needle Coil), cut off at the body. Other: three new shapes of each to choose from first.</li>
+        <li><b>The Engram's mark.</b> Default: a small cage round a dot, drawn without a page of its own as the Lance's and the Mag Driver's were. Other: three marks to choose from first.</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var T = '#19D3B0', L = '#7CFFE6', D = '#123B36', G = '#FFD23A', O = '#C79A1E', R = '#FF6B5C', K = '#14181E', M = '#5B6470', W = '#D8FFF8', H = '#E0485A', HD = '#9C2F3D';
+  function px(c, pts, col) { c.fillStyle = col; pts.forEach(function (p) { c.fillRect(p[0], p[1], p[2] || 1, p[3] || 1); }); }
+  var ICONS = {
+    d1: function (c) { px(c, [[10, 1, 3, 1], [9, 2, 3, 1], [8, 3, 3, 1], [7, 4, 3, 1], [6, 5, 3, 1], [6, 6, 5, 1]], L); px(c, [[9, 7, 2, 1]], T);
+                       px(c, [[5, 10, 5, 1], [7, 11, 3, 1], [6, 12, 3, 1], [5, 13, 3, 1], [4, 14, 3, 1], [3, 15, 3, 1], [3, 16, 2, 1]], T); px(c, [[12, 8], [13, 9], [3, 8], [2, 9]], G); },
+    d2: function (c) { px(c, [[5, 2, 8, 14]], M); px(c, [[7, 1, 4, 1]], O); px(c, [[6, 4, 6, 10]], K); px(c, [[7, 12, 4, 1]], D); px(c, [[5, 2, 8, 1], [5, 15, 8, 1]], O);
+                       px(c, [[3, 14, 2, 1], [5, 12, 2, 1], [7, 10, 2, 1], [9, 8, 2, 1], [11, 6, 2, 1], [13, 4, 2, 1]], R); },
+    d3: function (c) { px(c, [[2, 3, 14, 12]], M); px(c, [[3, 4, 12, 10]], K); var s = 7; for (var y = 4; y < 14; y++) for (var x = 3; x < 15; x++) { s = (s * 73 + 19) % 251; if (s % 3 === 0) px(c, [[x, y]], s % 2 ? T : L); else if (s % 5 === 0) px(c, [[x, y]], D); } px(c, [[7, 15, 4, 1], [6, 16, 6, 1]], M); },
+    s1: function (c) { px(c, [[1, 7, 3, 4], [14, 7, 3, 4]], M); px(c, [[1, 8, 2, 2], [15, 8, 2, 2]], K); px(c, [[4, 9], [5, 8], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [11, 10], [12, 9], [13, 8]], G); px(c, [[5, 9], [6, 8], [9, 11], [10, 10], [12, 8]], O); px(c, [[7, 5], [11, 13], [8, 6]], W); },
+    s2: function (c) { px(c, [[3, 4, 4, 1], [11, 4, 4, 1], [2, 5, 6, 1], [10, 5, 6, 1], [2, 6, 14, 4], [3, 10, 12, 1], [4, 11, 10, 1], [5, 12, 8, 1], [6, 13, 6, 1], [7, 14, 4, 1], [8, 15, 2, 1]], H); px(c, [[2, 9, 14, 1], [3, 10, 12, 1], [4, 11, 10, 1]], HD);
+                       px(c, [[11, 2, 2, 1], [10, 3, 2, 1], [9, 4, 2, 1], [8, 5, 2, 1], [7, 6, 2, 1], [7, 7, 5, 1], [10, 8, 2, 1], [9, 9, 2, 1], [8, 10, 2, 1], [7, 11, 2, 1], [6, 12, 2, 1]], G); },
+    s3: function (c) { px(c, [[8, 8, 2, 2]], W); px(c, [[9, 4, 1, 3], [8, 11, 1, 3], [4, 8, 3, 1], [11, 9, 3, 1], [5, 5], [6, 6], [12, 5], [11, 6], [5, 12], [6, 11], [12, 12], [11, 11]], G); px(c, [[9, 1], [8, 16], [1, 8], [16, 9], [3, 3], [14, 3], [3, 14], [14, 14]], O); }
+  };
+  Object.keys(ICONS).forEach(function (k) {
+    var big = document.querySelector('[data-icon="' + k + '"]').getContext('2d'); ICONS[k](big);
+    var hud = document.querySelector('[data-hud="' + k + '"]').getContext('2d');
+    hud.fillStyle = '#0C0E12'; hud.fillRect(0, 0, 48, 24); hud.fillStyle = '#3A3F4A'; hud.fillRect(23, 0, 24, 24); hud.fillStyle = '#20242C'; hud.fillRect(24, 1, 22, 22);   // the game's frame for a harmful effect
+    hud.save(); hud.translate(26, 3); ICONS[k](hud); hud.restore();
+  });
+})();
+</script>

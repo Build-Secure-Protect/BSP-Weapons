@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " M ",
+    "MWM",
+    " M "
+  ],
+  "key": {
+    "M": {
+      "tag": "forge:ingots/illyrium"
+    },
+    "W": {
+      "type": "forge:partial_nbt",
+      "item": "bsp_weapons:weapon_core",
+      "nbt": {
+        "Tier": 5
+      }
+    }
+  },
+  "result": {
+    "item": "bsp_weapons:damping_ring_3",
+    "count": 1
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "credit": "BSP-Weapons, tools/gen_block_models.py",
+  "render_type": "minecraft:solid",
+  "ambientocclusion": false,
+  "textures": {
+    "part_ring_3": "bsp_weapons:item/part_ring_3",
+    "particle": "bsp_weapons:item/part_gunmetal"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        2,
+        12
+      ],
+      "to": [
+        1,
+        4,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            12,
+            1,
+            14
+          ],
+          "texture": "#part_ring_3"
+        },
+        "south": {
+          "uv": [
+            0,
+            12,
+            1,
+            14
+          ],
+          "texture": "#part_ring_3"
+        },
+        "east": {
+          "uv": [
+            12,
+            12,
+            13,
+            14
+          ],
+          "texture": "#part_ring_3"
+        },
+        "west": {
+          "uv": [
+            12,
+            12,
+            13,
+            14
+          ],
+          "texture": "#part_ring_3"
+        },
+        "up": {
+          "uv": [
+            0,
+            12,
+            1,
+            13
+          ],
+          "texture": "#part_ring_3"
+        },
+        "down": {
+          "uv": [
+            0,
+            12,
+            1,
+            13
+          ],
+          "texture": "#part_ring_3"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    },
+    {
+      "from": [
+        15,
+        2,
+        12
+      ],
+      "to": [
+        16,
+        4,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            15,
+            12,
+            16,
+            14
+          ],
+          "texture": "#part_ring_3"
+        },
+        "south": {
+          "uv": [
+            15,
+            12,
+            16,
+            14
+          ],
+          "texture": "#part_ring_3"
+        },
+        "east": {
+          "uv": [
+            12,
+            12,
+            13,
+            14
+          ],
+          "texture": "#part_ring_3"
+        },
+        "west": {
+          "uv": [
+            12,
+            12,
+            13,
+            14
+          ],
+          "texture": "#part_ring_3"
+        },
+        "up": {
+          "uv": [
+            15,
+            12,
+            16,
+            13
+          ],
+          "texture": "#part_ring_3"
+        },
+        "down": {
+          "uv": [
+            15,
+            12,
+            16,
+            13
+          ],
+          "texture": "#part_ring_3"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    }
+  ]
+}

@@ -36,7 +36,7 @@ public final class Sheet {
     public Sheet improve(double mult) {
         if (mult <= 0) throw new IllegalArgumentException("multiplier must be positive: " + mult);
         for (Stat s : Stat.values()) {
-            if (!values.containsKey(s) || s == Stat.PIERCING) continue; // Armour piercing is a share, raised by parts and chips alone (D360)
+            if (!values.containsKey(s) || s.fixed()) continue; // Armour piercing is a share, raised by parts and chips alone (D360); an EMP's own figures grow by their class's rule
             values.put(s, s.lowerIsBetter ? get(s) / mult : get(s) * mult);
         }
         return this;

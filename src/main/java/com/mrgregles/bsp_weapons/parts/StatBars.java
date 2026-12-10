@@ -25,6 +25,10 @@ public final class StatBars {
             case BLOCK_DAMAGE -> 16;
             case RICOCHETS -> 4;
             case DURABILITY -> 2000;
+            case DISRUPTION -> 6;
+            case DRAIN -> 50;
+            case BURST -> 5;
+            case SHOT_SPEED -> 2;
         };
     }
 

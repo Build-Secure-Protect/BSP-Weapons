@@ -38,7 +38,7 @@ import java.util.Locale;
 public class WeaponItem extends Item {
     /** The stats the tooltip lists, in order. */
     public static final Stat[] SHOWN = {Stat.DAMAGE, Stat.PIERCING, Stat.RANGE, Stat.FIRE_RATE, Stat.CAPACITY, Stat.HEAT_CAP, Stat.DURABILITY};
-    public static final Stat[] SHOWN_WHEN_SET = {Stat.CHARGE_TIME, Stat.BLOCK_DAMAGE};
+    public static final Stat[] SHOWN_WHEN_SET = {Stat.CHARGE_TIME, Stat.BLOCK_DAMAGE, Stat.DISRUPTION, Stat.DRAIN, Stat.BURST};
     private static final PartKind[] TINTS = {PartKind.BARREL, PartKind.CELL, PartKind.GRIP, PartKind.OPTIC};
     /** The breech lamps (D153 to D157): one for each fitted chip in fitting order, at most {@code LAMPS}; lamp i is tint {@code LAMP_TINT + i}. */
     public static final int LAMPS = 9, LAMP_TINT = 6;
@@ -50,7 +50,7 @@ public class WeaponItem extends Item {
     public static final int ROUND_TINT = NODE_TINT + NODES, ROUNDS = 8, SHORT_HOOK_ROUNDS = 5, TINT_COUNT = ROUND_TINT + ROUNDS;
     /** An unlit lamp on a model that always carries its lamps. */
     public static final int LAMP_DARK = 0x14181E;
-    public static final int NODE_DARK = 0x123B36, NODE_LIT = 0x7CFFE6, NODE_FULL = 0xFFD23A;
+    public static final int NODE_DARK = 0x123B36, NODE_LIT = 0x7CFFE6, NODE_FULL = 0xFFD23A, PULSE_FULL = 0xD8FFF8;
     /** How full the charge of whoever holds this very stack is, 0 to 1; the client supplies it, and it is 0 where nobody asks. */
     public static java.util.function.ToDoubleFunction<ItemStack> CHARGE_OF = stack -> 0;
 
@@ -144,6 +144,13 @@ public class WeaponItem extends Item {
         return p != null && p.shoulder();
     }
 
+    /** Whether the weapon's class hangs across the back while it waits in the hotbar: a shoulder class or a slung one (D395). */
+    public static boolean onBack(ItemStack stack) {
+        WeaponSpec spec = specOf(stack);
+        com.mrgregles.bsp_weapons.parts.Pattern p = spec == null ? null : WeaponData.pattern(spec.pattern());
+        return p != null && p.onBack();
+    }
+
     /** Whether a player's shoulder is where this very stack is drawn: its class is a shoulder class (asked first, with no reading of its tag), its build is one, and its model's fit is known. */
     public static boolean onShoulder(ItemStack stack) {
         if (!(stack.getItem() instanceof WeaponItem item)) return false;
@@ -159,6 +166,12 @@ public class WeaponItem extends Item {
             public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(net.minecraft.world.entity.LivingEntity holder, InteractionHand hand, ItemStack stack) {
                 return hand == InteractionHand.MAIN_HAND && onShoulder(stack) ? net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD : null;
             }
+
+            /** Asked only for a weapon whose item model says it is drawn by code: the Arc Disruptor, whose ball turns (D403). */
+            @Override
+            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return com.mrgregles.bsp_weapons.client.ArcRenderer.instance();
+            }
         });
     }
 
@@ -166,6 +179,15 @@ public class WeaponItem extends Item {
     public static int lampCount(ItemStack stack) {
         WeaponSpec spec = specOf(stack);
         return spec == null ? 0 : Math.min(LAMPS, spec.augments().size());
+    }
+
+    private static final List<String> EMITTER_SHAPES = List.of("", "flood_cage", "needle_coil");
+
+    /** Which emitter an EMP weapon's model shows: its barrel type's place among the shapes, 0 (the standard cage) for any other barrel. */
+    public static int emitterShape(ItemStack stack) {
+        WeaponSpec spec = specOf(stack);
+        PartSpec barrel = spec == null ? null : spec.part(PartKind.BARREL);
+        return barrel == null ? 0 : Math.max(0, EMITTER_SHAPES.indexOf(barrel.type().getPath()));
     }
 
     /** Which stock the weapon's model shows: its stock type's place among the shapes, 0 for a weapon with none or one unknown. */
@@ -179,7 +201,7 @@ public class WeaponItem extends Item {
     private static int lampColour(WeaponSpec spec, int lamp) {
         if (lamp >= spec.augments().size()) { // a class whose model always carries its nine lamps shows the unused ones dark
             com.mrgregles.bsp_weapons.parts.Pattern p = WeaponData.pattern(spec.pattern());
-            return p != null && p.shoulder() ? LAMP_DARK : 0xFFFFFF;
+            return p != null && (p.shoulder() || p.pulse() != null) ? LAMP_DARK : 0xFFFFFF;
         }
         com.mrgregles.bsp_weapons.parts.FittedChip chip = spec.augments().get(lamp);
         com.mrgregles.bsp_weapons.parts.Augment a = WeaponData.augment(chip.augment());
@@ -210,7 +232,11 @@ public class WeaponItem extends Item {
         }
         if (tint >= LAMP_TINT && tint < LAMP_TINT + LAMPS) return lampColour(spec, tint - LAMP_TINT);
         if (tint >= ROUND_TINT && tint < ROUND_TINT + ROUNDS) return tint - ROUND_TINT < litWindows(stack) ? NODE_LIT : NODE_DARK;
-        if (tint >= NODE_TINT && tint < NODE_TINT + NODES) return nodeColour(tint - NODE_TINT, CHARGE_OF.applyAsDouble(stack));
+        if (tint >= NODE_TINT && tint < NODE_TINT + NODES) {
+            int c = nodeColour(tint - NODE_TINT, CHARGE_OF.applyAsDouble(stack));
+            com.mrgregles.bsp_weapons.parts.Pattern p = WeaponData.pattern(spec.pattern());
+            return c == NODE_FULL && p != null && p.pulse() != null ? PULSE_FULL : c; // an EMP class's gaps and ball are white-teal at full charge, not gold
+        }
         if (tint != STOCK_TINT && (tint < 0 || tint >= TINTS.length)) return 0xFFFFFF;
         PartSpec p = spec.part(tint == STOCK_TINT ? PartKind.STOCK : TINTS[tint]);
         WeaponMaterial m = p == null ? null : WeaponData.material(p.material());
@@ -244,6 +270,10 @@ public class WeaponItem extends Item {
         }
         int through = Firing.throughOf(spec, WeaponData.pattern(spec.pattern()));
         if (through > 0) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".through", through).withStyle(ChatFormatting.GRAY));
+        com.mrgregles.bsp_weapons.parts.Pattern shownClass = WeaponData.pattern(spec.pattern());
+        int cellTicks = shownClass == null || shownClass.pulse() != null || !com.mrgregles.bsp_weapons.weapon.WeaponEnergy.holdsEnergy(stack) ? 0 : Firing.cellDisruptTicks(spec); // an EMP Cell on a weapon that throws no pulse (D385)
+        if (cellTicks > 0) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".cell_disrupt", PartItem.seconds(cellTicks / 20.0)).withStyle(ChatFormatting.GRAY));
+        if (shownClass != null && shownClass.pulse() != null) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".pulse").withStyle(ChatFormatting.GRAY));
         for (Stat s : SHOWN_WHEN_SET) { // the stats only some weapons have: listed where they are more than nothing
             if (sheet.get(s) > 0) lines.add(Component.translatable("stat." + BspWeapons.MODID + "." + s.id()).withStyle(ChatFormatting.GRAY).append(Component.literal(" " + number(s, sheet.get(s))).withStyle(ChatFormatting.AQUA)));
         }
@@ -269,6 +299,7 @@ public class WeaponItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (specOf(stack) == null) return InteractionResultHolder.pass(stack);
+        if (com.mrgregles.bsp_weapons.weapon.Disruption.locks(player, stack)) return InteractionResultHolder.fail(stack); // Disrupted: no charge begins, nothing fires (D379)
         if (charges(stack)) { // held to charge, fired on release (D206); a weapon that cannot fire does not start
             if (!Firing.ready(stack, level.getGameTime())) {
                 if (level instanceof ServerLevel) Firing.check(stack, level.getGameTime(), player); // an empty magazine starts its reload
@@ -420,9 +451,9 @@ public class WeaponItem extends Item {
 
     /** "6.4", "8%", "36": one decimal where it matters, none where it does not. */
     public static String number(Stat s, double v) {
-        if (s == Stat.PIERCING) return Math.round(v) + "%";
+        if (s == Stat.PIERCING || s == Stat.DRAIN) return Math.round(v) + "%";
         if (s == Stat.FIRE_RATE && Math.abs(v * 10 - Math.round(v * 10)) > 0.2) return String.format(Locale.ROOT, "%.2f", v); // 0.67 a second is not 0.7
-        if (s == Stat.DAMAGE || s == Stat.FIRE_RATE || s == Stat.SPREAD || s == Stat.CHARGE_TIME) return String.format(Locale.ROOT, "%.1f", v);
+        if (s == Stat.DAMAGE || s == Stat.FIRE_RATE || s == Stat.SPREAD || s == Stat.CHARGE_TIME || s == Stat.DISRUPTION) return String.format(Locale.ROOT, "%.1f", v);
         return String.valueOf(Math.round(v));
     }
 }

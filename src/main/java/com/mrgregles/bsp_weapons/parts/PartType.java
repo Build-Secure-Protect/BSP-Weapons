@@ -8,14 +8,20 @@ import java.util.Set;
  * A part's shape and behaviour (D6): a Focused barrel, an Energy cell. {@code classes} empty means any pattern. For a cell,
  * {@code ammo} is what it holds (D10): {@code energy} (Forge Energy, charged in any FE charger) or {@code rounds}.
  * {@code cost} is how many ingots or gems of the chosen material the Weapon Fabricator takes for one part (D100).
- * {@code through} is how many more living things a slug goes through with this part fitted (D349).
+ * {@code through} is how many more living things a slug goes through with this part fitted (D349). {@code disrupt} is the
+ * seconds a hit Disrupts for with this part on a weapon whose class has no Disruption of its own (D385): the EMP Cell's one.
  */
-public record PartType(ResourceLocation id, PartKind kind, Modifiers modifiers, Set<ResourceLocation> classes, String ammo, int cost, int through) {
+public record PartType(ResourceLocation id, PartKind kind, Modifiers modifiers, Set<ResourceLocation> classes, String ammo, int cost, int through, double disrupt) {
     public static final String ENERGY = "energy", ROUNDS = "rounds";
 
     public PartType {
         if (cost < 1 || cost > Need.MAX_COUNT) throw new IllegalArgumentException(id + ": cost must be 1 to " + Need.MAX_COUNT + ", not " + cost);
         if (through < 0 || through > Pattern.MAX_THROUGH) throw new IllegalArgumentException(id + ": passes_through must be 0 to " + Pattern.MAX_THROUGH + ", not " + through);
+        if (Double.isNaN(disrupt) || disrupt < 0 || disrupt > Pattern.Pulse.MAX_DISRUPT) throw new IllegalArgumentException(id + ": disrupt must be 0 to " + Pattern.Pulse.MAX_DISRUPT + ", not " + disrupt);
+    }
+
+    public PartType(ResourceLocation id, PartKind kind, Modifiers modifiers, Set<ResourceLocation> classes, String ammo, int cost, int through) {
+        this(id, kind, modifiers, classes, ammo, cost, through, 0);
     }
 
     public PartType(ResourceLocation id, PartKind kind, Modifiers modifiers, Set<ResourceLocation> classes, String ammo, int cost) {

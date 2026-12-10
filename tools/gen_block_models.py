@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_part_models import Part, GUNMETAL, GOLD, DARK, TEAL, RED, LIGHT, VIOLET, GLASS, ROLE_TEXTURE, face_uv  # noqa: E402
+from gen_part_models import Part, GUNMETAL, GOLD, DARK, TEAL, RED, LIGHT, VIOLET, GLASS, ROLE_TEXTURE, WARDEN_LIT, face_uv  # noqa: E402
 
 ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/assets/bsp_weapons"
 GLOW = "machine_glow"  # the display grid's brighter pixels, unlit: drawn with the teal texture here
@@ -164,6 +164,114 @@ def target():
     return p.fill(6, 6, 0, 9, 9, 0, DARK).fill(7, 7, 0, 8, 8, 0, GOLD)
 
 
+def cyl(p, cx, cz, r, y0, y1, role, r0=0.0):
+    """An upright round section about (cx, cz); r0 leaves a hole."""
+    reach = int(r) + 2
+    for x in range(-reach, reach):
+        for z in range(-reach, reach):
+            d = ((x + 0.5) ** 2 + (z + 0.5) ** 2) ** 0.5
+            if r0 <= d <= r:
+                p.fill(cx + x, y0, cz + z, cx + x, y1, cz + z, role)
+    return p
+
+
+WARDEN_CHARGES, WARDEN_RINGS = 8, 3
+
+
+def warden(charges=0, rings=0):
+    """D417, D428: the Faraday Warden, the Ground Anvil of tools/preview/emp_protection_refined.html. A dark base with eight
+    small lamps front and back (one a charge) and three cartridge seats a side (one a ring), a bronze coil round a dark core
+    between four brass posts, and a domed top that is lit with a charge in it and dark with none. The same from every side
+    that matters, so it has no facing. Every voxel's key says which piece it belongs to: see warden_pieces."""
+    p = Part("faraday_warden")
+    p.fill(0, 0, 0, 15, 5, 15, GUNMETAL).cut(0, 5, 0, 15, 5, 0).cut(0, 5, 15, 15, 5, 15).cut(0, 5, 0, 0, 5, 15).cut(15, 5, 0, 15, 5, 15)
+    p.fill(0, 0, 0, 15, 0, 15, DARK).fill(1, 5, 1, 14, 5, 14, "brass").fill(2, 5, 2, 13, 5, 13, GUNMETAL)
+    for i in range(WARDEN_CHARGES):                                                                 # eight small lamps front and back
+        role = "lamp_on" if i < charges else "lamp_off"
+        p.fill(1 + i * 2, 2, 0, 1 + i * 2, 2, 0, role).fill(1 + i * 2, 3, 0, 1 + i * 2, 3, 0, DARK)
+        p.fill(14 - i * 2, 2, 15, 14 - i * 2, 2, 15, role).fill(14 - i * 2, 3, 15, 14 - i * 2, 3, 15, DARK)
+    for z, n in ((2, 1), (7, 2), (12, 3)):                                                         # three cartridges a side
+        for x in (0, 15):
+            p.fill(x, 1, z - 1, x, 4, z + 1, "iron").fill(x, 2, z, x, 3, z, f"ring_{n}" if n <= rings else "seat")
+    for y in range(6, 12):                                                                         # the coil
+        cyl(p, 8, 8, 6.1 if y % 2 else 6.6, y, y, "bronze_dark" if y % 2 else "bronze", 4.4)
+    cyl(p, 8, 8, 4.4, 6, 12, DARK)
+    cyl(p, 8, 8, 4.2, 12, 12, "brass", 3.2)
+    lit = charges > 0                                                                              # the top: a dome that glows with charge
+    cyl(p, 8, 8, 3.2, 12, 13, "halo_on" if lit else "halo_off")
+    cyl(p, 8, 8, 2.6, 14, 14, "core_on" if lit else "core_off")
+    cyl(p, 8, 8, 1.6, 15, 15, "core_on" if lit else "core_off")
+    for x, z in ((1, 1), (13, 1), (1, 13), (13, 13)):                                              # four posts
+        p.fill(x, 6, z, x + 1, 12, z + 1, "brass").fill(x, 9, z, x + 1, 9, z + 1, DARK).fill(x, 13, z, x + 1, 13, z + 1, "iron")
+    return p
+
+
+def only(part, name, roles):
+    """The voxels of a part that have one of these roles, as a part of their own."""
+    out = Part(name)
+    out.cubes = {k: r for k, r in part.cubes.items() if r in roles}
+    return out
+
+
+def lit_model(part):
+    """A block model whose lit textures are drawn at full brightness and unshaded, as the Range Target's rings are."""
+    data, n = block_model(part, False)
+    lit = {f"#part_{r}" for r in WARDEN_LIT}
+    for element in data["elements"]:
+        if element["faces"]["north"]["texture"] in lit:
+            element["shade"] = False
+            element["forge_data"] = {"block_light": 15, "sky_light": 15}
+    return data, n
+
+
+def warden_models(models, states, item_models):
+    """The Warden's block is drawn from pieces chosen by its state (charges 0 to 8, rings 0 to 3): the body always; the top lit
+    or dark; lamp n lit when it holds at least n charges; seat n lit when at least n rings count. The item is the block whole,
+    charged and with its three rings, so the icon shows what it is."""
+    lights = {"lamp_on", "lamp_off", "seat", "ring_1", "ring_2", "ring_3", "core_on", "core_off", "halo_on", "halo_off"}
+    dark, full = warden(0, 0), warden(WARDEN_CHARGES, WARDEN_RINGS)
+    body = Part("faraday_warden")
+    body.cubes = {k: r for k, r in dark.cubes.items() if r not in lights}
+    data, n = block_model(body, False)
+    data["parent"] = "minecraft:block/block"
+    (models / "faraday_warden.json").write_text(json.dumps(data, indent=2) + "\n")
+    multipart = [{"apply": {"model": "bsp_weapons:block/faraday_warden"}}]
+    count = 1
+
+    def piece(name, part, when):
+        nonlocal count
+        d, _ = lit_model(part)
+        (models / f"{name}.json").write_text(json.dumps(d, indent=2) + "\n")
+        multipart.append({"when": when, "apply": {"model": f"bsp_weapons:block/{name}"}})
+        count += 1
+
+    some = "|".join(str(c) for c in range(1, WARDEN_CHARGES + 1))
+    piece("faraday_warden_top_on", only(full, "top", {"core_on", "halo_on"}), {"charges": some})
+    piece("faraday_warden_top_off", only(dark, "top", {"core_off", "halo_off"}), {"charges": "0"})
+    for i in range(1, WARDEN_CHARGES + 1):
+        on, off = warden(i, 0), warden(i - 1, 0)
+        lamp = {k for k in on.cubes if on.cubes[k] != off.cubes[k] and on.cubes[k] == "lamp_on"}  # the lamp alone: the first charge also lights the top, which is a piece of its own
+        lit_part, unlit_part = Part("lamp"), Part("lamp")
+        lit_part.cubes = {k: on.cubes[k] for k in lamp}
+        unlit_part.cubes = {k: off.cubes[k] for k in lamp}
+        piece(f"faraday_warden_lamp_{i}_on", lit_part, {"charges": "|".join(str(c) for c in range(i, WARDEN_CHARGES + 1))})
+        piece(f"faraday_warden_lamp_{i}_off", unlit_part, {"charges": "|".join(str(c) for c in range(0, i))})
+    for i in range(1, WARDEN_RINGS + 1):
+        on, off = warden(0, i), warden(0, i - 1)
+        seat = {k for k in on.cubes if on.cubes[k] != off.cubes[k]}
+        lit_part, unlit_part = Part("seat"), Part("seat")
+        lit_part.cubes = {k: on.cubes[k] for k in seat}
+        unlit_part.cubes = {k: off.cubes[k] for k in seat}
+        piece(f"faraday_warden_ring_{i}_on", lit_part, {"rings": "|".join(str(c) for c in range(i, WARDEN_RINGS + 1))})
+        piece(f"faraday_warden_ring_{i}_off", unlit_part, {"rings": "|".join(str(c) for c in range(0, i))})
+    (states / "faraday_warden.json").write_text(json.dumps({"multipart": multipart}, indent=2) + "\n")
+    whole, nw = lit_model(full)
+    whole["parent"] = "minecraft:block/block"
+    (models / "faraday_warden_whole.json").write_text(json.dumps(whole, indent=2) + "\n")
+    (item_models / "faraday_warden.json").write_text(json.dumps({"parent": "bsp_weapons:block/faraday_warden_whole"}, indent=2) + "\n")
+    print(f"faraday_warden: {len(full.cubes)} voxels -> {n} cubes in the body, {nw} whole; {count} models, blockstate 1, item model 1")
+
+
 def gui_transform(part, fill=15.0):
     """The item model's gui transform (D124): the machine seen as every block item is (30 degrees down, 225 degrees round),
     scaled so its projection fills `fill` of the slot's 16 px and moved so the projection's centre sits on the slot's. The game
@@ -256,6 +364,7 @@ def main():
                                                                          for facing, y in turns.items()}}, indent=2) + "\n")
     (item_models / "range_target.json").write_text(json.dumps({"parent": "bsp_weapons:block/range_target"}, indent=2) + "\n")
     print(f"range_target: {len(t.cubes)} voxels -> {nt} cubes; blockstate 1; item model 1")
+    warden_models(models, states, item_models)
     print(f"weapon_assembler: {len(m.cubes)} voxels -> {n} cubes; blockstates 2; item model 1")
     e = enhancer()
     data, ne = block_model(e, False)

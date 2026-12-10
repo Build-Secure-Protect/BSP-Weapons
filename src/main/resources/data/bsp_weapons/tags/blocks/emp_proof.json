@@ -1,0 +1,66 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "bsp_core:shatter_totem",
+      "required": false
+    },
+    {
+      "id": "bsp_core:anti_totem",
+      "required": false
+    },
+    {
+      "id": "bsp_core:decoy_totem",
+      "required": false
+    },
+    {
+      "id": "bsp_core:demo_totem",
+      "required": false
+    },
+    {
+      "id": "bsp_core:plasma_injector",
+      "required": false
+    },
+    {
+      "id": "bsp_core:totem_projector",
+      "required": false
+    },
+    {
+      "id": "bsp_core:projector_base",
+      "required": false
+    },
+    {
+      "id": "bsp_core:plasma_extractor",
+      "required": false
+    },
+    {
+      "id": "bsp_core:plasma_interface",
+      "required": false
+    },
+    {
+      "id": "bsp_core:plasma_repeater",
+      "required": false
+    },
+    {
+      "id": "bsp_core:plasma_valve",
+      "required": false
+    },
+    {
+      "id": "bsp_core:plasma_battery_1",
+      "required": false
+    },
+    {
+      "id": "bsp_core:plasma_battery_2",
+      "required": false
+    },
+    {
+      "id": "bsp_core:plasma_battery_3",
+      "required": false
+    },
+    {
+      "id": "bsp_core:plasma_battery_4",
+      "required": false
+    },
+    "bsp_weapons:faraday_warden"
+  ]
+}

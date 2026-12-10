@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "create_jetpack:jetpack",
+      "required": false
+    },
+    {
+      "id": "create_jetpack:netherite_jetpack",
+      "required": false
+    }
+  ]
+}

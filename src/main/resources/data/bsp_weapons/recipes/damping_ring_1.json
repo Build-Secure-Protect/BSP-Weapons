@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " M ",
+    "MWM",
+    " M "
+  ],
+  "key": {
+    "M": {
+      "tag": "forge:ingots/magnatite"
+    },
+    "W": {
+      "type": "forge:partial_nbt",
+      "item": "bsp_weapons:weapon_core",
+      "nbt": {
+        "Tier": 2
+      }
+    }
+  },
+  "result": {
+    "item": "bsp_weapons:damping_ring_1",
+    "count": 1
+  }
+}

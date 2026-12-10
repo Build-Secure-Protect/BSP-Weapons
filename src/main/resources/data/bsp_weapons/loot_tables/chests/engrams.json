@@ -25,8 +25,13 @@
           "weight": 1
         },
         {
+          "type": "minecraft:item",
+          "name": "bsp_weapons:arc_disruptor_engram",
+          "weight": 1
+        },
+        {
           "type": "minecraft:empty",
-          "weight": 45
+          "weight": 54
         }
       ]
     }

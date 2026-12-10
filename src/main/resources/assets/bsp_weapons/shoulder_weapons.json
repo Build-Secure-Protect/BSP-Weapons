@@ -13,5 +13,16 @@
   ],
   "length": 121,
   "height": 49
+ },
+ "arc_disruptor": {
+  "unit": 0.56,
+  "middle": [
+   0.0,
+   0.28,
+   -2.8
+  ],
+  "length": 84,
+  "height": 21,
+  "depth": 7
  }
 }

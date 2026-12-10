@@ -2,6 +2,7 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+    id 'org.spongepowered.mixin' version '0.7.+'
 }
 
 version = mod_version
@@ -81,11 +82,25 @@ repositories {
         url = 'https://modmaven.dev/'
         content { includeGroup 'mezz.jei' }
     }
+    // Curios, as the pack ships it (CurseForge's files through Curse Maven).
+    maven {
+        name = 'CurseMaven'
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
+    }
     // Dev-run-only jars, not shipped.
     flatDir { dirs 'libs' }
 }
 
+// The mod's one mixin (an EMP holds back a stopped machine's tick): the refmap is written beside the classes, and
+// `config` hands the mixin config to every run; the jar names it in MixinConfigs below.
+mixin {
+    add sourceSets.main, 'bsp_weapons.refmap.json'
+    config 'bsp_weapons.mixins.json'
+}
+
 dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
     // BSP-Core: required. Dev runs load the full jar.
@@ -113,10 +128,16 @@ dependencies {
     // GeckoLib: required (animated weapon models), so every run loads it.
     implementation fg.deobf("software.bernie.geckolib:geckolib-forge-${minecraft_version}:${geckolib_version}")
 
-    // Mekanism: optional, compile only (gas and infusion recipes for parts). -PwithMek on a run loads it.
+    // Mekanism: optional, compile only (an EMP drains its gear and machines through its api, compat/Mekanism). -PwithMek on a run loads it.
     compileOnly fg.deobf("mekanism:Mekanism:${mekanism_version}")
     if (project.hasProperty('withMek')) {
         runtimeOnly fg.deobf("mekanism:Mekanism:${mekanism_version}")
+    }
+
+    // Curios: optional, compile only (the Grounding Charm's slot, compat/Curios). -PwithCurios on a run loads it.
+    compileOnly fg.deobf("curse.maven:${curios_curse}")
+    if (project.hasProperty('withCurios')) {
+        runtimeOnly fg.deobf("curse.maven:${curios_curse}")
     }
 
     // JEI: optional, compile only against its api (the recipe pages in compat/Jei). -PwithJei on a run loads it.
@@ -141,6 +162,7 @@ tasks.named('processResources', ProcessResources).configure {
             geckolib_version_range: geckolib_version_range,
             mekanism_version_range: mekanism_version_range,
             jei_version_range: jei_version_range,
+            curios_version_range: curios_version_range,
     ]
     inputs.properties replaceProperties
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
@@ -158,6 +180,7 @@ tasks.named('jar', Jar).configure {
                 'Implementation-Version'  : project.jar.archiveVersion,
                 'Implementation-Vendor'   : mod_authors,
                 'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
+                'MixinConfigs'            : 'bsp_weapons.mixins.json',
         ])
     }
     finalizedBy 'reobfJar'

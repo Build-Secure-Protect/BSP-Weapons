@@ -114,6 +114,8 @@ public class PartItem extends Item {
                     .append(Component.literal(" " + v).withStyle(ChatFormatting.AQUA)));
         }
         com.mrgregles.bsp_weapons.parts.PartType type = WeaponData.partType(spec.type());
+        // an EMP Cell's own effect on a weapon that throws no pulse (D385); on one that does, its Disruption line above is what it gives
+        if (type != null && type.disrupt() > 0) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".part_disrupt", seconds(type.disrupt())).withStyle(ChatFormatting.GRAY));
         if (type != null && type.through() > 0) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".part_through", type.through()).withStyle(ChatFormatting.GRAY));
         if (type != null && spec.kind() == com.mrgregles.bsp_weapons.parts.PartKind.STOCK && material.band() > 1) {
             // what this stock's metal adds on a class whose magazine grows with it (D347, D357), class by class in id order
@@ -121,6 +123,11 @@ public class PartItem extends Item {
                     .forEach(p -> lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ((material.band() - 1) * p.stockRounds() == 1 ? ".stock_round" : ".stock_rounds"), Component.translatable("item." + p.id().getNamespace() + "." + p.id().getPath()),
                             signed((material.band() - 1) * p.stockRounds(), false).substring(1)).withStyle(ChatFormatting.GRAY)));
         }
+    }
+
+    /** Seconds as a tooltip writes them: whole where they are whole, else to a tenth. */
+    public static String seconds(double s) {
+        return Math.abs(s - Math.round(s)) < 1e-9 ? String.valueOf(Math.round(s)) : String.format(java.util.Locale.ROOT, "%.1f", s);
     }
 
     /** A change as the tooltip writes it: the flat amount, then the percentage. */

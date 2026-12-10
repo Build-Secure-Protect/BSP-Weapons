@@ -94,7 +94,7 @@ final class WeaponPreview {
         flight.replaceAll((k, f) -> Math.max(0, f - dt / FLIGHT_SECONDS));
         ResourceLocation pattern = plan.pattern();
         com.mrgregles.bsp_weapons.parts.Pattern planned = com.mrgregles.bsp_weapons.data.WeaponData.pattern(pattern);
-        if (planned != null && planned.shoulder() && com.mrgregles.bsp_weapons.weapon.ShoulderFit.of(pattern) != null) {
+        if (planned != null && planned.onBack() && com.mrgregles.bsp_weapons.weapon.ShoulderFit.of(pattern) != null) {
             whole(g, x, y, w, h, plan, com.mrgregles.bsp_weapons.weapon.ShoulderFit.of(pattern));
             return;
         }
@@ -147,7 +147,7 @@ final class WeaponPreview {
     private String wholeKey = "";
 
     /**
-     * A shoulder weapon (D355): its own model whole, about its middle, tinted by the plan's metals and with the hook of
+     * A shoulder weapon (D355) or a slung one (D443): its own model whole, about its middle, tinted by the plan's metals and with the hook of
      * the plan's stock. Its parts do not look like the part items the other weapons are built from here. The stack is
      * made again only when the plan changes, so its colours are not worked out afresh every frame.
      */

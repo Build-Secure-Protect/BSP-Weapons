@@ -30,6 +30,12 @@ public final class Damage {
     /** The Mag Driver's slug (D331): the same rules again, its own name in a death message. */
     public static final ResourceKey<DamageType> RAIL = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "rail"));
 
+    /** An EMP's pulse and the shocks that follow it while their shooter is here (D389): armour counts against it whole. */
+    public static final ResourceKey<DamageType> EMP = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "emp"));
+
+    /** A shock whose shooter has gone: nobody's hit, with a death line that names nobody. */
+    public static final ResourceKey<DamageType> EMP_SHOCK = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "emp_shock"));
+
     private Damage() {
     }
 

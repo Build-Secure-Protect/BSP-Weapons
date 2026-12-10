@@ -21,6 +21,10 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<SlugEntity>> HEAVY_SLUG = ENTITIES.register("heavy_slug",
             () -> EntityType.Builder.<SlugEntity>of(SlugEntity::new, MobCategory.MISC).sized(0.2f, 0.2f).clientTrackingRange(16).updateInterval(1).setShouldReceiveVelocityUpdates(false).build("heavy_slug"));
 
+    /** An EMP's ball (D377): slower than the lance and seen from as far as a slug. */
+    public static final RegistryObject<EntityType<com.mrgregles.bsp_weapons.weapon.PulseEntity>> EMP_PULSE = ENTITIES.register("emp_pulse",
+            () -> EntityType.Builder.<com.mrgregles.bsp_weapons.weapon.PulseEntity>of(com.mrgregles.bsp_weapons.weapon.PulseEntity::new, MobCategory.MISC).sized(0.4f, 0.4f).clientTrackingRange(16).updateInterval(1).build("emp_pulse"));
+
     /** The Test Dummy (D280, D297): a player's height and width. */
     public static final RegistryObject<EntityType<TestDummyEntity>> TEST_DUMMY = ENTITIES.register("test_dummy",
             () -> EntityType.Builder.<TestDummyEntity>of(TestDummyEntity::new, MobCategory.MISC).sized(0.6f, 1.8f).clientTrackingRange(8).updateInterval(3).build("test_dummy"));

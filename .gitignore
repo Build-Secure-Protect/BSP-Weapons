@@ -35,3 +35,7 @@ libs/
 
 # local Mohist test server (jar, world, logs)
 server/
+
+# python's cache beside the tools, and the JVM's crash logs
+__pycache__/
+hs_err_pid*.log

@@ -38,7 +38,7 @@ public final class ModItems {
     /** The part types that are items, in creative-tab order; each name is also its model and its data file. */
     public static final String[][] PART_TYPES = {
             {"focused_barrel", "BARREL"}, {"scatter_barrel", "BARREL"}, {"thermal_barrel", "BARREL"}, {"pulse_barrel", "BARREL"},
-            {"longshot_rails", "BARREL"}, {"snap_rails", "BARREL"}, {"breach_head", "BARREL"}, {"skewer_head", "BARREL"},
+            {"longshot_rails", "BARREL"}, {"snap_rails", "BARREL"}, {"breach_head", "BARREL"}, {"skewer_head", "BARREL"}, {"flood_cage", "BARREL"}, {"needle_coil", "BARREL"},
             {"energy_cell", "CELL"}, {"overcharge_cell", "CELL"}, {"magazine", "CELL"}, {"emp_cell", "CELL"},
             {"standard_grip", "GRIP"}, {"light_grip", "GRIP"}, {"heavy_grip", "GRIP"},
             {"iron_sight", "OPTIC"}, {"scope", "OPTIC"}, {"holo_sight", "OPTIC"}, {"long_scope", "OPTIC"},
@@ -47,7 +47,7 @@ public final class ModItems {
     public static final List<RegistryObject<PartItem>> PARTS;
     public static final RegistryObject<CoreItem> WEAPON_CORE = ITEMS.register("weapon_core", () -> new CoreItem(new Item.Properties().stacksTo(16)));
     /** The weapon classes that are items, with their engrams; each name is a pattern data file and a weapon model. */
-    public static final String[] WEAPONS = {"laser_pistol", "pulse_repeater_rifle", "longshot_lance", "mag_driver"};
+    public static final String[] WEAPONS = {"laser_pistol", "pulse_repeater_rifle", "longshot_lance", "mag_driver", "arc_disruptor"};
     public static final String[] CATALYSTS = {"lapis_catalyst", "magnatite_catalyst", "illyrium_catalyst", "allthemodium_catalyst"};
     public static final List<RegistryObject<WeaponItem>> WEAPON_ITEMS;
     public static final List<RegistryObject<EngramItem>> ENGRAMS;
@@ -81,6 +81,19 @@ public final class ModItems {
             lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".range_target").withStyle(net.minecraft.ChatFormatting.GRAY));
         }
     });
+    /** The Faraday Warden and its three Damping Rings (D409, D410, D425). */
+    public static final RegistryObject<BlockItem> FARADAY_WARDEN = ITEMS.register("faraday_warden", () -> new BlockItem(ModBlocks.FARADAY_WARDEN.get(), new Item.Properties()) {
+        @Override
+        public void appendHoverText(net.minecraft.world.item.ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+            lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".faraday_warden").withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    });
+    public static final List<RegistryObject<com.mrgregles.bsp_weapons.warden.DampingRingItem>> DAMPING_RINGS = List.of(
+            ITEMS.register("damping_ring_1", () -> new com.mrgregles.bsp_weapons.warden.DampingRingItem(1, new Item.Properties().stacksTo(16))),
+            ITEMS.register("damping_ring_2", () -> new com.mrgregles.bsp_weapons.warden.DampingRingItem(2, new Item.Properties().stacksTo(16))),
+            ITEMS.register("damping_ring_3", () -> new com.mrgregles.bsp_weapons.warden.DampingRingItem(3, new Item.Properties().stacksTo(16))));
+    /** The Grounding Charm (D413, D425): worn, it halves what an EMP does to its wearer. */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.item.GroundingCharmItem> GROUNDING_CHARM = ITEMS.register("grounding_charm", () -> new com.mrgregles.bsp_weapons.item.GroundingCharmItem(new Item.Properties()));
     public static final RegistryObject<CreativeModeTab> TAB;
 
     static {
@@ -114,6 +127,9 @@ public final class ModItems {
                     output.accept(WEAPON_FABRICATOR.get());
                     output.accept(TEST_DUMMY.get());
                     output.accept(RANGE_TARGET.get());
+                    output.accept(FARADAY_WARDEN.get());
+                    for (RegistryObject<com.mrgregles.bsp_weapons.warden.DampingRingItem> ring : DAMPING_RINGS) output.accept(ring.get());
+                    output.accept(GROUNDING_CHARM.get());
                     output.accept(BLANK_ENGRAM.get());
                     for (RegistryObject<EngramItem> e : ENGRAMS) output.accept(e.get());
                     for (RegistryObject<CatalystItem> c : CATALYST_ITEMS) output.accept(c.get());

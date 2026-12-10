@@ -49,11 +49,19 @@ public final class WeaponEnergy implements IEnergyStorage, ICapabilityProvider {
         return WeaponsConfig.ENERGY_PER_SHOT.get();
     }
 
+    /** The Forge Energy one shot of this weapon costs: the config's, times its class's own for a class whose pulse costs several shots' worth (D386). */
+    public static int perShot(ItemStack stack) {
+        WeaponSpec spec = WeaponItem.specOf(stack);
+        com.mrgregles.bsp_weapons.parts.Pattern pattern = spec == null ? null : WeaponData.pattern(spec.pattern());
+        double times = pattern != null && pattern.pulse() != null ? pattern.pulse().energy() : 1;
+        return (int) Math.min(Integer.MAX_VALUE / 2, Math.round(perShot() * times));
+    }
+
     /** The store's size: Capacity shots' worth; 0 for a weapon with no sheet. */
     public static int capacity(ItemStack stack) {
         Sheet sheet = Firing.sheetOf(stack);
         if (sheet == null) return 0;
-        long cap = Math.round(sheet.get(Stat.CAPACITY)) * (long) perShot();
+        long cap = Math.round(sheet.get(Stat.CAPACITY)) * (long) perShot(stack);
         return (int) Math.min(Integer.MAX_VALUE / 2, cap); // never overflows into a negative, unfillable store
     }
 

@@ -32,11 +32,11 @@ public final class Firing {
     private Firing() {
     }
 
-    public enum Refusal { NONE, INVALID, LOCKED, RELOADING, COOLDOWN, EMPTY, BROKEN }
+    public enum Refusal { NONE, INVALID, LOCKED, RELOADING, COOLDOWN, EMPTY, BROKEN, DISRUPTED }
 
     /** Shots left: for an energy cell, whole shots' worth of stored FE; for a magazine, the rounds in it. */
     public static int shots(ItemStack stack) {
-        return WeaponEnergy.holdsEnergy(stack) ? WeaponEnergy.stored(stack) / Math.max(1, WeaponEnergy.perShot()) : charge(stack);
+        return WeaponEnergy.holdsEnergy(stack) ? WeaponEnergy.stored(stack) / Math.max(1, WeaponEnergy.perShot(stack)) : charge(stack);
     }
 
     /** Heat as of now: what was recorded, cooled by the time since. */
@@ -47,8 +47,65 @@ public final class Firing {
         long since = Math.max(0, now - t.getLong(HEAT_AT));
         Sheet sheet = sheetOf(stack);
         double cap = sheet == null ? 50 : Math.max(1, sheet.get(Stat.HEAT_CAP));
-        double perTick = cap / (WeaponsConfig.HEAT_COOL_SECONDS.get() * 20);
-        return Math.max(0, heat - since * perTick);
+        if (Double.isNaN(heat) || heat < 0 || heat > cap * 4) heat = cap; // a figure no weapon writes: taken as full, never as none
+        return cooled(heat, since, cap, coolSeconds(stack));
+    }
+
+    /** What is left of {@code heat} after {@code ticks} of cooling, for a weapon that cools from {@code cap} to nothing in {@code coolSeconds}. */
+    public static double cooled(double heat, long ticks, double cap, double coolSeconds) {
+        double perTick = Math.max(1, cap) / (Math.max(0.1, coolSeconds) * 20);
+        return Math.max(0, heat - Math.max(0, ticks) * perTick);
+    }
+
+    @Nullable
+    private static com.mrgregles.bsp_weapons.parts.Pattern.Overheat overheatOf(ItemStack stack) {
+        WeaponSpec spec = WeaponItem.specOf(stack);
+        com.mrgregles.bsp_weapons.parts.Pattern pattern = spec == null ? null : com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern());
+        return pattern == null ? null : pattern.overheat();
+    }
+
+    /** Seconds the weapon takes to cool from its heat capacity to nothing: its class's own (D406), or the config's. */
+    public static double coolSeconds(ItemStack stack) {
+        com.mrgregles.bsp_weapons.parts.Pattern.Overheat own = overheatOf(stack);
+        return own != null ? own.coolSeconds() : WeaponsConfig.HEAT_COOL_SECONDS.get();
+    }
+
+    /**
+     * The longest an overheat can lock the weapon: the config's ticks, or for a class with an overheat of its own (D406)
+     * its own ticks and never fewer than {@link #overheatLock} can ask at the most heat such a weapon holds.
+     */
+    public static int overheatLockTicks(ItemStack stack) {
+        com.mrgregles.bsp_weapons.parts.Pattern.Overheat own = overheatOf(stack);
+        if (own == null) return WeaponsConfig.OVERHEAT_LOCK_TICKS.get();
+        WeaponSpec spec = com.mrgregles.bsp_weapons.item.WeaponItem.specOf(stack);
+        Sheet sheet = spec == null ? null : sheetOf(stack);
+        if (sheet == null) return own.lockTicks();
+        return Math.max(own.lockTicks(), roomTicks(2 * shotHeat(spec), sheet.get(Stat.HEAT_CAP), own.coolSeconds()));
+    }
+
+    /**
+     * The ticks this overheat locks the weapon (D445), given the heat it reached with the shot that overheated it. A class
+     * with an overheat of its own keeps what went over its capacity, and stays locked until it has cooled far enough that
+     * one more shot's heat stays under the capacity: twenty seconds for an Arc Disruptor that just reached it, longer for
+     * one driven further over. So no rhythm of firing gets more shots out of it than its cooling allows.
+     */
+    public static int overheatLock(ItemStack stack, double heat, double shotHeat, double cap) {
+        com.mrgregles.bsp_weapons.parts.Pattern.Overheat own = overheatOf(stack);
+        if (own == null) return WeaponsConfig.OVERHEAT_LOCK_TICKS.get();
+        return Math.max(own.lockTicks(), roomTicks(heat - (cap - shotHeat), cap, own.coolSeconds()));
+    }
+
+    /** The ticks a weapon takes to shed this much heat, and a tick, so that it ends just under where it must be; never more than the longest lock. */
+    public static int roomTicks(double toShed, double cap, double coolSeconds) {
+        double perTick = Math.max(1, cap) / (Math.max(0.1, coolSeconds) * 20);
+        double ticks = Math.ceil(Math.max(0, Math.min(toShed, 2 * Math.max(1, cap))) / perTick - 1e-9) + 1;
+        return (int) Math.min(com.mrgregles.bsp_weapons.parts.Pattern.Overheat.MAX_LOCK_TICKS, ticks);
+    }
+
+    /** Durability an overheat costs the weapon: its class's own (D406), or the config's. */
+    public static int overheatWear(ItemStack stack) {
+        com.mrgregles.bsp_weapons.parts.Pattern.Overheat own = overheatOf(stack);
+        return own != null ? own.wear() : WeaponsConfig.OVERHEAT_DURABILITY.get();
     }
 
     public static int charge(ItemStack stack) {
@@ -63,9 +120,10 @@ public final class Firing {
      * tag) meets a clock that may be far ahead or behind. A stamp in the future is pulled back to now, so a lock, a
      * reload or a cooldown lasts at most its own window from the moment the weapon arrives, never hours.
      */
-    static void normalise(CompoundTag t, long now) {
+    static void normalise(ItemStack stack, CompoundTag t, long now) {
         for (String key : new String[]{LAST_SHOT, HEAT_AT}) if (t.contains(key) && t.getLong(key) > now) t.putLong(key, now);
-        if (t.contains(LOCKED_UNTIL) && t.getLong(LOCKED_UNTIL) > now + WeaponsConfig.OVERHEAT_LOCK_TICKS.get()) t.putLong(LOCKED_UNTIL, now + WeaponsConfig.OVERHEAT_LOCK_TICKS.get());
+        int lock = overheatLockTicks(stack);
+        if (t.contains(LOCKED_UNTIL) && t.getLong(LOCKED_UNTIL) > now + lock) t.putLong(LOCKED_UNTIL, now + lock);
         if (t.contains(RELOAD_UNTIL) && t.getLong(RELOAD_UNTIL) > now + 20 * 60) t.putLong(RELOAD_UNTIL, now + 20 * 60);
     }
 
@@ -220,18 +278,19 @@ public final class Firing {
 
     /** Why the weapon will not fire now, or NONE. Also starts the reload of an empty magazine when its holder has rounds. */
     public static Refusal check(ItemStack stack, long now, @Nullable LivingEntity holder) {
-        if (stack.getTag() != null) normalise(stack.getTag(), now);
+        if (stack.getTag() != null) normalise(stack, stack.getTag(), now);
         settle(stack, now, holder);
         Sheet sheet = sheetOf(stack);
         if (sheet == null) return Refusal.INVALID;
         if (stack.getTag() != null && stack.getTag().getBoolean("Unbreakable")) return Refusal.INVALID; // a forged tag: no weapon of ours is unbreakable
         if (stack.getMaxDamage() > 0 && stack.getDamageValue() >= stack.getMaxDamage() - 1) return Refusal.BROKEN;
+        if (Disruption.locks(holder, stack)) return Refusal.DISRUPTED; // an energy weapon in Disrupted hands (D379)
         if (locked(stack, now)) return Refusal.LOCKED;
         if (reloading(stack, now)) return Refusal.RELOADING;
         CompoundTag t = stack.getOrCreateTag();
         if (t.contains(LAST_SHOT) && now - t.getLong(LAST_SHOT) < waitTicks(stack, sheet)) return Refusal.COOLDOWN;
         if (WeaponEnergy.holdsEnergy(stack)) {
-            if (WeaponEnergy.stored(stack) < WeaponEnergy.perShot()) return Refusal.EMPTY; // charge it: an energy cell never refills on its own
+            if (WeaponEnergy.stored(stack) < WeaponEnergy.perShot(stack)) return Refusal.EMPTY; // charge it: an energy cell never refills on its own
             return Refusal.NONE;
         }
         if (charge(stack) <= 0) {
@@ -274,6 +333,16 @@ public final class Firing {
         if (Double.isNaN(earlyShot) || earlyShot <= 0 || held <= 0) return 0;
         double share = held / (double) needed;
         return share + 1e-9 >= Math.min(1, earlyShot) ? share : 0;
+    }
+
+    /** The ticks a hit of this weapon Disrupts for by its parts alone (D385): the most any of them names; none for most weapons. */
+    public static int cellDisruptTicks(WeaponSpec spec) {
+        double seconds = 0;
+        for (com.mrgregles.bsp_weapons.parts.PartSpec part : spec.parts()) {
+            com.mrgregles.bsp_weapons.parts.PartType type = com.mrgregles.bsp_weapons.data.WeaponData.partType(part.type());
+            if (type != null) seconds = Math.max(seconds, type.disrupt());
+        }
+        return (int) Math.round(seconds * 20);
     }
 
     /** How many living things this weapon's slug goes through: its class's count and what its parts add (D349), never above the cap. */
@@ -334,7 +403,9 @@ public final class Firing {
         com.mrgregles.bsp_weapons.parts.Pattern fired = com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern());
         boolean slug = fired != null && fired.kind() == com.mrgregles.bsp_weapons.parts.WeaponKind.PROJECTILE; // a projectile weapon fires a slug, any other the lance
         double damage = sheet.get(Stat.DAMAGE) * weaknessShare(shooter) * share, range = sheet.get(Stat.RANGE) * share;
-        LaserBoltEntity bolt = slug ? new SlugEntity(level, shooter, damage, sheet.get(Stat.PIERCING), range, colour)
+        com.mrgregles.bsp_weapons.parts.Pattern.Pulse pulse = fired == null ? null : fired.pulse(); // a class whose shot is a ball that bursts (D377)
+        LaserBoltEntity bolt = pulse != null ? new PulseEntity(level, shooter, damage, range, colour, sheet.get(Stat.BURST), (int) Math.round(sheet.get(Stat.DISRUPTION) * 20)).drain(sheet.get(Stat.DRAIN) / 100.0)
+                : slug ? new SlugEntity(level, shooter, damage, sheet.get(Stat.PIERCING), range, colour)
                 : new LaserBoltEntity(level, shooter, damage, sheet.get(Stat.PIERCING), range, colour);
         Vec3 look = shooter.getLookAngle();
         double spread = Math.toRadians(spread(sheet, com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern()), Scoping.scoped(shooter, stack)));
@@ -345,7 +416,8 @@ public final class Firing {
         if (slug) bolt.blockDamage(sheet.get(Stat.BLOCK_DAMAGE) * share); // every projectile weapon damages blocks (D13); an energy weapon's lance does not
         if (slug) bolt.through(throughOf(spec, fired), fired.passLoss()); // a class's slug may go on through what it hits (D323)
         if (slug) bolt.dealtAs(fired.damageType());
-        bolt.fly(look.scale(slug ? WeaponsConfig.SLUG_SPEED.get() : WeaponsConfig.BOLT_SPEED.get()));
+        if (pulse == null && WeaponEnergy.holdsEnergy(stack)) bolt.disrupt(cellDisruptTicks(spec)); // an EMP Cell on a weapon with no Disruption of its own (D385)
+        bolt.fly(look.scale(pulse != null && sheet.get(Stat.SHOT_SPEED) > 0 ? sheet.get(Stat.SHOT_SPEED) : slug ? WeaponsConfig.SLUG_SPEED.get() : WeaponsConfig.BOLT_SPEED.get()));
         com.mrgregles.bsp_weapons.parts.Pattern pattern = com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern());
         int muzzles = pattern == null ? 1 : pattern.muzzles();
         if (muzzles > 1) { // the shots leave the stacked barrels in turn, the first from the top (D196): where the lance starts, nothing more
@@ -361,14 +433,15 @@ public final class Firing {
         boolean prompt = t.contains(LAST_SHOT) && now - t.getLong(LAST_SHOT) == waited;
         t.putDouble(SHOT_CARRY, prompt ? Math.max(0, Math.min(1, waited - (interval(sheet) - t.getDouble(SHOT_CARRY)))) : 0);
         t.putLong(LAST_SHOT, now);
-        if (WeaponEnergy.holdsEnergy(stack)) WeaponEnergy.setStored(stack, WeaponEnergy.stored(stack) - WeaponEnergy.perShot());
+        if (WeaponEnergy.holdsEnergy(stack)) WeaponEnergy.setStored(stack, WeaponEnergy.stored(stack) - WeaponEnergy.perShot(stack));
         else t.putInt(CHARGE, charge(stack) - 1);
         double heat = heat(stack, now) + shotHeat(spec);
         double cap = Math.max(1, sheet.get(Stat.HEAT_CAP));
         if (heat >= cap) {
-            heat = cap;
-            t.putLong(LOCKED_UNTIL, now + WeaponsConfig.OVERHEAT_LOCK_TICKS.get());
-            wear(stack, shooter, WeaponsConfig.OVERHEAT_DURABILITY.get());
+            double shot = shotHeat(spec);
+            t.putLong(LOCKED_UNTIL, now + overheatLock(stack, heat, shot, cap));
+            heat = overheatOf(stack) == null ? cap : Math.min(heat, cap + shot); // a class with its own overheat keeps what went over, to be cooled off before it fires again
+            wear(stack, shooter, overheatWear(stack));
             com.mrgregles.bsp_weapons.registry.ModSounds.play(shooter, com.mrgregles.bsp_weapons.registry.ModSounds.WEAPON_OVERHEAT);
         }
         t.putDouble(HEAT, heat);

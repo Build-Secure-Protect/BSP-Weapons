@@ -6,8 +6,12 @@
     },
     "CAPACITY": {
       "percent": 10
+    },
+    "DISRUPTION": {
+      "percent": 50
     }
   },
   "ammo": "energy",
+  "disrupt": 1,
   "cost": 2
 }

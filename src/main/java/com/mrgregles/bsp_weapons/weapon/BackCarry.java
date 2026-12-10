@@ -17,7 +17,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * A shoulder weapon hangs across its carrier's back while it is in their hotbar and in neither hand (D345). A client is
+ * A shoulder weapon, and one of a class that is slung (D395), hangs across its carrier's back while it is in their hotbar and in neither hand (D345). A client is
  * told only what is in other players' hands, so the server tells everyone who can see a player which weapon is on their
  * back: the first such weapon in the hotbar, as a copy that carries its build and the rounds in it, which its magazine's windows show as
  * they do in the hand, and nothing else (no heat, wear or enchantments, and each chip's points told only as some or
@@ -38,15 +38,15 @@ public final class BackCarry {
         for (int slot = 0; slot < Inventory.getSelectionSize(); slot++) {
             ItemStack stack = inv.getItem(slot);
             if (stack.isEmpty() || stack == player.getMainHandItem() || stack == player.getOffhandItem()) continue;
-            if (stack.getItem() instanceof WeaponItem item && shoulderClass(item) && WeaponItem.shoulder(stack)) return shown(stack);
+            if (stack.getItem() instanceof WeaponItem item && backClass(item) && WeaponItem.onBack(stack)) return shown(stack);
         }
         return ItemStack.EMPTY;
     }
 
     /** The cheap look first: the item's own class, with no reading of its tag. */
-    private static boolean shoulderClass(WeaponItem item) {
+    private static boolean backClass(WeaponItem item) {
         com.mrgregles.bsp_weapons.parts.Pattern p = com.mrgregles.bsp_weapons.data.WeaponData.pattern(item.pattern());
-        return p != null && p.shoulder();
+        return p != null && p.onBack();
     }
 
     /** Whether two answers are the same weapon of the same build with as many rounds in it. */
@@ -106,7 +106,7 @@ public final class BackCarry {
 
     /** The client: what a player was last said to carry on their back. */
     public static void seen(int entity, ItemStack stack) {
-        if (stack.isEmpty() || !WeaponItem.shoulder(stack)) SEEN.remove(entity);
+        if (stack.isEmpty() || !WeaponItem.onBack(stack)) SEEN.remove(entity);
         else {
             if (SEEN.size() >= 1024 && !SEEN.containsKey(entity)) SEEN.clear(); // a long session's leftovers; whoever is in view is told again when their answer changes
             SEEN.put(entity, stack);

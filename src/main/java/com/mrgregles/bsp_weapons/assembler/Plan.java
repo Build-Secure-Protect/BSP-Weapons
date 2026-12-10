@@ -41,9 +41,11 @@ public final class Plan {
         this.pattern = pattern;
     }
 
-    /** An empty plan for the first pattern the server knows, or null when it knows none. */
+    /** An empty plan for the Laser Pistol, the first weapon, or for the first pattern by name on a server whose data has no pistol; null when it knows none. */
     @Nullable
     public static Plan empty() {
+        ResourceLocation pistol = new ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "laser_pistol");
+        if (WeaponData.patterns().containsKey(pistol)) return new Plan(pistol);
         return WeaponData.patterns().keySet().stream().min(Comparator.comparing(ResourceLocation::toString)).map(Plan::new).orElse(null);
     }
 

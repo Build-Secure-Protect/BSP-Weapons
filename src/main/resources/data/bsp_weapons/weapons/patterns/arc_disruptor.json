@@ -1,0 +1,50 @@
+{
+  "kind": "ENERGY",
+  "slots": [
+    "BARREL",
+    "CELL",
+    "GRIP",
+    "OPTIC",
+    "STOCK"
+  ],
+  "base": {
+    "DAMAGE": 2.0,
+    "PIERCING": 0,
+    "RANGE": 32,
+    "FIRE_RATE": 0.5,
+    "CHARGE_TIME": 1.0,
+    "CAPACITY": 6,
+    "RECHARGE": 100,
+    "SPREAD": 1.0,
+    "ZOOM": 1,
+    "HEAT_CAP": 100,
+    "BLOCK_DAMAGE": 0,
+    "RICOCHETS": 0,
+    "DURABILITY": 300,
+    "DISRUPTION": 3,
+    "DRAIN": 25,
+    "BURST": 3,
+    "SHOT_SPEED": 1.0
+  },
+  "shot_heat": 25,
+  "shot_wear": 2,
+  "damage_growth": 0.25,
+  "no_sprint": true,
+  "carry": "back",
+  "damage_type": "bsp_weapons:emp",
+  "pulse": {
+    "energy": 4,
+    "growth": 0.475,
+    "disrupt_cap": 6,
+    "drain_cap": 50
+  },
+  "overheat": {
+    "cool_seconds": 80,
+    "lock_ticks": 200,
+    "wear": 15
+  },
+  "signature": {
+    "tag": "forge:ingots/charged_magnatite",
+    "count": 6
+  }
+}

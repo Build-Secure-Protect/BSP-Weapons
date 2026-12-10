@@ -33,7 +33,7 @@ def main():
         needed.add(f"material.{MOD}.{p.stem}")
     for p in (DATA / "part_types").glob("*.json"):
         needed.add(f"item.{MOD}.{p.stem}")
-    for stat in ("damage", "piercing", "range", "fire_rate", "charge_time", "capacity", "recharge", "spread", "zoom", "heat_cap", "block_damage", "ricochets", "durability"):
+    for stat in ("damage", "piercing", "range", "fire_rate", "charge_time", "capacity", "recharge", "spread", "zoom", "heat_cap", "block_damage", "ricochets", "durability", "disruption", "drain", "burst", "shot_speed"):
         needed.add(f"stat.{MOD}.{stat}")
     for rarity in ("normal", "rare", "epic", "s"):
         needed.add(f"rarity.{MOD}.{rarity}")
@@ -46,10 +46,12 @@ def main():
         needed.add(f"item.{MOD}.{p.stem}_engram")
     for kind in ("engram", "core", "barrel", "cell", "grip", "optic", "stock", "roll", "weapon", "part", "chip_in", "repair", "material", "extra", "blank", "out"):
         needed.add(f"slot.{MOD}.{kind}")
-    for block in ("weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "range_target"):
+    for block in ("weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "range_target", "faraday_warden"):
         needed.add(f"block.{MOD}.{block}")
-    for key in ("laser", "laser.item", "laser.player", "slug", "slug.item", "slug.player", "rail", "rail.item", "rail.player"):
+    for key in ("laser", "laser.item", "laser.player", "slug", "slug.item", "slug.player", "rail", "rail.item", "rail.player", "emp", "emp.item", "emp.player", "emp_shock", "emp_shock.player"):
         needed.add(f"death.attack.{MOD}.{key}")
+    for key in ("disrupted", "shocked"):
+        needed.add(f"effect.{MOD}.{key}")
     needed.add(f"item.{MOD}.energy_round")
     needed.add(f"item.{MOD}.heavy_slug")
     for shot in ("heavy_slug", "laser_bolt"):
@@ -67,7 +69,7 @@ def main():
     # the enhancer's refusals are built as "enhance." + MODID + "." + key from Result.refused("key") and translatable(... ".key")
     needed |= {f"enhance.{MOD}.{k}" for k in re.findall(r'refus(?:ed|al)\("([a-z_]+)"', every)}
     needed |= {f"enhance.{MOD}.{k}" for k in re.findall(r'"enhance\." \+ BspWeapons\.MODID \+ "\.([a-z_]+)"', every)}
-    for key in ("heat", "overheated", "reloading", "no_charge", "no_rounds"):
+    for key in ("heat", "overheated", "reloading", "no_charge", "no_rounds", "disrupted"):
         needed.add(f"hud.{MOD}.{key}")
     # the fabricator's refusals are built as "fabricate." + MODID + "." + key from cannot("key"); part kinds as part_kind.<id>
     needed |= {f"fabricate.{MOD}.{k}" for k in re.findall(r'\bcannot\("([a-z_]+)"', every)}
@@ -82,8 +84,10 @@ def main():
     for tail in re.findall(r'words\("([a-z_]+)"', (SRC / "client/PlanTab.java").read_text()):
         needed.add(f"gui.{MOD}.assembler.plan.{tail}")
     # the machines' information pages are built as "jei." + MODID + ".info." + the machine's item name
-    for machine in ("weapon_assembler", "weapon_enhancer", "weapon_fabricator", "test_dummy", "range_target", "mag_driver"):
+    for machine in ("weapon_assembler", "weapon_enhancer", "weapon_fabricator", "test_dummy", "range_target", "mag_driver", "arc_disruptor", "faraday_warden", "grounding_charm"):
         needed.add(f"jei.{MOD}.info.{machine}")
+    for item in ("damping_ring_1", "damping_ring_2", "damping_ring_3", "grounding_charm"):
+        needed.add(f"item.{MOD}.{item}")
     # every sound event the code registers has an entry in sounds.json (tools/gen_sounds.py), and every entry a subtitle
     sounds = json.loads(SOUNDS.read_text())
     registered = set(re.findall(r'\bsound\("([a-z_]+)"\)', (SRC / "registry/ModSounds.java").read_text()))

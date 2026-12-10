@@ -34,6 +34,7 @@ public class BspWeapons {
         com.mrgregles.bsp_weapons.registry.ModEntities.register(context.getModEventBus());
         com.mrgregles.bsp_weapons.registry.ModLoot.register(context.getModEventBus());
         com.mrgregles.bsp_weapons.registry.ModSounds.register(context.getModEventBus());
+        com.mrgregles.bsp_weapons.registry.ModEffects.register(context.getModEventBus());
         WeaponsNetwork.register();
         MinecraftForge.EVENT_BUS.addListener(WeaponsNetwork::onDatapackSync);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.Scoping::onServerTick);
@@ -42,6 +43,12 @@ public class BspWeapons {
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.BackCarry::onStartTracking);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.BackCarry::onLogout);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.BackCarry::onRespawn);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.machine.EmpStops::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStoppedEvent e) -> com.mrgregles.bsp_weapons.machine.EmpStops.clear());
+        context.getModEventBus().addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(com.mrgregles.bsp_weapons.compat.RegionGuard::registerFlags));
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.Grounding::onPlayerTick);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.Grounding::onLogin);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.Grounding::onLogout);
         if (FMLEnvironment.dist == Dist.CLIENT) com.mrgregles.bsp_weapons.client.ClientSetup.register(context.getModEventBus());
         LOGGER.info("BSP-Weapons loaded");
     }

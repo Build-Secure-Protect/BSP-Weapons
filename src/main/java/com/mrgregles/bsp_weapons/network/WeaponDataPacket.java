@@ -78,6 +78,7 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             buf.writeBoolean(t.holdsEnergy());
             buf.writeVarInt(t.cost());
             buf.writeByte(t.through());
+            buf.writeDouble(t.disrupt());
         }
         buf.writeVarInt(patterns.size());
         for (Pattern p : patterns.values()) {
@@ -108,6 +109,11 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             buf.writeBoolean(p.shoulder());
             buf.writeDouble(p.damageCap());
             buf.writeBoolean(p.chargeInWait());
+            buf.writeBoolean(p.pulse() != null);
+            if (p.pulse() != null) { buf.writeDouble(p.pulse().energy()); buf.writeDouble(p.pulse().growth()); buf.writeDouble(p.pulse().disruptCap()); buf.writeDouble(p.pulse().drainCap()); }
+            buf.writeBoolean(p.overheat() != null);
+            if (p.overheat() != null) { buf.writeDouble(p.overheat().coolSeconds()); buf.writeVarInt(p.overheat().lockTicks()); buf.writeVarInt(p.overheat().wear()); }
+            buf.writeBoolean(p.slung());
         }
         buf.writeVarInt(catalysts.size());
         for (Catalyst c : catalysts.values()) {
@@ -179,7 +185,8 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             boolean energy = buf.readBoolean();
             int cost = Math.max(1, Math.min(Need.MAX_COUNT, buf.readVarInt()));
             int more = Math.max(0, Math.min(Pattern.MAX_THROUGH, buf.readByte()));
-            types.put(id, new PartType(id, k, m, classes, energy ? PartType.ENERGY : PartType.ROUNDS, cost, more));
+            double disrupt = buf.readDouble();
+            types.put(id, new PartType(id, k, m, classes, energy ? PartType.ENERGY : PartType.ROUNDS, cost, more, disrupt >= 0 && disrupt <= Pattern.Pulse.MAX_DISRUPT ? disrupt : 0));
         }
         Map<ResourceLocation, Pattern> patterns = new HashMap<>();
         int pn = Math.min(MAX_ENTRIES, buf.readVarInt());
@@ -212,10 +219,23 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             double damageCap = buf.readDouble();
             if (!(damageCap >= 0 && damageCap <= 1_000_000)) damageCap = 0;
             boolean chargeInWait = buf.readBoolean();
+            // a bad figure gives no pulse or no overheat of its own, never a throw on the client
+            Pattern.Pulse pulse = null;
+            if (buf.readBoolean()) {
+                double energy = buf.readDouble(), pulseGrowth = buf.readDouble(), disruptCap = buf.readDouble(), drainCap = buf.readDouble();
+                if (energy >= 1 && energy <= 64 && pulseGrowth >= 0 && pulseGrowth <= 1 && disruptCap >= 0 && disruptCap <= Pattern.Pulse.MAX_DISRUPT && drainCap >= 0 && drainCap <= 100) pulse = new Pattern.Pulse(energy, pulseGrowth, disruptCap, drainCap);
+            }
+            Pattern.Overheat overheat = null;
+            if (buf.readBoolean()) {
+                double cool = buf.readDouble();
+                int lock = buf.readVarInt(), wear = buf.readVarInt();
+                if (cool >= 0.1 && cool <= 600 && lock >= 1 && lock <= Pattern.Overheat.MAX_LOCK_TICKS && wear >= 0 && wear <= 1000) overheat = new Pattern.Overheat(cool, lock, wear);
+            }
+            boolean slung = buf.readBoolean();
             patterns.put(id, new Pattern(id, kind, slots, base, signature, Double.isNaN(shotHeat) ? 0 : Math.max(0, Math.min(1000, shotHeat)),
                     Double.isNaN(shotWear) ? 0 : Math.max(0, Math.min(100, shotWear)),
                     Double.isNaN(hipSpread) ? 1 : Math.max(1, Math.min(100, hipSpread)), automatic, muzzles,
-                    growth > 0 && growth <= 1 ? growth : 1, round, through, passLoss, earlyShot, shove, kick, noSprint, damageType, stockRounds, shoulder, damageCap, chargeInWait));
+                    growth > 0 && growth <= 1 ? growth : 1, round, through, passLoss, earlyShot, shove, kick, noSprint, damageType, stockRounds, shoulder, damageCap, chargeInWait, pulse, overheat, slung));
         }
         Map<ResourceLocation, Catalyst> catalysts = new HashMap<>();
         int cn = Math.min(MAX_ENTRIES, buf.readVarInt());

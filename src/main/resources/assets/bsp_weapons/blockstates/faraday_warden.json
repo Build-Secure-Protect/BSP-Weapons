@@ -1,0 +1,201 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden"
+      }
+    },
+    {
+      "when": {
+        "charges": "1|2|3|4|5|6|7|8"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_top_on"
+      }
+    },
+    {
+      "when": {
+        "charges": "0"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_top_off"
+      }
+    },
+    {
+      "when": {
+        "charges": "1|2|3|4|5|6|7|8"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_lamp_1_on"
+      }
+    },
+    {
+      "when": {
+        "charges": "0"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_lamp_1_off"
+      }
+    },
+    {
+      "when": {
+        "charges": "2|3|4|5|6|7|8"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_lamp_2_on"
+      }
+    },
+    {
+      "when": {
+        "charges": "0|1"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_lamp_2_off"
+      }
+    },
+    {
+      "when": {
+        "charges": "3|4|5|6|7|8"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_lamp_3_on"
+      }
+    },
+    {
+      "when": {
+        "charges": "0|1|2"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_lamp_3_off"
+      }
+    },
+    {
+      "when": {
+        "charges": "4|5|6|7|8"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_lamp_4_on"
+      }
+    },
+    {
+      "when": {
+        "charges": "0|1|2|3"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_lamp_4_off"
+      }
+    },
+    {
+      "when": {
+        "charges": "5|6|7|8"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_lamp_5_on"
+      }
+    },
+    {
+      "when": {
+        "charges": "0|1|2|3|4"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_lamp_5_off"
+      }
+    },
+    {
+      "when": {
+        "charges": "6|7|8"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_lamp_6_on"
+      }
+    },
+    {
+      "when": {
+        "charges": "0|1|2|3|4|5"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_lamp_6_off"
+      }
+    },
+    {
+      "when": {
+        "charges": "7|8"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_lamp_7_on"
+      }
+    },
+    {
+      "when": {
+        "charges": "0|1|2|3|4|5|6"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_lamp_7_off"
+      }
+    },
+    {
+      "when": {
+        "charges": "8"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_lamp_8_on"
+      }
+    },
+    {
+      "when": {
+        "charges": "0|1|2|3|4|5|6|7"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_lamp_8_off"
+      }
+    },
+    {
+      "when": {
+        "rings": "1|2|3"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_ring_1_on"
+      }
+    },
+    {
+      "when": {
+        "rings": "0"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_ring_1_off"
+      }
+    },
+    {
+      "when": {
+        "rings": "2|3"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_ring_2_on"
+      }
+    },
+    {
+      "when": {
+        "rings": "0|1"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_ring_2_off"
+      }
+    },
+    {
+      "when": {
+        "rings": "3"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_ring_3_on"
+      }
+    },
+    {
+      "when": {
+        "rings": "0|1|2"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/faraday_warden_ring_3_off"
+      }
+    }
+  ]
+}

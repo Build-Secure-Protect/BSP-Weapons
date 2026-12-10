@@ -11,19 +11,19 @@ Planned contents:
 - Machines: parts manufacturing, weapon assembly, weapon enhancement, turret base, turret remote, turret AI.
 - A test dummy and a target block that show the damage per hit and per second of any weapon.
 
-The mod is in development. Built so far: the part system, the part items, the Weapon Assembler, Engrams and catalysts, and the Laser Pistol with energy cells or magazines. Not yet: the other weapons, the parts and enhancement machines, turrets, the dummy.
+The mod is in development. Built so far: the part system and the part items; the Weapon Fabricator, Weapon Assembler and Weapon Enhancer; Engrams, catalysts and augment chips; five weapons (the Laser Pistol, the Pulse Repeater Rifle, the Longshot Lance, the Mag Driver and the Arc Disruptor); the Faraday Warden and the Grounding Charm against EMPs; the Test Dummy and the Range Target. Not yet: the projectile launcher, the grenades and the turrets.
 
 ## Requirements
 
 - Minecraft 1.20.1 with Forge 47 (built on 47.4.10; the network runs 47.4.23).
 - BSP-Core 1.17.1 or newer and GeckoLib 4.7.3 or newer (both required).
-- Optional: BSP-Region Guard 0.7.0 (region rules for firing, block damage and turrets), BSP-RankUp 0.6.0 (kills count for ranks), BSP-InventorySync 0.8.0 (weapons follow players between servers), Mekanism 10.4 (gas and infusion recipes for parts).
+- Optional: BSP-Region Guard 0.7.0 (region rules for firing, block damage and turrets), BSP-RankUp 0.6.0 (kills count for ranks), BSP-InventorySync 0.8.0 (weapons follow players between servers), Mekanism 10.4 (an EMP drains its gear and machines), Curios 5.10 (the Grounding Charm's slot), JEI 15.20 (recipe pages).
 
 ## Building
 
-`./gradlew build` writes `build/libs/bsp-weapons-<version>.jar`. The BSP mods are compiled against the jars in the sibling repositories' `build/libs` folders (`../BSP-Core`, `../BSP-Region Guard`, `../BSP-RankUp`, `../BSP-InventorySync`), so build those first. GeckoLib and Mekanism come from their own Maven repositories.
+`./gradlew build` writes `build/libs/bsp-weapons-<version>.jar`. The BSP mods are compiled against the jars in the sibling repositories' `build/libs` folders (`../BSP-Core`, `../BSP-Region Guard`, `../BSP-RankUp`, `../BSP-InventorySync`), so build those first. GeckoLib, Mekanism and JEI come from their own Maven repositories, Curios from Curse Maven.
 
-`./gradlew runGameTestServer` runs the headless GameTests. `-PwithBsp` also loads the optional BSP mods, `-PwithMek` loads Mekanism.
+`./gradlew runGameTestServer` runs the headless GameTests. `-PwithBsp` also loads the optional BSP mods, `-PwithMek` loads Mekanism, `-PwithCurios` loads Curios.
 
 ## Documentation
 

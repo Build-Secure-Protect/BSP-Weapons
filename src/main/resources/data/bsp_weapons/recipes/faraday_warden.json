@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ICI",
+    "CWC",
+    "ICI"
+  ],
+  "key": {
+    "I": {
+      "tag": "forge:ingots/illyrium"
+    },
+    "C": {
+      "tag": "forge:ingots/charged_magnatite"
+    },
+    "W": {
+      "type": "forge:partial_nbt",
+      "item": "bsp_weapons:weapon_core",
+      "nbt": {
+        "Tier": 4
+      }
+    }
+  },
+  "result": {
+    "item": "bsp_weapons:faraday_warden",
+    "count": 1
+  }
+}

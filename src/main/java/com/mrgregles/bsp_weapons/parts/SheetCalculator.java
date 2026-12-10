@@ -11,6 +11,9 @@ import com.mrgregles.bsp_weapons.data.WeaponData;
  * needed; nothing is read back from the item but the spec.
  */
 public final class SheetCalculator {
+    /** The figures of an EMP class that a part gives whole, whatever the part's roll. */
+    private static final Stat[] PULSE_STATS = {Stat.DISRUPTION, Stat.DRAIN, Stat.BURST, Stat.SHOT_SPEED};
+
     private SheetCalculator() {
     }
 
@@ -29,6 +32,8 @@ public final class SheetCalculator {
             double before = sheet.get(Stat.DAMAGE), mult = WeaponsConfig.rarityPartMultiplier(part.rarity());
             Sheet after = m.apply(new Sheet(sheet));
             sheet.blendTowards(after, mult);
+            // a pulse's own figures are a part's whole or not at all: its roll neither stretches nor shrinks them (D405, the 11e readings)
+            for (Stat own : PULSE_STATS) if (after.has(own)) sheet.set(own, after.get(own));
             if (!shared || !(before > 0)) continue;
             Modifiers gains = Modifiers.NONE;
             double loss = 1;
@@ -57,6 +62,14 @@ public final class SheetCalculator {
             PartSpec stock = spec.part(PartKind.STOCK);
             WeaponMaterial metal = stock == null ? null : WeaponData.material(stock.material());
             if (metal != null && metal.band() > 1) sheet.set(Stat.CAPACITY, sheet.get(Stat.CAPACITY) + (metal.band() - 1) * pattern.stockRounds());
+        }
+        // an EMP class's Disruption and Drain (D382): its parts act on the class's own figure; a Core's tier and the weapon's roll
+        // add only the class's share of what they add to everything else; then the class's ceiling, and the chips after it
+        if (pattern != null && pattern.pulse() != null) {
+            double grown = WeaponsConfig.tierMultiplier(spec.coreTier()) * WeaponsConfig.rarityWeaponMultiplier(spec.roll());
+            double factor = 1 + Math.max(0, grown - 1) * pattern.pulse().growth();
+            if (sheet.has(Stat.DISRUPTION)) sheet.set(Stat.DISRUPTION, Math.min(pattern.pulse().disruptCap(), sheet.get(Stat.DISRUPTION) * factor));
+            if (sheet.has(Stat.DRAIN)) sheet.set(Stat.DRAIN, Math.min(pattern.pulse().drainCap(), sheet.get(Stat.DRAIN) * factor));
         }
         for (FittedChip chip : spec.augments()) {
             Augment a = WeaponData.augment(chip.augment());
@@ -109,6 +122,10 @@ public final class SheetCalculator {
         for (Stat s : Stat.values()) if (sheet.has(s) && sheet.get(s) < 0) sheet.set(s, 0);
         if (sheet.has(Stat.PIERCING)) sheet.set(Stat.PIERCING, Math.min(WeaponsConfig.PIERCING_CAP.get(), sheet.get(Stat.PIERCING)));
         if (sheet.has(Stat.RANGE)) sheet.set(Stat.RANGE, Math.min(WeaponsConfig.RANGE_CAP.get(), sheet.get(Stat.RANGE)));
+        if (sheet.has(Stat.DISRUPTION)) sheet.set(Stat.DISRUPTION, Math.min(Pattern.Pulse.MAX_DISRUPT, sheet.get(Stat.DISRUPTION)));
+        if (sheet.has(Stat.DRAIN)) sheet.set(Stat.DRAIN, Math.min(100, sheet.get(Stat.DRAIN)));
+        if (sheet.has(Stat.BURST)) sheet.set(Stat.BURST, Math.min(Pattern.Pulse.MAX_BURST, sheet.get(Stat.BURST)));
+        if (sheet.has(Stat.SHOT_SPEED)) sheet.set(Stat.SHOT_SPEED, Math.min(Pattern.Pulse.MAX_SPEED, sheet.get(Stat.SHOT_SPEED)));
         return sheet;
     }
 

@@ -1,0 +1,157 @@
+{
+  "credit": "BSP-Weapons, tools/gen_block_models.py",
+  "render_type": "minecraft:solid",
+  "ambientocclusion": false,
+  "textures": {
+    "part_lamp_on": "bsp_weapons:item/part_lamp_on",
+    "particle": "bsp_weapons:item/part_gunmetal"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        2,
+        0
+      ],
+      "to": [
+        6,
+        3,
+        1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            13,
+            6,
+            14
+          ],
+          "texture": "#part_lamp_on"
+        },
+        "south": {
+          "uv": [
+            5,
+            13,
+            6,
+            14
+          ],
+          "texture": "#part_lamp_on"
+        },
+        "east": {
+          "uv": [
+            0,
+            13,
+            1,
+            14
+          ],
+          "texture": "#part_lamp_on"
+        },
+        "west": {
+          "uv": [
+            0,
+            13,
+            1,
+            14
+          ],
+          "texture": "#part_lamp_on"
+        },
+        "up": {
+          "uv": [
+            5,
+            0,
+            6,
+            1
+          ],
+          "texture": "#part_lamp_on"
+        },
+        "down": {
+          "uv": [
+            5,
+            0,
+            6,
+            1
+          ],
+          "texture": "#part_lamp_on"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    },
+    {
+      "from": [
+        10,
+        2,
+        15
+      ],
+      "to": [
+        11,
+        3,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            13,
+            11,
+            14
+          ],
+          "texture": "#part_lamp_on"
+        },
+        "south": {
+          "uv": [
+            10,
+            13,
+            11,
+            14
+          ],
+          "texture": "#part_lamp_on"
+        },
+        "east": {
+          "uv": [
+            15,
+            13,
+            16,
+            14
+          ],
+          "texture": "#part_lamp_on"
+        },
+        "west": {
+          "uv": [
+            15,
+            13,
+            16,
+            14
+          ],
+          "texture": "#part_lamp_on"
+        },
+        "up": {
+          "uv": [
+            10,
+            15,
+            11,
+            16
+          ],
+          "texture": "#part_lamp_on"
+        },
+        "down": {
+          "uv": [
+            10,
+            15,
+            11,
+            16
+          ],
+          "texture": "#part_lamp_on"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    }
+  ]
+}

@@ -25,14 +25,72 @@ import java.util.List;
  * first (D347); {@code shoulder} classes are carried on the shoulder and hang across the back while they are in the
  * hotbar and out of the hands (D339, D345); {@code damageCap} is the most Damage its tier, parts and rolls can
  * give it, before its chips (D361), 0 for no ceiling; {@code chargeInWait} classes may begin their charge during the wait
- * between shots, so that the wait is the whole time from one full shot to the next (D362).
+ * between shots, so that the wait is the whole time from one full shot to the next (D362); {@code pulse} is named by a
+ * class whose shot is a ball that bursts (D377), none for a lance or a slug; {@code overheat} by a class with a cooling
+ * and an overheat of its own (D406), none for the config's; {@code slung} classes are held in the hands like any
+ * weapon and hang across the back while they are in the hotbar and out of the hands (D395).
  */
 public record Pattern(ResourceLocation id, WeaponKind kind, List<PartKind> slots, Sheet base, @Nullable Need signature,
                       double shotHeat, double shotWear, double hipSpread, boolean automatic, int muzzles,
                       double damageGrowth, @Nullable ResourceLocation round, int through, double passLoss,
                       double earlyShot, double shove, double kick, boolean noSprint,
                       @Nullable ResourceLocation damageType, double stockRounds, boolean shoulder,
-                      double damageCap, boolean chargeInWait) {
+                      double damageCap, boolean chargeInWait, @Nullable Pulse pulse, @Nullable Overheat overheat, boolean slung) {
+
+    /** Whether a weapon of this class hangs across its carrier's back while it waits in the hotbar: a shoulder class or a slung one. */
+    public boolean onBack() {
+        return shoulder || slung;
+    }
+
+    /**
+     * A class whose shot is a ball that bursts where it lands (D377). The burst's reach, the ball's speed, the seconds of
+     * Disruption and the share of energy drained are on its sheet ({@code BURST}, {@code SHOT_SPEED}, {@code DISRUPTION},
+     * {@code DRAIN}); this says how it spends and grows. {@code energy} is how many ordinary shots' worth of energy one
+     * pulse costs (D386); {@code growth} the share of what a Core's tier and the weapon's roll would add that its
+     * Disruption and Drain take; {@code disruptCap} and {@code drainCap} the most either reaches before its chips (D382).
+     */
+    public record Pulse(double energy, double growth, double disruptCap, double drainCap) {
+        public static final double MAX_BURST = 8, MAX_SPEED = 3.9, MAX_DISRUPT = 30;
+
+        public Pulse {
+            if (Double.isNaN(energy) || energy < 1 || energy > 64) throw new IllegalArgumentException("pulse energy must be 1 to 64, not " + energy);
+            if (Double.isNaN(growth) || growth < 0 || growth > 1) throw new IllegalArgumentException("pulse growth must be 0 to 1, not " + growth);
+            if (Double.isNaN(disruptCap) || disruptCap < 0 || disruptCap > MAX_DISRUPT) throw new IllegalArgumentException("pulse disrupt_cap must be 0 to " + MAX_DISRUPT + ", not " + disruptCap);
+            if (Double.isNaN(drainCap) || drainCap < 0 || drainCap > 100) throw new IllegalArgumentException("pulse drain_cap must be 0 to 100, not " + drainCap);
+        }
+    }
+
+    /**
+     * A class's own cooling and overheat (D406): {@code coolSeconds} the seconds it takes to cool from its heat capacity
+     * to nothing; {@code lockTicks} the least ticks an overheat locks it (it stays locked until it has room for another shot, D445); {@code wear} the durability an overheat costs.
+     */
+    public record Overheat(double coolSeconds, int lockTicks, int wear) {
+        public static final int MAX_LOCK_TICKS = 1200;
+
+        public Overheat {
+            if (Double.isNaN(coolSeconds) || coolSeconds < 0.1 || coolSeconds > 600) throw new IllegalArgumentException("overheat cool_seconds must be 0.1 to 600, not " + coolSeconds);
+            if (lockTicks < 1 || lockTicks > MAX_LOCK_TICKS) throw new IllegalArgumentException("overheat lock_ticks must be 1 to " + MAX_LOCK_TICKS + ", not " + lockTicks);
+            if (wear < 0 || wear > 1000) throw new IllegalArgumentException("overheat wear must be 0 to 1000, not " + wear);
+        }
+    }
+
+    /** A class that does not hang across the back unless it is a shoulder class. */
+    public Pattern(ResourceLocation id, WeaponKind kind, List<PartKind> slots, Sheet base, @Nullable Need signature,
+                   double shotHeat, double shotWear, double hipSpread, boolean automatic, int muzzles,
+                   double damageGrowth, @Nullable ResourceLocation round, int through, double passLoss,
+                   double earlyShot, double shove, double kick, boolean noSprint, @Nullable ResourceLocation damageType, double stockRounds, boolean shoulder,
+                   double damageCap, boolean chargeInWait, @Nullable Pulse pulse, @Nullable Overheat overheat) {
+        this(id, kind, slots, base, signature, shotHeat, shotWear, hipSpread, automatic, muzzles, damageGrowth, round, through, passLoss, earlyShot, shove, kick, noSprint, damageType, stockRounds, shoulder, damageCap, chargeInWait, pulse, overheat, false);
+    }
+
+    /** A class that fires a lance or a slug, with the config's cooling and overheat. */
+    public Pattern(ResourceLocation id, WeaponKind kind, List<PartKind> slots, Sheet base, @Nullable Need signature,
+                   double shotHeat, double shotWear, double hipSpread, boolean automatic, int muzzles,
+                   double damageGrowth, @Nullable ResourceLocation round, int through, double passLoss,
+                   double earlyShot, double shove, double kick, boolean noSprint, @Nullable ResourceLocation damageType, double stockRounds, boolean shoulder,
+                   double damageCap, boolean chargeInWait) {
+        this(id, kind, slots, base, signature, shotHeat, shotWear, hipSpread, automatic, muzzles, damageGrowth, round, through, passLoss, earlyShot, shove, kick, noSprint, damageType, stockRounds, shoulder, damageCap, chargeInWait, null, null);
+    }
 
     public Pattern {
         if (slots.contains(PartKind.CORE)) throw new IllegalArgumentException(id + ": the Core is every pattern's first slot and is not listed");

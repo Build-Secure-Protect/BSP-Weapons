@@ -31,12 +31,32 @@ TEXTURES = {  # name: (base colour, the three pixel shades as factors)
     "part_violet": (0xB58CFF, (1.0, 0.85, 1.0)),
     "part_light": (0x5A6270, (1.0, 0.86, 0.72)),
     "part_lapis": (0x2A4AC8, (1.0, 0.86, 0.72)),
+    # the Faraday Warden (D417, D428): dull metals, and each light as a lit and an unlit texture
+    "part_brass": (0x4E4630, (1.0, 0.86, 0.72)),
+    "part_bronze": (0x3F3027, (1.0, 0.88, 0.76)),
+    "part_bronze_dark": (0x33271F, (1.0, 0.88, 0.76)),
+    "part_iron": (0x3A414B, (1.0, 0.86, 0.72)),
+    "part_lamp_on": (0x2E7F73, (1.0, 0.9, 1.0)),
+    "part_lamp_off": (0x10262A, (1.0, 0.9, 0.8)),
+    "part_seat": (0x1D222A, (1.0, 0.9, 0.8)),
+    "part_ring_1": (0x0F7868, (1.0, 0.9, 1.0)),
+    "part_ring_2": (0x2C5E96, (1.0, 0.9, 1.0)),
+    "part_ring_3": (0x94791F, (1.0, 0.9, 1.0)),
+    "part_core_on": (0xD8FFF8, (1.0, 0.94, 1.0)),
+    "part_core_off": (0x1A2126, (1.0, 0.9, 0.8)),
+    "part_halo_on": (0x7CFFE6, (1.0, 0.9, 1.0)),
+    "part_halo_off": (0x161C21, (1.0, 0.9, 0.8)),
 }
 GLASS_TEXTURE = ("part_glass", 0x8AE8DC, 120)  # translucent
 ROLE_TEXTURE = {MAT: "part_metal", GLOW: "part_glow", GUNMETAL: "part_gunmetal", GOLD: "part_gold", DARK: "part_dark",
                 TEAL: "part_teal", RED: "part_red", VIOLET: "part_violet", LIGHT: "part_light", GLASS: "part_glass", LAPIS: "part_lapis", ING: "part_glow"}
 for i, r in enumerate(MAT_SLOT):
     ROLE_TEXTURE[r] = "part_metal"
+# the Faraday Warden's own roles: a role is its texture's name without "part_"
+WARDEN_ROLES = ["brass", "bronze", "bronze_dark", "iron", "lamp_on", "lamp_off", "seat", "ring_1", "ring_2", "ring_3", "core_on", "core_off", "halo_on", "halo_off"]
+WARDEN_LIT = {"lamp_on", "ring_1", "ring_2", "ring_3", "core_on", "halo_on"}
+for r in WARDEN_ROLES:
+    ROLE_TEXTURE[r] = f"part_{r}"
 TINT = {MAT: 0, GLOW: 1, ING: 2}
 for i, r in enumerate(MAT_SLOT):
     TINT[r] = i
@@ -260,14 +280,71 @@ def parts():
     return out
 
 
-def engram(name="laser_pistol_engram", twin=False, prongs=False, hammer=False):
+def damping_ring(tier):
+    """D410, D425: a Damping Ring, the cartridge that sits in a Faraday Warden's side: an iron body between brass caps, with
+    one lit band for the first ring, two for the second, three for the third, in the ring's own colour."""
+    p = Part(f"damping_ring_{tier}")
+    disc_y(p, 0, 11, 3.2, "iron")
+    disc_y(p, 0, 1, 3.6, "brass")
+    disc_y(p, 10, 11, 3.6, "brass")
+    disc_y(p, 12, 12, 1.6, DARK)
+    for band in range(tier):
+        disc_y(p, 3 + band * 2, 3 + band * 2, 3.6, f"ring_{tier}", 2.6)
+    return p
+
+
+CHARM_WEAR = (10, 20, 25)  # the points of wear at which a piece of the Grounding Charm's bead goes dark
+
+
+def grounding_charm(wear=0):
+    """D418: the Grounding Charm, the Cage Locket of tools/preview/emp_protection_refined.html: a tiny cage of six bars between
+    gold caps, a lit bead inside, on a gold loop. The bead dims piece by piece as the charm wears: wear is the points gone."""
+    p = Part("grounding_charm" if wear == 0 else f"grounding_charm_w{wear}")
+    disc_y(p, -6, -5, 3.3, GOLD)
+    disc_y(p, -7, -7, 1.6, GOLD)
+    disc_y(p, 4, 5, 3.3, GOLD)
+    disc_y(p, 6, 6, 2.2, GOLD)
+    for i in range(6):
+        ang = i * math.pi / 3 + 0.3
+        x, z = math.floor(3.1 * math.cos(ang)), math.floor(3.1 * math.sin(ang))
+        p.fill(x, -4, z, x, 3, z, LIGHT)
+
+    def bead(worn_at):
+        return "halo_on" if wear < worn_at else "lamp_off"
+
+    for x in range(-3, 3):
+        for y in range(-3, 3):
+            for z in range(-3, 3):
+                if ((x + 0.5) ** 2 + (y + 0.5 + 1) ** 2 + (z + 0.5) ** 2) ** 0.5 <= 1.2:
+                    p.fill(x, y, z, x, y, z, bead(10))
+                if ((x + 0.5) ** 2 + (y + 0.5) ** 2 + (z + 0.5) ** 2) ** 0.5 <= 0.9:
+                    p.fill(x, y, z, x, y, z, bead(20))
+    p.fill(-1, -3, -1, 0, -3, 0, bead(25)).fill(-1, 1, -1, 0, 1, 0, bead(20))
+    p.fill(-1, 7, 0, 0, 10, 0, GOLD).cut(-1, 8, 0, 0, 9, 0).fill(-2, 8, 0, -2, 9, 0, GOLD).fill(1, 8, 0, 1, 9, 0, GOLD)   # the loop
+    return p
+
+
+def disc_y(p, y0, y1, r, role, r0=0.0):
+    """An upright round section about x = 0, z = 0; r0 leaves a hole."""
+    reach = int(r) + 2
+    for x in range(-reach, reach):
+        for z in range(-reach, reach):
+            d = ((x + 0.5) ** 2 + (z + 0.5) ** 2) ** 0.5
+            if r0 <= d <= r:
+                p.fill(x, y0, z, x, y1, z, role)
+    return p
+
+
+def engram(name="laser_pistol_engram", twin=False, prongs=False, hammer=False, cage=False):
     """D61: the Data Chip. A gunmetal cartridge, gold contacts along one end, a notch, a teal glyph window; the rifle's glyph is
     two bars, the Longshot Lance's two prongs running the other way with a node between them (D252)."""
     p = Part(name).fill(0, 0, 0, 7, 1, 9, GUNMETAL).cut(0, 0, 0, 0, 1, 0).fill(1, 1, 1, 6, 1, 8, LIGHT)
     for x in (1, 3, 5):
         p.fill(x, 0, 9, x, 1, 9, GOLD).fill(x, 1, 8, x, 1, 8, GOLD)
     p.fill(2, 2, 2, 5, 2, 5, DARK).fill(2, 1, 6, 5, 1, 6, GOLD)
-    if hammer:  # the Mag Driver's: a beam with a hammer head
+    if cage:  # the Arc Disruptor's (D439): a cage round a dot
+        p.fill(2, 2, 2, 5, 2, 5, TEAL).fill(3, 2, 3, 4, 2, 4, DARK).fill(3, 2, 3, 3, 2, 3, GOLD)
+    elif hammer:  # the Mag Driver's: a beam with a hammer head
         p.fill(2, 2, 3, 4, 2, 4, TEAL).fill(5, 2, 2, 5, 2, 5, GOLD)
     elif prongs:
         p.fill(2, 2, 2, 2, 2, 5, TEAL).fill(5, 2, 2, 5, 2, 5, TEAL).fill(3, 2, 3, 4, 2, 3, GOLD)
@@ -362,7 +439,7 @@ ROLE_TEXTURE["core_glow"] = "part_glow"
 TINT["core_glow"] = TINT_CORE_IN_WEAPON
 ROLE_TEXTURE["weapon_teal"] = "part_glow"
 TINT["weapon_teal"] = 5
-LIT = set()  # roles drawn at full brightness whatever the light
+LIT = set(WARDEN_LIT)  # roles drawn at full brightness whatever the light
 for i in range(len(LAMPS)):
     ROLE_TEXTURE[f"lamp{i}"] = "part_glow"
     TINT[f"lamp{i}"] = TINT_LAMP + i
@@ -411,6 +488,130 @@ def rifle(stock_part, chips=0):
 
 ROLE_TEXTURE["mat_stock"] = "part_metal"
 TINT["mat_stock"] = TINT_STOCK
+
+
+# ---- the Arc Disruptor (D391, D403): the Coil Cage. The family's rail and back block, three dark coils on a thin rod with a
+# gap after each that lights as it charges, and four ribs round a ball at the muzzle; the stock is whichever of the three is
+# fitted, and the emitter the standard cage, the Flood Cage (six ribs, a larger ball) or the Needle Coil (a fourth coil, a
+# narrow cage, a long tip). Its nine breech lamps are always on the model and dark where no chip is fitted.
+ARC_EMITTERS = ["cage", "flood_cage", "needle_coil"]  # the item's "emitter" property picks the model by this order
+ARC_UNIT = 0.56  # 84 voxels with the Braced Stock and the Needle Coil: 47 of a model's 48 units
+ARC_BACK = (0, 1, 8)  # the point of it that lies on the middle of a back (D395): on the rail, about the middle of its length
+ARC_DEPTH = 7  # the voxels from there to the side on the back: its coils reach six, the Flood Cage's ribs nine up past the shoulder
+
+
+def disc(w, z0, z1, r, role, r0=0.0, cy=2):
+    """A round section about the weapon's middle line (x = 0, y = cy); r0 leaves a hole."""
+    reach = int(r) + 2
+    for x in range(-reach, reach):
+        for y in range(-reach, reach):
+            d = ((x + 0.5) ** 2 + (y + 0.5) ** 2) ** 0.5
+            if r0 <= d <= r:
+                w.fill(x, cy + y, z0, x, cy + y, z1, role)
+    return w
+
+
+def arc_cage(w, z0, length, amp, ribs, ball, rib="mat_barrel", lit="node4"):
+    import math
+    centre = round(z0 + length / 2)
+    for i in range(length * 4 + 1 if rib else 0):
+        t = i / (length * 4)
+        z, rr = round(z0 + length * t), 2.2 + amp * math.sin(math.pi * t)
+        for a in range(ribs):
+            ang = math.pi / ribs + a * 2 * math.pi / ribs
+            for r in (rr, rr - 1):
+                x, y = math.floor(r * math.cos(ang)), math.floor(2 + r * math.sin(ang))
+                w.fill(x, y, z, x, y, z, rib)
+    reach = int(ball) + 2 if lit else 0
+    for x in range(-reach, reach):
+        for y in range(-reach, reach):
+            for z in range(-reach, reach):
+                if ((x + 0.5) ** 2 + (y + 0.5) ** 2 + (z + 0.5) ** 2) ** 0.5 <= ball:
+                    w.fill(x, 2 + y, centre + z, x, 2 + y, centre + z, lit)   # the ball: the last to light
+    if rib:
+        disc(w, z0 + length, z0 + length + 1, 2.2, GOLD)
+
+
+ARC_CAGES = [(13, 5.6, 4, 3.3), (15, 7.6, 6, 4.3), (14, 3.2, 4, 2.3)]  # an emitter's cage: its length, its swell, its ribs, its ball
+
+
+def arc_orb(emitter):
+    """The ball alone, where it sits in the weapon: a model of its own, so the client can turn it in its cage (D403)."""
+    p = Part(f"arc_orb_e{emitter}")
+    end = (26 if emitter == 2 else 21) + 5
+    length, amp, ribs, ball = ARC_CAGES[emitter]
+    arc_cage(p, end + 1, length, amp, ribs, ball, rib=None, lit="node4")
+    return p
+
+
+def arc_emitter(name, emitter):
+    """D438: an emitter as a part of its own: the emitter end of the weapon (its last coil, the collar and the cage), cut off at the
+    body. Like every barrel it begins at z 13, where the pistol's rail ends, so a weapon's seat puts it at the end of its own rail."""
+    p, z = Part(name), 13
+    disc(p, z, z + 6, 1.6, MAT)
+    disc(p, z + 1, z + 3, 5.3, DARK, 1.6)
+    disc(p, z + 1, z + 1, 5.3, GOLD, 4.3)
+    disc(p, z + 3, z + 3, 5.3, GOLD, 4.3)
+    disc(p, z + 4, z + 5, 2.7, TEAL, 1.6)
+    disc(p, z + 6, z + 7, 3.2, GOLD)
+    if emitter == 1:
+        arc_cage(p, z + 7, 15, 7.6, 6, 4.3, MAT, TEAL)
+        disc(p, z + 24, z + 24, 1.2, TEAL)
+    else:
+        arc_cage(p, z + 7, 14, 3.2, 4, 2.3, MAT, TEAL)
+        disc(p, z + 23, z + 27, 1.2, DARK)
+        disc(p, z + 28, z + 29, 1.2, TEAL)
+    return p
+
+
+def arc_disruptor(stock_part, emitter=0, ball=True):
+    w = Part("arc_disruptor")
+    w.fill(-2, 0, -12, 1, 3, 9, GUNMETAL).cut(-1, 3, -12, 0, 3, 9)                                     # the rail
+    for z in range(-10, 10, 4):
+        w.cut(-2, 3, z, 1, 3, z)
+    w.fill(-3, 1, -11, -3, 2, 8, GOLD).fill(2, 1, -11, 2, 2, 8, GOLD)
+    w.fill(-2, 0, -15, 1, 5, -13, GUNMETAL).fill(-1, 6, -15, 0, 6, -14, GOLD)                          # back block and cap
+    w.fill(-2, -2, -7, 1, -1, -4, DARK).cut(-1, -2, -6, 0, -1, -5).fill(-1, -2, -6, 0, -1, -6, GOLD)     # trigger
+    w.fill(-3, 4, -10, 2, 7, -10, GOLD).fill(-3, 4, -5, 2, 7, -5, GOLD).cut(-2, 5, -10, 1, 7, -10).cut(-2, 5, -5, 1, 7, -5)   # the Core's cradle
+    w.fill(-2, 4, -9, 1, 7, -6, "core_glow").fill(-2, 4, -9, 1, 4, -6, GUNMETAL).fill(-2, 7, -9, 1, 7, -6, GUNMETAL).fill(-1, 7, -8, 0, 7, -7, "core_glow")
+    w.fill(-2, -2, -2, 1, -1, 7, GUNMETAL).fill(-2, -2, -2, 1, -2, 7, DARK)                             # the belly
+    w.fill(-4, -8, -2, 3, -3, 6, "mat_cell").cut(-4, -8, -2, -4, -8, 6).cut(3, -8, -2, 3, -8, 6).cut(-4, -3, -2, -4, -3, 6).cut(3, -3, -2, 3, -3, 6)   # the cell
+    w.fill(-4, -6, 0, -4, -5, 4, "weapon_teal").fill(3, -6, 0, 3, -5, 4, "weapon_teal").fill(-3, -8, 2, 2, -8, 2, GOLD)
+    for i in range(9):                                                                                # the grip
+        w.fill(-2, -1 - i, -13 - i // 2, 1, -1 - i, -9 - i // 2, "mat_grip")
+    for groove in (2, 5, 8):
+        w.fill(-2, -1 - groove, -10 - groove // 2, 1, -1 - groove, -10 - groove // 2, DARK).cut(-2, -1 - groove, -9 - groove // 2, 1, -1 - groove, -9 - groove // 2)
+    w.fill(-2, -10, -17, 1, -10, -13, DARK)
+    coils = [11, 16, 21, 26] if emitter == 2 else [11, 16, 21]
+    end = coils[-1] + 5
+    disc(w, 10, end, 1.6, "mat_barrel")                                                               # the rod
+    for n, z in enumerate(coils):                                                                     # the coils, a lit gap after each
+        disc(w, z, z + 2, 5.3, DARK, 1.6)
+        disc(w, z, z, 5.3, GOLD, 4.3)
+        disc(w, z + 2, z + 2, 5.3, GOLD, 4.3)
+        disc(w, z + 3, z + 4, 2.7, f"node{min(3, n)}", 1.6)
+    disc(w, end, end + 1, 3.2, GOLD)
+    lit = "node4" if ball else None
+    if emitter == 1:
+        arc_cage(w, end + 1, 15, 7.6, 6, 4.3, lit=lit)
+        disc(w, end + 18, end + 18, 1.2, "node4")
+    elif emitter == 2:
+        arc_cage(w, end + 1, 14, 3.2, 4, 2.3, lit=lit)
+        disc(w, end + 17, end + 21, 1.2, DARK)
+        disc(w, end + 22, end + 23, 1.2, "node4")
+    else:
+        arc_cage(w, end + 1, 13, 5.6, 4, 3.3, lit=lit)
+        disc(w, end + 16, end + 16, 1.2, "node4")
+    w.fill(-3, 4, 5, 2, 10, 6, "mat_optic").cut(-2, 5, 5, 1, 9, 6)                                      # the ring sight
+    for (x, y) in ((-3, 4), (2, 4), (-3, 10), (2, 10)):
+        w.cut(x, y, 5, x, y, 6)
+    w.fill(-1, 7, 5, 0, 7, 5, "weapon_teal")
+    for (x, y, z), role in stock_part.cubes.items():
+        w.cubes[(x, y, z)] = "mat_stock" if role == MAT else role
+    for i, (x0, x1, y, z0, z1) in enumerate(RIFLE_LAMPS):
+        w.fill(x0, y, z0, x1, y, z1, f"lamp{i}")
+    return w
+
 
 
 # ---- the Longshot Lance (D202, D250): the Split Rail. Whatever barrel and optic are fitted it shows the long rails and the side
@@ -599,6 +800,8 @@ SEATS = {
 # the PLAN tab draws a Mag Driver as its own whole model (D355), so these seats and its frame are never drawn: they give its
 # parts a place in the seats file like every weapon's, on the Lance's frame
 SEATS["mag_driver"] = dict(SEATS["longshot_lance"])
+# the PLAN tab draws an Arc Disruptor as its own whole model too (D443): its seats and frame, the rifle's, are never drawn
+SEATS["arc_disruptor"] = dict(SEATS["pulse_repeater_rifle"])
 OWN_SEATS = {"longshot_rails": (0, 0, 15), "snap_rails": (0, 0, 15), "breach_head": (0, 0, 15), "skewer_head": (0, 0, 15), "long_scope": (-5, 5, -14)}  # its widest stage against the rail's side strip
 
 
@@ -731,7 +934,7 @@ def main():
         d.mkdir(parents=True, exist_ok=True)
     # remove only what this script writes (gen_block_models.py writes the machines' item models)
     for old in list(models_dir.glob("*.json")) + list(textures_dir.glob("part_*.png")):
-        if old.name not in ("weapon_assembler.json", "weapon_enhancer.json", "weapon_fabricator.json", "range_target.json"):
+        if old.name not in ("weapon_assembler.json", "weapon_enhancer.json", "weapon_fabricator.json", "range_target.json", "faraday_warden.json"):
             old.unlink()
     for name, (colour, shades) in TEXTURES.items():
         (textures_dir / f"{name}.png").write_bytes(texture(colour, shades))
@@ -739,16 +942,32 @@ def main():
     print(f"textures: {len(TEXTURES) + 1}")
     all_parts = parts()
     by_name = {p.name: p for p in all_parts}
-    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), engram("mag_driver_engram", hammer=True), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram(), test_dummy()]:
+    # the Arc Disruptor's two emitters (D438)
+    for emitter_part in (arc_emitter("flood_cage", 1), arc_emitter("needle_coil", 2)):
+        all_parts.append(emitter_part)
+        by_name[emitter_part.name] = emitter_part
+    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), engram("mag_driver_engram", hammer=True), engram("arc_disruptor_engram", cage=True), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram(), test_dummy(), damping_ring(1), damping_ring(2), damping_ring(3)]:
         data, n = model(part)
         (models_dir / f"{part.name}.json").write_text(json.dumps(data, indent=2) + "\n")
         print(f"{part.name}: {len(part.cubes)} voxels -> {n} cubes, gui scale {data['display']['gui']['scale'][0]}")
+    # the Grounding Charm: its bead dims as it wears, by the game's own "damage" property (the share of its points gone)
+    fresh = grounding_charm()
+    data, n = model(fresh)
+    # each threshold is rounded down, so the share the game works out for exactly that many points is never just under it
+    data["overrides"] = [{"predicate": {"damage": math.floor(w / 30 * 10000) / 10000}, "model": f"bsp_weapons:item/grounding_charm_w{w}"} for w in CHARM_WEAR]
+    (models_dir / "grounding_charm.json").write_text(json.dumps(data, indent=2) + "\n")
+    for w in CHARM_WEAR:
+        worn, _ = model(grounding_charm(w), centre=fresh)
+        (models_dir / f"grounding_charm_w{w}.json").write_text(json.dumps(worn, indent=2) + "\n")
+    print(f"grounding_charm: {len(fresh.cubes)} voxels -> {n} cubes, {1 + len(CHARM_WEAR)} models")
     # the three frames the PLAN tab builds a weapon on, and where each part sits on each (not items: the client asks for these models by name)
     pistol_frame = frame()
     pistol_frame.name = "frame_laser_pistol"
     driver_frame = lance_frame()
     driver_frame.name = "frame_mag_driver"
-    frames = {"laser_pistol": pistol_frame, "pulse_repeater_rifle": rifle_frame(), "longshot_lance": lance_frame(), "mag_driver": driver_frame}
+    emp_frame = rifle_frame()
+    emp_frame.name = "frame_arc_disruptor"
+    frames = {"laser_pistol": pistol_frame, "pulse_repeater_rifle": rifle_frame(), "longshot_lance": lance_frame(), "mag_driver": driver_frame, "arc_disruptor": emp_frame}
     for f in frames.values():
         data, n = model(f)
         (models_dir / f"{f.name}.json").write_text(json.dumps(data, indent=2) + "\n")
@@ -805,6 +1024,31 @@ def main():
             (models_dir / f"{lance_name(st, chips)}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
     print(f"longshot_lance: {len(l.cubes)} voxels -> {n} cubes with the Braced Stock and every lamp lit, {length} voxels long, {len(overrides) + 1} models")
 
+    # the Arc Disruptor: a model for each stock and each emitter, placed by the longest; "stock" and "emitter" pick it
+    longest = arc_disruptor(by_name["braced_stock"], 2)
+    zs = [z for (_, _, z) in longest.cubes]
+    length = max(zs) - min(zs) + 1
+    fit = 40 / (length * ARC_UNIT)
+    display = {k: dict(v, scale=[round(c * (1 / ARC_UNIT if "person" in k else fit), 4) for c in v["scale"]]) for k, v in WEAPON_DISPLAY.items()}
+    # the item's own model says it is drawn by code (client/ArcRenderer): that draws the body for the stock and emitter fitted,
+    # then the ball, a model of its own, turned in its cage (D403). All of them are placed by the longest, so they line up
+    (models_dir / "arc_disruptor.json").write_text(json.dumps({"parent": "builtin/entity", "gui_light": "side", "display": display}, indent=2) + "\n")
+    for st, stock_name in enumerate(RIFLE_STOCKS):
+        for em in range(len(ARC_EMITTERS)):
+            a = arc_disruptor(by_name[stock_name], em, ball=False)
+            data, n = model(a, display, ARC_UNIT, longest)
+            (models_dir / f"arc_disruptor_body_s{st}_e{em}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
+    for em in range(len(ARC_EMITTERS)):
+        data, _ = model(arc_orb(em), display, ARC_UNIT, longest)
+        (models_dir / f"arc_orb_e{em}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
+    print(f"arc_disruptor: {len(a.cubes)} voxels -> {n} cubes with the Braced Stock and the Needle Coil, {length} voxels long, nine bodies and three balls")
+    # where the client's layer lays it on a back (D395): a point on the rail about the middle of its length, from the model's
+    # middle in model units, and the voxels from there to the side that lies on the back
+    b = bounds(longest)
+    centre = [(b[i] + b[i + 3]) / 2 for i in range(3)]
+    arc_fit = {"unit": ARC_UNIT, "middle": [round((ARC_BACK[i] - centre[i]) * ARC_UNIT, 4) for i in range(3)], "length": length, "height": b[4] - b[1], "depth": ARC_DEPTH}
+    print(f"arc_disruptor: bounds {b}, middle at {arc_fit['middle']}")
+
     # the Mag Driver: one model a stock. It is drawn on the shoulder and across the back by the client's own layer, which
     # asks for the bare model, so its two in-hand transforms in third person draw nothing; in first person it is raised
     # to the shoulder; in a slot, on the ground and in a frame it is fitted to the pistol's length like the others
@@ -839,7 +1083,7 @@ def main():
     centre = [(b[i] + b[i + 3]) / 2 for i in range(3)]
     shoulder = [round((DRIVER_SHOULDER[i] - centre[i]) * DRIVER_UNIT, 4) for i in range(3)]
     middle = [round(((0, -10, 22)[i] - centre[i]) * DRIVER_UNIT, 4) for i in range(3)]
-    (ASSETS / "shoulder_weapons.json").write_text(json.dumps({"mag_driver": {"unit": DRIVER_UNIT, "shoulder": shoulder, "middle": middle, "length": length, "height": b[4] - b[1]}}, indent=1) + "\n")
+    (ASSETS / "shoulder_weapons.json").write_text(json.dumps({"mag_driver": {"unit": DRIVER_UNIT, "shoulder": shoulder, "middle": middle, "length": length, "height": b[4] - b[1]}, "arc_disruptor": arc_fit}, indent=1) + "\n")
     print(f"mag_driver: {length} voxels long, bounds {b}, shoulder at {shoulder}, middle at {middle}")
 
 

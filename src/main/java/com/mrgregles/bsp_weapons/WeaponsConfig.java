@@ -18,6 +18,7 @@ public final class WeaponsConfig {
     public static final ForgeConfigSpec.BooleanValue BLOCK_DAMAGE;
     public static final ForgeConfigSpec.IntValue BLOCK_DAMAGE_SECONDS;
     public static final ForgeConfigSpec.DoubleValue SHOT_HEAT, HEAT_COOL_SECONDS, BOLT_SPEED, PUSH_SCALE;
+    public static final ForgeConfigSpec.DoubleValue EMP_SAFE_SECONDS, EMP_SHOCK_SECONDS, EMP_SHOCK_DAMAGE, EMP_GROUND_SECONDS, EMP_MACHINE_SECONDS, EMP_BATTERY_SHARE;
     public static final ForgeConfigSpec.IntValue OVERHEAT_LOCK_TICKS, OVERHEAT_DURABILITY, WEAR_PER_SHOT, ENERGY_PER_SHOT;
     public static final ForgeConfigSpec.BooleanValue ASSEMBLED_FULL;
     public static ForgeConfigSpec.BooleanValue BLOCK_DAMAGE_MINING_RULES;
@@ -63,6 +64,14 @@ public final class WeaponsConfig {
         PUSH_SCALE = b.comment("Multiplies the blocks a chip's push throws the target back (D74; the Knockback chip's data says one block).").defineInRange("pushScale", 1.0, 0.0, 10.0);
         ENERGY_PER_SHOT = b.comment("Forge Energy one shot costs a weapon with an energy cell; its store is Capacity shots' worth (D10).").defineInRange("energyPerShot", 250, 1, 1000000);
         ASSEMBLED_FULL = b.comment("An energy weapon leaves the assembler with a full charge (true) or empty, to be charged first (false). A weapon that loads rounds always leaves empty.").define("assembledFull", true);
+        b.pop();
+        b.push("emp");
+        EMP_SAFE_SECONDS = b.comment("Seconds after a Disruption ends in which the same player or mob cannot be Disrupted or Shocked again (D381).").defineInRange("safeSeconds", 5.0, 0.0, 600.0);
+        EMP_SHOCK_SECONDS = b.comment("Seconds an EMP's hit slows and shocks for (D379); 0 for none.").defineInRange("shockSeconds", 5.0, 0.0, 60.0);
+        EMP_GROUND_SECONDS = b.comment("Seconds a Disrupted player's jetpack and powered suit stay off (D379); 0 for none.").defineInRange("groundSeconds", 10.0, 0.0, 60.0);
+        EMP_MACHINE_SECONDS = b.comment("Seconds a machine in an EMP's burst is stopped (D398); 0 and no burst touches a block.").defineInRange("machineSeconds", 10.0, 0.0, 60.0);
+        EMP_BATTERY_SHARE = b.comment("The share of its energy a block in the tag bsp_weapons:batteries loses to one burst (D407); every other machine loses all of it.").defineInRange("batteryShare", 0.1, 0.0, 1.0);
+        EMP_SHOCK_DAMAGE = b.comment("Damage each second of shock deals, before armour (D401): 1 is half a heart; 0 for none.").defineInRange("shockDamage", 1.0, 0.0, 100.0);
         b.pop();
         b.push("enhancer");
         ENHANCER_CAPACITY = b.comment("Forge Energy the Weapon Enhancer stores (D75).").defineInRange("enhancerCapacity", 20000, 1, 100000000);

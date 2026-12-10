@@ -52,6 +52,9 @@ BOXES = [
     ("fabricate.no_job", (), 162, 2), ("fabricate.busy", (), 162, 2), ("fabricate.out_full", (), 162, 2), ("fabricate.no_material", ("3",), 162, 2), ("fabricate.not_a_material", ("Unobtainium-Allthemodium Alloy Ingot",), 162, 2),
     ("fabricate.wrong_kind", ("Unobtainium-Allthemodium Alloy", "barrel"), 162, 2), ("fabricate.too_few", ("3", "Unobtainium-Allthemodium Alloy Ingot", "2"), 162, 2), ("fabricate.need_material", ("4", "Prismarine Crystals"), 162, 2),
     ("fabricate.need_extra", ("2", "Redstone Dust"), 162, 2), ("fabricate.no_power", ("19,999", "20,000"), 162, 2),
+    # the Bench (FaradayWardenScreen): title 150, the left column 70, RINGS 64, a ring's seconds 24; the foot's row of 284: the status 164, a gap, A HIT COSTS 66 ending at 242, the large seconds 22 at twice the size
+    ("gui.warden.title", (), 150, 1), ("gui.warden.charge", (), 70, 1), ("gui.warden.rings", (), 64, 1), ("gui.warden.count", ("8", "8"), 70, 1), ("gui.warden.seconds_short", ("7",), 24, 1),
+    ("gui.warden.no_charge", (), 164, 1), ("gui.warden.no_ring", (), 164, 1), ("gui.warden.covering", ("4",), 164, 1), ("gui.warden.a_hit_costs", (), 66, 1), ("gui.warden.seconds", ("10",), 22, 1),
     # the recipe page (compat/Jei, 132 wide): the price line in 118
     ("gui.fabricator.price", ("2,500", "4"), 118, 1),
 ]
