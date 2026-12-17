@@ -71,31 +71,33 @@ public class RifleGameTests {
 
     @GameTest(template = EMPTY, batch = "rifle")
     public void the_rifle_is_a_weapon_of_five_slots_with_its_own_sheet_engram_and_item(GameTestHelper h) {
-        Pattern p = WeaponData.pattern(RIFLE);
-        h.assertTrue(p != null && p.slots().equals(List.of(PartKind.BARREL, PartKind.CELL, PartKind.GRIP, PartKind.OPTIC, PartKind.STOCK)), "barrel, cell, grip, optic and stock");
-        Sheet b = p.base();
-        h.assertTrue(b.get(Stat.DAMAGE) == 3 && b.get(Stat.FIRE_RATE) == 8 && b.get(Stat.RANGE) == 40 && b.get(Stat.CAPACITY) == 60 && b.get(Stat.SPREAD) == 3 && b.get(Stat.HEAT_CAP) == 80 && b.get(Stat.RECHARGE) == 80 && b.get(Stat.DURABILITY) == 500, "the sheet as decided (D189): " + b);
-        h.assertTrue(ModItems.WEAPONS.length == 5 && ModItems.WEAPONS[1].equals("pulse_repeater_rifle") && ModItems.weapon(RIFLE) != null && ModItems.weapon(RIFLE).pattern().equals(RIFLE), "the rifle is an item");
-        ItemStack engram = new ItemStack(ModItems.ENGRAMS.get(1).get());
-        h.assertTrue(EngramItem.patternOf(engram) == p && EngramItem.patternOf(new ItemStack(ModItems.ENGRAMS.get(0).get())).id().equals(PISTOL), "its Engram names it, the pistol's the pistol");
-        // the item: its durability, its charge and that it fires
-        ItemStack gun = rifle("skeleton_stock", "iron");
-        Sheet sheet = Firing.sheetOf(gun);
-        h.assertTrue(sheet != null && gun.getMaxDamage() == Math.round(sheet.get(Stat.DURABILITY)) && gun.getMaxDamage() >= 500, "durability from its sheet: " + gun.getMaxDamage());
-        h.assertTrue(WeaponEnergy.holdsEnergy(gun) && Firing.shots(gun) == Math.round(sheet.get(Stat.CAPACITY)) && Firing.shots(gun) >= 60, "an energy cell, full when made: " + Firing.shots(gun));
-        h.assertTrue(Firing.sheetOf(rifle(null, null)) == null, "without a stock it is no weapon and has no sheet");
-        ServerPlayer shooter = TestPlayers.mockServerPlayer(h);
-        Vec3 at = h.absoluteVec(new Vec3(2.5, 2, 2.5));
-        shooter.moveTo(at.x, at.y, at.z, -90f, 0f);
-        h.assertTrue(Firing.tryFire(h.getLevel(), shooter, gun) == Firing.Refusal.NONE && Firing.shots(gun) == Math.round(sheet.get(Stat.CAPACITY)) - 1, "it fires and spends a shot");
-        h.assertTrue(Firing.tryFire(h.getLevel(), shooter, rifle(null, null)) == Firing.Refusal.INVALID, "one without a stock does not");
-        h.getLevel().getEntitiesOfClass(com.mrgregles.bsp_weapons.weapon.LaserBoltEntity.class, shooter.getBoundingBox().inflate(40)).stream().filter(e -> e.getOwner() == shooter).forEach(net.minecraft.world.entity.Entity::discard);
-        // what the model is told: which stock, and the stock's colour on its own tint
-        h.assertTrue(WeaponItem.stockShape(rifle("compact_stock", "iron")) == 0 && WeaponItem.stockShape(gun) == 1 && WeaponItem.stockShape(rifle("braced_stock", "iron")) == 2, "the model shows the stock that is fitted");
-        ItemStack golden = rifle("braced_stock", "gold");
-        h.assertTrue(WeaponItem.STOCK_TINT == 15 && WeaponItem.colourOf(golden, WeaponItem.STOCK_TINT) == WeaponData.material(id("gold")).colour() && WeaponItem.colourOf(golden, 2) == WeaponData.material(id("iron")).colour(), "the stock's tint is its own material's, the grip's its own");
-        h.assertTrue(WeaponItem.lampCount(gun) == 0 && WeaponItem.colourOf(gun, WeaponItem.LAMP_TINT) == 0xFFFFFF, "no chips, no lit lamp");
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            Pattern p = WeaponData.pattern(RIFLE);
+            h.assertTrue(p != null && p.slots().equals(List.of(PartKind.BARREL, PartKind.CELL, PartKind.GRIP, PartKind.OPTIC, PartKind.STOCK)), "barrel, cell, grip, optic and stock");
+            Sheet b = p.base();
+            h.assertTrue(b.get(Stat.DAMAGE) == 3 && b.get(Stat.FIRE_RATE) == 8 && b.get(Stat.RANGE) == 40 && b.get(Stat.CAPACITY) == 60 && b.get(Stat.SPREAD) == 3 && b.get(Stat.HEAT_CAP) == 80 && b.get(Stat.RECHARGE) == 80 && b.get(Stat.DURABILITY) == 500, "the sheet as decided (D189): " + b);
+            h.assertTrue(ModItems.WEAPONS.length == 5 && ModItems.WEAPONS[1].equals("pulse_repeater_rifle") && ModItems.weapon(RIFLE) != null && ModItems.weapon(RIFLE).pattern().equals(RIFLE), "the rifle is an item");
+            ItemStack engram = new ItemStack(ModItems.ENGRAMS.get(1).get());
+            h.assertTrue(EngramItem.patternOf(engram) == p && EngramItem.patternOf(new ItemStack(ModItems.ENGRAMS.get(0).get())).id().equals(PISTOL), "its Engram names it, the pistol's the pistol");
+            // the item: its durability, its charge and that it fires
+            ItemStack gun = rifle("skeleton_stock", "iron");
+            Sheet sheet = Firing.sheetOf(gun);
+            h.assertTrue(sheet != null && gun.getMaxDamage() == Math.round(sheet.get(Stat.DURABILITY)) && gun.getMaxDamage() >= 500, "durability from its sheet: " + gun.getMaxDamage());
+            h.assertTrue(WeaponEnergy.holdsEnergy(gun) && Firing.shots(gun) == Math.round(sheet.get(Stat.CAPACITY)) && Firing.shots(gun) >= 60, "an energy cell, full when made: " + Firing.shots(gun));
+            h.assertTrue(Firing.sheetOf(rifle(null, null)) == null, "without a stock it is no weapon and has no sheet");
+            ServerPlayer shooter = TestPlayers.mockServerPlayer(h);
+            Vec3 at = h.absoluteVec(new Vec3(2.5, 2, 2.5));
+            shooter.moveTo(at.x, at.y, at.z, -90f, 0f);
+            h.assertTrue(Firing.tryFire(h.getLevel(), shooter, gun) == Firing.Refusal.NONE && Firing.shots(gun) == Math.round(sheet.get(Stat.CAPACITY)) - 1, "it fires and spends a shot");
+            h.assertTrue(Firing.tryFire(h.getLevel(), shooter, rifle(null, null)) == Firing.Refusal.INVALID, "one without a stock does not");
+            h.getLevel().getEntitiesOfClass(com.mrgregles.bsp_weapons.weapon.LaserBoltEntity.class, shooter.getBoundingBox().inflate(40)).stream().filter(e -> e.getOwner() == shooter).forEach(net.minecraft.world.entity.Entity::discard);
+            // what the model is told: which stock, and the stock's colour on its own tint
+            h.assertTrue(WeaponItem.stockShape(rifle("compact_stock", "iron")) == 0 && WeaponItem.stockShape(gun) == 1 && WeaponItem.stockShape(rifle("braced_stock", "iron")) == 2, "the model shows the stock that is fitted");
+            ItemStack golden = rifle("braced_stock", "gold");
+            h.assertTrue(WeaponItem.STOCK_TINT == 15 && WeaponItem.colourOf(golden, WeaponItem.STOCK_TINT) == WeaponData.material(id("gold")).colour() && WeaponItem.colourOf(golden, 2) == WeaponData.material(id("iron")).colour(), "the stock's tint is its own material's, the grip's its own");
+            h.assertTrue(WeaponItem.lampCount(gun) == 0 && WeaponItem.colourOf(gun, WeaponItem.LAMP_TINT) == 0xFFFFFF, "no chips, no lit lamp");
+            h.succeed();
+        });
     }
 
     @GameTest(template = EMPTY, batch = "rifle")

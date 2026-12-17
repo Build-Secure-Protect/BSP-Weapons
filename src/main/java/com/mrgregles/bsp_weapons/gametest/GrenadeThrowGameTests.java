@@ -85,57 +85,61 @@ public class GrenadeThrowGameTests {
 
     @GameTest(template = EMPTY, batch = "grenade_throw", timeoutTicks = 200)
     public void a_tap_lobs_it_about_six_blocks_and_a_full_second_about_twenty(GameTestHelper h) {
-        TestPlayers.removeMobs(h); // the test world is kept between runs: a mob an earlier, failed run left here would stand in the way
-        floor(h);
-        ServerPlayer tapper = thrower(h, 1.5, 1.5), winder = thrower(h, 2.5, 1.5);
-        ItemStack taps = new ItemStack(ModItems.ARC_GRENADE.get(), 4), winds = new ItemStack(ModItems.ARC_GRENADE.get(), 4);
-        Vec3 tapFrom = tapper.position(), windFrom = winder.position();
-        letGo(tapper, taps, 1);
-        letGo(winder, winds, 25);
-        ArcGrenadeEntity tap = grenadesOf(h, tapper).stream().findFirst().orElse(null), full = grenadesOf(h, winder).stream().findFirst().orElse(null);
-        if (tap == null || full == null) { h.fail("each throw put a grenade in the world"); return; }
-        h.succeedWhen(() -> {
-            h.assertTrue(tap.firstLanding() != null && full.firstLanding() != null, "both grenades land");
-            double near = flat(tap.firstLanding(), tapFrom), far = flat(full.firstLanding(), windFrom);
-            h.assertTrue(near > 5 && near < 7, "a tap first lands about six blocks off, got " + near);
-            h.assertTrue(far > 18.5 && far < 21.5, "a full wind-up about twenty, got " + far);
-            h.assertTrue(Math.abs(tap.firstLanding().y - h.absoluteVec(new Vec3(0, 2, 0)).y) < 0.05 && Math.abs(full.firstLanding().y - h.absoluteVec(new Vec3(0, 2, 0)).y) < 0.05, "both land on the floor's top");
-            tap.discard();
-            full.discard();
-            clearFloor(h);
+        TestGround.whenRunning(h, () -> {
+            TestPlayers.removeMobs(h); // the test world is kept between runs: a mob an earlier, failed run left here would stand in the way
+            floor(h);
+            ServerPlayer tapper = thrower(h, 1.5, 1.5), winder = thrower(h, 2.5, 1.5);
+            ItemStack taps = new ItemStack(ModItems.ARC_GRENADE.get(), 4), winds = new ItemStack(ModItems.ARC_GRENADE.get(), 4);
+            Vec3 tapFrom = tapper.position(), windFrom = winder.position();
+            letGo(tapper, taps, 1);
+            letGo(winder, winds, 25);
+            ArcGrenadeEntity tap = grenadesOf(h, tapper).stream().findFirst().orElse(null), full = grenadesOf(h, winder).stream().findFirst().orElse(null);
+            if (tap == null || full == null) { h.fail("each throw put a grenade in the world"); return; }
+            h.succeedWhen(() -> {
+                h.assertTrue(tap.firstLanding() != null && full.firstLanding() != null, "both grenades land");
+                double near = flat(tap.firstLanding(), tapFrom), far = flat(full.firstLanding(), windFrom);
+                h.assertTrue(near > 5 && near < 7, "a tap first lands about six blocks off, got " + near);
+                h.assertTrue(far > 18.5 && far < 21.5, "a full wind-up about twenty, got " + far);
+                h.assertTrue(Math.abs(tap.firstLanding().y - h.absoluteVec(new Vec3(0, 2, 0)).y) < 0.05 && Math.abs(full.firstLanding().y - h.absoluteVec(new Vec3(0, 2, 0)).y) < 0.05, "both land on the floor's top");
+                tap.discard();
+                full.discard();
+                clearFloor(h);
+            });
         });
     }
 
     @GameTest(template = EMPTY, batch = "grenade_throw")
     public void a_throw_takes_one_and_nothing_more_is_thrown_for_twenty_seconds(GameTestHelper h) {
-        TestPlayers.removeMobs(h); // the test world is kept between runs: a mob an earlier, failed run left here would stand in the way
-        ServerPlayer player = thrower(h, 3.5, 3.5);
-        ItemStack stack = new ItemStack(ModItems.ARC_GRENADE.get(), 4);
-        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-        h.assertTrue(!GrenadeThrow.waiting(player) && stack.use(h.getLevel(), player, InteractionHand.MAIN_HAND).getResult() == InteractionResult.CONSUME && player.isUsingItem(), "before a throw the use button winds it up");
-        player.stopUsingItem();
-        letGo(player, stack, 10);
-        h.assertTrue(stack.getCount() == 3 && grenadesOf(h, player).size() == 1, "a throw takes one grenade from the stack and puts one in the world");
-        int left = GrenadeThrow.waitLeft(player);
-        h.assertTrue(left == GrenadeThrow.WAIT_TICKS && player.getCooldowns().isOnCooldown(ModItems.ARC_GRENADE.get()), "the twenty-second wait starts, shown as the item's cooldown (D457, D471), got " + left);
-        h.assertTrue(stack.use(h.getLevel(), player, InteractionHand.MAIN_HAND).getResult() == InteractionResult.FAIL && !player.isUsingItem(), "while it lasts the grenade cannot be wound up");
-        letGo(player, stack, 20);
-        h.assertTrue(stack.getCount() == 3 && grenadesOf(h, player).size() == 1, "and a release that slips through throws nothing");
-        // the wait ends: the next throw goes, and starts a new wait
-        player.getPersistentData().putLong(GrenadeThrow.READY_AT, h.getLevel().getGameTime());
-        player.getCooldowns().removeCooldown(ModItems.ARC_GRENADE.get());
-        letGo(player, stack, 20);
-        h.assertTrue(stack.getCount() == 2 && grenadesOf(h, player).size() == 2 && GrenadeThrow.waitLeft(player) == GrenadeThrow.WAIT_TICKS, "after the wait the next throw goes and the wait starts again");
-        // creative: nothing taken, the wait all the same
-        ServerPlayer builder = thrower(h, 5.5, 3.5);
-        TestPlayers.setMode(builder, GameType.CREATIVE);
-        ItemStack free = new ItemStack(ModItems.ARC_GRENADE.get(), 1);
-        letGo(builder, free, 10);
-        h.assertTrue(free.getCount() == 1 && grenadesOf(h, builder).size() == 1 && GrenadeThrow.waiting(builder), "in creative the grenade is not used up, and the wait still starts");
-        h.assertTrue(GrenadeThrow.release(builder, new ItemStack(Items.SNOWBALL), 10) == null, "nothing but an Arc Grenade is thrown this way");
-        grenadesOf(h, player).forEach(ArcGrenadeEntity::discard);
-        grenadesOf(h, builder).forEach(ArcGrenadeEntity::discard);
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            TestPlayers.removeMobs(h); // the test world is kept between runs: a mob an earlier, failed run left here would stand in the way
+            ServerPlayer player = thrower(h, 3.5, 3.5);
+            ItemStack stack = new ItemStack(ModItems.ARC_GRENADE.get(), 4);
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            h.assertTrue(!GrenadeThrow.waiting(player) && stack.use(h.getLevel(), player, InteractionHand.MAIN_HAND).getResult() == InteractionResult.CONSUME && player.isUsingItem(), "before a throw the use button winds it up");
+            player.stopUsingItem();
+            letGo(player, stack, 10);
+            h.assertTrue(stack.getCount() == 3 && grenadesOf(h, player).size() == 1, "a throw takes one grenade from the stack and puts one in the world");
+            int left = GrenadeThrow.waitLeft(player);
+            h.assertTrue(left == GrenadeThrow.WAIT_TICKS && player.getCooldowns().isOnCooldown(ModItems.ARC_GRENADE.get()), "the twenty-second wait starts, shown as the item's cooldown (D457, D471), got " + left);
+            h.assertTrue(stack.use(h.getLevel(), player, InteractionHand.MAIN_HAND).getResult() == InteractionResult.FAIL && !player.isUsingItem(), "while it lasts the grenade cannot be wound up");
+            letGo(player, stack, 20);
+            h.assertTrue(stack.getCount() == 3 && grenadesOf(h, player).size() == 1, "and a release that slips through throws nothing");
+            // the wait ends: the next throw goes, and starts a new wait
+            player.getPersistentData().putLong(GrenadeThrow.READY_AT, h.getLevel().getGameTime());
+            player.getCooldowns().removeCooldown(ModItems.ARC_GRENADE.get());
+            letGo(player, stack, 20);
+            h.assertTrue(stack.getCount() == 2 && grenadesOf(h, player).size() == 2 && GrenadeThrow.waitLeft(player) == GrenadeThrow.WAIT_TICKS, "after the wait the next throw goes and the wait starts again");
+            // creative: nothing taken, the wait all the same
+            ServerPlayer builder = thrower(h, 5.5, 3.5);
+            TestPlayers.setMode(builder, GameType.CREATIVE);
+            ItemStack free = new ItemStack(ModItems.ARC_GRENADE.get(), 1);
+            letGo(builder, free, 10);
+            h.assertTrue(free.getCount() == 1 && grenadesOf(h, builder).size() == 1 && GrenadeThrow.waiting(builder), "in creative the grenade is not used up, and the wait still starts");
+            h.assertTrue(GrenadeThrow.release(builder, new ItemStack(Items.SNOWBALL), 10) == null, "nothing but an Arc Grenade is thrown this way");
+            grenadesOf(h, player).forEach(ArcGrenadeEntity::discard);
+            grenadesOf(h, builder).forEach(ArcGrenadeEntity::discard);
+            h.succeed();
+        });
     }
 
     @GameTest(template = EMPTY, batch = "grenade_throw")
@@ -158,42 +162,44 @@ public class GrenadeThrowGameTests {
 
     @GameTest(template = EMPTY, batch = "grenade_throw", timeoutTicks = 200)
     public void the_grenade_is_gone_when_its_fuse_ends_and_one_that_meets_a_creature_drops_at_its_feet(GameTestHelper h) {
-        TestPlayers.removeMobs(h); // the test world is kept between runs: a mob an earlier, failed run left here would stand in the way
-        floor(h);
-        ServerPlayer player = thrower(h, 1.5, 1.5);
-        Pig pig = h.spawn(EntityType.PIG, new BlockPos(4, 2, 4));
-        pig.setNoAi(true);
-        ItemStack stack = new ItemStack(ModItems.ARC_GRENADE.get(), 2);
-        ArcGrenadeEntity[] thrown = new ArcGrenadeEntity[1];
-        long[] thrownAt = new long[1];
-        Vec3[] pigAt = new Vec3[1];
-        h.startSequence()
-                // a mob is found by a search only once it has ticked
-                .thenWaitUntil(() -> h.assertTrue(pig.tickCount >= 2, "the pig is ticking"))
-                .thenExecute(() -> {
-                    pigAt[0] = pig.position();
-                    // looking 35 degrees down, a full throw leaves about 15 degrees down, fast, at the pig four blocks along the diagonal
-                    player.moveTo(player.getX(), player.getY(), player.getZ(), -45f, 35f);
-                    letGo(player, stack, 20);
-                    thrown[0] = grenadesOf(h, player).stream().findFirst().orElse(null);
-                    h.assertTrue(thrown[0] != null, "the throw put a grenade in the world");
-                    thrownAt[0] = h.getLevel().getGameTime();
-                })
-                .thenWaitUntil(() -> h.assertTrue(thrown[0].resting(), "the grenade comes to rest"))
-                .thenExecute(() -> {
-                    ArcGrenadeEntity grenade = thrown[0];
-                    double fromPig = flat(grenade.position(), pigAt[0]);
-                    h.assertTrue(fromPig < 1.2 && fromPig > 0.5, "it lies at the pig's feet, on the side it came from: " + fromPig + " blocks from where the pig stood; grenade at " + h.relativeVec(grenade.position()) + ", pig at " + h.relativeVec(pig.position()));
-                    h.assertTrue(pig.getHealth() == pig.getMaxHealth(), "the grenade does not hurt what it meets");
-                    h.assertTrue(!grenade.isRemoved() && h.getLevel().getGameTime() - thrownAt[0] < ArcGrenadeEntity.FUSE_TICKS, "it is still there before its fuse ends");
-                })
-                .thenWaitUntil(() -> h.assertTrue(thrown[0].isRemoved(), "it is gone when the fuse ends"))
-                .thenExecute(() -> {
-                    long lived = h.getLevel().getGameTime() - thrownAt[0];
-                    h.assertTrue(lived >= ArcGrenadeEntity.FUSE_TICKS - 1 && lived <= ArcGrenadeEntity.FUSE_TICKS + 2, "three seconds from the release (D455), got " + lived + " ticks");
-                    pig.discard();
-                    clearFloor(h);
-                })
-                .thenSucceed();
+        TestGround.whenRunning(h, () -> {
+            TestPlayers.removeMobs(h); // the test world is kept between runs: a mob an earlier, failed run left here would stand in the way
+            floor(h);
+            ServerPlayer player = thrower(h, 1.5, 1.5);
+            Pig pig = h.spawn(EntityType.PIG, new BlockPos(4, 2, 4));
+            pig.setNoAi(true);
+            ItemStack stack = new ItemStack(ModItems.ARC_GRENADE.get(), 2);
+            ArcGrenadeEntity[] thrown = new ArcGrenadeEntity[1];
+            long[] thrownAt = new long[1];
+            Vec3[] pigAt = new Vec3[1];
+            h.startSequence()
+                    // a mob is found by a search only once it has ticked
+                    .thenWaitUntil(() -> h.assertTrue(pig.tickCount >= 2, "the pig is ticking"))
+                    .thenExecute(() -> {
+                        pigAt[0] = pig.position();
+                        // looking 35 degrees down, a full throw leaves about 15 degrees down, fast, at the pig four blocks along the diagonal
+                        player.moveTo(player.getX(), player.getY(), player.getZ(), -45f, 35f);
+                        letGo(player, stack, 20);
+                        thrown[0] = grenadesOf(h, player).stream().findFirst().orElse(null);
+                        h.assertTrue(thrown[0] != null, "the throw put a grenade in the world");
+                        thrownAt[0] = h.getLevel().getGameTime();
+                    })
+                    .thenWaitUntil(() -> h.assertTrue(thrown[0].resting(), "the grenade comes to rest"))
+                    .thenExecute(() -> {
+                        ArcGrenadeEntity grenade = thrown[0];
+                        double fromPig = flat(grenade.position(), pigAt[0]);
+                        h.assertTrue(fromPig < 1.2 && fromPig > 0.5, "it lies at the pig's feet, on the side it came from: " + fromPig + " blocks from where the pig stood; grenade at " + h.relativeVec(grenade.position()) + ", pig at " + h.relativeVec(pig.position()));
+                        h.assertTrue(pig.getHealth() == pig.getMaxHealth(), "the grenade does not hurt what it meets");
+                        h.assertTrue(!grenade.isRemoved() && h.getLevel().getGameTime() - thrownAt[0] < ArcGrenadeEntity.FUSE_TICKS, "it is still there before its fuse ends");
+                    })
+                    .thenWaitUntil(() -> h.assertTrue(thrown[0].isRemoved(), "it is gone when the fuse ends"))
+                    .thenExecute(() -> {
+                        long lived = h.getLevel().getGameTime() - thrownAt[0];
+                        h.assertTrue(lived >= ArcGrenadeEntity.FUSE_TICKS - 1 && lived <= ArcGrenadeEntity.FUSE_TICKS + 2, "three seconds from the release (D455), got " + lived + " ticks");
+                        pig.discard();
+                        clearFloor(h);
+                    })
+                    .thenSucceed();
+        });
     }
 }

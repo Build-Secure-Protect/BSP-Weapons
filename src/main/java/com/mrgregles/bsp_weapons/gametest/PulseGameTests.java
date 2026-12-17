@@ -186,32 +186,34 @@ public class PulseGameTests {
 
     @GameTest(template = EMPTY, batch = "pulse", timeoutTicks = 200)
     public void the_ball_flies_at_its_own_speed_bursts_on_what_it_meets_and_fades_at_its_range(GameTestHelper h) {
-        TestPlayers.removeMobs(h);
-        Zombie shooter = husk(h, new BlockPos(2, 2, 6)), struck = husk(h, new BlockPos(10, 2, 6)), beside = husk(h, new BlockPos(10, 2, 8)), behind = husk(h, new BlockPos(16, 2, 6));
-        shooter.moveTo(shooter.getX(), shooter.getY(), shooter.getZ(), -90f, 0f);
-        Vec3 along = new Vec3(1, 0, 0);
-        PulseEntity ball = new PulseEntity(h.getLevel(), shooter, 2, 32, 0x19D3B0, 3, 60);
-        ball.setPos(ball.getX(), struck.getY() + 1, ball.getZ());
-        ball.fly(along.scale(1.0)); // a block a tick: 20 blocks a second (D404)
-        h.getLevel().addFreshEntity(ball);
-        h.assertTrue(ball.burst() == 3 && ball.disruptTicks() == 60 && ball.piercing() == 0 && ball.blockDamage() == 0 && ball.through() == 0, "it carries its burst and its Disruption, pierces nothing and damages no block");
-        // a second ball, thrown the other way with a Range of five: a husk stands a block and a half past where it will fade
-        Zombie pastRange = husk(h, new BlockPos(2, 2, 14));
-        Zombie thrower = husk(h, new BlockPos(9, 2, 14));
-        PulseEntity shortBall = new PulseEntity(h.getLevel(), thrower, 2, 5, 0x19D3B0, 3, 60);
-        shortBall.setPos(shortBall.getX(), pastRange.getY() + 1, shortBall.getZ());
-        shortBall.fly(new Vec3(-1, 0, 0));
-        h.getLevel().addFreshEntity(shortBall);
-        int[] flown = {0};
-        h.succeedWhen(() -> {
-            flown[0]++;
-            h.assertTrue(ball.isRemoved() && shortBall.isRemoved(), "both balls are gone");
-            h.assertTrue(flown[0] >= 5 && flown[0] <= 14, "the first took about eight ticks to cross eight blocks: " + flown[0]);
-            h.assertTrue(Disruption.disrupted(struck) && Disruption.disrupted(beside), "the one it met and the one two blocks beside it are Disrupted");
-            h.assertTrue(!Disruption.disrupted(behind) && behind.getHealth() == behind.getMaxHealth(), "one six blocks behind is not");
-            h.assertTrue(!Disruption.disrupted(shooter), "its shooter, eight blocks back, is out of its own burst");
-            h.assertTrue(!Disruption.disrupted(pastRange) && pastRange.getHealth() == pastRange.getMaxHealth() && !Disruption.disrupted(thrower), "a ball that reaches its Range fades without bursting");
-            for (Zombie z : List.of(shooter, struck, beside, behind, pastRange, thrower)) z.discard();
+        TestGround.whenRunning(h, () -> {
+            TestPlayers.removeMobs(h);
+            Zombie shooter = husk(h, new BlockPos(2, 2, 6)), struck = husk(h, new BlockPos(10, 2, 6)), beside = husk(h, new BlockPos(10, 2, 8)), behind = husk(h, new BlockPos(16, 2, 6));
+            shooter.moveTo(shooter.getX(), shooter.getY(), shooter.getZ(), -90f, 0f);
+            Vec3 along = new Vec3(1, 0, 0);
+            PulseEntity ball = new PulseEntity(h.getLevel(), shooter, 2, 32, 0x19D3B0, 3, 60);
+            ball.setPos(ball.getX(), struck.getY() + 1, ball.getZ());
+            ball.fly(along.scale(1.0)); // a block a tick: 20 blocks a second (D404)
+            h.getLevel().addFreshEntity(ball);
+            h.assertTrue(ball.burst() == 3 && ball.disruptTicks() == 60 && ball.piercing() == 0 && ball.blockDamage() == 0 && ball.through() == 0, "it carries its burst and its Disruption, pierces nothing and damages no block");
+            // a second ball, thrown the other way with a Range of five: a husk stands a block and a half past where it will fade
+            Zombie pastRange = husk(h, new BlockPos(2, 2, 14));
+            Zombie thrower = husk(h, new BlockPos(9, 2, 14));
+            PulseEntity shortBall = new PulseEntity(h.getLevel(), thrower, 2, 5, 0x19D3B0, 3, 60);
+            shortBall.setPos(shortBall.getX(), pastRange.getY() + 1, shortBall.getZ());
+            shortBall.fly(new Vec3(-1, 0, 0));
+            h.getLevel().addFreshEntity(shortBall);
+            int[] flown = {0};
+            h.succeedWhen(() -> {
+                flown[0]++;
+                h.assertTrue(ball.isRemoved() && shortBall.isRemoved(), "both balls are gone");
+                h.assertTrue(flown[0] >= 5 && flown[0] <= 14, "the first took about eight ticks to cross eight blocks: " + flown[0]);
+                h.assertTrue(Disruption.disrupted(struck) && Disruption.disrupted(beside), "the one it met and the one two blocks beside it are Disrupted");
+                h.assertTrue(!Disruption.disrupted(behind) && behind.getHealth() == behind.getMaxHealth(), "one six blocks behind is not");
+                h.assertTrue(!Disruption.disrupted(shooter), "its shooter, eight blocks back, is out of its own burst");
+                h.assertTrue(!Disruption.disrupted(pastRange) && pastRange.getHealth() == pastRange.getMaxHealth() && !Disruption.disrupted(thrower), "a ball that reaches its Range fades without bursting");
+                for (Zombie z : List.of(shooter, struck, beside, behind, pastRange, thrower)) z.discard();
+            });
         });
     }
 }

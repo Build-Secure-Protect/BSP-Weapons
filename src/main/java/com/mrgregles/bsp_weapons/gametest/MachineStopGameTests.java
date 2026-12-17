@@ -220,43 +220,45 @@ public class MachineStopGameTests {
     /** A ball whose shooter has gone acts on no machine; a spectator's pulse is refused; one store behind several blocks pays once. */
     @GameTest(template = EMPTY, batch = "emp_machines")
     public void a_ball_whose_shooter_has_gone_leaves_machines_alone_and_a_shared_store_pays_once(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        ServerPlayer p = TestPlayers.mockServerPlayer(h);
-        TestPlayers.setMode(p, net.minecraft.world.level.GameType.SURVIVAL);
-        com.mrgregles.bsp_weapons.weapon.PulseEntity fired = new com.mrgregles.bsp_weapons.weapon.PulseEntity(level, p, 2, 32, 0x19D3B0, 3, 60);
-        com.mrgregles.bsp_weapons.weapon.PulseEntity nobodys = new com.mrgregles.bsp_weapons.weapon.PulseEntity(com.mrgregles.bsp_weapons.registry.ModEntities.EMP_PULSE.get(), level);
-        h.assertTrue(fired.actsOnMachines() && nobodys.actsOnMachines(), "a ball whose shooter is here acts on machines, and so does one nobody fired");
-        // saved and read again, a fired ball is still a fired ball
-        net.minecraft.nbt.CompoundTag saved = fired.saveWithoutId(new net.minecraft.nbt.CompoundTag());
-        com.mrgregles.bsp_weapons.weapon.PulseEntity read = new com.mrgregles.bsp_weapons.weapon.PulseEntity(com.mrgregles.bsp_weapons.registry.ModEntities.EMP_PULSE.get(), level);
-        read.load(saved);
-        h.assertTrue(saved.getBoolean("Fired") && !read.actsOnMachines(), "read back with its shooter nowhere in this world, it acts on none");
-        saved.remove("Fired");
-        read.load(saved);
-        h.assertTrue(!read.actsOnMachines(), "a saved ball that does not say is taken as fired");
-        p.discard();
-        h.assertTrue(!fired.actsOnMachines(), "its shooter gone, the ball acts on no machine");
-        // a ball read back from a save has outlived its shot: it fades on its first tick and bursts on nothing
-        read.setPos(h.absoluteVec(new Vec3(2.5, 3.5, 2.5)));
-        read.tick();
-        h.assertTrue(read.isRemoved(), "a ball read from a save is gone on its first tick");
-        // a spectator's pulse is refused where a player's is not
-        BlockPos at = new BlockPos(4, 2, 10);
-        WeaponEnhancerBlockEntity machine = enhancer(h, at, 5000);
-        ServerPlayer watcher = TestPlayers.mockServerPlayer(h);
-        TestPlayers.setMode(watcher, net.minecraft.world.level.GameType.SPECTATOR);
-        Vec3 over = h.absoluteVec(new Vec3(4.5, 3.5, 10.5));
-        h.assertTrue(EmpMachines.burst(level, over, 2, watcher).isEmpty() && machine.energy().getEnergyStored() == 5000 && !EmpStops.stopped(level, h.absolutePos(at)), "a spectator's burst touches no machine");
-        // what one burst has left in batteries of a kind: a second block showing exactly that is the same store
-        EmpMachines.Shared shared = new EmpMachines.Shared();
-        h.assertTrue(!shared.seen(Blocks.FURNACE, 900), "nothing seen yet");
-        shared.left(Blocks.FURNACE, 900);
-        h.assertTrue(shared.seen(Blocks.FURNACE, 900) && !shared.seen(Blocks.FURNACE, 1000) && !shared.seen(Blocks.CHEST, 900), "the same kind holding the same is the same store; a fuller one, or another kind, is not");
-        shared.left(Blocks.FURNACE, 0);
-        h.assertTrue(!shared.seen(Blocks.FURNACE, 0) && !shared.seen(Blocks.FURNACE, -1), "an empty store is never taken for another");
-        h.assertTrue(EmpMachines.held(machine) == 5000, "a machine's energy as an EMP reads it");
-        h.setBlock(at, Blocks.AIR);
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            ServerLevel level = h.getLevel();
+            ServerPlayer p = TestPlayers.mockServerPlayer(h);
+            TestPlayers.setMode(p, net.minecraft.world.level.GameType.SURVIVAL);
+            com.mrgregles.bsp_weapons.weapon.PulseEntity fired = new com.mrgregles.bsp_weapons.weapon.PulseEntity(level, p, 2, 32, 0x19D3B0, 3, 60);
+            com.mrgregles.bsp_weapons.weapon.PulseEntity nobodys = new com.mrgregles.bsp_weapons.weapon.PulseEntity(com.mrgregles.bsp_weapons.registry.ModEntities.EMP_PULSE.get(), level);
+            h.assertTrue(fired.actsOnMachines() && nobodys.actsOnMachines(), "a ball whose shooter is here acts on machines, and so does one nobody fired");
+            // saved and read again, a fired ball is still a fired ball
+            net.minecraft.nbt.CompoundTag saved = fired.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            com.mrgregles.bsp_weapons.weapon.PulseEntity read = new com.mrgregles.bsp_weapons.weapon.PulseEntity(com.mrgregles.bsp_weapons.registry.ModEntities.EMP_PULSE.get(), level);
+            read.load(saved);
+            h.assertTrue(saved.getBoolean("Fired") && !read.actsOnMachines(), "read back with its shooter nowhere in this world, it acts on none");
+            saved.remove("Fired");
+            read.load(saved);
+            h.assertTrue(!read.actsOnMachines(), "a saved ball that does not say is taken as fired");
+            p.discard();
+            h.assertTrue(!fired.actsOnMachines(), "its shooter gone, the ball acts on no machine");
+            // a ball read back from a save has outlived its shot: it fades on its first tick and bursts on nothing
+            read.setPos(h.absoluteVec(new Vec3(2.5, 3.5, 2.5)));
+            read.tick();
+            h.assertTrue(read.isRemoved(), "a ball read from a save is gone on its first tick");
+            // a spectator's pulse is refused where a player's is not
+            BlockPos at = new BlockPos(4, 2, 10);
+            WeaponEnhancerBlockEntity machine = enhancer(h, at, 5000);
+            ServerPlayer watcher = TestPlayers.mockServerPlayer(h);
+            TestPlayers.setMode(watcher, net.minecraft.world.level.GameType.SPECTATOR);
+            Vec3 over = h.absoluteVec(new Vec3(4.5, 3.5, 10.5));
+            h.assertTrue(EmpMachines.burst(level, over, 2, watcher).isEmpty() && machine.energy().getEnergyStored() == 5000 && !EmpStops.stopped(level, h.absolutePos(at)), "a spectator's burst touches no machine");
+            // what one burst has left in batteries of a kind: a second block showing exactly that is the same store
+            EmpMachines.Shared shared = new EmpMachines.Shared();
+            h.assertTrue(!shared.seen(Blocks.FURNACE, 900), "nothing seen yet");
+            shared.left(Blocks.FURNACE, 900);
+            h.assertTrue(shared.seen(Blocks.FURNACE, 900) && !shared.seen(Blocks.FURNACE, 1000) && !shared.seen(Blocks.CHEST, 900), "the same kind holding the same is the same store; a fuller one, or another kind, is not");
+            shared.left(Blocks.FURNACE, 0);
+            h.assertTrue(!shared.seen(Blocks.FURNACE, 0) && !shared.seen(Blocks.FURNACE, -1), "an empty store is never taken for another");
+            h.assertTrue(EmpMachines.held(machine) == 5000, "a machine's energy as an EMP reads it");
+            h.setBlock(at, Blocks.AIR);
+            h.succeed();
+        });
     }
 
     /**

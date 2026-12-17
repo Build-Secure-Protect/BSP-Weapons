@@ -70,76 +70,82 @@ public class GrenadeAuditGameTests {
 
     @GameTest(template = EMPTY, batch = "grenade_audit")
     public void a_thrower_who_died_or_came_back_as_a_new_player_is_gone(GameTestHelper h) {
-        ServerPlayer player = thrower(h, 3.5, 3.5);
-        ArcGrenadeEntity g = new ArcGrenadeEntity(h.getLevel(), player);
-        h.assertTrue(g.thrower() == player && g.actsOnMachines(), "with its thrower here, the burst is theirs and acts on machines");
-        // the same player back after a death or a reconnect is a new entity with the same name and UUID
-        ServerPlayer again = new ServerPlayer(h.getLevel().getServer(), h.getLevel(), new GameProfile(player.getUUID(), player.getGameProfile().getName()));
-        g.setOwner(again);
-        h.assertTrue(g.getOwner() == again && g.thrower() == null && !g.actsOnMachines(), "the player come back is not the thrower: the burst is nobody's and stops no machine (S1)");
-        g.setOwner(player);
-        player.setHealth(0);
-        h.assertTrue(!player.isAlive() && g.thrower() == null && !g.actsOnMachines(), "a thrower lying dead is gone too, so no kill is theirs (S2)");
-        ArcGrenadeEntity summoned = new ArcGrenadeEntity(com.mrgregles.bsp_weapons.registry.ModEntities.ARC_GRENADE.get(), h.getLevel());
-        h.assertTrue(summoned.thrower() == null && summoned.actsOnMachines(), "one nobody threw acts on machines as nobody's, as the ball does");
-        g.discard();
-        summoned.discard();
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            ServerPlayer player = thrower(h, 3.5, 3.5);
+            ArcGrenadeEntity g = new ArcGrenadeEntity(h.getLevel(), player);
+            h.assertTrue(g.thrower() == player && g.actsOnMachines(), "with its thrower here, the burst is theirs and acts on machines");
+            // the same player back after a death or a reconnect is a new entity with the same name and UUID
+            ServerPlayer again = new ServerPlayer(h.getLevel().getServer(), h.getLevel(), new GameProfile(player.getUUID(), player.getGameProfile().getName()));
+            g.setOwner(again);
+            h.assertTrue(g.getOwner() == again && g.thrower() == null && !g.actsOnMachines(), "the player come back is not the thrower: the burst is nobody's and stops no machine (S1)");
+            g.setOwner(player);
+            player.setHealth(0);
+            h.assertTrue(!player.isAlive() && g.thrower() == null && !g.actsOnMachines(), "a thrower lying dead is gone too, so no kill is theirs (S2)");
+            ArcGrenadeEntity summoned = new ArcGrenadeEntity(com.mrgregles.bsp_weapons.registry.ModEntities.ARC_GRENADE.get(), h.getLevel());
+            h.assertTrue(summoned.thrower() == null && summoned.actsOnMachines(), "one nobody threw acts on machines as nobody's, as the ball does");
+            g.discard();
+            summoned.discard();
+            h.succeed();
+        });
     }
 
     @GameTest(template = EMPTY, batch = "grenade_audit")
     public void the_arc_disruptors_ball_has_the_same_rule_for_a_shooter_who_has_gone(GameTestHelper h) {
-        ServerPlayer player = thrower(h, 3.5, 3.5);
-        com.mrgregles.bsp_weapons.weapon.PulseEntity ball = new com.mrgregles.bsp_weapons.weapon.PulseEntity(h.getLevel(), player, 2, 32, 0x19D3B0, 3, 60);
-        h.assertTrue(ball.shooter() == player && ball.actsOnMachines(), "with its shooter here, the burst is theirs and acts on machines");
-        ServerPlayer again = new ServerPlayer(h.getLevel().getServer(), h.getLevel(), new GameProfile(player.getUUID(), player.getGameProfile().getName()));
-        ball.setOwner(again);
-        h.assertTrue(ball.shooter() == null && !ball.actsOnMachines(), "the player come back is not the shooter: the burst is nobody's (D482)");
-        ball.setOwner(player);
-        player.setHealth(0);
-        h.assertTrue(ball.shooter() == null && !ball.actsOnMachines(), "nor a shooter lying dead");
-        ball.discard();
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            ServerPlayer player = thrower(h, 3.5, 3.5);
+            com.mrgregles.bsp_weapons.weapon.PulseEntity ball = new com.mrgregles.bsp_weapons.weapon.PulseEntity(h.getLevel(), player, 2, 32, 0x19D3B0, 3, 60);
+            h.assertTrue(ball.shooter() == player && ball.actsOnMachines(), "with its shooter here, the burst is theirs and acts on machines");
+            ServerPlayer again = new ServerPlayer(h.getLevel().getServer(), h.getLevel(), new GameProfile(player.getUUID(), player.getGameProfile().getName()));
+            ball.setOwner(again);
+            h.assertTrue(ball.shooter() == null && !ball.actsOnMachines(), "the player come back is not the shooter: the burst is nobody's (D482)");
+            ball.setOwner(player);
+            player.setHealth(0);
+            h.assertTrue(ball.shooter() == null && !ball.actsOnMachines(), "nor a shooter lying dead");
+            ball.discard();
+            h.succeed();
+        });
     }
 
     @GameTest(template = EMPTY, batch = "grenade_audit_burst", timeoutTicks = 200)
     public void a_dead_throwers_grenade_and_a_dead_shooters_ball_burst_as_nobodys(GameTestHelper h) {
-        TestPlayers.removeMobs(h);
-        for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
-        ServerPlayer player = thrower(h, 2.5, 2.5);
-        net.minecraft.world.entity.monster.Zombie byGrenade = h.spawn(net.minecraft.world.entity.EntityType.HUSK, new Vec3(7.5, 2, 6.5)), byBall = h.spawn(net.minecraft.world.entity.EntityType.HUSK, new Vec3(17.5, 2, 16.5));
-        byGrenade.setNoAi(true);
-        byBall.setNoAi(true);
-        h.setBlock(new BlockPos(5, 2, 7), com.mrgregles.bsp_weapons.registry.ModBlocks.WEAPON_ENHANCER.get());
-        h.setBlock(new BlockPos(15, 2, 17), com.mrgregles.bsp_weapons.registry.ModBlocks.WEAPON_ENHANCER.get());
-        var m1 = (com.mrgregles.bsp_weapons.enhancer.WeaponEnhancerBlockEntity) h.getBlockEntity(new BlockPos(5, 2, 7));
-        var m2 = (com.mrgregles.bsp_weapons.enhancer.WeaponEnhancerBlockEntity) h.getBlockEntity(new BlockPos(15, 2, 17));
-        m1.energy().set(5000);
-        m2.energy().set(5000);
-        ArcGrenadeEntity[] g = new ArcGrenadeEntity[1];
-        com.mrgregles.bsp_weapons.weapon.PulseEntity[] ball = new com.mrgregles.bsp_weapons.weapon.PulseEntity[1];
-        h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(byGrenade.tickCount >= 2 && byBall.tickCount >= 2, "the husks are ticking"))
-                .thenExecute(() -> {
-                    g[0] = drop(h, player, 5.5, 2.5, 5.5);
-                    ball[0] = new com.mrgregles.bsp_weapons.weapon.PulseEntity(h.getLevel(), player, 2, 32, 0x19D3B0, 3, 60);
-                    Vec3 above = h.absoluteVec(new Vec3(15.5, 6, 15.5));
-                    ball[0].setPos(above.x, above.y, above.z);
-                    ball[0].setDeltaMovement(0, -1, 0);
-                    player.setHealth(0); // dead, still in the world: the body is not the thrower (S2, D482)
-                    h.getLevel().addFreshEntity(ball[0]);
-                })
-                .thenWaitUntil(() -> h.assertTrue(g[0].isRemoved() && ball[0].isRemoved(), "both burst"))
-                .thenExecute(() -> {
-                    h.assertTrue(Disruption.disrupted(byGrenade) && Disruption.disrupted(byBall), "the husks are hit, as nobody's");
-                    h.assertTrue(byGrenade.getLastHurtByMob() == null && byBall.getLastHurtByMob() == null, "and nobody is credited with the hit");
-                    h.assertTrue(!com.mrgregles.bsp_weapons.machine.EmpStops.stopped(h.getLevel(), h.absolutePos(new BlockPos(5, 2, 7))) && m1.energy().getEnergyStored() == 5000
-                            && !com.mrgregles.bsp_weapons.machine.EmpStops.stopped(h.getLevel(), h.absolutePos(new BlockPos(15, 2, 17))) && m2.energy().getEnergyStored() == 5000, "no machine is stopped or emptied");
-                    byGrenade.discard();
-                    byBall.discard();
-                    for (int x = 0; x < 24; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
-                })
-                .thenSucceed();
+        TestGround.whenRunning(h, () -> {
+            TestPlayers.removeMobs(h);
+            for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            ServerPlayer player = thrower(h, 2.5, 2.5);
+            net.minecraft.world.entity.monster.Zombie byGrenade = h.spawn(net.minecraft.world.entity.EntityType.HUSK, new Vec3(7.5, 2, 6.5)), byBall = h.spawn(net.minecraft.world.entity.EntityType.HUSK, new Vec3(17.5, 2, 16.5));
+            byGrenade.setNoAi(true);
+            byBall.setNoAi(true);
+            h.setBlock(new BlockPos(5, 2, 7), com.mrgregles.bsp_weapons.registry.ModBlocks.WEAPON_ENHANCER.get());
+            h.setBlock(new BlockPos(15, 2, 17), com.mrgregles.bsp_weapons.registry.ModBlocks.WEAPON_ENHANCER.get());
+            var m1 = (com.mrgregles.bsp_weapons.enhancer.WeaponEnhancerBlockEntity) h.getBlockEntity(new BlockPos(5, 2, 7));
+            var m2 = (com.mrgregles.bsp_weapons.enhancer.WeaponEnhancerBlockEntity) h.getBlockEntity(new BlockPos(15, 2, 17));
+            m1.energy().set(5000);
+            m2.energy().set(5000);
+            ArcGrenadeEntity[] g = new ArcGrenadeEntity[1];
+            com.mrgregles.bsp_weapons.weapon.PulseEntity[] ball = new com.mrgregles.bsp_weapons.weapon.PulseEntity[1];
+            h.startSequence()
+                    .thenWaitUntil(() -> h.assertTrue(byGrenade.tickCount >= 2 && byBall.tickCount >= 2, "the husks are ticking"))
+                    .thenExecute(() -> {
+                        g[0] = drop(h, player, 5.5, 2.5, 5.5);
+                        ball[0] = new com.mrgregles.bsp_weapons.weapon.PulseEntity(h.getLevel(), player, 2, 32, 0x19D3B0, 3, 60);
+                        Vec3 above = h.absoluteVec(new Vec3(15.5, 6, 15.5));
+                        ball[0].setPos(above.x, above.y, above.z);
+                        ball[0].setDeltaMovement(0, -1, 0);
+                        player.setHealth(0); // dead, still in the world: the body is not the thrower (S2, D482)
+                        h.getLevel().addFreshEntity(ball[0]);
+                    })
+                    .thenWaitUntil(() -> h.assertTrue(g[0].isRemoved() && ball[0].isRemoved(), "both burst"))
+                    .thenExecute(() -> {
+                        h.assertTrue(Disruption.disrupted(byGrenade) && Disruption.disrupted(byBall), "the husks are hit, as nobody's");
+                        h.assertTrue(byGrenade.getLastHurtByMob() == null && byBall.getLastHurtByMob() == null, "and nobody is credited with the hit");
+                        h.assertTrue(!com.mrgregles.bsp_weapons.machine.EmpStops.stopped(h.getLevel(), h.absolutePos(new BlockPos(5, 2, 7))) && m1.energy().getEnergyStored() == 5000
+                                && !com.mrgregles.bsp_weapons.machine.EmpStops.stopped(h.getLevel(), h.absolutePos(new BlockPos(15, 2, 17))) && m2.energy().getEnergyStored() == 5000, "no machine is stopped or emptied");
+                        byGrenade.discard();
+                        byBall.discard();
+                        for (int x = 0; x < 24; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+                    })
+                    .thenSucceed();
+        });
     }
 
     @GameTest(template = EMPTY, batch = "grenade_audit")
@@ -184,29 +190,31 @@ public class GrenadeAuditGameTests {
 
     @GameTest(template = EMPTY, batch = "grenade_audit", timeoutTicks = 200)
     public void in_the_air_between_bounces_it_cannot_be_set_off_and_a_still_one_moved_regains_its_weight(GameTestHelper h) {
-        TestPlayers.removeMobs(h);
-        for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
-        ServerPlayer player = thrower(h, 3.5, 3.5);
-        ArcGrenadeEntity g = drop(h, player, 12.5, 4.5, 12.5);
-        double floor = h.absoluteVec(new Vec3(0, 2, 0)).y;
-        boolean[] sawAir = {false};
-        h.onEachTick(() -> {
-            if (g.isRemoved() || g.bounces() == 0 || g.getY() < floor + 0.15) return;
-            sawAir[0] = true; // after a bounce, up in the air
-            h.assertTrue(!g.lying() && !g.isPickable() && !g.hurt(h.getLevel().damageSources().playerAttack(player), 1f), "between bounces it cannot be aimed at or set off (S7)");
+        TestGround.whenRunning(h, () -> {
+            TestPlayers.removeMobs(h);
+            for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            ServerPlayer player = thrower(h, 3.5, 3.5);
+            ArcGrenadeEntity g = drop(h, player, 12.5, 4.5, 12.5);
+            double floor = h.absoluteVec(new Vec3(0, 2, 0)).y;
+            boolean[] sawAir = {false};
+            h.onEachTick(() -> {
+                if (g.isRemoved() || g.bounces() == 0 || g.getY() < floor + 0.15) return;
+                sawAir[0] = true; // after a bounce, up in the air
+                h.assertTrue(!g.lying() && !g.isPickable() && !g.hurt(h.getLevel().damageSources().playerAttack(player), 1f), "between bounces it cannot be aimed at or set off (S7)");
+            });
+            h.startSequence()
+                    .thenWaitUntil(() -> h.assertTrue(g.resting() && g.lying() && g.isPickable(), "it comes to rest lying on the floor, where it can be set off"))
+                    .thenExecute(() -> {
+                        h.assertTrue(sawAir[0], "it bounced up into the air on the way");
+                        g.setDeltaMovement(0.2, 0, 0); // pushed, as water or a piston would
+                    })
+                    .thenIdle(2)
+                    .thenExecute(() -> {
+                        h.assertTrue(!g.isNoGravity(), "a still grenade that is moved has its weight again (S6)");
+                        g.discard();
+                        for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.AIR);
+                    })
+                    .thenSucceed();
         });
-        h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(g.resting() && g.lying() && g.isPickable(), "it comes to rest lying on the floor, where it can be set off"))
-                .thenExecute(() -> {
-                    h.assertTrue(sawAir[0], "it bounced up into the air on the way");
-                    g.setDeltaMovement(0.2, 0, 0); // pushed, as water or a piston would
-                })
-                .thenIdle(2)
-                .thenExecute(() -> {
-                    h.assertTrue(!g.isNoGravity(), "a still grenade that is moved has its weight again (S6)");
-                    g.discard();
-                    for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.AIR);
-                })
-                .thenSucceed();
     }
 }

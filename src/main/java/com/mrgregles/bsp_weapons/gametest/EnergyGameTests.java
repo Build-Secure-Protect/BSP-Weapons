@@ -81,20 +81,22 @@ public class EnergyGameTests {
 
     @GameTest(template = EMPTY, batch = "energy")
     public void a_shot_costs_energy_and_an_empty_store_refuses_without_a_free_reload(GameTestHelper h) {
-        ItemStack gun = pistol("energy_cell");
-        ServerPlayer p = TestPlayers.mockServerPlayer(h);
-        Vec3 pos = h.absoluteVec(Vec3.atBottomCenterOf(new BlockPos(2, 2, 2)));
-        p.moveTo(pos.x, pos.y, pos.z, -90f, 0f);
-        int before = WeaponEnergy.stored(gun);
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "fired");
-        h.assertTrue(WeaponEnergy.stored(gun) == before - WeaponEnergy.perShot(), "one shot's energy spent: " + WeaponEnergy.stored(gun));
-        WeaponEnergy.setStored(gun, WeaponEnergy.perShot() - 1);
-        gun.getOrCreateTag().putLong(Firing.LAST_SHOT, 0);
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.EMPTY, "under a shot's worth refuses");
-        h.assertTrue(!Firing.reloading(gun, h.getLevel().getGameTime()), "and starts no free reload: it must be charged");
-        gun.getCapability(ForgeCapabilities.ENERGY).ifPresent(e -> { for (int i = 0; i < 1000 && e.getEnergyStored() < WeaponEnergy.perShot(); i++) e.receiveEnergy(WeaponEnergy.maxReceive(gun), false); });
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "charged, it fires again");
-        h.getLevel().getEntitiesOfClass(com.mrgregles.bsp_weapons.weapon.LaserBoltEntity.class, new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(0, 0, 0)), h.absolutePos(new BlockPos(24, 10, 24)))).forEach(b -> { if (b.getOwner() == p) b.discard(); });
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            ItemStack gun = pistol("energy_cell");
+            ServerPlayer p = TestPlayers.mockServerPlayer(h);
+            Vec3 pos = h.absoluteVec(Vec3.atBottomCenterOf(new BlockPos(2, 2, 2)));
+            p.moveTo(pos.x, pos.y, pos.z, -90f, 0f);
+            int before = WeaponEnergy.stored(gun);
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "fired");
+            h.assertTrue(WeaponEnergy.stored(gun) == before - WeaponEnergy.perShot(), "one shot's energy spent: " + WeaponEnergy.stored(gun));
+            WeaponEnergy.setStored(gun, WeaponEnergy.perShot() - 1);
+            gun.getOrCreateTag().putLong(Firing.LAST_SHOT, 0);
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.EMPTY, "under a shot's worth refuses");
+            h.assertTrue(!Firing.reloading(gun, h.getLevel().getGameTime()), "and starts no free reload: it must be charged");
+            gun.getCapability(ForgeCapabilities.ENERGY).ifPresent(e -> { for (int i = 0; i < 1000 && e.getEnergyStored() < WeaponEnergy.perShot(); i++) e.receiveEnergy(WeaponEnergy.maxReceive(gun), false); });
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "charged, it fires again");
+            h.getLevel().getEntitiesOfClass(com.mrgregles.bsp_weapons.weapon.LaserBoltEntity.class, new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(0, 0, 0)), h.absolutePos(new BlockPos(24, 10, 24)))).forEach(b -> { if (b.getOwner() == p) b.discard(); });
+            h.succeed();
+        });
     }
 }

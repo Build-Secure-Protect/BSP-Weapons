@@ -249,161 +249,165 @@ public class MagDriverGameTests {
 
     @GameTest(template = EMPTY, batch = "mag_driver")
     public void it_fires_from_half_charge_pushes_its_shooter_on_a_full_one_and_cannot_be_sprinted_with(GameTestHelper h) {
-        // let go a tick short of half: nothing; at half: a half shot and no push
-        ServerPlayer p = shooter(h, new BlockPos(2, 2, 2));
-        ItemStack gun = driver();
-        p.setItemInHand(InteractionHand.MAIN_HAND, gun);
-        int full = Firing.shots(gun);
-        h.assertTrue(full == 8 && Firing.chargeTicks(gun) == 16, "eight slugs, sixteen ticks of charge: " + full + ", " + Firing.chargeTicks(gun));
-        gun.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
-        h.assertTrue(p.isUsingItem(), "the press starts the charge");
-        gun.releaseUsing(h.getLevel(), p, 72000 - 7);
-        h.assertTrue(shotsOf(h, p).isEmpty() && Firing.shots(gun) == full && gun.getDamageValue() == 0, "let go before half: nothing fired or spent");
-        gun.releaseUsing(h.getLevel(), p, 72000 - 8);
-        List<LaserBoltEntity> weak = shotsOf(h, p);
-        h.assertTrue(weak.size() == 1 && weak.get(0) instanceof SlugEntity, "let go at half: one slug: " + weak);
-        LaserBoltEntity s = weak.get(0);
-        double reach = Firing.sheetOf(gun).get(Stat.RANGE), scale = com.mrgregles.bsp_weapons.WeaponsConfig.PUSH_SCALE.get(); // the class's 80 and what a Focused Barrel adds
-        h.assertTrue(reach > 80 && reach <= 100, "its Range with a Focused Barrel: " + reach);
-        h.assertTrue(near(s.damage(), 10) && near(s.range(), reach / 2) && near(s.blockDamage(), 7) && near(s.push(), 0.5 * scale) && near(s.piercing(), 50) && s.through() == 3 && id("rail").equals(s.dealtAs()),
-                "half the Damage, Range, block damage and shove, its piercing whole, through three, dealt as rail: " + s.damage() + ", " + s.range() + ", " + s.blockDamage() + ", " + s.push());
-        h.assertTrue(Firing.shots(gun) == full - 1 && gun.getDamageValue() == 2 && p.getCooldowns().isOnCooldown(gun.getItem()) && p.getDeltaMovement().horizontalDistance() < 1e-9 && Firing.waitTicks(gun, Firing.sheetOf(gun)) == 30,
-                "it cost a whole slug and two points, the wait of a second and a half began, and the shooter was not pushed");
-        s.discard();
-        p.stopUsingItem();
-        // the cadence (D362): the server refuses a shot until a second and a half after the last, and the hand is free again
-        // sixteen ticks sooner, so a charge begun then is full exactly when the wait ends
-        long shotAt = h.getLevel().getGameTime();
-        h.assertTrue(Firing.check(gun, shotAt + 29, p) == Firing.Refusal.COOLDOWN && Firing.check(gun, shotAt + 30, p) == Firing.Refusal.NONE, "no shot sooner than thirty ticks after the last");
-        h.assertTrue(WeaponData.pattern(DRIVER).chargeInWait() && !WeaponData.pattern(LANCE).chargeInWait() && p.getCooldowns().getCooldownPercent(gun.getItem(), 13.5f) > 0 && p.getCooldowns().getCooldownPercent(gun.getItem(), 14.5f) == 0,
-                "the hand is held for fourteen ticks, the wait less the charge: " + p.getCooldowns().getCooldownPercent(gun.getItem(), 0));
-        ItemStack held = ChargeGameTests.lance();
-        ServerPlayer lancer = shooter(h, new BlockPos(2, 2, 14));
-        lancer.setItemInHand(InteractionHand.MAIN_HAND, held);
-        held.releaseUsing(h.getLevel(), lancer, 72000 - 30);
-        h.assertTrue(lancer.getCooldowns().getCooldownPercent(held.getItem(), 38.5f) > 0, "a Lance's hand is held for its whole wait, as before");
-        shotsOf(h, lancer).forEach(LaserBoltEntity::discard);
-        // a full charge: the whole shot, and the shooter pushed back
-        ServerPlayer q = shooter(h, new BlockPos(2, 2, 5));
-        ItemStack second = driver();
-        q.setItemInHand(InteractionHand.MAIN_HAND, second);
-        second.use(h.getLevel(), q, InteractionHand.MAIN_HAND);
-        second.releaseUsing(h.getLevel(), q, 72000 - 16);
-        List<LaserBoltEntity> whole = shotsOf(h, q);
-        h.assertTrue(whole.size() == 1 && near(whole.get(0).damage(), 20) && near(whole.get(0).range(), reach) && near(whole.get(0).blockDamage(), 14) && near(whole.get(0).push(), scale), "a full charge fires the whole shot: " + whole);
-        h.assertTrue(Math.abs(q.getDeltaMovement().x + 0.2 * scale) < 0.01 && q.hurtMarked, "and pushes its shooter back half a block's worth: " + q.getDeltaMovement());
-        whole.forEach(LaserBoltEntity::discard);
-        q.stopUsingItem();
-        // a Skewer Head's slug is told four
-        ServerPlayer r = shooter(h, new BlockPos(2, 2, 8));
-        ItemStack skewer = ModItems.weapon(DRIVER).of(spec(1, "skewer_head", "iron", Rarity.NORMAL, "iron", Rarity.NORMAL));
-        h.assertTrue(Firing.tryFire(h.getLevel(), r, skewer) == Firing.Refusal.NONE && shotsOf(h, r).get(0).through() == 4, "a Skewer Head's slug goes through four");
-        shotsOf(h, r).forEach(LaserBoltEntity::discard);
-        // no sprinting with it in either hand; in the hotbar only, it holds nobody back
-        r.setItemInHand(InteractionHand.MAIN_HAND, skewer);
-        r.setSprinting(true);
-        skewer.inventoryTick(h.getLevel(), r, r.getInventory().selected, true);
-        h.assertTrue(!r.isSprinting(), "in the main hand it stops a sprint");
-        r.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        r.setItemInHand(InteractionHand.OFF_HAND, skewer);
-        r.setSprinting(true);
-        skewer.inventoryTick(h.getLevel(), r, 40, false);
-        h.assertTrue(!r.isSprinting(), "and in the other hand");
-        r.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-        r.setSprinting(true);
-        skewer.inventoryTick(h.getLevel(), r, 5, false);
-        h.assertTrue(r.isSprinting(), "but not from a slot it is only carried in");
-        // on foot only (D364): flying, the sprint is left alone
-        r.setItemInHand(InteractionHand.MAIN_HAND, skewer);
-        r.getAbilities().flying = true;
-        r.setSprinting(true);
-        skewer.inventoryTick(h.getLevel(), r, r.getInventory().selected, true);
-        h.assertTrue(r.isSprinting(), "a flying player's speed is not touched");
-        r.getAbilities().flying = false;
-        r.setSprinting(false);
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            // let go a tick short of half: nothing; at half: a half shot and no push
+            ServerPlayer p = shooter(h, new BlockPos(2, 2, 2));
+            ItemStack gun = driver();
+            p.setItemInHand(InteractionHand.MAIN_HAND, gun);
+            int full = Firing.shots(gun);
+            h.assertTrue(full == 8 && Firing.chargeTicks(gun) == 16, "eight slugs, sixteen ticks of charge: " + full + ", " + Firing.chargeTicks(gun));
+            gun.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+            h.assertTrue(p.isUsingItem(), "the press starts the charge");
+            gun.releaseUsing(h.getLevel(), p, 72000 - 7);
+            h.assertTrue(shotsOf(h, p).isEmpty() && Firing.shots(gun) == full && gun.getDamageValue() == 0, "let go before half: nothing fired or spent");
+            gun.releaseUsing(h.getLevel(), p, 72000 - 8);
+            List<LaserBoltEntity> weak = shotsOf(h, p);
+            h.assertTrue(weak.size() == 1 && weak.get(0) instanceof SlugEntity, "let go at half: one slug: " + weak);
+            LaserBoltEntity s = weak.get(0);
+            double reach = Firing.sheetOf(gun).get(Stat.RANGE), scale = com.mrgregles.bsp_weapons.WeaponsConfig.PUSH_SCALE.get(); // the class's 80 and what a Focused Barrel adds
+            h.assertTrue(reach > 80 && reach <= 100, "its Range with a Focused Barrel: " + reach);
+            h.assertTrue(near(s.damage(), 10) && near(s.range(), reach / 2) && near(s.blockDamage(), 7) && near(s.push(), 0.5 * scale) && near(s.piercing(), 50) && s.through() == 3 && id("rail").equals(s.dealtAs()),
+                    "half the Damage, Range, block damage and shove, its piercing whole, through three, dealt as rail: " + s.damage() + ", " + s.range() + ", " + s.blockDamage() + ", " + s.push());
+            h.assertTrue(Firing.shots(gun) == full - 1 && gun.getDamageValue() == 2 && p.getCooldowns().isOnCooldown(gun.getItem()) && p.getDeltaMovement().horizontalDistance() < 1e-9 && Firing.waitTicks(gun, Firing.sheetOf(gun)) == 30,
+                    "it cost a whole slug and two points, the wait of a second and a half began, and the shooter was not pushed");
+            s.discard();
+            p.stopUsingItem();
+            // the cadence (D362): the server refuses a shot until a second and a half after the last, and the hand is free again
+            // sixteen ticks sooner, so a charge begun then is full exactly when the wait ends
+            long shotAt = h.getLevel().getGameTime();
+            h.assertTrue(Firing.check(gun, shotAt + 29, p) == Firing.Refusal.COOLDOWN && Firing.check(gun, shotAt + 30, p) == Firing.Refusal.NONE, "no shot sooner than thirty ticks after the last");
+            h.assertTrue(WeaponData.pattern(DRIVER).chargeInWait() && !WeaponData.pattern(LANCE).chargeInWait() && p.getCooldowns().getCooldownPercent(gun.getItem(), 13.5f) > 0 && p.getCooldowns().getCooldownPercent(gun.getItem(), 14.5f) == 0,
+                    "the hand is held for fourteen ticks, the wait less the charge: " + p.getCooldowns().getCooldownPercent(gun.getItem(), 0));
+            ItemStack held = ChargeGameTests.lance();
+            ServerPlayer lancer = shooter(h, new BlockPos(2, 2, 14));
+            lancer.setItemInHand(InteractionHand.MAIN_HAND, held);
+            held.releaseUsing(h.getLevel(), lancer, 72000 - 30);
+            h.assertTrue(lancer.getCooldowns().getCooldownPercent(held.getItem(), 38.5f) > 0, "a Lance's hand is held for its whole wait, as before");
+            shotsOf(h, lancer).forEach(LaserBoltEntity::discard);
+            // a full charge: the whole shot, and the shooter pushed back
+            ServerPlayer q = shooter(h, new BlockPos(2, 2, 5));
+            ItemStack second = driver();
+            q.setItemInHand(InteractionHand.MAIN_HAND, second);
+            second.use(h.getLevel(), q, InteractionHand.MAIN_HAND);
+            second.releaseUsing(h.getLevel(), q, 72000 - 16);
+            List<LaserBoltEntity> whole = shotsOf(h, q);
+            h.assertTrue(whole.size() == 1 && near(whole.get(0).damage(), 20) && near(whole.get(0).range(), reach) && near(whole.get(0).blockDamage(), 14) && near(whole.get(0).push(), scale), "a full charge fires the whole shot: " + whole);
+            h.assertTrue(Math.abs(q.getDeltaMovement().x + 0.2 * scale) < 0.01 && q.hurtMarked, "and pushes its shooter back half a block's worth: " + q.getDeltaMovement());
+            whole.forEach(LaserBoltEntity::discard);
+            q.stopUsingItem();
+            // a Skewer Head's slug is told four
+            ServerPlayer r = shooter(h, new BlockPos(2, 2, 8));
+            ItemStack skewer = ModItems.weapon(DRIVER).of(spec(1, "skewer_head", "iron", Rarity.NORMAL, "iron", Rarity.NORMAL));
+            h.assertTrue(Firing.tryFire(h.getLevel(), r, skewer) == Firing.Refusal.NONE && shotsOf(h, r).get(0).through() == 4, "a Skewer Head's slug goes through four");
+            shotsOf(h, r).forEach(LaserBoltEntity::discard);
+            // no sprinting with it in either hand; in the hotbar only, it holds nobody back
+            r.setItemInHand(InteractionHand.MAIN_HAND, skewer);
+            r.setSprinting(true);
+            skewer.inventoryTick(h.getLevel(), r, r.getInventory().selected, true);
+            h.assertTrue(!r.isSprinting(), "in the main hand it stops a sprint");
+            r.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            r.setItemInHand(InteractionHand.OFF_HAND, skewer);
+            r.setSprinting(true);
+            skewer.inventoryTick(h.getLevel(), r, 40, false);
+            h.assertTrue(!r.isSprinting(), "and in the other hand");
+            r.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            r.setSprinting(true);
+            skewer.inventoryTick(h.getLevel(), r, 5, false);
+            h.assertTrue(r.isSprinting(), "but not from a slot it is only carried in");
+            // on foot only (D364): flying, the sprint is left alone
+            r.setItemInHand(InteractionHand.MAIN_HAND, skewer);
+            r.getAbilities().flying = true;
+            r.setSprinting(true);
+            skewer.inventoryTick(h.getLevel(), r, r.getInventory().selected, true);
+            h.assertTrue(r.isSprinting(), "a flying player's speed is not touched");
+            r.getAbilities().flying = false;
+            r.setSprinting(false);
+            h.succeed();
+        });
     }
 
     @GameTest(template = EMPTY, batch = "mag_driver")
     public void it_is_a_shoulder_weapon_with_a_model_a_stock_and_it_is_told_to_others_when_it_hangs_on_a_back(GameTestHelper h) {
-        h.assertTrue(WeaponData.pattern(DRIVER).shoulder() && !WeaponData.pattern(LANCE).shoulder() && com.mrgregles.bsp_weapons.item.WeaponItem.shoulder(driver()) && !com.mrgregles.bsp_weapons.item.WeaponItem.shoulder(ChargeGameTests.lance()), "the Mag Driver is carried on the shoulder, the Lance is not");
-        for (String model : List.of("mag_driver", "mag_driver_s1", "mag_driver_s2"))
-            h.assertTrue(MagDriverGameTests.class.getResource("/assets/" + BspWeapons.MODID + "/models/item/" + model + ".json") != null, "the model " + model + " is among the mod's files");
-        var fit = com.mrgregles.bsp_weapons.weapon.ShoulderFit.of(DRIVER);
-        h.assertTrue(fit != null && Math.abs(fit.unit() - 0.39f) < 1e-6 && fit.shoulder().length == 3 && fit.middle().length == 3 && fit.shoulder()[2] < fit.middle()[2] && com.mrgregles.bsp_weapons.weapon.ShoulderFit.of(LANCE) == null,
-                "where it meets the shoulder and the back is known, the shoulder behind its middle; the Lance has no such fit");
-        // the magazine's windows (D351) and the lamps its model always carries
-        var W = com.mrgregles.bsp_weapons.item.WeaponItem.class;
-        h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(0, 8, 8) == 0 && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(8, 8, 8) == 8 && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(1, 8, 8) == 1 && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(4, 8, 8) == 4
-                && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(1, 12, 8) == 1 && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(12, 12, 5) == 5 && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(6, 12, 5) == 3 && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(99, 8, 8) == 8
-                && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(3, 0, 8) == 0, "the windows show the loaded share of the magazine, any round lighting one: " + W.getSimpleName());
-        ItemStack gun = driver();
-        int round = com.mrgregles.bsp_weapons.item.WeaponItem.ROUND_TINT, lit = com.mrgregles.bsp_weapons.item.WeaponItem.NODE_LIT, dark = com.mrgregles.bsp_weapons.item.WeaponItem.NODE_DARK;
-        h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(gun) == 8 && com.mrgregles.bsp_weapons.item.WeaponItem.colourOf(gun, round) == lit && com.mrgregles.bsp_weapons.item.WeaponItem.colourOf(gun, round + 7) == lit, "a full magazine lights all eight");
-        gun.getOrCreateTag().putInt(Firing.CHARGE, 3);
-        h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(gun) == 3 && com.mrgregles.bsp_weapons.item.WeaponItem.colourOf(gun, round + 2) == lit && com.mrgregles.bsp_weapons.item.WeaponItem.colourOf(gun, round + 3) == dark, "three rounds of eight light three");
-        ItemStack compact = ModItems.weapon(DRIVER).of(new WeaponSpec(DRIVER, 1, List.of(
-                new PartSpec(PartKind.BARREL, id("focused_barrel"), id("iron"), Rarity.NORMAL), new PartSpec(PartKind.CELL, id("energy_cell"), id("iron"), Rarity.NORMAL),
-                new PartSpec(PartKind.GRIP, id("standard_grip"), id("iron"), Rarity.NORMAL), new PartSpec(PartKind.OPTIC, id("iron_sight"), id("iron"), Rarity.NORMAL),
-                new PartSpec(PartKind.STOCK, id("compact_stock"), id("iron"), Rarity.NORMAL)), Rarity.NORMAL, List.of()));
-        h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.stockShape(compact) == 0 && com.mrgregles.bsp_weapons.item.WeaponItem.stockShape(gun) == 1 && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(compact) == 5, "the Compact Stock's short hook shows five windows");
-        h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.colourOf(gun, com.mrgregles.bsp_weapons.item.WeaponItem.LAMP_TINT) == com.mrgregles.bsp_weapons.item.WeaponItem.LAMP_DARK
-                && com.mrgregles.bsp_weapons.item.WeaponItem.colourOf(ChargeGameTests.lance(), com.mrgregles.bsp_weapons.item.WeaponItem.LAMP_TINT) == 0xFFFFFF, "its unused lamps are dark; a Lance's model has none to colour");
-        // across the back (D345): the first shoulder weapon in the hotbar that is in neither hand, told as its build alone
-        ServerPlayer p = shooter(h, new BlockPos(2, 2, 11));
-        var back = com.mrgregles.bsp_weapons.weapon.BackCarry.class;
-        h.assertTrue(com.mrgregles.bsp_weapons.weapon.BackCarry.of(p).isEmpty(), "nothing carried, nothing on the back: " + back.getSimpleName());
-        gun.getOrCreateTag().putInt(Firing.HEAT, 40);
-        gun.setDamageValue(7);
-        p.getInventory().selected = 0;
-        p.getInventory().setItem(3, gun);
-        ItemStack shown = com.mrgregles.bsp_weapons.weapon.BackCarry.of(p);
-        var chipped = com.mrgregles.bsp_weapons.item.WeaponItem.specOf(gun);
-        com.mrgregles.bsp_weapons.item.WeaponItem.setSpec(gun, new WeaponSpec(chipped.pattern(), chipped.coreTier(), chipped.parts(), chipped.roll(), List.of(new com.mrgregles.bsp_weapons.parts.FittedChip(id("piercing"), Rarity.EPIC, 7), new com.mrgregles.bsp_weapons.parts.FittedChip(id("coolant"), Rarity.NORMAL, 0))));
-        gun.getTag().getCompound(WeaponSpec.TAG).putString("Extra", "x");
-        var told = com.mrgregles.bsp_weapons.item.WeaponItem.specOf(com.mrgregles.bsp_weapons.weapon.BackCarry.of(p));
-        h.assertTrue(told.augments().size() == 2 && told.augments().get(0).durability() == 1 && told.augments().get(0).rarity() == Rarity.EPIC && told.augments().get(1).durability() == 0 && told.parts().equals(chipped.parts())
-                && !com.mrgregles.bsp_weapons.weapon.BackCarry.of(p).getTag().getCompound(WeaponSpec.TAG).contains("Extra"), "a chip's points are told as some or none, and nothing a tag holds beyond a build goes out: " + told.augments());
-        com.mrgregles.bsp_weapons.item.WeaponItem.setSpec(gun, chipped);
-        shown = com.mrgregles.bsp_weapons.weapon.BackCarry.of(p);
-        h.assertTrue(shown.getItem() == gun.getItem() && shown != gun && shown.getTag().getAllKeys().equals(java.util.Set.of(WeaponSpec.TAG, Firing.CHARGE)) && shown.getTag().getInt(Firing.CHARGE) == 3 && shown.getTag().getCompound(WeaponSpec.TAG).equals(gun.getTag().getCompound(WeaponSpec.TAG)),
-                "in the hotbar and out of the hands it is on the back, told as its build and its three rounds and nothing else: " + shown.getTag());
-        h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(shown) == 3, "its windows on the back show the rounds in it");
-        gun.getTag().putInt(Firing.CHARGE, 5);
-        h.assertTrue(!com.mrgregles.bsp_weapons.weapon.BackCarry.same(shown, com.mrgregles.bsp_weapons.weapon.BackCarry.of(p)), "a round more or less is told");
-        gun.getTag().putInt(Firing.CHARGE, 0);
-        h.assertTrue(!com.mrgregles.bsp_weapons.weapon.BackCarry.of(p).getTag().contains(Firing.CHARGE), "an empty one is told with no rounds");
-        gun.getTag().putInt(Firing.CHARGE, 3);
-        // which stacks a player's shoulder draws: a built Mag Driver, never a bare item of its class or another weapon
-        h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.onShoulder(gun) && !com.mrgregles.bsp_weapons.item.WeaponItem.onShoulder(new ItemStack(gun.getItem())) && !com.mrgregles.bsp_weapons.item.WeaponItem.onShoulder(ChargeGameTests.lance()) && !com.mrgregles.bsp_weapons.item.WeaponItem.onShoulder(ItemStack.EMPTY),
-                "a built Mag Driver is drawn on the shoulder; an item of its class with no build stays in the hand");
-        p.getInventory().selected = 3;
-        h.assertTrue(com.mrgregles.bsp_weapons.weapon.BackCarry.of(p).isEmpty(), "in the hand it is not on the back");
-        p.getInventory().setItem(5, compact);
-        h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.stockShape(com.mrgregles.bsp_weapons.weapon.BackCarry.of(p)) == 0, "a second one in the hotbar is, while the first is held");
-        p.getInventory().setItem(5, ItemStack.EMPTY);
-        p.getInventory().setItem(3, ItemStack.EMPTY);
-        p.getInventory().setItem(20, gun);
-        p.getInventory().setItem(4, ChargeGameTests.lance());
-        h.assertTrue(com.mrgregles.bsp_weapons.weapon.BackCarry.of(p).isEmpty(), "one deeper in the inventory is not, and a Lance never is");
-        // the packet, and what a client keeps
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        new com.mrgregles.bsp_weapons.network.BackCarryPacket(41, shown).encode(buf);
-        var read = com.mrgregles.bsp_weapons.network.BackCarryPacket.decode(buf);
-        h.assertTrue(read.who() == 41 && com.mrgregles.bsp_weapons.weapon.BackCarry.same(read.weapon(), shown) && !com.mrgregles.bsp_weapons.weapon.BackCarry.same(read.weapon(), compact) && com.mrgregles.bsp_weapons.weapon.BackCarry.same(ItemStack.EMPTY, ItemStack.EMPTY), "the packet carries who and what");
-        int someone = 2_000_000_041;
-        com.mrgregles.bsp_weapons.weapon.BackCarry.seen(someone, shown);
-        h.assertTrue(com.mrgregles.bsp_weapons.weapon.BackCarry.same(com.mrgregles.bsp_weapons.weapon.BackCarry.seenOn(someone), shown), "a client keeps what it was told");
-        com.mrgregles.bsp_weapons.weapon.BackCarry.seen(someone, ChargeGameTests.lance());
-        h.assertTrue(com.mrgregles.bsp_weapons.weapon.BackCarry.seenOn(someone).isEmpty(), "a weapon that is not carried so is not kept, and clears what was");
-        com.mrgregles.bsp_weapons.weapon.BackCarry.seen(someone, shown);
-        com.mrgregles.bsp_weapons.weapon.BackCarry.seen(someone, ItemStack.EMPTY);
-        h.assertTrue(com.mrgregles.bsp_weapons.weapon.BackCarry.seenOn(someone).isEmpty(), "nor is nothing");
-        // nobody fires after their death
-        ItemStack loaded = driver();
-        p.setHealth(0);
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, loaded) == Firing.Refusal.INVALID && loaded.getTag().getInt(Firing.CHARGE) == 8 && shotsOf(h, p).isEmpty(), "a dead shooter's weapon does not fire or spend a round");
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            h.assertTrue(WeaponData.pattern(DRIVER).shoulder() && !WeaponData.pattern(LANCE).shoulder() && com.mrgregles.bsp_weapons.item.WeaponItem.shoulder(driver()) && !com.mrgregles.bsp_weapons.item.WeaponItem.shoulder(ChargeGameTests.lance()), "the Mag Driver is carried on the shoulder, the Lance is not");
+            for (String model : List.of("mag_driver", "mag_driver_s1", "mag_driver_s2"))
+                h.assertTrue(MagDriverGameTests.class.getResource("/assets/" + BspWeapons.MODID + "/models/item/" + model + ".json") != null, "the model " + model + " is among the mod's files");
+            var fit = com.mrgregles.bsp_weapons.weapon.ShoulderFit.of(DRIVER);
+            h.assertTrue(fit != null && Math.abs(fit.unit() - 0.39f) < 1e-6 && fit.shoulder().length == 3 && fit.middle().length == 3 && fit.shoulder()[2] < fit.middle()[2] && com.mrgregles.bsp_weapons.weapon.ShoulderFit.of(LANCE) == null,
+                    "where it meets the shoulder and the back is known, the shoulder behind its middle; the Lance has no such fit");
+            // the magazine's windows (D351) and the lamps its model always carries
+            var W = com.mrgregles.bsp_weapons.item.WeaponItem.class;
+            h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(0, 8, 8) == 0 && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(8, 8, 8) == 8 && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(1, 8, 8) == 1 && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(4, 8, 8) == 4
+                    && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(1, 12, 8) == 1 && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(12, 12, 5) == 5 && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(6, 12, 5) == 3 && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(99, 8, 8) == 8
+                    && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(3, 0, 8) == 0, "the windows show the loaded share of the magazine, any round lighting one: " + W.getSimpleName());
+            ItemStack gun = driver();
+            int round = com.mrgregles.bsp_weapons.item.WeaponItem.ROUND_TINT, lit = com.mrgregles.bsp_weapons.item.WeaponItem.NODE_LIT, dark = com.mrgregles.bsp_weapons.item.WeaponItem.NODE_DARK;
+            h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(gun) == 8 && com.mrgregles.bsp_weapons.item.WeaponItem.colourOf(gun, round) == lit && com.mrgregles.bsp_weapons.item.WeaponItem.colourOf(gun, round + 7) == lit, "a full magazine lights all eight");
+            gun.getOrCreateTag().putInt(Firing.CHARGE, 3);
+            h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(gun) == 3 && com.mrgregles.bsp_weapons.item.WeaponItem.colourOf(gun, round + 2) == lit && com.mrgregles.bsp_weapons.item.WeaponItem.colourOf(gun, round + 3) == dark, "three rounds of eight light three");
+            ItemStack compact = ModItems.weapon(DRIVER).of(new WeaponSpec(DRIVER, 1, List.of(
+                    new PartSpec(PartKind.BARREL, id("focused_barrel"), id("iron"), Rarity.NORMAL), new PartSpec(PartKind.CELL, id("energy_cell"), id("iron"), Rarity.NORMAL),
+                    new PartSpec(PartKind.GRIP, id("standard_grip"), id("iron"), Rarity.NORMAL), new PartSpec(PartKind.OPTIC, id("iron_sight"), id("iron"), Rarity.NORMAL),
+                    new PartSpec(PartKind.STOCK, id("compact_stock"), id("iron"), Rarity.NORMAL)), Rarity.NORMAL, List.of()));
+            h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.stockShape(compact) == 0 && com.mrgregles.bsp_weapons.item.WeaponItem.stockShape(gun) == 1 && com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(compact) == 5, "the Compact Stock's short hook shows five windows");
+            h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.colourOf(gun, com.mrgregles.bsp_weapons.item.WeaponItem.LAMP_TINT) == com.mrgregles.bsp_weapons.item.WeaponItem.LAMP_DARK
+                    && com.mrgregles.bsp_weapons.item.WeaponItem.colourOf(ChargeGameTests.lance(), com.mrgregles.bsp_weapons.item.WeaponItem.LAMP_TINT) == 0xFFFFFF, "its unused lamps are dark; a Lance's model has none to colour");
+            // across the back (D345): the first shoulder weapon in the hotbar that is in neither hand, told as its build alone
+            ServerPlayer p = shooter(h, new BlockPos(2, 2, 11));
+            var back = com.mrgregles.bsp_weapons.weapon.BackCarry.class;
+            h.assertTrue(com.mrgregles.bsp_weapons.weapon.BackCarry.of(p).isEmpty(), "nothing carried, nothing on the back: " + back.getSimpleName());
+            gun.getOrCreateTag().putInt(Firing.HEAT, 40);
+            gun.setDamageValue(7);
+            p.getInventory().selected = 0;
+            p.getInventory().setItem(3, gun);
+            ItemStack shown = com.mrgregles.bsp_weapons.weapon.BackCarry.of(p);
+            var chipped = com.mrgregles.bsp_weapons.item.WeaponItem.specOf(gun);
+            com.mrgregles.bsp_weapons.item.WeaponItem.setSpec(gun, new WeaponSpec(chipped.pattern(), chipped.coreTier(), chipped.parts(), chipped.roll(), List.of(new com.mrgregles.bsp_weapons.parts.FittedChip(id("piercing"), Rarity.EPIC, 7), new com.mrgregles.bsp_weapons.parts.FittedChip(id("coolant"), Rarity.NORMAL, 0))));
+            gun.getTag().getCompound(WeaponSpec.TAG).putString("Extra", "x");
+            var told = com.mrgregles.bsp_weapons.item.WeaponItem.specOf(com.mrgregles.bsp_weapons.weapon.BackCarry.of(p));
+            h.assertTrue(told.augments().size() == 2 && told.augments().get(0).durability() == 1 && told.augments().get(0).rarity() == Rarity.EPIC && told.augments().get(1).durability() == 0 && told.parts().equals(chipped.parts())
+                    && !com.mrgregles.bsp_weapons.weapon.BackCarry.of(p).getTag().getCompound(WeaponSpec.TAG).contains("Extra"), "a chip's points are told as some or none, and nothing a tag holds beyond a build goes out: " + told.augments());
+            com.mrgregles.bsp_weapons.item.WeaponItem.setSpec(gun, chipped);
+            shown = com.mrgregles.bsp_weapons.weapon.BackCarry.of(p);
+            h.assertTrue(shown.getItem() == gun.getItem() && shown != gun && shown.getTag().getAllKeys().equals(java.util.Set.of(WeaponSpec.TAG, Firing.CHARGE)) && shown.getTag().getInt(Firing.CHARGE) == 3 && shown.getTag().getCompound(WeaponSpec.TAG).equals(gun.getTag().getCompound(WeaponSpec.TAG)),
+                    "in the hotbar and out of the hands it is on the back, told as its build and its three rounds and nothing else: " + shown.getTag());
+            h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.litWindows(shown) == 3, "its windows on the back show the rounds in it");
+            gun.getTag().putInt(Firing.CHARGE, 5);
+            h.assertTrue(!com.mrgregles.bsp_weapons.weapon.BackCarry.same(shown, com.mrgregles.bsp_weapons.weapon.BackCarry.of(p)), "a round more or less is told");
+            gun.getTag().putInt(Firing.CHARGE, 0);
+            h.assertTrue(!com.mrgregles.bsp_weapons.weapon.BackCarry.of(p).getTag().contains(Firing.CHARGE), "an empty one is told with no rounds");
+            gun.getTag().putInt(Firing.CHARGE, 3);
+            // which stacks a player's shoulder draws: a built Mag Driver, never a bare item of its class or another weapon
+            h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.onShoulder(gun) && !com.mrgregles.bsp_weapons.item.WeaponItem.onShoulder(new ItemStack(gun.getItem())) && !com.mrgregles.bsp_weapons.item.WeaponItem.onShoulder(ChargeGameTests.lance()) && !com.mrgregles.bsp_weapons.item.WeaponItem.onShoulder(ItemStack.EMPTY),
+                    "a built Mag Driver is drawn on the shoulder; an item of its class with no build stays in the hand");
+            p.getInventory().selected = 3;
+            h.assertTrue(com.mrgregles.bsp_weapons.weapon.BackCarry.of(p).isEmpty(), "in the hand it is not on the back");
+            p.getInventory().setItem(5, compact);
+            h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.stockShape(com.mrgregles.bsp_weapons.weapon.BackCarry.of(p)) == 0, "a second one in the hotbar is, while the first is held");
+            p.getInventory().setItem(5, ItemStack.EMPTY);
+            p.getInventory().setItem(3, ItemStack.EMPTY);
+            p.getInventory().setItem(20, gun);
+            p.getInventory().setItem(4, ChargeGameTests.lance());
+            h.assertTrue(com.mrgregles.bsp_weapons.weapon.BackCarry.of(p).isEmpty(), "one deeper in the inventory is not, and a Lance never is");
+            // the packet, and what a client keeps
+            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+            new com.mrgregles.bsp_weapons.network.BackCarryPacket(41, shown).encode(buf);
+            var read = com.mrgregles.bsp_weapons.network.BackCarryPacket.decode(buf);
+            h.assertTrue(read.who() == 41 && com.mrgregles.bsp_weapons.weapon.BackCarry.same(read.weapon(), shown) && !com.mrgregles.bsp_weapons.weapon.BackCarry.same(read.weapon(), compact) && com.mrgregles.bsp_weapons.weapon.BackCarry.same(ItemStack.EMPTY, ItemStack.EMPTY), "the packet carries who and what");
+            int someone = 2_000_000_041;
+            com.mrgregles.bsp_weapons.weapon.BackCarry.seen(someone, shown);
+            h.assertTrue(com.mrgregles.bsp_weapons.weapon.BackCarry.same(com.mrgregles.bsp_weapons.weapon.BackCarry.seenOn(someone), shown), "a client keeps what it was told");
+            com.mrgregles.bsp_weapons.weapon.BackCarry.seen(someone, ChargeGameTests.lance());
+            h.assertTrue(com.mrgregles.bsp_weapons.weapon.BackCarry.seenOn(someone).isEmpty(), "a weapon that is not carried so is not kept, and clears what was");
+            com.mrgregles.bsp_weapons.weapon.BackCarry.seen(someone, shown);
+            com.mrgregles.bsp_weapons.weapon.BackCarry.seen(someone, ItemStack.EMPTY);
+            h.assertTrue(com.mrgregles.bsp_weapons.weapon.BackCarry.seenOn(someone).isEmpty(), "nor is nothing");
+            // nobody fires after their death
+            ItemStack loaded = driver();
+            p.setHealth(0);
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, loaded) == Firing.Refusal.INVALID && loaded.getTag().getInt(Firing.CHARGE) == 8 && shotsOf(h, p).isEmpty(), "a dead shooter's weapon does not fire or spend a round");
+            h.succeed();
+        });
     }
 
     @GameTest(template = EMPTY, batch = "mag_driver")

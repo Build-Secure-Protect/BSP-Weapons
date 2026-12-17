@@ -101,19 +101,21 @@ public class ShotWearGameTests {
 
     @GameTest(template = EMPTY, batch = "shot_wear")
     public void the_rifle_wears_a_point_every_three_shots_and_the_pistol_a_point_a_shot(GameTestHelper h) {
-        h.assertTrue(WeaponsConfig.WEAR_PER_SHOT.get() == 1, "the test server keeps the config's one point a shot");
-        ItemStack gun = weapon(RIFLE), sidearm = weapon(PISTOL);
-        int[] rifle = wearAfterEach(h, shooter(h, new BlockPos(2, 2, 2)), gun, 9);
-        h.assertTrue(Arrays.equals(rifle, new int[]{0, 0, 1, 1, 1, 2, 2, 2, 3}), "nine shots, three points, on the third, sixth and ninth: " + Arrays.toString(rifle));
-        h.assertTrue(!gun.getTag().contains(Firing.WEAR_CARRY), "nothing is left over after a whole point");
-        wearAfterEach(h, shooter(h, new BlockPos(2, 2, 4)), gun, 1);
-        h.assertTrue(gun.getDamageValue() == 3 && Math.abs(gun.getTag().getDouble(Firing.WEAR_CARRY) - 1.0 / 3) < 1e-9, "the tenth shot's third waits on the weapon");
-        ItemStack copy = gun.copy(); // the fraction is the weapon's: it goes where the item goes
-        int[] carried = wearAfterEach(h, shooter(h, new BlockPos(2, 2, 6)), copy, 2);
-        h.assertTrue(Arrays.equals(carried, new int[]{3, 4}), "a copy of the weapon goes on from the same fraction: " + Arrays.toString(carried));
-        int[] pistol = wearAfterEach(h, shooter(h, new BlockPos(4, 2, 2)), sidearm, 3);
-        h.assertTrue(Arrays.equals(pistol, new int[]{1, 2, 3}) && !sidearm.getTag().contains(Firing.WEAR_CARRY), "the pistol: a point a shot, nothing carried: " + Arrays.toString(pistol));
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            h.assertTrue(WeaponsConfig.WEAR_PER_SHOT.get() == 1, "the test server keeps the config's one point a shot");
+            ItemStack gun = weapon(RIFLE), sidearm = weapon(PISTOL);
+            int[] rifle = wearAfterEach(h, shooter(h, new BlockPos(2, 2, 2)), gun, 9);
+            h.assertTrue(Arrays.equals(rifle, new int[]{0, 0, 1, 1, 1, 2, 2, 2, 3}), "nine shots, three points, on the third, sixth and ninth: " + Arrays.toString(rifle));
+            h.assertTrue(!gun.getTag().contains(Firing.WEAR_CARRY), "nothing is left over after a whole point");
+            wearAfterEach(h, shooter(h, new BlockPos(2, 2, 4)), gun, 1);
+            h.assertTrue(gun.getDamageValue() == 3 && Math.abs(gun.getTag().getDouble(Firing.WEAR_CARRY) - 1.0 / 3) < 1e-9, "the tenth shot's third waits on the weapon");
+            ItemStack copy = gun.copy(); // the fraction is the weapon's: it goes where the item goes
+            int[] carried = wearAfterEach(h, shooter(h, new BlockPos(2, 2, 6)), copy, 2);
+            h.assertTrue(Arrays.equals(carried, new int[]{3, 4}), "a copy of the weapon goes on from the same fraction: " + Arrays.toString(carried));
+            int[] pistol = wearAfterEach(h, shooter(h, new BlockPos(4, 2, 2)), sidearm, 3);
+            h.assertTrue(Arrays.equals(pistol, new int[]{1, 2, 3}) && !sidearm.getTag().contains(Firing.WEAR_CARRY), "the pistol: a point a shot, nothing carried: " + Arrays.toString(pistol));
+            h.succeed();
+        });
     }
 
     @GameTest(template = EMPTY, batch = "shot_wear")

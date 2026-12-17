@@ -95,116 +95,126 @@ public class FiringGameTests {
 
     @GameTest(template = EMPTY, batch = "firing")
     public void a_shot_spends_charge_adds_heat_and_wear_and_the_next_waits_for_the_cooldown(GameTestHelper h) {
-        ItemStack gun = pistol(2);
-        ServerPlayer p = shooter(h, new BlockPos(2, 2, 2));
-        Sheet sheet = Firing.sheetOf(gun);
-        int capacity = (int) Math.round(sheet.get(Stat.CAPACITY));
-        h.assertTrue(Firing.shots(gun) == capacity, "a new weapon is full: " + Firing.shots(gun));
-        h.assertTrue(gun.getMaxDamage() == Math.round(sheet.get(Stat.DURABILITY)), "durability is the sheet's: " + gun.getMaxDamage());
-        Firing.Refusal r = Firing.tryFire(h.getLevel(), p, gun);
-        h.assertTrue(r == Firing.Refusal.NONE, "the first shot fires: " + r);
-        h.assertTrue(Firing.shots(gun) == capacity - 1, "one shot spent");
-        h.assertTrue(Firing.heat(gun, h.getLevel().getGameTime()) >= WeaponsConfig.SHOT_HEAT.get() - 1e-6, "heat added");
-        h.assertTrue(gun.getDamageValue() == WeaponsConfig.WEAR_PER_SHOT.get(), "one point of wear");
-        h.assertTrue(heard(p, "weapon_fire") == 1 && heard(p, "weapon_overheat") == 0, "the shot is heard once at the shooter, and no overheat");
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.COOLDOWN, "the second shot waits for the cooldown");
-        h.assertTrue(heard(p, "weapon_fire") == 1, "a refused shot is silent");
-        List<LaserBoltEntity> mine = bolts(h).stream().filter(b -> b.getOwner() == p).toList(); // other tests' lances may cross this box
-        h.assertTrue(mine.size() == 1, "one lance of this shooter's: " + mine.size());
-        h.assertTrue(mine.get(0).getDeltaMovement().x > 2, "the lance flies along the look at the config's speed");
-        clear(h, p);
-        // an invalid weapon never fires
-        ItemStack bare = new ItemStack(ModItems.weapon(id("laser_pistol")));
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, bare) == Firing.Refusal.INVALID, "no spec, no shot");
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            ItemStack gun = pistol(2);
+            ServerPlayer p = shooter(h, new BlockPos(2, 2, 2));
+            Sheet sheet = Firing.sheetOf(gun);
+            int capacity = (int) Math.round(sheet.get(Stat.CAPACITY));
+            h.assertTrue(Firing.shots(gun) == capacity, "a new weapon is full: " + Firing.shots(gun));
+            h.assertTrue(gun.getMaxDamage() == Math.round(sheet.get(Stat.DURABILITY)), "durability is the sheet's: " + gun.getMaxDamage());
+            Firing.Refusal r = Firing.tryFire(h.getLevel(), p, gun);
+            h.assertTrue(r == Firing.Refusal.NONE, "the first shot fires: " + r);
+            h.assertTrue(Firing.shots(gun) == capacity - 1, "one shot spent");
+            h.assertTrue(Firing.heat(gun, h.getLevel().getGameTime()) >= WeaponsConfig.SHOT_HEAT.get() - 1e-6, "heat added");
+            h.assertTrue(gun.getDamageValue() == WeaponsConfig.WEAR_PER_SHOT.get(), "one point of wear");
+            h.assertTrue(heard(p, "weapon_fire") == 1 && heard(p, "weapon_overheat") == 0, "the shot is heard once at the shooter, and no overheat");
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.COOLDOWN, "the second shot waits for the cooldown");
+            h.assertTrue(heard(p, "weapon_fire") == 1, "a refused shot is silent");
+            List<LaserBoltEntity> mine = bolts(h).stream().filter(b -> b.getOwner() == p).toList(); // other tests' lances may cross this box
+            h.assertTrue(mine.size() == 1, "one lance of this shooter's: " + mine.size());
+            h.assertTrue(mine.get(0).getDeltaMovement().x > 2, "the lance flies along the look at the config's speed");
+            clear(h, p);
+            // an invalid weapon never fires
+            ItemStack bare = new ItemStack(ModItems.weapon(id("laser_pistol")));
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, bare) == Firing.Refusal.INVALID, "no spec, no shot");
+            h.succeed();
+        });
     }
 
     @GameTest(template = EMPTY, batch = "firing")
     public void overheating_locks_the_weapon_and_costs_durability_and_an_empty_one_reloads(GameTestHelper h) {
-        ItemStack gun = pistol(1, "magazine"); // a magazine reloads from itself for now (rounds come with WP-5b); an energy cell must be charged
-        ServerPlayer p = shooter(h, new BlockPos(2, 2, 6));
-        Sheet sheet = Firing.sheetOf(gun);
-        double cap = sheet.get(Stat.HEAT_CAP);
-        CompoundTag t = gun.getOrCreateTag();
-        // heat sitting just under the cap: the next shot overheats
-        t.putDouble(Firing.HEAT, cap - 1);
-        t.putLong(Firing.HEAT_AT, h.getLevel().getGameTime());
-        int wearBefore = gun.getDamageValue();
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "the hot shot still fires");
-        h.assertTrue(Firing.locked(gun, h.getLevel().getGameTime()), "and locks the weapon");
-        h.assertTrue(heard(p, "weapon_fire") == 1 && heard(p, "weapon_overheat") == 1, "the hot shot and the overheat are each heard once");
-        h.assertTrue(gun.getDamageValue() == wearBefore + WeaponsConfig.WEAR_PER_SHOT.get() + WeaponsConfig.OVERHEAT_DURABILITY.get(), "the overheat costs durability: " + gun.getDamageValue());
-        t.putLong(Firing.LAST_SHOT, 0);
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.LOCKED, "locked weapons do not fire");
-        t.putLong(Firing.LOCKED_UNTIL, 0);
-        t.putDouble(Firing.HEAT, 0);
-        // empty: the reload starts (the player carries rounds, D70) and lasts the sheet's Recharge
-        p.getInventory().add(new ItemStack(ModItems.ENERGY_ROUND.get(), 64));
-        t.putInt(Firing.CHARGE, 0);
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.EMPTY, "an empty weapon starts reloading");
-        h.assertTrue(Firing.reloading(gun, h.getLevel().getGameTime()), "and is reloading");
-        h.assertTrue(t.getLong(Firing.RELOAD_UNTIL) - h.getLevel().getGameTime() == Math.round(sheet.get(Stat.RECHARGE)), "for the sheet's Recharge ticks");
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.RELOADING, "no shot while reloading");
-        h.assertTrue(heard(p, "weapon_fire") == 1 && heard(p, "weapon_overheat") == 1, "locked, empty and reloading are silent");
-        t.putLong(Firing.RELOAD_UNTIL, h.getLevel().getGameTime() - 1);
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE && Firing.charge(gun) == Math.round(sheet.get(Stat.CAPACITY)) - 1, "full again after the reload, and fired");
-        clear(h, p);
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            ItemStack gun = pistol(1, "magazine"); // a magazine reloads from itself for now (rounds come with WP-5b); an energy cell must be charged
+            ServerPlayer p = shooter(h, new BlockPos(2, 2, 6));
+            Sheet sheet = Firing.sheetOf(gun);
+            double cap = sheet.get(Stat.HEAT_CAP);
+            CompoundTag t = gun.getOrCreateTag();
+            // heat sitting just under the cap: the next shot overheats
+            t.putDouble(Firing.HEAT, cap - 1);
+            t.putLong(Firing.HEAT_AT, h.getLevel().getGameTime());
+            int wearBefore = gun.getDamageValue();
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "the hot shot still fires");
+            h.assertTrue(Firing.locked(gun, h.getLevel().getGameTime()), "and locks the weapon");
+            h.assertTrue(heard(p, "weapon_fire") == 1 && heard(p, "weapon_overheat") == 1, "the hot shot and the overheat are each heard once");
+            h.assertTrue(gun.getDamageValue() == wearBefore + WeaponsConfig.WEAR_PER_SHOT.get() + WeaponsConfig.OVERHEAT_DURABILITY.get(), "the overheat costs durability: " + gun.getDamageValue());
+            t.putLong(Firing.LAST_SHOT, 0);
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.LOCKED, "locked weapons do not fire");
+            t.putLong(Firing.LOCKED_UNTIL, 0);
+            t.putDouble(Firing.HEAT, 0);
+            // empty: the reload starts (the player carries rounds, D70) and lasts the sheet's Recharge
+            p.getInventory().add(new ItemStack(ModItems.ENERGY_ROUND.get(), 64));
+            t.putInt(Firing.CHARGE, 0);
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.EMPTY, "an empty weapon starts reloading");
+            h.assertTrue(Firing.reloading(gun, h.getLevel().getGameTime()), "and is reloading");
+            h.assertTrue(t.getLong(Firing.RELOAD_UNTIL) - h.getLevel().getGameTime() == Math.round(sheet.get(Stat.RECHARGE)), "for the sheet's Recharge ticks");
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.RELOADING, "no shot while reloading");
+            h.assertTrue(heard(p, "weapon_fire") == 1 && heard(p, "weapon_overheat") == 1, "locked, empty and reloading are silent");
+            t.putLong(Firing.RELOAD_UNTIL, h.getLevel().getGameTime() - 1);
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE && Firing.charge(gun) == Math.round(sheet.get(Stat.CAPACITY)) - 1, "full again after the reload, and fired");
+            clear(h, p);
+            h.succeed();
+        });
     }
 
     @GameTest(template = EMPTY, batch = "firing_hit", timeoutTicks = 200)
     public void the_lance_hurts_what_it_hits_and_stops_at_a_block(GameTestHelper h) {
-        // a floor to stand on, the shooter at x 2, a zombie at x 8 in the line of fire, a wall at x 12 and a second zombie behind it
-        for (int x = 1; x <= 20; x++) for (int z = 2; z <= 6; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
-        for (int y = 2; y <= 5; y++) for (int z = 2; z <= 6; z++) h.setBlock(new BlockPos(12, y, z), Blocks.STONE);
-        ServerPlayer p = shooter(h, new BlockPos(2, 2, 4));
-        TestPlayers.removeMobs(h); // zombies left by an earlier run stand on these spots
-        Zombie near = h.spawn(EntityType.ZOMBIE, new BlockPos(8, 2, 4));
-        Zombie far = h.spawn(EntityType.ZOMBIE, new BlockPos(16, 2, 4));
-        near.setNoAi(true); far.setNoAi(true);
-        near.setBaby(false); far.setBaby(false); // one zombie in twenty spawns a child, which a shot at eye height passes over
-        float nearHealth = near.getHealth(), farHealth = far.getHealth();
-        ItemStack gun = pistol(2);
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "fired");
-        h.succeedWhen(() -> {
-            h.assertTrue(near.getHealth() < nearHealth, "the near zombie was hurt: " + near.getHealth() + " of " + nearHealth);
-            h.assertTrue(far.getHealth() == farHealth, "the wall keeps the far zombie safe");
-            h.assertTrue(bolts(h).stream().noneMatch(b -> b.getOwner() == p), "the lance is gone after the hit");
+        TestGround.whenRunning(h, () -> {
+            // a floor to stand on, the shooter at x 2, a zombie at x 8 in the line of fire, a wall at x 12 and a second zombie behind it
+            for (int x = 1; x <= 20; x++) for (int z = 2; z <= 6; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            for (int y = 2; y <= 5; y++) for (int z = 2; z <= 6; z++) h.setBlock(new BlockPos(12, y, z), Blocks.STONE);
+            ServerPlayer p = shooter(h, new BlockPos(2, 2, 4));
+            TestPlayers.removeMobs(h); // zombies left by an earlier run stand on these spots
+            Zombie near = h.spawn(EntityType.ZOMBIE, new BlockPos(8, 2, 4));
+            Zombie far = h.spawn(EntityType.ZOMBIE, new BlockPos(16, 2, 4));
+            near.setNoAi(true); far.setNoAi(true);
+            near.setBaby(false); far.setBaby(false); // one zombie in twenty spawns a child, which a shot at eye height passes over
+            float nearHealth = near.getHealth(), farHealth = far.getHealth();
+            ItemStack gun = pistol(2);
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "fired");
+            h.succeedWhen(() -> {
+                h.assertTrue(near.getHealth() < nearHealth, "the near zombie was hurt: " + near.getHealth() + " of " + nearHealth);
+                h.assertTrue(far.getHealth() == farHealth, "the wall keeps the far zombie safe");
+                h.assertTrue(bolts(h).stream().noneMatch(b -> b.getOwner() == p), "the lance is gone after the hit");
+            });
         });
     }
 
     @GameTest(template = EMPTY, batch = "firing_push", timeoutTicks = 200)
     public void a_knockback_chip_throws_the_target_back_along_the_shot(GameTestHelper h) {
-        // two lanes on one floor: a plain pistol at z 4, a Knockback pistol at z 8; the zombies keep their AI so they can be moved, but cannot walk
-        for (int x = 1; x <= 22; x++) for (int z = 2; z <= 10; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
-        ServerPlayer plainShooter = shooter(h, new BlockPos(2, 2, 4)), chipShooter = shooter(h, new BlockPos(2, 2, 8));
-        TestPlayers.removeMobs(h); // zombies left by an earlier run stand on these spots
-        Zombie plain = h.spawn(EntityType.ZOMBIE, new BlockPos(8, 2, 4)), pushed = h.spawn(EntityType.ZOMBIE, new BlockPos(8, 2, 8));
-        for (Zombie z : List.of(plain, pushed)) z.setBaby(false);
-        for (Zombie z : List.of(plain, pushed)) z.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 400, 10, false, false));
-        double plainStart = plain.getX(), pushedStart = pushed.getX();
-        ItemStack gun = pistol(2), chipped = pistol(3, "energy_cell", List.of(new com.mrgregles.bsp_weapons.parts.FittedChip(id("knockback"), Rarity.NORMAL, 10)));
-        h.assertTrue(Firing.pushOf(WeaponItem.specOf(gun)) == 0 && Math.abs(Firing.pushOf(WeaponItem.specOf(chipped)) - WeaponsConfig.PUSH_SCALE.get()) < 1e-9, "the chip gives a block of push, scaled by the config");
-        h.assertTrue(Firing.tryFire(h.getLevel(), plainShooter, gun) == Firing.Refusal.NONE && Firing.tryFire(h.getLevel(), chipShooter, chipped) == Firing.Refusal.NONE, "both fired");
-        h.runAfterDelay(60, () -> {
-            double plainMoved = plain.getX() - plainStart, pushedMoved = pushed.getX() - pushedStart;
-            h.assertTrue(plain.getHealth() < plain.getMaxHealth() && pushed.getHealth() < pushed.getMaxHealth(), "both zombies were hurt");
-            h.assertTrue(pushedMoved > 0.5, "the Knockback zombie was thrown back along the shot: " + pushedMoved);
-            h.assertTrue(pushedMoved > plainMoved + 0.3, "and further than the plain hit moved its zombie: " + pushedMoved + " vs " + plainMoved);
-            h.succeed();
+        TestGround.whenRunning(h, () -> {
+            // two lanes on one floor: a plain pistol at z 4, a Knockback pistol at z 8; the zombies keep their AI so they can be moved, but cannot walk
+            for (int x = 1; x <= 22; x++) for (int z = 2; z <= 10; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            ServerPlayer plainShooter = shooter(h, new BlockPos(2, 2, 4)), chipShooter = shooter(h, new BlockPos(2, 2, 8));
+            TestPlayers.removeMobs(h); // zombies left by an earlier run stand on these spots
+            Zombie plain = h.spawn(EntityType.ZOMBIE, new BlockPos(8, 2, 4)), pushed = h.spawn(EntityType.ZOMBIE, new BlockPos(8, 2, 8));
+            for (Zombie z : List.of(plain, pushed)) z.setBaby(false);
+            for (Zombie z : List.of(plain, pushed)) z.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 400, 10, false, false));
+            double plainStart = plain.getX(), pushedStart = pushed.getX();
+            ItemStack gun = pistol(2), chipped = pistol(3, "energy_cell", List.of(new com.mrgregles.bsp_weapons.parts.FittedChip(id("knockback"), Rarity.NORMAL, 10)));
+            h.assertTrue(Firing.pushOf(WeaponItem.specOf(gun)) == 0 && Math.abs(Firing.pushOf(WeaponItem.specOf(chipped)) - WeaponsConfig.PUSH_SCALE.get()) < 1e-9, "the chip gives a block of push, scaled by the config");
+            h.assertTrue(Firing.tryFire(h.getLevel(), plainShooter, gun) == Firing.Refusal.NONE && Firing.tryFire(h.getLevel(), chipShooter, chipped) == Firing.Refusal.NONE, "both fired");
+            h.runAfterDelay(60, () -> {
+                double plainMoved = plain.getX() - plainStart, pushedMoved = pushed.getX() - pushedStart;
+                h.assertTrue(plain.getHealth() < plain.getMaxHealth() && pushed.getHealth() < pushed.getMaxHealth(), "both zombies were hurt");
+                h.assertTrue(pushedMoved > 0.5, "the Knockback zombie was thrown back along the shot: " + pushedMoved);
+                h.assertTrue(pushedMoved > plainMoved + 0.3, "and further than the plain hit moved its zombie: " + pushedMoved + " vs " + plainMoved);
+                h.succeed();
+            });
         });
     }
 
     @GameTest(template = EMPTY, batch = "firing_range", timeoutTicks = 200)
     public void the_lance_fades_at_its_range(GameTestHelper h) {
-        ServerPlayer p = shooter(h, new BlockPos(2, 5, 10));
-        ItemStack gun = pistol(1);
-        LaserBoltEntity bolt = new LaserBoltEntity(h.getLevel(), p, 4, 0, 3, 0x19D3B0); // a three-block range
-        bolt.setDeltaMovement(new Vec3(WeaponsConfig.BOLT_SPEED.get(), 0, 0));
-        h.getLevel().addFreshEntity(bolt);
-        h.succeedWhen(() -> {
-            h.assertTrue(bolt.isRemoved(), "the lance faded; travelled " + bolt.travelled());
-            h.assertTrue(bolt.travelled() >= 3 && bolt.travelled() < 3 + WeaponsConfig.BOLT_SPEED.get() + 0.01, "it went its range and no further: " + bolt.travelled());
+        TestGround.whenRunning(h, () -> {
+            ServerPlayer p = shooter(h, new BlockPos(2, 5, 10));
+            ItemStack gun = pistol(1);
+            LaserBoltEntity bolt = new LaserBoltEntity(h.getLevel(), p, 4, 0, 3, 0x19D3B0); // a three-block range
+            bolt.setDeltaMovement(new Vec3(WeaponsConfig.BOLT_SPEED.get(), 0, 0));
+            h.getLevel().addFreshEntity(bolt);
+            h.succeedWhen(() -> {
+                h.assertTrue(bolt.isRemoved(), "the lance faded; travelled " + bolt.travelled());
+                h.assertTrue(bolt.travelled() >= 3 && bolt.travelled() < 3 + WeaponsConfig.BOLT_SPEED.get() + 0.01, "it went its range and no further: " + bolt.travelled());
+            });
         });
     }
 

@@ -160,50 +160,52 @@ public class DummyGameTests {
 
     @GameTest(template = EMPTY, batch = "dummy", timeoutTicks = 200)
     public void armour_takes_its_share_and_a_shot_of_this_mod_shows_both_figures(GameTestHelper h) {
-        clear(h);
-        ServerLevel level = h.getLevel();
-        TestDummyEntity d = dummy(h, new BlockPos(8, 2, 4));
-        ServerPlayer p = player(h, new BlockPos(2, 2, 4));
-        d.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        d.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-        d.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-        d.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
-        // armour counts from the next tick; a check that fails here fails the test
-        h.runAfterDelay(2, () -> {
-            h.assertTrue(d.getArmorValue() == 15, "full iron is 15 armour: " + d.getArmorValue());
-            d.hurt(level.damageSources().playerAttack(p), 10f);
-            float through = CombatRules.getDamageAfterAbsorb(10f, 15f, 0f);
-            h.assertTrue(near(d.lastHit(), through) && near(through, 6) && d.unarmoured() == 10, "full iron lets 6 of 10 through, and the 10 is shown: " + d.lastHit());
-            // a shot of this mod's: the pierced fifth whole, the rest through the armour, and the whole shot as the unarmoured figure
-            d.invulnerableTime = 0;
-            float shot = Damage.amountFor(d, 30, 20);
-            d.expectUnarmoured(30);
-            d.hurt(Damage.laser(level, null, p), shot);
-            h.assertTrue(near(d.lastHit(), shot) && shot < 30 && d.unarmoured() == 30, "a shot of 30 with a fifth piercing: " + d.lastHit() + " of " + d.unarmoured());
-            d.invulnerableTime = 0;
-            d.hurt(level.damageSources().playerAttack(p), 10f);
-            h.assertTrue(d.unarmoured() == 10, "the next hit is not taken for a shot");
-            // armour is kept when the dummy is saved
-            CompoundTag saved = new CompoundTag();
-            d.saveWithoutId(saved);
-            TestDummyEntity copy = ModEntities.TEST_DUMMY.get().create(level);
-            copy.load(saved);
-            h.assertTrue(copy.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE) && copy.getItemBySlot(EquipmentSlot.FEET).is(Items.IRON_BOOTS) && copy.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET)
-                    && copy.getItemBySlot(EquipmentSlot.LEGS).is(Items.IRON_LEGGINGS), "a saved dummy keeps what it wears");
-            // wear a hit or an enchantment puts on a worn piece is taken back off within a tick
-            d.getItemBySlot(EquipmentSlot.CHEST).setDamageValue(40);
-            // a piece that breaks (Thorns wears the piece it is on) is put back as it came
-            ItemStack boots = d.getItemBySlot(EquipmentSlot.FEET);
-            boots.setDamageValue(boots.getMaxDamage() - 1);
-            boots.hurtAndBreak(2, d, e -> e.broadcastBreakEvent(EquipmentSlot.FEET));
-            h.assertTrue(boots.isEmpty(), "the stack the game held has broken");
-            ItemStack now = d.getItemBySlot(EquipmentSlot.FEET);
-            h.assertTrue(now.is(Items.IRON_BOOTS) && now.getCount() == 1 && now.getDamageValue() == 0, "and the dummy wears the boots whole: " + now + " at " + now.getDamageValue());
+        TestGround.whenRunning(h, () -> {
+            clear(h);
+            ServerLevel level = h.getLevel();
+            TestDummyEntity d = dummy(h, new BlockPos(8, 2, 4));
+            ServerPlayer p = player(h, new BlockPos(2, 2, 4));
+            d.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+            d.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+            d.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+            d.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+            // armour counts from the next tick; a check that fails here fails the test
             h.runAfterDelay(2, () -> {
-                h.assertTrue(d.getItemBySlot(EquipmentSlot.CHEST).getDamageValue() == 0, "worn armour takes no wear: " + d.getItemBySlot(EquipmentSlot.CHEST).getDamageValue());
-                h.assertTrue(level.getEntitiesOfClass(ItemEntity.class, box(h)).isEmpty(), "nothing fell from it");
-                d.discard();
-                h.succeed();
+                h.assertTrue(d.getArmorValue() == 15, "full iron is 15 armour: " + d.getArmorValue());
+                d.hurt(level.damageSources().playerAttack(p), 10f);
+                float through = CombatRules.getDamageAfterAbsorb(10f, 15f, 0f);
+                h.assertTrue(near(d.lastHit(), through) && near(through, 6) && d.unarmoured() == 10, "full iron lets 6 of 10 through, and the 10 is shown: " + d.lastHit());
+                // a shot of this mod's: the pierced fifth whole, the rest through the armour, and the whole shot as the unarmoured figure
+                d.invulnerableTime = 0;
+                float shot = Damage.amountFor(d, 30, 20);
+                d.expectUnarmoured(30);
+                d.hurt(Damage.laser(level, null, p), shot);
+                h.assertTrue(near(d.lastHit(), shot) && shot < 30 && d.unarmoured() == 30, "a shot of 30 with a fifth piercing: " + d.lastHit() + " of " + d.unarmoured());
+                d.invulnerableTime = 0;
+                d.hurt(level.damageSources().playerAttack(p), 10f);
+                h.assertTrue(d.unarmoured() == 10, "the next hit is not taken for a shot");
+                // armour is kept when the dummy is saved
+                CompoundTag saved = new CompoundTag();
+                d.saveWithoutId(saved);
+                TestDummyEntity copy = ModEntities.TEST_DUMMY.get().create(level);
+                copy.load(saved);
+                h.assertTrue(copy.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE) && copy.getItemBySlot(EquipmentSlot.FEET).is(Items.IRON_BOOTS) && copy.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET)
+                        && copy.getItemBySlot(EquipmentSlot.LEGS).is(Items.IRON_LEGGINGS), "a saved dummy keeps what it wears");
+                // wear a hit or an enchantment puts on a worn piece is taken back off within a tick
+                d.getItemBySlot(EquipmentSlot.CHEST).setDamageValue(40);
+                // a piece that breaks (Thorns wears the piece it is on) is put back as it came
+                ItemStack boots = d.getItemBySlot(EquipmentSlot.FEET);
+                boots.setDamageValue(boots.getMaxDamage() - 1);
+                boots.hurtAndBreak(2, d, e -> e.broadcastBreakEvent(EquipmentSlot.FEET));
+                h.assertTrue(boots.isEmpty(), "the stack the game held has broken");
+                ItemStack now = d.getItemBySlot(EquipmentSlot.FEET);
+                h.assertTrue(now.is(Items.IRON_BOOTS) && now.getCount() == 1 && now.getDamageValue() == 0, "and the dummy wears the boots whole: " + now + " at " + now.getDamageValue());
+                h.runAfterDelay(2, () -> {
+                    h.assertTrue(d.getItemBySlot(EquipmentSlot.CHEST).getDamageValue() == 0, "worn armour takes no wear: " + d.getItemBySlot(EquipmentSlot.CHEST).getDamageValue());
+                    h.assertTrue(level.getEntitiesOfClass(ItemEntity.class, box(h)).isEmpty(), "nothing fell from it");
+                    d.discard();
+                    h.succeed();
+                });
             });
         });
     }
@@ -240,28 +242,30 @@ public class DummyGameTests {
 
     @GameTest(template = EMPTY, batch = "dummy_blast", timeoutTicks = 200)
     public void nothing_lifts_it_and_it_still_falls(GameTestHelper h) {
-        clear(h);
-        ServerLevel level = h.getLevel();
-        TestDummyEntity d = dummy(h, new BlockPos(8, 2, 12));
-        double y = d.getY();
-        d.setDeltaMovement(1, 2, -1);
-        h.assertTrue(d.getDeltaMovement().equals(Vec3.ZERO), "it takes no speed upward or sideways: " + d.getDeltaMovement());
-        d.setDeltaMovement(0, -0.5, 0);
-        h.assertTrue(d.getDeltaMovement().y == -0.5, "it takes speed downward");
-        d.setDeltaMovement(Vec3.ZERO);
-        d.move(MoverType.SELF, new Vec3(1, 1, 1));
-        h.assertTrue(d.getY() == y && d.getX() == h.absoluteVec(Vec3.atBottomCenterOf(new BlockPos(8, 2, 12))).x, "its own movement does not raise it");
-        d.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200, 3));
-        level.explode(null, d.getX(), d.getY() - 0.2, d.getZ() + 1.5, 3f, Level.ExplosionInteraction.NONE);
-        h.runAfterDelay(20, () -> {
-            h.assertTrue(d.getY() <= y + 1e-6, "a blast beside it and Levitation leave it on the ground: " + (d.getY() - y));
-            // the block under it goes: it falls
-            h.setBlock(new BlockPos(8, 1, 12), Blocks.AIR);
-            d.removeAllEffects();
+        TestGround.whenRunning(h, () -> {
+            clear(h);
+            ServerLevel level = h.getLevel();
+            TestDummyEntity d = dummy(h, new BlockPos(8, 2, 12));
+            double y = d.getY();
+            d.setDeltaMovement(1, 2, -1);
+            h.assertTrue(d.getDeltaMovement().equals(Vec3.ZERO), "it takes no speed upward or sideways: " + d.getDeltaMovement());
+            d.setDeltaMovement(0, -0.5, 0);
+            h.assertTrue(d.getDeltaMovement().y == -0.5, "it takes speed downward");
+            d.setDeltaMovement(Vec3.ZERO);
+            d.move(MoverType.SELF, new Vec3(1, 1, 1));
+            h.assertTrue(d.getY() == y && d.getX() == h.absoluteVec(Vec3.atBottomCenterOf(new BlockPos(8, 2, 12))).x, "its own movement does not raise it");
+            d.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 200, 3));
+            level.explode(null, d.getX(), d.getY() - 0.2, d.getZ() + 1.5, 3f, Level.ExplosionInteraction.NONE);
             h.runAfterDelay(20, () -> {
-                h.assertTrue(d.getY() < y - 0.5, "with nothing under it, it falls: " + (d.getY() - y));
-                d.discard();
-                h.succeed();
+                h.assertTrue(d.getY() <= y + 1e-6, "a blast beside it and Levitation leave it on the ground: " + (d.getY() - y));
+                // the block under it goes: it falls
+                h.setBlock(new BlockPos(8, 1, 12), Blocks.AIR);
+                d.removeAllEffects();
+                h.runAfterDelay(20, () -> {
+                    h.assertTrue(d.getY() < y - 0.5, "with nothing under it, it falls: " + (d.getY() - y));
+                    d.discard();
+                    h.succeed();
+                });
             });
         });
     }
@@ -392,48 +396,52 @@ public class DummyGameTests {
 
     @GameTest(template = EMPTY, batch = "dummy_blast", timeoutTicks = 200)
     public void it_stays_where_it_stands_and_is_solid(GameTestHelper h) {
-        clear(h);
-        ServerLevel level = h.getLevel();
-        TestDummyEntity d = dummy(h, new BlockPos(8, 2, 8));
-        double x = d.getX(), z = d.getZ();
-        h.assertTrue(d.canBeCollidedWith() && !d.isPushable() && !d.isPushedByFluid(), "solid to players, pushed by nothing");
-        h.assertTrue(!d.startRiding(h.spawn(net.minecraft.world.entity.EntityType.MINECART, new BlockPos(12, 2, 12)), true), "it rides nothing");
-        d.knockback(5, 1, 0);
-        d.push(1, 0.2, 1);
-        d.setDeltaMovement(1, 0, 1);
-        level.explode(null, x + 1.5, d.getY() + 1, z, 3f, Level.ExplosionInteraction.NONE);
-        h.assertTrue(d.hits() == 1 && d.lastHit() > 0 && sourceIs(d, "explosion"), "a blast beside it is read: " + d.hits() + ", " + d.source());
-        h.runAfterDelay(20, () -> {
-            h.assertTrue(d.getX() == x && d.getZ() == z, "a second later it has not moved: " + (d.getX() - x) + ", " + (d.getZ() - z));
-            h.assertTrue(d.isAlive() && d.getHealth() == d.getMaxHealth(), "and is whole");
-            level.getEntitiesOfClass(net.minecraft.world.entity.vehicle.AbstractMinecart.class, box(h)).forEach(net.minecraft.world.entity.Entity::discard);
-            d.discard();
-            h.succeed();
+        TestGround.whenRunning(h, () -> {
+            clear(h);
+            ServerLevel level = h.getLevel();
+            TestDummyEntity d = dummy(h, new BlockPos(8, 2, 8));
+            double x = d.getX(), z = d.getZ();
+            h.assertTrue(d.canBeCollidedWith() && !d.isPushable() && !d.isPushedByFluid(), "solid to players, pushed by nothing");
+            h.assertTrue(!d.startRiding(h.spawn(net.minecraft.world.entity.EntityType.MINECART, new BlockPos(12, 2, 12)), true), "it rides nothing");
+            d.knockback(5, 1, 0);
+            d.push(1, 0.2, 1);
+            d.setDeltaMovement(1, 0, 1);
+            level.explode(null, x + 1.5, d.getY() + 1, z, 3f, Level.ExplosionInteraction.NONE);
+            h.assertTrue(d.hits() == 1 && d.lastHit() > 0 && sourceIs(d, "explosion"), "a blast beside it is read: " + d.hits() + ", " + d.source());
+            h.runAfterDelay(20, () -> {
+                h.assertTrue(d.getX() == x && d.getZ() == z, "a second later it has not moved: " + (d.getX() - x) + ", " + (d.getZ() - z));
+                h.assertTrue(d.isAlive() && d.getHealth() == d.getMaxHealth(), "and is whole");
+                level.getEntitiesOfClass(net.minecraft.world.entity.vehicle.AbstractMinecart.class, box(h)).forEach(net.minecraft.world.entity.Entity::discard);
+                d.discard();
+                h.succeed();
+            });
         });
     }
 
     @GameTest(template = EMPTY, batch = "dummy")
     public void a_critical_hit_is_marked(GameTestHelper h) {
-        clear(h);
-        ServerLevel level = h.getLevel();
-        TestDummyEntity d = dummy(h, new BlockPos(8, 2, 4));
-        ServerPlayer p = player(h, new BlockPos(7, 2, 4));
-        d.hurt(level.damageSources().playerAttack(p), 4f);
-        h.assertTrue(!d.lastWasCritical(), "a plain hit is not marked");
-        d.invulnerableTime = 0;
-        net.minecraftforge.common.ForgeHooks.getCriticalHit(p, d, true, 1.5f); // what the game asks before a falling player's hit lands
-        d.hurt(level.damageSources().playerAttack(p), 6f);
-        h.assertTrue(d.lastWasCritical(), "a critical melee hit is marked");
-        d.invulnerableTime = 0;
-        d.hurt(level.damageSources().playerAttack(p), 4f);
-        h.assertTrue(!d.lastWasCritical(), "and the hit after it is not");
-        d.invulnerableTime = 0;
-        Arrow arrow = new Arrow(level, p);
-        arrow.setCritArrow(true);
-        d.hurt(level.damageSources().arrow(arrow, p), 9f);
-        h.assertTrue(d.lastWasCritical() && d.lastHit() == 9, "a fully drawn arrow is marked");
-        d.discard();
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            clear(h);
+            ServerLevel level = h.getLevel();
+            TestDummyEntity d = dummy(h, new BlockPos(8, 2, 4));
+            ServerPlayer p = player(h, new BlockPos(7, 2, 4));
+            d.hurt(level.damageSources().playerAttack(p), 4f);
+            h.assertTrue(!d.lastWasCritical(), "a plain hit is not marked");
+            d.invulnerableTime = 0;
+            net.minecraftforge.common.ForgeHooks.getCriticalHit(p, d, true, 1.5f); // what the game asks before a falling player's hit lands
+            d.hurt(level.damageSources().playerAttack(p), 6f);
+            h.assertTrue(d.lastWasCritical(), "a critical melee hit is marked");
+            d.invulnerableTime = 0;
+            d.hurt(level.damageSources().playerAttack(p), 4f);
+            h.assertTrue(!d.lastWasCritical(), "and the hit after it is not");
+            d.invulnerableTime = 0;
+            Arrow arrow = new Arrow(level, p);
+            arrow.setCritArrow(true);
+            d.hurt(level.damageSources().arrow(arrow, p), 9f);
+            h.assertTrue(d.lastWasCritical() && d.lastHit() == 9, "a fully drawn arrow is marked");
+            d.discard();
+            h.succeed();
+        });
     }
 
     @GameTest(template = EMPTY, batch = "dummy_slow", timeoutTicks = 300)
@@ -456,35 +464,37 @@ public class DummyGameTests {
 
     @GameTest(template = EMPTY, batch = "dummy_numbers")
     public void a_hit_is_told_to_those_near_with_where_it_landed(GameTestHelper h) {
-        clear(h);
-        ServerLevel level = h.getLevel();
-        TestDummyEntity d = dummy(h, new BlockPos(8, 2, 4));
-        ServerPlayer p = player(h, new BlockPos(5, 2, 4)); // west of it, looking at it
-        Vec3 melee = d.struckAt(level.damageSources().playerAttack(p));
-        h.assertTrue(near(melee.x, d.getBoundingBox().minX) && near(melee.y, p.getEyeY()) && near(melee.z, d.getZ()), "a punch lands on the side facing the attacker, at eye height: " + melee);
-        Arrow arrow = new Arrow(level, p);
-        arrow.setPos(d.getX() - 0.5, d.getY() + 0.4, d.getZ() + 0.1);
-        Vec3 shot = d.struckAt(level.damageSources().arrow(arrow, p));
-        h.assertTrue(near(shot.x, d.getBoundingBox().minX) && near(shot.y, d.getY() + 0.4) && near(shot.z, d.getZ() + 0.1), "an arrow lands where it is: " + shot);
-        Vec3 fire = d.struckAt(level.damageSources().lava());
-        h.assertTrue(near(fire.x, d.getX()) && fire.y > d.getY() + 1 && fire.y < d.getY() + 1.8, "damage with nothing behind it shows at the chest");
-        // the packet: what is sent arrives the same, and nonsense is not shown
-        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
-        var sent = new com.mrgregles.bsp_weapons.network.DummyHitPacket(d.getId(), 12.5f, true, -0.3f, 1.2f, 0.1f);
-        sent.encode(buf);
-        h.assertTrue(com.mrgregles.bsp_weapons.network.DummyHitPacket.decode(buf).equals(sent) && sent.sound(), "a hit reads back as it was written");
-        h.assertTrue(!new com.mrgregles.bsp_weapons.network.DummyHitPacket(1, Float.NaN, false, 0, 0, 0).sound() && !new com.mrgregles.bsp_weapons.network.DummyHitPacket(1, 3, false, Float.POSITIVE_INFINITY, 0, 0).sound()
-                && !new com.mrgregles.bsp_weapons.network.DummyHitPacket(1, -1, false, 0, 0, 0).sound(), "an amount or a place that is no number is not shown");
-        // the figures a client keeps: a bounded number, each for under a second
-        com.mrgregles.bsp_weapons.dummy.HitNumbers.clear();
-        long now = 1_000_000;
-        for (int i = 0; i < 100; i++) com.mrgregles.bsp_weapons.dummy.HitNumbers.add(i % 2, i, false, 0, 1, 0, now);
-        h.assertTrue(com.mrgregles.bsp_weapons.dummy.HitNumbers.count(now) == com.mrgregles.bsp_weapons.dummy.HitNumbers.MAX, "no more than 64 are kept");
-        var mine = com.mrgregles.bsp_weapons.dummy.HitNumbers.of(1, now);
-        h.assertTrue(mine.size() == 32 && mine.get(mine.size() - 1).amount() == 99, "a dummy's own are found, the newest kept: " + mine.size());
-        h.assertTrue(com.mrgregles.bsp_weapons.dummy.HitNumbers.count(now + com.mrgregles.bsp_weapons.dummy.HitNumbers.LIFE) == 64 && com.mrgregles.bsp_weapons.dummy.HitNumbers.count(now + com.mrgregles.bsp_weapons.dummy.HitNumbers.LIFE + 1) == 0, "and all are gone after 900 milliseconds");
-        d.discard();
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            clear(h);
+            ServerLevel level = h.getLevel();
+            TestDummyEntity d = dummy(h, new BlockPos(8, 2, 4));
+            ServerPlayer p = player(h, new BlockPos(5, 2, 4)); // west of it, looking at it
+            Vec3 melee = d.struckAt(level.damageSources().playerAttack(p));
+            h.assertTrue(near(melee.x, d.getBoundingBox().minX) && near(melee.y, p.getEyeY()) && near(melee.z, d.getZ()), "a punch lands on the side facing the attacker, at eye height: " + melee);
+            Arrow arrow = new Arrow(level, p);
+            arrow.setPos(d.getX() - 0.5, d.getY() + 0.4, d.getZ() + 0.1);
+            Vec3 shot = d.struckAt(level.damageSources().arrow(arrow, p));
+            h.assertTrue(near(shot.x, d.getBoundingBox().minX) && near(shot.y, d.getY() + 0.4) && near(shot.z, d.getZ() + 0.1), "an arrow lands where it is: " + shot);
+            Vec3 fire = d.struckAt(level.damageSources().lava());
+            h.assertTrue(near(fire.x, d.getX()) && fire.y > d.getY() + 1 && fire.y < d.getY() + 1.8, "damage with nothing behind it shows at the chest");
+            // the packet: what is sent arrives the same, and nonsense is not shown
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            var sent = new com.mrgregles.bsp_weapons.network.DummyHitPacket(d.getId(), 12.5f, true, -0.3f, 1.2f, 0.1f);
+            sent.encode(buf);
+            h.assertTrue(com.mrgregles.bsp_weapons.network.DummyHitPacket.decode(buf).equals(sent) && sent.sound(), "a hit reads back as it was written");
+            h.assertTrue(!new com.mrgregles.bsp_weapons.network.DummyHitPacket(1, Float.NaN, false, 0, 0, 0).sound() && !new com.mrgregles.bsp_weapons.network.DummyHitPacket(1, 3, false, Float.POSITIVE_INFINITY, 0, 0).sound()
+                    && !new com.mrgregles.bsp_weapons.network.DummyHitPacket(1, -1, false, 0, 0, 0).sound(), "an amount or a place that is no number is not shown");
+            // the figures a client keeps: a bounded number, each for under a second
+            com.mrgregles.bsp_weapons.dummy.HitNumbers.clear();
+            long now = 1_000_000;
+            for (int i = 0; i < 100; i++) com.mrgregles.bsp_weapons.dummy.HitNumbers.add(i % 2, i, false, 0, 1, 0, now);
+            h.assertTrue(com.mrgregles.bsp_weapons.dummy.HitNumbers.count(now) == com.mrgregles.bsp_weapons.dummy.HitNumbers.MAX, "no more than 64 are kept");
+            var mine = com.mrgregles.bsp_weapons.dummy.HitNumbers.of(1, now);
+            h.assertTrue(mine.size() == 32 && mine.get(mine.size() - 1).amount() == 99, "a dummy's own are found, the newest kept: " + mine.size());
+            h.assertTrue(com.mrgregles.bsp_weapons.dummy.HitNumbers.count(now + com.mrgregles.bsp_weapons.dummy.HitNumbers.LIFE) == 64 && com.mrgregles.bsp_weapons.dummy.HitNumbers.count(now + com.mrgregles.bsp_weapons.dummy.HitNumbers.LIFE + 1) == 0, "and all are gone after 900 milliseconds");
+            d.discard();
+            h.succeed();
+        });
     }
 
     private static UseOnContext use(GameTestHelper h, ServerPlayer p, ItemStack stack, BlockPos on, Direction face) {

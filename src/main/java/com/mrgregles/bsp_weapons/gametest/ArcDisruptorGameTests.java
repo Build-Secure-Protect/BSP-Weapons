@@ -141,110 +141,114 @@ public class ArcDisruptorGameTests {
 
     @GameTest(template = EMPTY, batch = "arc_disruptor")
     public void it_throws_a_ball_with_its_sheet_s_figures_spends_four_shots_of_energy_and_overheats_on_the_fifth(GameTestHelper h) {
-        ItemStack gun = gun(arc(1, "focused_barrel", "energy_cell", Rarity.NORMAL));
-        ServerPlayer p = shooter(h, new BlockPos(2, 2, 2));
-        int perShot = WeaponEnergy.perShot(gun);
-        h.assertTrue(perShot == 4 * WeaponsConfig.ENERGY_PER_SHOT.get() && WeaponEnergy.capacity(gun) == 6 * perShot && Firing.shots(gun) == 6, "a pulse costs four shots' worth and a full Cell is six: " + perShot + ", " + WeaponEnergy.capacity(gun));
-        h.assertTrue(WeaponItem.charges(gun) && Firing.chargeTicks(gun) == 20, "it is charged for a second");
-        h.assertTrue(Firing.coolSeconds(gun) == 80 && Firing.overheatLockTicks(gun) == 801 && Firing.overheatWear(gun) == 15, "its own cooling and cost, and no lock longer than two pulses' heat takes to go");
-        h.assertTrue(Firing.overheatLock(gun, 100, 25, 100) == 401 && Firing.overheatLock(gun, 115, 25, 100) == 641 && Firing.overheatLock(gun, 125, 25, 100) == 801 && Firing.overheatLock(gun, 76, 25, 100) == 200, "an overheat locks it until there is room for a pulse: twenty seconds from full, longer from further over, never less than its ten (D445)");
-        h.assertTrue(Firing.roomTicks(25, 100, 80) == 401 && Firing.roomTicks(25, 100, 8) == 41 && Firing.roomTicks(0, 100, 80) == 1 && Firing.roomTicks(500, 100, 80) == 1200 && Firing.roomTicks(25, 200, 80) == 201, "the lock is the time one pulse's heat takes to go, and a tick");
-        long now = h.getLevel().getGameTime();
-        for (int shot = 1; shot <= 5; shot++) {
-            h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "pulse " + shot + " fires: " + Firing.check(gun, now, p));
-            List<LaserBoltEntity> out = shotsOf(h, p);
-            h.assertTrue(out.size() == 1 && out.get(0) instanceof PulseEntity, "one ball: " + out);
-            PulseEntity ball = (PulseEntity) out.get(0);
-            if (shot == 1) {
-                Sheet sheet = Firing.sheetOf(gun);
-                h.assertTrue(near(ball.burst(), 3) && ball.disruptTicks() == 60 && near(ball.drain(), 0.25) && near(ball.damage(), sheet.get(Stat.DAMAGE)) && near(ball.range(), sheet.get(Stat.RANGE)) && near(ball.getDeltaMovement().length(), 1.0),
-                        "it carries the sheet's figures and flies a block a tick: " + ball.burst() + ", " + ball.disruptTicks() + ", " + ball.drain() + ", " + ball.damage() + ", " + ball.range());
-                h.assertTrue(Firing.shots(gun) == 5 && WeaponEnergy.stored(gun) == 5 * perShot && near(Firing.heat(gun, now), 25), "one pulse of energy and a quarter of its heat");
+        TestGround.whenRunning(h, () -> {
+            ItemStack gun = gun(arc(1, "focused_barrel", "energy_cell", Rarity.NORMAL));
+            ServerPlayer p = shooter(h, new BlockPos(2, 2, 2));
+            int perShot = WeaponEnergy.perShot(gun);
+            h.assertTrue(perShot == 4 * WeaponsConfig.ENERGY_PER_SHOT.get() && WeaponEnergy.capacity(gun) == 6 * perShot && Firing.shots(gun) == 6, "a pulse costs four shots' worth and a full Cell is six: " + perShot + ", " + WeaponEnergy.capacity(gun));
+            h.assertTrue(WeaponItem.charges(gun) && Firing.chargeTicks(gun) == 20, "it is charged for a second");
+            h.assertTrue(Firing.coolSeconds(gun) == 80 && Firing.overheatLockTicks(gun) == 801 && Firing.overheatWear(gun) == 15, "its own cooling and cost, and no lock longer than two pulses' heat takes to go");
+            h.assertTrue(Firing.overheatLock(gun, 100, 25, 100) == 401 && Firing.overheatLock(gun, 115, 25, 100) == 641 && Firing.overheatLock(gun, 125, 25, 100) == 801 && Firing.overheatLock(gun, 76, 25, 100) == 200, "an overheat locks it until there is room for a pulse: twenty seconds from full, longer from further over, never less than its ten (D445)");
+            h.assertTrue(Firing.roomTicks(25, 100, 80) == 401 && Firing.roomTicks(25, 100, 8) == 41 && Firing.roomTicks(0, 100, 80) == 1 && Firing.roomTicks(500, 100, 80) == 1200 && Firing.roomTicks(25, 200, 80) == 201, "the lock is the time one pulse's heat takes to go, and a tick");
+            long now = h.getLevel().getGameTime();
+            for (int shot = 1; shot <= 5; shot++) {
+                h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "pulse " + shot + " fires: " + Firing.check(gun, now, p));
+                List<LaserBoltEntity> out = shotsOf(h, p);
+                h.assertTrue(out.size() == 1 && out.get(0) instanceof PulseEntity, "one ball: " + out);
+                PulseEntity ball = (PulseEntity) out.get(0);
+                if (shot == 1) {
+                    Sheet sheet = Firing.sheetOf(gun);
+                    h.assertTrue(near(ball.burst(), 3) && ball.disruptTicks() == 60 && near(ball.drain(), 0.25) && near(ball.damage(), sheet.get(Stat.DAMAGE)) && near(ball.range(), sheet.get(Stat.RANGE)) && near(ball.getDeltaMovement().length(), 1.0),
+                            "it carries the sheet's figures and flies a block a tick: " + ball.burst() + ", " + ball.disruptTicks() + ", " + ball.drain() + ", " + ball.damage() + ", " + ball.range());
+                    h.assertTrue(Firing.shots(gun) == 5 && WeaponEnergy.stored(gun) == 5 * perShot && near(Firing.heat(gun, now), 25), "one pulse of energy and a quarter of its heat");
+                }
+                ball.discard();
+                if (shot < 5) { // two seconds pass: its stamps are moved back, as the clock would move on
+                    h.assertTrue(!Firing.locked(gun, now), "not overheated after pulse " + shot);
+                    CompoundTag t = gun.getTag();
+                    t.putLong(Firing.LAST_SHOT, t.getLong(Firing.LAST_SHOT) - 40);
+                    t.putLong(Firing.HEAT_AT, t.getLong(Firing.HEAT_AT) - 40);
+                }
             }
-            ball.discard();
-            if (shot < 5) { // two seconds pass: its stamps are moved back, as the clock would move on
-                h.assertTrue(!Firing.locked(gun, now), "not overheated after pulse " + shot);
-                CompoundTag t = gun.getTag();
-                t.putLong(Firing.LAST_SHOT, t.getLong(Firing.LAST_SHOT) - 40);
-                t.putLong(Firing.HEAT_AT, t.getLong(Firing.HEAT_AT) - 40);
-            }
-        }
-        h.assertTrue(Firing.locked(gun, now) && gun.getTag().getLong(Firing.LOCKED_UNTIL) == now + 641 && Math.abs(gun.getTag().getDouble(Firing.HEAT) - 115) < 1e-6 && Firing.check(gun, now, p) == Firing.Refusal.LOCKED, "the fifth pulse in a row overheats it until there is room for another");
-        h.assertTrue(gun.getDamageValue() == 5 * 2 + 15, "five pulses of wear and the overheat's fifteen: " + gun.getDamageValue());
-        // a tick before the lock ends it is still locked; when it ends, the next pulse fires and does not overheat it again (D445)
-        CompoundTag stamps = gun.getTag();
-        for (String stamp : new String[] {Firing.LOCKED_UNTIL, Firing.HEAT_AT, Firing.LAST_SHOT}) stamps.putLong(stamp, stamps.getLong(stamp) - 640);
-        h.assertTrue(Firing.locked(gun, now) && Firing.check(gun, now, p) == Firing.Refusal.LOCKED, "thirty-two seconds on, with the heat it went over by still going, it is locked for one tick more");
-        for (String stamp : new String[] {Firing.LOCKED_UNTIL, Firing.HEAT_AT, Firing.LAST_SHOT}) stamps.putLong(stamp, stamps.getLong(stamp) - 1);
-        h.assertTrue(!Firing.locked(gun, now) && Firing.heat(gun, now) < 75 && Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "then it fires");
-        h.assertTrue(!Firing.locked(gun, now) && Firing.heat(gun, now) < 100 && gun.getDamageValue() == 6 * 2 + 15, "and that pulse does not overheat it: " + Firing.heat(gun, now));
-        shotsOf(h, p).forEach(LaserBoltEntity::discard);
-        // the fastest rhythm the rules allow, overheats taken as they come: every pulse still has to be cooled off (D445)
-        ItemStack driven = gun(arc(1, "focused_barrel", "energy_cell", Rarity.NORMAL));
-        long waited = 0;
-        int pulses = 40, overheats = 0;
-        for (int n = 1; n <= pulses; n++) {
-            CompoundTag t = driven.getOrCreateTag();
-            long wait = n == 1 ? 0 : Math.max(60, t.getLong(Firing.LOCKED_UNTIL) - now); // the two-second wait and the second's charge, or the lock
-            for (String stamp : new String[] {Firing.LOCKED_UNTIL, Firing.HEAT_AT, Firing.LAST_SHOT}) if (t.contains(stamp)) t.putLong(stamp, t.getLong(stamp) - wait);
-            waited += wait;
-            WeaponEnergy.setStored(driven, WeaponEnergy.capacity(driven));
-            driven.setDamageValue(0);
-            h.assertTrue(Firing.tryFire(h.getLevel(), p, driven) == Firing.Refusal.NONE, "pulse " + n + " fires when its wait is over");
-            if (Firing.locked(driven, now)) overheats++;
+            h.assertTrue(Firing.locked(gun, now) && gun.getTag().getLong(Firing.LOCKED_UNTIL) == now + 641 && Math.abs(gun.getTag().getDouble(Firing.HEAT) - 115) < 1e-6 && Firing.check(gun, now, p) == Firing.Refusal.LOCKED, "the fifth pulse in a row overheats it until there is room for another");
+            h.assertTrue(gun.getDamageValue() == 5 * 2 + 15, "five pulses of wear and the overheat's fifteen: " + gun.getDamageValue());
+            // a tick before the lock ends it is still locked; when it ends, the next pulse fires and does not overheat it again (D445)
+            CompoundTag stamps = gun.getTag();
+            for (String stamp : new String[] {Firing.LOCKED_UNTIL, Firing.HEAT_AT, Firing.LAST_SHOT}) stamps.putLong(stamp, stamps.getLong(stamp) - 640);
+            h.assertTrue(Firing.locked(gun, now) && Firing.check(gun, now, p) == Firing.Refusal.LOCKED, "thirty-two seconds on, with the heat it went over by still going, it is locked for one tick more");
+            for (String stamp : new String[] {Firing.LOCKED_UNTIL, Firing.HEAT_AT, Firing.LAST_SHOT}) stamps.putLong(stamp, stamps.getLong(stamp) - 1);
+            h.assertTrue(!Firing.locked(gun, now) && Firing.heat(gun, now) < 75 && Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "then it fires");
+            h.assertTrue(!Firing.locked(gun, now) && Firing.heat(gun, now) < 100 && gun.getDamageValue() == 6 * 2 + 15, "and that pulse does not overheat it: " + Firing.heat(gun, now));
             shotsOf(h, p).forEach(LaserBoltEntity::discard);
-        }
-        h.assertTrue(overheats >= 5 && waited >= (pulses - 6) * 400L, "forty pulses fired as fast as it lets them take as long as thirty-four at one every twenty seconds: " + waited + " ticks, " + overheats + " overheats");
-        // a heat no weapon writes is taken as full, never as none
-        driven.getTag().putDouble(Firing.HEAT, Double.NaN);
-        driven.getTag().putLong(Firing.HEAT_AT, now);
-        h.assertTrue(Firing.heat(driven, now) == 100, "a heat that is no number reads as full");
-        // Disrupted hands cannot fire it: it is an energy weapon
-        ItemStack fresh = gun(arc(1, "focused_barrel", "energy_cell", Rarity.NORMAL));
-        h.assertTrue(Disruption.apply(p, null, 60) && Firing.check(fresh, now, p) == Firing.Refusal.DISRUPTED, "its own kind of hit locks it too");
-        h.succeed();
+            // the fastest rhythm the rules allow, overheats taken as they come: every pulse still has to be cooled off (D445)
+            ItemStack driven = gun(arc(1, "focused_barrel", "energy_cell", Rarity.NORMAL));
+            long waited = 0;
+            int pulses = 40, overheats = 0;
+            for (int n = 1; n <= pulses; n++) {
+                CompoundTag t = driven.getOrCreateTag();
+                long wait = n == 1 ? 0 : Math.max(60, t.getLong(Firing.LOCKED_UNTIL) - now); // the two-second wait and the second's charge, or the lock
+                for (String stamp : new String[] {Firing.LOCKED_UNTIL, Firing.HEAT_AT, Firing.LAST_SHOT}) if (t.contains(stamp)) t.putLong(stamp, t.getLong(stamp) - wait);
+                waited += wait;
+                WeaponEnergy.setStored(driven, WeaponEnergy.capacity(driven));
+                driven.setDamageValue(0);
+                h.assertTrue(Firing.tryFire(h.getLevel(), p, driven) == Firing.Refusal.NONE, "pulse " + n + " fires when its wait is over");
+                if (Firing.locked(driven, now)) overheats++;
+                shotsOf(h, p).forEach(LaserBoltEntity::discard);
+            }
+            h.assertTrue(overheats >= 5 && waited >= (pulses - 6) * 400L, "forty pulses fired as fast as it lets them take as long as thirty-four at one every twenty seconds: " + waited + " ticks, " + overheats + " overheats");
+            // a heat no weapon writes is taken as full, never as none
+            driven.getTag().putDouble(Firing.HEAT, Double.NaN);
+            driven.getTag().putLong(Firing.HEAT_AT, now);
+            h.assertTrue(Firing.heat(driven, now) == 100, "a heat that is no number reads as full");
+            // Disrupted hands cannot fire it: it is an energy weapon
+            ItemStack fresh = gun(arc(1, "focused_barrel", "energy_cell", Rarity.NORMAL));
+            h.assertTrue(Disruption.apply(p, null, 60) && Firing.check(fresh, now, p) == Firing.Refusal.DISRUPTED, "its own kind of hit locks it too");
+            h.succeed();
+        });
     }
 
     @GameTest(template = EMPTY, batch = "arc_disruptor", timeoutTicks = 200)
     public void an_emp_cell_on_another_energy_weapon_disrupts_for_a_second_and_no_more(GameTestHelper h) {
-        TestPlayers.removeMobs(h);
-        h.assertTrue(WeaponData.partType(id("emp_cell")).disrupt() == 1 && WeaponData.partType(id("energy_cell")).disrupt() == 0, "the EMP Cell names a second; no other cell does");
-        h.assertTrue(Firing.cellDisruptTicks(pistol("emp_cell")) == 20 && Firing.cellDisruptTicks(pistol("energy_cell")) == 0, "twenty ticks with it, none without");
-        // what the tooltips say of it: the Cell names its second, a pistol built with one says its hits Disrupt, the Arc Disruptor says it throws a pulse
-        java.util.function.Function<ItemStack, String> tip = stack -> {
-            List<net.minecraft.network.chat.Component> lines = new ArrayList<>();
-            stack.getItem().appendHoverText(stack, null, lines, net.minecraft.world.item.TooltipFlag.Default.NORMAL);
-            StringBuilder keys = new StringBuilder();
-            for (net.minecraft.network.chat.Component line : lines) if (line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t) keys.append(t.getKey()).append(java.util.Arrays.toString(t.getArgs())).append(' ');
-            return keys.toString();
-        };
-        String cell = tip.apply(ModItems.part(id("emp_cell")).of(id("iron"), Rarity.NORMAL)), plainCell = tip.apply(ModItems.part(id("energy_cell")).of(id("iron"), Rarity.NORMAL));
-        h.assertTrue(cell.contains("tooltip.bsp_weapons.part_disrupt[1]") && !plainCell.contains("part_disrupt"), "the EMP Cell's tooltip names its second, no other cell's does: " + cell);
-        String withTip = tip.apply(gun(pistol("emp_cell"))), withoutTip = tip.apply(gun(pistol("energy_cell"))), arcTip = tip.apply(gun(arc(1, "focused_barrel", "emp_cell", Rarity.NORMAL)));
-        h.assertTrue(withTip.contains("tooltip.bsp_weapons.cell_disrupt[1]") && !withTip.contains("tooltip.bsp_weapons.pulse") && !withoutTip.contains("cell_disrupt"), "a pistol with an EMP Cell says its hits Disrupt for a second: " + withTip);
-        h.assertTrue(arcTip.contains("tooltip.bsp_weapons.pulse") && !arcTip.contains("cell_disrupt") && arcTip.contains("stat.bsp_weapons.disruption") && arcTip.contains("stat.bsp_weapons.drain") && arcTip.contains("stat.bsp_weapons.burst"), "the Arc Disruptor says it throws a pulse and lists Disruption, Drain and Burst: " + arcTip);
-        h.assertTrue(com.mrgregles.bsp_weapons.item.PartItem.seconds(1) .equals("1") && com.mrgregles.bsp_weapons.item.PartItem.seconds(1.5).equals("1.5"), "seconds are written whole where they are whole");
-        ServerPlayer p = shooter(h, new BlockPos(2, 2, 6));
-        // a weapon that loads rounds is no energy weapon whatever its Cell: an EMP Cell gives its slug nothing (D385)
-        ItemStack lance = ModItems.weapon(id("longshot_lance")).of(new WeaponSpec(id("longshot_lance"), 1, List.of(
-                new PartSpec(PartKind.BARREL, id("longshot_rails"), id("iron"), Rarity.NORMAL), new PartSpec(PartKind.CELL, id("emp_cell"), id("iron"), Rarity.NORMAL),
-                new PartSpec(PartKind.GRIP, id("standard_grip"), id("iron"), Rarity.NORMAL), new PartSpec(PartKind.OPTIC, id("long_scope"), id("iron"), Rarity.NORMAL),
-                new PartSpec(PartKind.STOCK, id("skeleton_stock"), id("iron"), Rarity.NORMAL)), Rarity.NORMAL, List.of()));
-        h.assertTrue(!WeaponEnergy.holdsEnergy(lance) && !tip.apply(lance).contains("cell_disrupt"), "a Lance built with an EMP Cell loads rounds and says nothing of Disrupting: " + tip.apply(lance));
-        Zombie z = h.spawn(EntityType.HUSK, new BlockPos(7, 2, 6));
-        z.setNoAi(true);
-        ItemStack with = gun(pistol("emp_cell")), without = gun(pistol("energy_cell")), rifle = gun(arc(1, "focused_barrel", "emp_cell", Rarity.NORMAL));
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, without) == Firing.Refusal.NONE && shotsOf(h, p).get(0).disruptTicks() == 0, "a plain pistol's lance Disrupts nobody");
-        shotsOf(h, p).forEach(LaserBoltEntity::discard);
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, rifle) == Firing.Refusal.NONE && shotsOf(h, p).get(0) instanceof PulseEntity ball && ball.disruptTicks() == 90, "the Arc Disruptor with an EMP Cell Disrupts for four and a half seconds");
-        shotsOf(h, p).forEach(LaserBoltEntity::discard);
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, with) == Firing.Refusal.NONE && shotsOf(h, p).size() == 1 && shotsOf(h, p).get(0).disruptTicks() == 20 && !(shotsOf(h, p).get(0) instanceof PulseEntity), "an EMP Cell pistol fires a lance that Disrupts for a second");
-        h.succeedWhen(() -> {
-            h.assertTrue(shotsOf(h, p).isEmpty(), "the lance has landed");
-            h.assertTrue(z.getHealth() < z.getMaxHealth() && z.getLastDamageSource() != null && z.getLastDamageSource().is(Damage.LASER), "it hit the husk as a laser");
-            h.assertTrue(z.getPersistentData().contains(Disruption.SAFE_UNTIL), "and Disrupted it");
-            h.assertTrue(!z.hasEffect(ModEffects.SHOCKED.get()), "and no more than that: it is not Shocked");
-            z.discard();
+        TestGround.whenRunning(h, () -> {
+            TestPlayers.removeMobs(h);
+            h.assertTrue(WeaponData.partType(id("emp_cell")).disrupt() == 1 && WeaponData.partType(id("energy_cell")).disrupt() == 0, "the EMP Cell names a second; no other cell does");
+            h.assertTrue(Firing.cellDisruptTicks(pistol("emp_cell")) == 20 && Firing.cellDisruptTicks(pistol("energy_cell")) == 0, "twenty ticks with it, none without");
+            // what the tooltips say of it: the Cell names its second, a pistol built with one says its hits Disrupt, the Arc Disruptor says it throws a pulse
+            java.util.function.Function<ItemStack, String> tip = stack -> {
+                List<net.minecraft.network.chat.Component> lines = new ArrayList<>();
+                stack.getItem().appendHoverText(stack, null, lines, net.minecraft.world.item.TooltipFlag.Default.NORMAL);
+                StringBuilder keys = new StringBuilder();
+                for (net.minecraft.network.chat.Component line : lines) if (line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t) keys.append(t.getKey()).append(java.util.Arrays.toString(t.getArgs())).append(' ');
+                return keys.toString();
+            };
+            String cell = tip.apply(ModItems.part(id("emp_cell")).of(id("iron"), Rarity.NORMAL)), plainCell = tip.apply(ModItems.part(id("energy_cell")).of(id("iron"), Rarity.NORMAL));
+            h.assertTrue(cell.contains("tooltip.bsp_weapons.part_disrupt[1]") && !plainCell.contains("part_disrupt"), "the EMP Cell's tooltip names its second, no other cell's does: " + cell);
+            String withTip = tip.apply(gun(pistol("emp_cell"))), withoutTip = tip.apply(gun(pistol("energy_cell"))), arcTip = tip.apply(gun(arc(1, "focused_barrel", "emp_cell", Rarity.NORMAL)));
+            h.assertTrue(withTip.contains("tooltip.bsp_weapons.cell_disrupt[1]") && !withTip.contains("tooltip.bsp_weapons.pulse") && !withoutTip.contains("cell_disrupt"), "a pistol with an EMP Cell says its hits Disrupt for a second: " + withTip);
+            h.assertTrue(arcTip.contains("tooltip.bsp_weapons.pulse") && !arcTip.contains("cell_disrupt") && arcTip.contains("stat.bsp_weapons.disruption") && arcTip.contains("stat.bsp_weapons.drain") && arcTip.contains("stat.bsp_weapons.burst"), "the Arc Disruptor says it throws a pulse and lists Disruption, Drain and Burst: " + arcTip);
+            h.assertTrue(com.mrgregles.bsp_weapons.item.PartItem.seconds(1) .equals("1") && com.mrgregles.bsp_weapons.item.PartItem.seconds(1.5).equals("1.5"), "seconds are written whole where they are whole");
+            ServerPlayer p = shooter(h, new BlockPos(2, 2, 6));
+            // a weapon that loads rounds is no energy weapon whatever its Cell: an EMP Cell gives its slug nothing (D385)
+            ItemStack lance = ModItems.weapon(id("longshot_lance")).of(new WeaponSpec(id("longshot_lance"), 1, List.of(
+                    new PartSpec(PartKind.BARREL, id("longshot_rails"), id("iron"), Rarity.NORMAL), new PartSpec(PartKind.CELL, id("emp_cell"), id("iron"), Rarity.NORMAL),
+                    new PartSpec(PartKind.GRIP, id("standard_grip"), id("iron"), Rarity.NORMAL), new PartSpec(PartKind.OPTIC, id("long_scope"), id("iron"), Rarity.NORMAL),
+                    new PartSpec(PartKind.STOCK, id("skeleton_stock"), id("iron"), Rarity.NORMAL)), Rarity.NORMAL, List.of()));
+            h.assertTrue(!WeaponEnergy.holdsEnergy(lance) && !tip.apply(lance).contains("cell_disrupt"), "a Lance built with an EMP Cell loads rounds and says nothing of Disrupting: " + tip.apply(lance));
+            Zombie z = h.spawn(EntityType.HUSK, new BlockPos(7, 2, 6));
+            z.setNoAi(true);
+            ItemStack with = gun(pistol("emp_cell")), without = gun(pistol("energy_cell")), rifle = gun(arc(1, "focused_barrel", "emp_cell", Rarity.NORMAL));
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, without) == Firing.Refusal.NONE && shotsOf(h, p).get(0).disruptTicks() == 0, "a plain pistol's lance Disrupts nobody");
+            shotsOf(h, p).forEach(LaserBoltEntity::discard);
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, rifle) == Firing.Refusal.NONE && shotsOf(h, p).get(0) instanceof PulseEntity ball && ball.disruptTicks() == 90, "the Arc Disruptor with an EMP Cell Disrupts for four and a half seconds");
+            shotsOf(h, p).forEach(LaserBoltEntity::discard);
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, with) == Firing.Refusal.NONE && shotsOf(h, p).size() == 1 && shotsOf(h, p).get(0).disruptTicks() == 20 && !(shotsOf(h, p).get(0) instanceof PulseEntity), "an EMP Cell pistol fires a lance that Disrupts for a second");
+            h.succeedWhen(() -> {
+                h.assertTrue(shotsOf(h, p).isEmpty(), "the lance has landed");
+                h.assertTrue(z.getHealth() < z.getMaxHealth() && z.getLastDamageSource() != null && z.getLastDamageSource().is(Damage.LASER), "it hit the husk as a laser");
+                h.assertTrue(z.getPersistentData().contains(Disruption.SAFE_UNTIL), "and Disrupted it");
+                h.assertTrue(!z.hasEffect(ModEffects.SHOCKED.get()), "and no more than that: it is not Shocked");
+                z.discard();
+            });
         });
     }
 

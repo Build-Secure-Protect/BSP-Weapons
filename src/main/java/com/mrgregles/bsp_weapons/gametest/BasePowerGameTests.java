@@ -116,35 +116,37 @@ public class BasePowerGameTests {
 
     @GameTest(template = EMPTY, batch = "base_powers")
     public void a_weakened_shooters_shot_does_less_damage(GameTestHelper h) {
-        h.assertTrue(WeaponsConfig.WEAKNESS_SHOT_DAMAGE.get() == 0.2, "the test server keeps a fifth a level");
-        ServerPlayer p = player(h, new BlockPos(2, 2, 2));
-        h.assertTrue(Firing.weaknessShare(p) == 1, "a shooter who is not weakened keeps the whole");
-        for (String pattern : List.of("laser_pistol", "longshot_lance")) {
-            ItemStack gun = weapon(pattern, pattern.equals("longshot_lance"));
-            p.setItemInHand(InteractionHand.MAIN_HAND, gun);
-            double sheet = Firing.sheetOf(gun).get(Stat.DAMAGE);
-            p.removeAllEffects();
-            h.assertTrue(Math.abs(fired(h, p, gun) - sheet) < 1e-6, pattern + ": unweakened, the shot carries the sheet's Damage " + sheet);
-            // Ward's three strengths, and one past them
-            double[] keeps = {0.8, 0.6, 0.4, 0.2, 0, 0};
-            for (int level = 0; level < keeps.length; level++) {
+        TestGround.whenRunning(h, () -> {
+            h.assertTrue(WeaponsConfig.WEAKNESS_SHOT_DAMAGE.get() == 0.2, "the test server keeps a fifth a level");
+            ServerPlayer p = player(h, new BlockPos(2, 2, 2));
+            h.assertTrue(Firing.weaknessShare(p) == 1, "a shooter who is not weakened keeps the whole");
+            for (String pattern : List.of("laser_pistol", "longshot_lance")) {
+                ItemStack gun = weapon(pattern, pattern.equals("longshot_lance"));
+                p.setItemInHand(InteractionHand.MAIN_HAND, gun);
+                double sheet = Firing.sheetOf(gun).get(Stat.DAMAGE);
                 p.removeAllEffects();
-                p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, level, true, false, true));
-                h.assertTrue(Math.abs(Firing.weaknessShare(p) - keeps[level]) < 1e-9, "Weakness " + (level + 1) + " leaves " + keeps[level] + ": " + Firing.weaknessShare(p));
-                double shot = fired(h, p, gun);
-                h.assertTrue(Math.abs(shot - sheet * keeps[level]) < 1e-6, pattern + " under Weakness " + (level + 1) + " fires " + sheet * keeps[level] + ", got " + shot);
+                h.assertTrue(Math.abs(fired(h, p, gun) - sheet) < 1e-6, pattern + ": unweakened, the shot carries the sheet's Damage " + sheet);
+                // Ward's three strengths, and one past them
+                double[] keeps = {0.8, 0.6, 0.4, 0.2, 0, 0};
+                for (int level = 0; level < keeps.length; level++) {
+                    p.removeAllEffects();
+                    p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, level, true, false, true));
+                    h.assertTrue(Math.abs(Firing.weaknessShare(p) - keeps[level]) < 1e-9, "Weakness " + (level + 1) + " leaves " + keeps[level] + ": " + Firing.weaknessShare(p));
+                    double shot = fired(h, p, gun);
+                    h.assertTrue(Math.abs(shot - sheet * keeps[level]) < 1e-6, pattern + " under Weakness " + (level + 1) + " fires " + sheet * keeps[level] + ", got " + shot);
+                }
+                // a level no potion has, which another mod might give: never more than the whole Damage
+                p.removeAllEffects();
+                p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, -3, true, false, true));
+                h.assertTrue(Firing.weaknessShare(p) <= 1, "a Weakness below nothing adds no Damage: " + Firing.weaknessShare(p));
+                // another effect is not Weakness
+                p.removeAllEffects();
+                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 3));
+                h.assertTrue(Math.abs(fired(h, p, gun) - sheet) < 1e-6, "Slowness takes nothing from a shot");
             }
-            // a level no potion has, which another mod might give: never more than the whole Damage
             p.removeAllEffects();
-            p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, -3, true, false, true));
-            h.assertTrue(Firing.weaknessShare(p) <= 1, "a Weakness below nothing adds no Damage: " + Firing.weaknessShare(p));
-            // another effect is not Weakness
-            p.removeAllEffects();
-            p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 3));
-            h.assertTrue(Math.abs(fired(h, p, gun) - sheet) < 1e-6, "Slowness takes nothing from a shot");
-        }
-        p.removeAllEffects();
-        h.succeed();
+            h.succeed();
+        });
     }
 
     /** Fires the weapon as if fresh and returns the Damage its shot carries. */

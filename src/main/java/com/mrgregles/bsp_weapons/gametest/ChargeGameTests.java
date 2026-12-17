@@ -81,63 +81,65 @@ public class ChargeGameTests {
 
     @GameTest(template = EMPTY, batch = "charge")
     public void a_charging_weapon_fires_on_release_after_its_charge_time_and_an_early_release_spends_nothing(GameTestHelper h) {
-        ItemStack sidearm = pistol();
-        ServerPlayer p = shooter(h, new BlockPos(2, 2, 2));
-        h.assertTrue(Firing.chargeTicks(sidearm) == 0 && !WeaponItem.charges(sidearm) && sidearm.getUseDuration() == 0, "the pistol does not charge");
-        h.assertTrue(Firing.chargeTicks(new Sheet().set(Stat.CHARGE_TIME, 1.5)) == 30 && Firing.chargeTicks(new Sheet().set(Stat.CHARGE_TIME, 1.05)) == 21 && Firing.chargeTicks(new Sheet().set(Stat.CHARGE_TIME, 0.01)) == 1 && Firing.chargeTicks((Sheet) null) == 0,
-                "a second and a half is thirty ticks; a part of a tick is a whole one");
-        ItemStack gun = lance();
-        p.setItemInHand(InteractionHand.MAIN_HAND, gun);
-        int full = Firing.shots(gun), need = Firing.chargeTicks(gun);
-        long now = h.getLevel().getGameTime();
-        h.assertTrue(need == 30 && full == 6 && WeaponItem.charges(gun) && gun.getUseDuration() == 72000 && Firing.ready(gun, now), "the Longshot Lance: thirty ticks of charge, six slugs, held like a bow; got " + need + " and " + full);
-        // the press: held, heard, nothing fired
-        Vec3 eyes = new Vec3(p.getX(), p.getEyeY(), p.getZ());
-        HEARD.removeIf(s -> s.at().distanceToSqr(eyes) < 0.01); // what an earlier run in this same server was heard doing here
-        gun.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
-        h.assertTrue(p.isUsingItem() && p.getUseItem() == gun && Firing.shots(gun) == full && shotsOf(h, p).isEmpty(), "the press starts the charge and fires nothing");
-        h.assertTrue(HEARD.stream().filter(s -> s.sound().equals(id("weapon_charge")) && s.at().distanceToSqr(eyes) < 0.01).count() == 1, "the charge is heard at the shooter");
-        // holding it fires nothing, however long
-        for (int i = 0; i < 60; i++) gun.getItem().onUseTick(h.getLevel(), p, gun, 72000 - i);
-        h.assertTrue(Firing.shots(gun) == full, "holding fires nothing");
-        // let go a tick early: nothing, and nothing spent
-        gun.releaseUsing(h.getLevel(), p, 72000 - (need - 1));
-        h.assertTrue(Firing.shots(gun) == full && shotsOf(h, p).isEmpty() && gun.getDamageValue() == 0 && Firing.heat(gun, now) == 0 && !p.getCooldowns().isOnCooldown(gun.getItem()), "an early release fires and spends nothing");
-        // let go on the last tick of the charge: one slug, at the slug's speed, and the wait begins
-        gun.releaseUsing(h.getLevel(), p, 72000 - need);
-        List<LaserBoltEntity> fired = shotsOf(h, p);
-        h.assertTrue(fired.size() == 1 && fired.get(0) instanceof SlugEntity && fired.get(0).getType() == ModEntities.HEAVY_SLUG.get(), "a full charge fires one slug: " + fired);
-        Vec3 v = fired.get(0).getDeltaMovement();
-        h.assertTrue(Math.abs(v.length() - WeaponsConfig.SLUG_SPEED.get()) < 1e-6 && WeaponsConfig.SLUG_SPEED.get() == 6 && v.x > 5.9, "six blocks a tick along the aim: " + v);
-        h.assertTrue(Firing.shots(gun) == full - 1 && gun.getDamageValue() == 2 && Math.abs(Firing.heat(gun, now) - 30) < 1e-6 && p.getCooldowns().isOnCooldown(gun.getItem()), "a slug, two points of wear and 30 heat are spent, and the wait between shots begins: wear " + gun.getDamageValue() + ", heat " + Firing.heat(gun, now));
-        fired.forEach(net.minecraft.world.entity.Entity::discard);
-        p.stopUsingItem();
-        // a weapon that cannot fire does not start a charge
-        ItemStack locked = lance();
-        locked.getOrCreateTag().putLong(Firing.LOCKED_UNTIL, now + 100);
-        ServerPlayer q = shooter(h, new BlockPos(2, 2, 4));
-        q.setItemInHand(InteractionHand.MAIN_HAND, locked);
-        locked.use(h.getLevel(), q, InteractionHand.MAIN_HAND);
-        h.assertTrue(!Firing.ready(locked, now) && !q.isUsingItem(), "an overheated weapon does not charge");
-        ItemStack worn = lance();
-        worn.setDamageValue(worn.getMaxDamage() - 1);
-        q.setItemInHand(InteractionHand.MAIN_HAND, worn);
-        worn.use(h.getLevel(), q, InteractionHand.MAIN_HAND);
-        h.assertTrue(!Firing.ready(worn, now) && !q.isUsingItem(), "nor one worn to its last point");
-        ItemStack unloaded = lance();
-        unloaded.getOrCreateTag().putInt(Firing.CHARGE, 0);
-        q.setItemInHand(InteractionHand.MAIN_HAND, unloaded);
-        unloaded.use(h.getLevel(), q, InteractionHand.MAIN_HAND);
-        h.assertTrue(!Firing.ready(unloaded, now) && !q.isUsingItem(), "nor an empty one");
-        // a weapon with no Charge time fires on the press
-        ItemStack again = sidearm;
-        ServerPlayer r = shooter(h, new BlockPos(2, 2, 6));
-        r.setItemInHand(InteractionHand.MAIN_HAND, again);
-        again.use(h.getLevel(), r, InteractionHand.MAIN_HAND);
-        List<LaserBoltEntity> lance = shotsOf(h, r);
-        h.assertTrue(lance.size() == 1 && !(lance.get(0) instanceof SlugEntity) && !r.isUsingItem(), "a weapon with no Charge time fires its lance on the press");
-        lance.forEach(net.minecraft.world.entity.Entity::discard);
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            ItemStack sidearm = pistol();
+            ServerPlayer p = shooter(h, new BlockPos(2, 2, 2));
+            h.assertTrue(Firing.chargeTicks(sidearm) == 0 && !WeaponItem.charges(sidearm) && sidearm.getUseDuration() == 0, "the pistol does not charge");
+            h.assertTrue(Firing.chargeTicks(new Sheet().set(Stat.CHARGE_TIME, 1.5)) == 30 && Firing.chargeTicks(new Sheet().set(Stat.CHARGE_TIME, 1.05)) == 21 && Firing.chargeTicks(new Sheet().set(Stat.CHARGE_TIME, 0.01)) == 1 && Firing.chargeTicks((Sheet) null) == 0,
+                    "a second and a half is thirty ticks; a part of a tick is a whole one");
+            ItemStack gun = lance();
+            p.setItemInHand(InteractionHand.MAIN_HAND, gun);
+            int full = Firing.shots(gun), need = Firing.chargeTicks(gun);
+            long now = h.getLevel().getGameTime();
+            h.assertTrue(need == 30 && full == 6 && WeaponItem.charges(gun) && gun.getUseDuration() == 72000 && Firing.ready(gun, now), "the Longshot Lance: thirty ticks of charge, six slugs, held like a bow; got " + need + " and " + full);
+            // the press: held, heard, nothing fired
+            Vec3 eyes = new Vec3(p.getX(), p.getEyeY(), p.getZ());
+            HEARD.removeIf(s -> s.at().distanceToSqr(eyes) < 0.01); // what an earlier run in this same server was heard doing here
+            gun.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+            h.assertTrue(p.isUsingItem() && p.getUseItem() == gun && Firing.shots(gun) == full && shotsOf(h, p).isEmpty(), "the press starts the charge and fires nothing");
+            h.assertTrue(HEARD.stream().filter(s -> s.sound().equals(id("weapon_charge")) && s.at().distanceToSqr(eyes) < 0.01).count() == 1, "the charge is heard at the shooter");
+            // holding it fires nothing, however long
+            for (int i = 0; i < 60; i++) gun.getItem().onUseTick(h.getLevel(), p, gun, 72000 - i);
+            h.assertTrue(Firing.shots(gun) == full, "holding fires nothing");
+            // let go a tick early: nothing, and nothing spent
+            gun.releaseUsing(h.getLevel(), p, 72000 - (need - 1));
+            h.assertTrue(Firing.shots(gun) == full && shotsOf(h, p).isEmpty() && gun.getDamageValue() == 0 && Firing.heat(gun, now) == 0 && !p.getCooldowns().isOnCooldown(gun.getItem()), "an early release fires and spends nothing");
+            // let go on the last tick of the charge: one slug, at the slug's speed, and the wait begins
+            gun.releaseUsing(h.getLevel(), p, 72000 - need);
+            List<LaserBoltEntity> fired = shotsOf(h, p);
+            h.assertTrue(fired.size() == 1 && fired.get(0) instanceof SlugEntity && fired.get(0).getType() == ModEntities.HEAVY_SLUG.get(), "a full charge fires one slug: " + fired);
+            Vec3 v = fired.get(0).getDeltaMovement();
+            h.assertTrue(Math.abs(v.length() - WeaponsConfig.SLUG_SPEED.get()) < 1e-6 && WeaponsConfig.SLUG_SPEED.get() == 6 && v.x > 5.9, "six blocks a tick along the aim: " + v);
+            h.assertTrue(Firing.shots(gun) == full - 1 && gun.getDamageValue() == 2 && Math.abs(Firing.heat(gun, now) - 30) < 1e-6 && p.getCooldowns().isOnCooldown(gun.getItem()), "a slug, two points of wear and 30 heat are spent, and the wait between shots begins: wear " + gun.getDamageValue() + ", heat " + Firing.heat(gun, now));
+            fired.forEach(net.minecraft.world.entity.Entity::discard);
+            p.stopUsingItem();
+            // a weapon that cannot fire does not start a charge
+            ItemStack locked = lance();
+            locked.getOrCreateTag().putLong(Firing.LOCKED_UNTIL, now + 100);
+            ServerPlayer q = shooter(h, new BlockPos(2, 2, 4));
+            q.setItemInHand(InteractionHand.MAIN_HAND, locked);
+            locked.use(h.getLevel(), q, InteractionHand.MAIN_HAND);
+            h.assertTrue(!Firing.ready(locked, now) && !q.isUsingItem(), "an overheated weapon does not charge");
+            ItemStack worn = lance();
+            worn.setDamageValue(worn.getMaxDamage() - 1);
+            q.setItemInHand(InteractionHand.MAIN_HAND, worn);
+            worn.use(h.getLevel(), q, InteractionHand.MAIN_HAND);
+            h.assertTrue(!Firing.ready(worn, now) && !q.isUsingItem(), "nor one worn to its last point");
+            ItemStack unloaded = lance();
+            unloaded.getOrCreateTag().putInt(Firing.CHARGE, 0);
+            q.setItemInHand(InteractionHand.MAIN_HAND, unloaded);
+            unloaded.use(h.getLevel(), q, InteractionHand.MAIN_HAND);
+            h.assertTrue(!Firing.ready(unloaded, now) && !q.isUsingItem(), "nor an empty one");
+            // a weapon with no Charge time fires on the press
+            ItemStack again = sidearm;
+            ServerPlayer r = shooter(h, new BlockPos(2, 2, 6));
+            r.setItemInHand(InteractionHand.MAIN_HAND, again);
+            again.use(h.getLevel(), r, InteractionHand.MAIN_HAND);
+            List<LaserBoltEntity> lance = shotsOf(h, r);
+            h.assertTrue(lance.size() == 1 && !(lance.get(0) instanceof SlugEntity) && !r.isUsingItem(), "a weapon with no Charge time fires its lance on the press");
+            lance.forEach(net.minecraft.world.entity.Entity::discard);
+            h.succeed();
+        });
     }
 
     @GameTest(template = EMPTY, batch = "charge_flight", timeoutTicks = 200)

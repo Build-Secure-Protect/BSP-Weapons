@@ -226,24 +226,26 @@ public class LanceGameTests {
 
     @GameTest(template = EMPTY, batch = "lance")
     public void a_shot_from_the_hip_goes_wide_and_one_down_a_raised_scope_does_not(GameTestHelper h) {
-        ServerPlayer p = TestPlayers.mockServerPlayer(h);
-        Vec3 pos = h.absoluteVec(new Vec3(2.5, 2, 2.5));
-        p.moveTo(pos.x, pos.y, pos.z, -90f, 0f);
-        ItemStack gun = ModItems.weapon(LANCE).of(plain(1));
-        p.setItemInHand(InteractionHand.MAIN_HAND, gun);
-        Sheet sheet = Firing.sheetOf(gun);
-        // the widest a shot can leave the aim down the scope: the sheet's Spread, half of it each way on three axes
-        double tight = Math.toRadians(Firing.spread(sheet, WeaponData.pattern(LANCE), true)) * Math.sqrt(3) / 2 * 1.01;
-        long now = h.getLevel().getGameTime();
-        h.assertTrue(widest(h, p, gun) > tight, "twenty shots from the hip: some leave the aim by more than the scope allows");
-        h.assertTrue(Scoping.set(p, true, now), "they ask to look down it");
-        h.assertTrue(widest(h, p, gun) > tight, "and until it is raised the shots are still from the hip");
-        Scoping.set(p, false);
-        Scoping.set(p, true, now - Scoping.RAISE_TICKS);
-        double raised = widest(h, p, gun);
-        h.assertTrue(raised <= tight, "down the raised scope every one of twenty stays within the sheet's Spread: " + raised + " against " + tight);
-        Scoping.set(p, false);
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            ServerPlayer p = TestPlayers.mockServerPlayer(h);
+            Vec3 pos = h.absoluteVec(new Vec3(2.5, 2, 2.5));
+            p.moveTo(pos.x, pos.y, pos.z, -90f, 0f);
+            ItemStack gun = ModItems.weapon(LANCE).of(plain(1));
+            p.setItemInHand(InteractionHand.MAIN_HAND, gun);
+            Sheet sheet = Firing.sheetOf(gun);
+            // the widest a shot can leave the aim down the scope: the sheet's Spread, half of it each way on three axes
+            double tight = Math.toRadians(Firing.spread(sheet, WeaponData.pattern(LANCE), true)) * Math.sqrt(3) / 2 * 1.01;
+            long now = h.getLevel().getGameTime();
+            h.assertTrue(widest(h, p, gun) > tight, "twenty shots from the hip: some leave the aim by more than the scope allows");
+            h.assertTrue(Scoping.set(p, true, now), "they ask to look down it");
+            h.assertTrue(widest(h, p, gun) > tight, "and until it is raised the shots are still from the hip");
+            Scoping.set(p, false);
+            Scoping.set(p, true, now - Scoping.RAISE_TICKS);
+            double raised = widest(h, p, gun);
+            h.assertTrue(raised <= tight, "down the raised scope every one of twenty stays within the sheet's Spread: " + raised + " against " + tight);
+            Scoping.set(p, false);
+            h.succeed();
+        });
     }
 
     /** Fires the weapon twenty times as if fresh each time and returns the widest angle, in radians, any shot left the shooter's aim by. */

@@ -75,23 +75,25 @@ public class RoundsGameTests {
 
     @GameTest(template = EMPTY, batch = "rounds")
     public void with_no_rounds_an_empty_magazine_neither_reloads_nor_fires_and_energy_weapons_ignore_rounds(GameTestHelper h) {
-        ItemStack gun = magazinePistol();
-        ServerPlayer p = player(h);
-        p.getInventory().clearContent();
-        gun.getOrCreateTag().putInt(Firing.CHARGE, 0);
-        long now = h.getLevel().getGameTime();
-        h.assertTrue(Firing.check(gun, now, p) == Firing.Refusal.EMPTY && !Firing.reloading(gun, now), "no rounds: no reload starts");
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.EMPTY, "and no shot");
-        // rounds arrive: the next attempt starts the reload
-        p.getInventory().add(new ItemStack(ModItems.ENERGY_ROUND.get(), 10));
-        h.assertTrue(Firing.check(gun, now, p) == Firing.Refusal.EMPTY && Firing.reloading(gun, now), "rounds in hand: the reload starts");
-        // a shooter that is not a player (a turret later) reloads for free
-        ItemStack other = magazinePistol();
-        other.getOrCreateTag().putInt(Firing.CHARGE, 0);
-        other.getOrCreateTag().putLong(Firing.RELOAD_UNTIL, now - 1);
-        Firing.settle(other, now, null);
-        h.assertTrue(Firing.charge(other) > 0, "no holder: the magazine refills");
-        h.assertTrue(ModItems.ENERGY_ROUND.get().getMaxStackSize() == 64, "rounds stack to 64");
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            ItemStack gun = magazinePistol();
+            ServerPlayer p = player(h);
+            p.getInventory().clearContent();
+            gun.getOrCreateTag().putInt(Firing.CHARGE, 0);
+            long now = h.getLevel().getGameTime();
+            h.assertTrue(Firing.check(gun, now, p) == Firing.Refusal.EMPTY && !Firing.reloading(gun, now), "no rounds: no reload starts");
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.EMPTY, "and no shot");
+            // rounds arrive: the next attempt starts the reload
+            p.getInventory().add(new ItemStack(ModItems.ENERGY_ROUND.get(), 10));
+            h.assertTrue(Firing.check(gun, now, p) == Firing.Refusal.EMPTY && Firing.reloading(gun, now), "rounds in hand: the reload starts");
+            // a shooter that is not a player (a turret later) reloads for free
+            ItemStack other = magazinePistol();
+            other.getOrCreateTag().putInt(Firing.CHARGE, 0);
+            other.getOrCreateTag().putLong(Firing.RELOAD_UNTIL, now - 1);
+            Firing.settle(other, now, null);
+            h.assertTrue(Firing.charge(other) > 0, "no holder: the magazine refills");
+            h.assertTrue(ModItems.ENERGY_ROUND.get().getMaxStackSize() == 64, "rounds stack to 64");
+            h.succeed();
+        });
     }
 }

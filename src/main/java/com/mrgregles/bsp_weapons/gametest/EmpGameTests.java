@@ -87,36 +87,38 @@ public class EmpGameTests {
 
     @GameTest(template = EMPTY, batch = "emp")
     public void disrupted_hands_cannot_fire_an_energy_weapon_and_can_fire_one_that_loads_rounds(GameTestHelper h) {
-        ServerPlayer p = player(h, new BlockPos(2, 2, 2));
-        ItemStack gun = pistol("energy_cell"), mag = pistol("magazine");
-        WeaponEnergy.setStored(gun, WeaponEnergy.capacity(gun));
-        long now = h.getLevel().getGameTime();
-        int full = WeaponEnergy.stored(gun);
-        h.assertTrue(full > 0 && Firing.check(gun, now, p) == Firing.Refusal.NONE, "a charged pistol is ready before the hit");
-        h.assertTrue(!Disruption.locks(p, gun) && !Disruption.safe(p, now), "and its holder is neither Disrupted nor safe");
+        TestGround.whenRunning(h, () -> {
+            ServerPlayer p = player(h, new BlockPos(2, 2, 2));
+            ItemStack gun = pistol("energy_cell"), mag = pistol("magazine");
+            WeaponEnergy.setStored(gun, WeaponEnergy.capacity(gun));
+            long now = h.getLevel().getGameTime();
+            int full = WeaponEnergy.stored(gun);
+            h.assertTrue(full > 0 && Firing.check(gun, now, p) == Firing.Refusal.NONE, "a charged pistol is ready before the hit");
+            h.assertTrue(!Disruption.locks(p, gun) && !Disruption.safe(p, now), "and its holder is neither Disrupted nor safe");
 
-        h.assertTrue(Disruption.apply(p, null, 60), "the hit takes");
-        MobEffectInstance d = p.getEffect(ModEffects.DISRUPTED.get()), s = p.getEffect(ModEffects.SHOCKED.get());
-        h.assertTrue(d != null && d.getDuration() == 60, "Disrupted for the time asked: " + d);
-        h.assertTrue(s != null && s.getDuration() == Disruption.shockTicks() && Disruption.shockTicks() == 100, "Shocked for five seconds: " + s);
-        h.assertTrue(Firing.check(gun, now, p) == Firing.Refusal.DISRUPTED, "the energy pistol is refused: " + Firing.check(gun, now, p));
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.DISRUPTED && WeaponEnergy.stored(gun) == full, "nothing is fired and no energy is spent");
-        h.assertTrue(h.getLevel().getEntitiesOfClass(LaserBoltEntity.class, p.getBoundingBox().inflate(8)).stream().noneMatch(b -> b.getOwner() == p), "no lance left the pistol");
-        h.assertTrue(!Disruption.locks(p, mag) && Firing.check(mag, now, p) != Firing.Refusal.DISRUPTED, "a pistol with a Magazine is not locked: " + Firing.check(mag, now, p));
-        h.assertTrue(Firing.check(gun, now, null) == Firing.Refusal.NONE, "the lock is the holder's, not the weapon's: in no hands it is ready");
+            h.assertTrue(Disruption.apply(p, null, 60), "the hit takes");
+            MobEffectInstance d = p.getEffect(ModEffects.DISRUPTED.get()), s = p.getEffect(ModEffects.SHOCKED.get());
+            h.assertTrue(d != null && d.getDuration() == 60, "Disrupted for the time asked: " + d);
+            h.assertTrue(s != null && s.getDuration() == Disruption.shockTicks() && Disruption.shockTicks() == 100, "Shocked for five seconds: " + s);
+            h.assertTrue(Firing.check(gun, now, p) == Firing.Refusal.DISRUPTED, "the energy pistol is refused: " + Firing.check(gun, now, p));
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.DISRUPTED && WeaponEnergy.stored(gun) == full, "nothing is fired and no energy is spent");
+            h.assertTrue(h.getLevel().getEntitiesOfClass(LaserBoltEntity.class, p.getBoundingBox().inflate(8)).stream().noneMatch(b -> b.getOwner() == p), "no lance left the pistol");
+            h.assertTrue(!Disruption.locks(p, mag) && Firing.check(mag, now, p) != Firing.Refusal.DISRUPTED, "a pistol with a Magazine is not locked: " + Firing.check(mag, now, p));
+            h.assertTrue(Firing.check(gun, now, null) == Firing.Refusal.NONE, "the lock is the holder's, not the weapon's: in no hands it is ready");
 
-        // not renewed, not lengthened (D381)
-        h.assertTrue(!Disruption.apply(p, null, 400), "a second hit while it lasts does nothing");
-        h.assertTrue(p.getEffect(ModEffects.DISRUPTED.get()).getDuration() == 60 && p.getEffect(ModEffects.SHOCKED.get()).getDuration() == 100, "and neither time grew");
+            // not renewed, not lengthened (D381)
+            h.assertTrue(!Disruption.apply(p, null, 400), "a second hit while it lasts does nothing");
+            h.assertTrue(p.getEffect(ModEffects.DISRUPTED.get()).getDuration() == 60 && p.getEffect(ModEffects.SHOCKED.get()).getDuration() == 100, "and neither time grew");
 
-        // never longer than the ceiling, and never on a player in creative
-        ServerPlayer q = player(h, new BlockPos(4, 2, 2));
-        h.assertTrue(Disruption.apply(q, null, 100_000) && q.getEffect(ModEffects.DISRUPTED.get()).getDuration() == Disruption.MAX_DISRUPT_TICKS, "the longest Disruption is the ceiling");
-        ServerPlayer c = player(h, new BlockPos(6, 2, 2));
-        TestPlayers.setMode(c, GameType.CREATIVE);
-        h.assertTrue(!Disruption.apply(c, null, 60) && !Disruption.disrupted(c), "a creative player is not Disrupted");
-        h.assertTrue(!Disruption.apply(p, null, 0) && !Disruption.apply(p, null, -5), "no time is no hit");
-        h.succeed();
+            // never longer than the ceiling, and never on a player in creative
+            ServerPlayer q = player(h, new BlockPos(4, 2, 2));
+            h.assertTrue(Disruption.apply(q, null, 100_000) && q.getEffect(ModEffects.DISRUPTED.get()).getDuration() == Disruption.MAX_DISRUPT_TICKS, "the longest Disruption is the ceiling");
+            ServerPlayer c = player(h, new BlockPos(6, 2, 2));
+            TestPlayers.setMode(c, GameType.CREATIVE);
+            h.assertTrue(!Disruption.apply(c, null, 60) && !Disruption.disrupted(c), "a creative player is not Disrupted");
+            h.assertTrue(!Disruption.apply(p, null, 0) && !Disruption.apply(p, null, -5), "no time is no hit");
+            h.succeed();
+        });
     }
 
     /** D440, D444: an EMP Cell's spell stops only a Disruption no longer than the Cell's, so it shields nobody from a pulse; a pulse's spell stops every one. */

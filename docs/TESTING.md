@@ -1097,3 +1097,7 @@ Headless: 241 required GameTests in all, one more (`the_recipe_pages_tell_of_cab
 - [ ] In JEI, the Arc Grenade's and the Arc Disruptor's information pages say "Energy cables in the burst stop for ten seconds too, and lose nothing.", and the Faraday Warden's says "It also shortens the stop of the energy cables it covers, without spending a charge."; each page still fits its JEI pages without a cut word.
 
 - Headless only: the test of a ball flying into a machine fires its balls once the ground they cross is running, since a shot ends without a burst where the server is not running the world; it had failed now and then when its ground was still loading.
+
+## 2026-12-17: tests wait for their ground (unreleased)
+
+Headless only, nothing to see in a client: 241 required GameTests, none added. A shot ends where the server is not running the world, and a grenade, an arrow or a test dummy stands still there, while a test's ground can come up a few ticks after the test starts. 53 tests that fire, throw or move something across their area now begin once all of their ground is running (`TestGround.whenRunning`); seven more, which fire along one lane, already waited for that lane's ground and keep doing so. In a first run seven of the 53 had started on ground still coming up, by 2 to 19 ticks.

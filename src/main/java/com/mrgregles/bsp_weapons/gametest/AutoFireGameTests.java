@@ -86,77 +86,81 @@ public class AutoFireGameTests {
 
     @GameTest(template = EMPTY, batch = "auto_fire", timeoutTicks = 200)
     public void the_rifle_fires_eight_a_second_while_held_without_overheating_and_the_pistol_once_a_press(GameTestHelper h) {
-        ItemStack gun = weapon(RIFLE), sidearm = weapon(PISTOL);
-        Sheet sheet = Firing.sheetOf(gun);
-        h.assertTrue(Math.abs(sheet.get(Stat.FIRE_RATE) - 8) < 1e-9 && Math.abs(sheet.get(Stat.HEAT_CAP) - 80) < 1e-9, "an iron rifle keeps the class's rate and heat capacity");
-        int full = Firing.shots(gun);
-        // pressing the button: the rifle starts being used, the pistol does not
-        ServerPlayer p = shooter(h, new BlockPos(2, 2, 2));
-        p.setItemInHand(InteractionHand.MAIN_HAND, sidearm);
-        sidearm.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
-        h.assertTrue(!p.isUsingItem() && sidearm.getUseDuration() == 0 && Firing.shots(sidearm) == Firing.shots(weapon(PISTOL)) - 1, "a press fires the pistol once and holds nothing");
-        h.assertTrue(Math.abs(Firing.heat(sidearm, h.getLevel().getGameTime()) - WeaponsConfig.SHOT_HEAT.get()) < 1e-6, "its shot adds the config's heat");
-        p.setItemInHand(InteractionHand.MAIN_HAND, gun);
-        gun.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
-        h.assertTrue(p.isUsingItem() && p.getUseItem() == gun && gun.getUseDuration() == 72000 && Firing.shots(gun) == full - 1, "a press fires the rifle and holds it in use");
-        h.assertTrue(Math.abs(Firing.heat(gun, h.getLevel().getGameTime()) - 5) < 1e-6, "its shot adds 5 heat");
-        // every shot rewrites the tag: the weapon goes on being used and the hand does not re-raise it
-        ItemStack after = gun.copy();
-        after.getOrCreateTag().putInt("Whatever", 7);
-        h.assertTrue(gun.getItem().canContinueUsing(gun, after) && !gun.getItem().shouldCauseReequipAnimation(gun, after, false), "a changed charge is the same weapon in the hand");
-        h.assertTrue(gun.getItem().shouldCauseReequipAnimation(gun, weapon(RIFLE).copy(), true) && gun.getItem().shouldCauseReequipAnimation(gun, sidearm, false), "another slot or another weapon is not");
-        // the held button, tick by tick, for two seconds
-        long start = h.getLevel().getGameTime();
-        h.onEachTick(() -> {
-            if (h.getLevel().getGameTime() - start <= 40) gun.getItem().onUseTick(h.getLevel(), p, gun, 72000);
-        });
-        h.runAfterDelay(42, () -> {
-            int fired = full - Firing.shots(gun);
-            h.assertTrue(fired >= 16 && fired <= 17, "two seconds held: sixteen shots (eight a second), got " + fired);
-            h.assertTrue(!Firing.locked(gun, h.getLevel().getGameTime()) && Firing.heat(gun, h.getLevel().getGameTime()) < 80, "and it has not overheated: " + Firing.heat(gun, h.getLevel().getGameTime()));
-            h.assertTrue(16 * WeaponsConfig.SHOT_HEAT.get() - 40 * (80.0 / (WeaponsConfig.HEAT_COOL_SECONDS.get() * 20)) > 80, "the config's heat a shot would have locked it");
-            boltsOf(h, p).forEach(net.minecraft.world.entity.Entity::discard);
-            h.succeed();
+        TestGround.whenRunning(h, () -> {
+            ItemStack gun = weapon(RIFLE), sidearm = weapon(PISTOL);
+            Sheet sheet = Firing.sheetOf(gun);
+            h.assertTrue(Math.abs(sheet.get(Stat.FIRE_RATE) - 8) < 1e-9 && Math.abs(sheet.get(Stat.HEAT_CAP) - 80) < 1e-9, "an iron rifle keeps the class's rate and heat capacity");
+            int full = Firing.shots(gun);
+            // pressing the button: the rifle starts being used, the pistol does not
+            ServerPlayer p = shooter(h, new BlockPos(2, 2, 2));
+            p.setItemInHand(InteractionHand.MAIN_HAND, sidearm);
+            sidearm.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+            h.assertTrue(!p.isUsingItem() && sidearm.getUseDuration() == 0 && Firing.shots(sidearm) == Firing.shots(weapon(PISTOL)) - 1, "a press fires the pistol once and holds nothing");
+            h.assertTrue(Math.abs(Firing.heat(sidearm, h.getLevel().getGameTime()) - WeaponsConfig.SHOT_HEAT.get()) < 1e-6, "its shot adds the config's heat");
+            p.setItemInHand(InteractionHand.MAIN_HAND, gun);
+            gun.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+            h.assertTrue(p.isUsingItem() && p.getUseItem() == gun && gun.getUseDuration() == 72000 && Firing.shots(gun) == full - 1, "a press fires the rifle and holds it in use");
+            h.assertTrue(Math.abs(Firing.heat(gun, h.getLevel().getGameTime()) - 5) < 1e-6, "its shot adds 5 heat");
+            // every shot rewrites the tag: the weapon goes on being used and the hand does not re-raise it
+            ItemStack after = gun.copy();
+            after.getOrCreateTag().putInt("Whatever", 7);
+            h.assertTrue(gun.getItem().canContinueUsing(gun, after) && !gun.getItem().shouldCauseReequipAnimation(gun, after, false), "a changed charge is the same weapon in the hand");
+            h.assertTrue(gun.getItem().shouldCauseReequipAnimation(gun, weapon(RIFLE).copy(), true) && gun.getItem().shouldCauseReequipAnimation(gun, sidearm, false), "another slot or another weapon is not");
+            // the held button, tick by tick, for two seconds
+            long start = h.getLevel().getGameTime();
+            h.onEachTick(() -> {
+                if (h.getLevel().getGameTime() - start <= 40) gun.getItem().onUseTick(h.getLevel(), p, gun, 72000);
+            });
+            h.runAfterDelay(42, () -> {
+                int fired = full - Firing.shots(gun);
+                h.assertTrue(fired >= 16 && fired <= 17, "two seconds held: sixteen shots (eight a second), got " + fired);
+                h.assertTrue(!Firing.locked(gun, h.getLevel().getGameTime()) && Firing.heat(gun, h.getLevel().getGameTime()) < 80, "and it has not overheated: " + Firing.heat(gun, h.getLevel().getGameTime()));
+                h.assertTrue(16 * WeaponsConfig.SHOT_HEAT.get() - 40 * (80.0 / (WeaponsConfig.HEAT_COOL_SECONDS.get() * 20)) > 80, "the config's heat a shot would have locked it");
+                boltsOf(h, p).forEach(net.minecraft.world.entity.Entity::discard);
+                h.succeed();
+            });
         });
     }
 
     @GameTest(template = EMPTY, batch = "auto_fire")
     public void the_wait_between_shots_keeps_a_rate_that_does_not_divide_the_second_and_two_muzzles_take_turns(GameTestHelper h) {
-        ItemStack gun = weapon(RIFLE);
-        Sheet sheet = Firing.sheetOf(gun);
-        ServerPlayer p = shooter(h, new BlockPos(2, 2, 6));
-        long now = h.getLevel().getGameTime();
-        // two and a half ticks: three, two, three, two
-        h.assertTrue(Firing.waitTicks(gun, sheet) == 3, "the first wait rounds two and a half up to three");
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "a shot");
-        int[] waits = new int[4];
-        for (int i = 0; i < waits.length; i++) {
-            waits[i] = Firing.waitTicks(gun, sheet);
-            gun.getTag().putLong(Firing.LAST_SHOT, now - waits[i]); // as if exactly that long ago
-            h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "the next shot on the tick it is allowed");
-        }
-        h.assertTrue(waits[0] == 3 && waits[1] == 2 && waits[2] == 3 && waits[3] == 2, "three, two, three, two: " + java.util.Arrays.toString(waits));
-        gun.getTag().putLong(Firing.LAST_SHOT, now - 2);
-        h.assertTrue(Firing.waitTicks(gun, sheet) == 3 && Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.COOLDOWN, "a tick too soon is refused");
-        gun.getTag().putLong(Firing.LAST_SHOT, now - 30);
-        h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE && Firing.waitTicks(gun, sheet) == 3, "after a pause nothing is carried over: the next wait is three again");
-        // the lances start one muzzle gap apart, top first, turn about
-        List<LaserBoltEntity> bolts = boltsOf(h, p);
-        h.assertTrue(bolts.size() == 6, "six lances of this shooter's: " + bolts.size());
-        double top = bolts.get(0).getY(), low = bolts.get(1).getY();
-        h.assertTrue(Math.abs(top - low - Firing.MUZZLE_GAP) < 1e-6 && Math.abs(bolts.get(2).getY() - top) < 1e-6 && Math.abs(bolts.get(3).getY() - low) < 1e-6, "top, bottom, top, bottom, a gap apart: " + top + ", " + low);
-        h.assertTrue(Math.abs((top + low) / 2 - (p.getEyeY() - 0.1)) < 1e-6, "about the height one muzzle fires from");
-        bolts.forEach(net.minecraft.world.entity.Entity::discard);
-        // the pistol's wait is a whole eight ticks and its lances all start at one height
-        ItemStack sidearm = weapon(PISTOL);
-        ServerPlayer q = shooter(h, new BlockPos(2, 2, 9));
-        h.assertTrue(Firing.waitTicks(sidearm, Firing.sheetOf(sidearm)) == 8, "the pistol waits eight ticks");
-        Firing.tryFire(h.getLevel(), q, sidearm);
-        sidearm.getTag().putLong(Firing.LAST_SHOT, now - 8);
-        Firing.tryFire(h.getLevel(), q, sidearm);
-        List<LaserBoltEntity> two = boltsOf(h, q);
-        h.assertTrue(two.size() == 2 && Math.abs(two.get(0).getY() - two.get(1).getY()) < 1e-9 && Firing.waitTicks(sidearm, Firing.sheetOf(sidearm)) == 8, "two pistol lances from one muzzle, and still eight ticks");
-        two.forEach(net.minecraft.world.entity.Entity::discard);
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            ItemStack gun = weapon(RIFLE);
+            Sheet sheet = Firing.sheetOf(gun);
+            ServerPlayer p = shooter(h, new BlockPos(2, 2, 6));
+            long now = h.getLevel().getGameTime();
+            // two and a half ticks: three, two, three, two
+            h.assertTrue(Firing.waitTicks(gun, sheet) == 3, "the first wait rounds two and a half up to three");
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "a shot");
+            int[] waits = new int[4];
+            for (int i = 0; i < waits.length; i++) {
+                waits[i] = Firing.waitTicks(gun, sheet);
+                gun.getTag().putLong(Firing.LAST_SHOT, now - waits[i]); // as if exactly that long ago
+                h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE, "the next shot on the tick it is allowed");
+            }
+            h.assertTrue(waits[0] == 3 && waits[1] == 2 && waits[2] == 3 && waits[3] == 2, "three, two, three, two: " + java.util.Arrays.toString(waits));
+            gun.getTag().putLong(Firing.LAST_SHOT, now - 2);
+            h.assertTrue(Firing.waitTicks(gun, sheet) == 3 && Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.COOLDOWN, "a tick too soon is refused");
+            gun.getTag().putLong(Firing.LAST_SHOT, now - 30);
+            h.assertTrue(Firing.tryFire(h.getLevel(), p, gun) == Firing.Refusal.NONE && Firing.waitTicks(gun, sheet) == 3, "after a pause nothing is carried over: the next wait is three again");
+            // the lances start one muzzle gap apart, top first, turn about
+            List<LaserBoltEntity> bolts = boltsOf(h, p);
+            h.assertTrue(bolts.size() == 6, "six lances of this shooter's: " + bolts.size());
+            double top = bolts.get(0).getY(), low = bolts.get(1).getY();
+            h.assertTrue(Math.abs(top - low - Firing.MUZZLE_GAP) < 1e-6 && Math.abs(bolts.get(2).getY() - top) < 1e-6 && Math.abs(bolts.get(3).getY() - low) < 1e-6, "top, bottom, top, bottom, a gap apart: " + top + ", " + low);
+            h.assertTrue(Math.abs((top + low) / 2 - (p.getEyeY() - 0.1)) < 1e-6, "about the height one muzzle fires from");
+            bolts.forEach(net.minecraft.world.entity.Entity::discard);
+            // the pistol's wait is a whole eight ticks and its lances all start at one height
+            ItemStack sidearm = weapon(PISTOL);
+            ServerPlayer q = shooter(h, new BlockPos(2, 2, 9));
+            h.assertTrue(Firing.waitTicks(sidearm, Firing.sheetOf(sidearm)) == 8, "the pistol waits eight ticks");
+            Firing.tryFire(h.getLevel(), q, sidearm);
+            sidearm.getTag().putLong(Firing.LAST_SHOT, now - 8);
+            Firing.tryFire(h.getLevel(), q, sidearm);
+            List<LaserBoltEntity> two = boltsOf(h, q);
+            h.assertTrue(two.size() == 2 && Math.abs(two.get(0).getY() - two.get(1).getY()) < 1e-9 && Firing.waitTicks(sidearm, Firing.sheetOf(sidearm)) == 8, "two pistol lances from one muzzle, and still eight ticks");
+            two.forEach(net.minecraft.world.entity.Entity::discard);
+            h.succeed();
+        });
     }
 }
