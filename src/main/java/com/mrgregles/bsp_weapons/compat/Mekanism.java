@@ -23,6 +23,8 @@ public final class Mekanism {
     public static final int DISABLED = 2;
     /** On the item itself: the mode it had before an EMP held it off, to give back afterwards. */
     public static final String HELD = "bsp_weapons_emp_mode";
+    /** Beside it: the game time the hold ends, so a jetpack taken off or carried away while held turns itself back on afterwards (D497). */
+    public static final String HELD_UNTIL = "bsp_weapons_emp_until";
 
     private Mekanism() {
     }
@@ -180,12 +182,39 @@ public final class Mekanism {
         return true;
     }
 
+    /** The same, marking on the item the game time its hold ends: called for what a grounded player wears. */
+    public static boolean holdOff(ItemStack stack, long until) {
+        if (!holdOff(stack)) return false;
+        CompoundTag own = stack.getOrCreateTag();
+        if (own.getLong(HELD_UNTIL) != until) own.putLong(HELD_UNTIL, until);
+        return true;
+    }
+
+    /**
+     * A jetpack that was held off and whose hold is over, wherever it went meanwhile (taken off, put in a chest, given to
+     * another player): it gets its old mode back. If someone has set its mode since, the mark is taken away and their
+     * mode is left. True where a mark was taken away. Called for each thing in a player's inventory once a second (D497).
+     */
+    public static boolean releaseIfOver(ItemStack stack, long now) {
+        CompoundTag own = stack.isEmpty() ? null : stack.getTag();
+        if (own == null || !own.contains(HELD) || own.getLong(HELD_UNTIL) > now) return false;
+        CompoundTag at = modeTag(stack);
+        if (at != null && at.getInt(modeKey(stack)) != DISABLED) {
+            own.remove(HELD);
+            own.remove(HELD_UNTIL);
+            return true;
+        }
+        release(stack);
+        return true;
+    }
+
     /** Gives a jetpack the mode it had before it was held off; true where there was one to give back. */
     public static boolean release(ItemStack stack) {
         CompoundTag own = stack.isEmpty() ? null : stack.getTag();
         if (own == null || !own.contains(HELD)) return false;
         int was = own.getInt(HELD);
         own.remove(HELD);
+        own.remove(HELD_UNTIL);
         CompoundTag at = modeTag(stack);
         if (at == null) return false;
         at.putInt(modeKey(stack), was < 0 || was > DISABLED ? 0 : was);

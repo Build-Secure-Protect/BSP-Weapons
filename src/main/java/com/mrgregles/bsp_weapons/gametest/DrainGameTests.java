@@ -170,4 +170,64 @@ public class DrainGameTests {
         h.assertTrue(!Mekanism.release(pack), "and there is nothing more to give back");
         h.succeed();
     }
+
+    /**
+     * D497: a Mekanism jetpack taken off or passed on while its wearer is grounded keeps the end of its hold on itself and
+     * gets its old mode back once a second after that, in whichever player's inventory it is; if its new holder has set
+     * its mode meanwhile, their mode stays. Driven through the player tick Forge sends (the test's players are not ticked
+     * by the server).
+     */
+    @GameTest(template = EMPTY, batch = "emp_drain", timeoutTicks = 400)
+    public void a_jetpack_taken_off_while_grounded_comes_back_on_afterwards(GameTestHelper h) {
+        Item jetpack = ForgeRegistries.ITEMS.getValue(new ResourceLocation("mekanism", "jetpack"));
+        if (!Mekanism.isLoaded() || jetpack == null || jetpack == Items.AIR) { // without Mekanism: nothing has a hold to end
+            ItemStack gun = pistol("energy_cell");
+            h.assertTrue(!Mekanism.releaseIfOver(gun, Long.MAX_VALUE) && !Mekanism.releaseIfOver(ItemStack.EMPTY, Long.MAX_VALUE), "without Mekanism nothing is touched");
+            h.succeed();
+            return;
+        }
+        ServerPlayer p = TestPlayers.mockServerPlayer(h), q = TestPlayers.mockServerPlayer(h);
+        for (ServerPlayer one : List.of(p, q)) {
+            Vec3 pos = h.absoluteVec(new Vec3(3.5, 2, 3.5));
+            one.moveTo(pos.x, pos.y, pos.z, 0, 0);
+            TestPlayers.setMode(one, GameType.SURVIVAL);
+        }
+        ItemStack kept = new ItemStack(jetpack), given = new ItemStack(jetpack), worn = new ItemStack(jetpack), old = new ItemStack(jetpack);
+        for (ItemStack pack : List.of(kept, given, worn)) pack.getOrCreateTagElement(Mekanism.DATA).putInt(Mekanism.MODE, 1); // hover
+        old.getOrCreateTagElement(Mekanism.DATA).putInt(Mekanism.MODE, Mekanism.DISABLED); // held off by a build before the end was marked: no end on it
+        old.getOrCreateTag().putInt(Mekanism.HELD, 1);
+        q.getInventory().setItem(10, old);
+        int ticks = Grounding.ticks();
+        p.setItemSlot(EquipmentSlot.CHEST, kept);
+        long start = h.getLevel().getGameTime();
+        h.assertTrue(Disruption.apply(p, null, 60) && Grounding.grounded(p), "the hit grounds its wearer");
+        h.assertTrue(kept.getTagElement(Mekanism.DATA).getInt(Mekanism.MODE) == Mekanism.DISABLED && kept.getTag().getLong(Mekanism.HELD_UNTIL) == start + ticks, "the worn jetpack is held off and marked with the end of its hold");
+
+        // taken off into its wearer's pack; a second one put on, held, and handed to another player, who switches it on
+        p.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        p.getInventory().setItem(9, kept); // into the wearer's pack: setItem keeps this very stack, where add would store a copy
+        p.setItemSlot(EquipmentSlot.CHEST, given);
+        Grounding.tick(p);
+        h.assertTrue(given.getTagElement(Mekanism.DATA).getInt(Mekanism.MODE) == Mekanism.DISABLED && given.getTag().getLong(Mekanism.HELD_UNTIL) == start + ticks, "the second, put on, is held off too");
+        p.setItemSlot(EquipmentSlot.CHEST, worn); // a third is put on and kept on
+        q.getInventory().setItem(9, given); // handed to another player
+        given.getTagElement(Mekanism.DATA).putInt(Mekanism.MODE, 0); // its new holder switches it on
+
+        h.succeedWhen(() -> {
+            long now = h.getLevel().getGameTime();
+            for (ServerPlayer one : List.of(p, q)) Grounding.onPlayerTick(new net.minecraftforge.event.TickEvent.PlayerTickEvent(net.minecraftforge.event.TickEvent.Phase.END, one));
+            if (now < start + ticks) {
+                h.assertTrue(worn.getTagElement(Mekanism.DATA).getInt(Mekanism.MODE) == Mekanism.DISABLED && worn.getTag().getLong(Mekanism.HELD_UNTIL) == start + ticks, "the one worn stays off for the whole hold, the scan of its wearer's inventory notwithstanding, at " + (now - start));
+                h.assertTrue(kept.getTagElement(Mekanism.DATA).getInt(Mekanism.MODE) == Mekanism.DISABLED && kept.getTag().contains(Mekanism.HELD), "the one in the pack stays off while the hold lasts, at " + (now - start));
+                h.assertTrue(given.getTag().contains(Mekanism.HELD), "and the one handed on keeps its mark till then, at " + (now - start));
+                h.fail("not yet over at " + (now - start));
+            }
+            h.assertTrue(kept.getTagElement(Mekanism.DATA).getInt(Mekanism.MODE) == 1 && !kept.getTag().contains(Mekanism.HELD) && !kept.getTag().contains(Mekanism.HELD_UNTIL), "afterwards the one in the pack hovers as before, at " + (now - start));
+            h.assertTrue(given.getTagElement(Mekanism.DATA).getInt(Mekanism.MODE) == 0 && !given.getTag().contains(Mekanism.HELD) && !given.getTag().contains(Mekanism.HELD_UNTIL), "and the one handed on keeps the mode its new holder set, at " + (now - start));
+            h.assertTrue(worn.getTagElement(Mekanism.DATA).getInt(Mekanism.MODE) == 1 && !worn.getTag().contains(Mekanism.HELD) && !worn.getTag().contains(Mekanism.HELD_UNTIL), "the one worn hovers again at the end");
+            h.assertTrue(old.getTagElement(Mekanism.DATA).getInt(Mekanism.MODE) == 1 && !old.getTag().contains(Mekanism.HELD), "and the one with an old mark and no end is freed");
+            h.assertTrue(p.getInventory().getItem(9) == kept && q.getInventory().getItem(9) == given && q.getInventory().getItem(10) == old && p.getItemBySlot(EquipmentSlot.CHEST) == worn, "the stacks looked at are the ones in the inventories");
+            h.assertTrue(now - start <= ticks + 20, "within a second of the end: " + (now - start));
+        });
+    }
 }

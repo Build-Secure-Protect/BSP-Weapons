@@ -8,6 +8,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -78,12 +79,12 @@ public final class Grounding {
             ItemStack stack = player.getItemBySlot(slot);
             if (stack.isEmpty()) continue;
             if (left > 0 && slot.getType() == EquipmentSlot.Type.ARMOR && stack.is(GROUNDED) && !player.getCooldowns().isOnCooldown(stack.getItem())) player.getCooldowns().addCooldown(stack.getItem(), left);
-            if (slot.getType() == EquipmentSlot.Type.ARMOR) Mekanism.holdOff(stack);
+            if (slot.getType() == EquipmentSlot.Type.ARMOR && until != null) Mekanism.holdOff(stack, until);
             if (stack.is(EMPTIED)) stack.getCapability(ForgeCapabilities.ENERGY).ifPresent(store -> EmpDrain.drain(store, 1));
         }
         for (ItemStack stack : Curios.worn(player)) {
             if (left > 0 && stack.is(GROUNDED) && !player.getCooldowns().isOnCooldown(stack.getItem())) player.getCooldowns().addCooldown(stack.getItem(), left);
-            Mekanism.holdOff(stack);
+            if (until != null) Mekanism.holdOff(stack, until);
             if (stack.is(EMPTIED)) stack.getCapability(ForgeCapabilities.ENERGY).ifPresent(store -> EmpDrain.drain(store, 1));
         }
     }
@@ -97,8 +98,21 @@ public final class Grounding {
     }
 
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide || HELD.isEmpty()) return;
-        tick(event.player);
+        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide) return;
+        Player player = event.player;
+        if (!HELD.isEmpty()) tick(player);
+        if ((player.level().getGameTime() + player.getId()) % 20 == 0) releaseStray(player);
+    }
+
+    /**
+     * Once a second for every player: a Mekanism jetpack anywhere in their inventory, worn or carried, whose hold is over
+     * gets its old mode back, so one taken off or passed on while its wearer was grounded comes back on (D497).
+     */
+    public static void releaseStray(Player player) {
+        long now = player.level().getGameTime();
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) Mekanism.releaseIfOver(inventory.getItem(i), now);
+        for (ItemStack stack : Curios.worn(player)) Mekanism.releaseIfOver(stack, now);
     }
 
     /** What a held player's tick does; nothing for anyone else. */
