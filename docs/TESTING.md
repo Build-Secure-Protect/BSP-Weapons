@@ -1089,3 +1089,11 @@ Headless: 240 required GameTests in all, three more (`cables_are_stopped_on_top_
 - [ ] Fill a line of Universal Cables, Powah Energy Cables or Thermal Energy Ducts from a cell outside the burst and set a burst off over them: the cables lose no energy.
 - [ ] A Flux Plug or Point, a Crafts & Additions connector and an XNet connector in a burst are stopped and emptied like machines.
 - [ ] A Faraday Warden with Ring I near a cable and no machine: a burst stops the cable for seven seconds and the Warden keeps its charges.
+
+## 2026-12-17: the recipe pages on cables (unreleased)
+
+Headless: 241 required GameTests in all, one more (`the_recipe_pages_tell_of_cables`), which reads the shipped English texts. Not seen in a client.
+
+- [ ] In JEI, the Arc Grenade's and the Arc Disruptor's information pages say "Energy cables in the burst stop for ten seconds too, and lose nothing.", and the Faraday Warden's says "It also shortens the stop of the energy cables it covers, without spending a charge."; each page still fits its JEI pages without a cut word.
+
+- Headless only: the test of a ball flying into a machine fires its balls once the ground they cross is running, since a shot ends without a burst where the server is not running the world; it had failed now and then when its ground was still loading.

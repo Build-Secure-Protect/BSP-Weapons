@@ -259,8 +259,12 @@ public class MachineStopGameTests {
         h.succeed();
     }
 
-    /** The whole way: a ball in flight meets a machine and its burst stops and empties it; one whose shooter has gone bursts and leaves it running. */
-    @GameTest(template = EMPTY, batch = "emp_machines_flight", timeoutTicks = 200)
+    /**
+     * The whole way: a ball in flight meets a machine and its burst stops and empties it; one whose shooter has gone bursts and leaves it
+     * running. The balls are fired only once the ground they cross is running: a shot ends without a burst where the server is not
+     * running the world, and the test's ground may still be loading when it starts.
+     */
+    @GameTest(template = EMPTY, batch = "emp_machines_flight", timeoutTicks = 400)
     public void a_ball_that_flies_into_a_machine_stops_and_empties_it_unless_its_shooter_has_gone(GameTestHelper h) {
         TestPlayers.removeMobs(h);
         ServerLevel level = h.getLevel();
@@ -268,22 +272,31 @@ public class MachineStopGameTests {
         WeaponEnhancerBlockEntity hit = enhancer(h, hitAt, 5000), spared = enhancer(h, sparedAt, 5000);
         net.minecraft.world.entity.monster.Zombie shooter = h.spawn(net.minecraft.world.entity.EntityType.HUSK, new BlockPos(3, 2, 4));
         shooter.setNoAi(true);
-        com.mrgregles.bsp_weapons.weapon.PulseEntity ball = new com.mrgregles.bsp_weapons.weapon.PulseEntity(level, shooter, 0, 32, 0x19D3B0, 2, 60);
-        ball.setPos(ball.getX(), h.absoluteVec(new Vec3(0, 2.5, 0)).y, ball.getZ());
-        ball.fly(new Vec3(1, 0, 0));
-        level.addFreshEntity(ball);
-        ServerPlayer gone = TestPlayers.mockServerPlayer(h);
-        Vec3 from = h.absoluteVec(new Vec3(3.5, 2.5, 14.5));
-        gone.moveTo(from.x, from.y - 1.5, from.z, -90f, 0f);
-        com.mrgregles.bsp_weapons.weapon.PulseEntity orphan = new com.mrgregles.bsp_weapons.weapon.PulseEntity(level, gone, 0, 32, 0x19D3B0, 2, 60);
-        orphan.setPos(from.x, from.y, from.z);
-        orphan.fly(new Vec3(1, 0, 0));
-        level.addFreshEntity(orphan);
-        gone.discard(); // the shooter leaves while their ball is in the air
+        com.mrgregles.bsp_weapons.weapon.PulseEntity[] balls = new com.mrgregles.bsp_weapons.weapon.PulseEntity[2];
+        h.onEachTick(() -> {
+            if (balls[0] != null) return;
+            for (int x = 0; x <= 23; x++) for (int z : new int[] {4, 14}) if (!level.isPositionEntityTicking(h.absolutePos(new BlockPos(x, 2, z)))) return;
+            com.mrgregles.bsp_weapons.weapon.PulseEntity ball = new com.mrgregles.bsp_weapons.weapon.PulseEntity(level, shooter, 0, 32, 0x19D3B0, 2, 60);
+            ball.setPos(ball.getX(), h.absoluteVec(new Vec3(0, 2.5, 0)).y, ball.getZ());
+            ball.fly(new Vec3(1, 0, 0));
+            level.addFreshEntity(ball);
+            ServerPlayer gone = TestPlayers.mockServerPlayer(h);
+            Vec3 from = h.absoluteVec(new Vec3(3.5, 2.5, 14.5));
+            gone.moveTo(from.x, from.y - 1.5, from.z, -90f, 0f);
+            com.mrgregles.bsp_weapons.weapon.PulseEntity orphan = new com.mrgregles.bsp_weapons.weapon.PulseEntity(level, gone, 0, 32, 0x19D3B0, 2, 60);
+            orphan.setPos(from.x, from.y, from.z);
+            orphan.fly(new Vec3(1, 0, 0));
+            level.addFreshEntity(orphan);
+            gone.discard(); // the shooter leaves while their ball is in the air
+            balls[0] = ball;
+            balls[1] = orphan;
+        });
         h.succeedWhen(() -> {
-            h.assertTrue(ball.isRemoved() && orphan.isRemoved(), "both balls have landed");
-            h.assertTrue(EmpStops.stopped(level, h.absolutePos(hitAt)) && hit.energy().getEnergyStored() == 0, "the ball met the machine, and its burst stopped and emptied it [stopped " + EmpStops.stopped(level, h.absolutePos(hitAt)) + ", energy " + hit.energy().getEnergyStored()
-                    + ", shooter() " + ball.shooter() + ", owner " + ball.getOwner() + ", husk alive " + shooter.isAlive() + " removed " + shooter.isRemoved() + ", ball at " + h.relativeVec(ball.position()) + "]");
+            com.mrgregles.bsp_weapons.weapon.PulseEntity ball = balls[0], orphan = balls[1];
+            h.assertTrue(ball != null && ball.isRemoved() && orphan.isRemoved(), "both balls are fired and have landed");
+            boolean met = EmpStops.stopped(level, h.absolutePos(hitAt)) && hit.energy().getEnergyStored() == 0;
+            if (!met) h.fail("the ball met the machine, and its burst stopped and emptied it [stopped " + EmpStops.stopped(level, h.absolutePos(hitAt)) + ", energy " + hit.energy().getEnergyStored()
+                    + ", shooter() " + ball.shooter() + ", husk alive " + shooter.isAlive() + ", ball at " + h.relativeVec(ball.position()) + " after " + ball.travelled() + " blocks]");
             h.assertTrue(!EmpStops.stopped(level, h.absolutePos(sparedAt)) && spared.energy().getEnergyStored() == 5000, "the ball whose shooter had gone burst on the other and left it running with its energy");
             shooter.discard();
             h.setBlock(hitAt, Blocks.AIR);

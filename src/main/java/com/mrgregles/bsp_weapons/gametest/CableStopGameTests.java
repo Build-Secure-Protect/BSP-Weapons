@@ -189,4 +189,24 @@ public class CableStopGameTests {
         clear(h, List.of(wardenAt, line, enhancerAt));
         h.succeed();
     }
+
+    @GameTest(template = EMPTY, batch = "emp_cables_text")
+    public void the_recipe_pages_tell_of_cables(GameTestHelper h) {
+        com.google.gson.JsonObject lang;
+        try (var in = CableStopGameTests.class.getResourceAsStream("/assets/" + BspWeapons.MODID + "/lang/en_us.json")) {
+            h.assertTrue(in != null, "the mod ships its English texts");
+            lang = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("the English texts cannot be read", e);
+        }
+        String cables = "Energy cables in the burst stop for ten seconds too, and lose nothing.";
+        for (String key : new String[] {"arc_grenade", "arc_disruptor"}) {
+            h.assertTrue(lang.has("jei." + BspWeapons.MODID + ".info." + key), "the " + key + " page is there");
+            String page = lang.get("jei." + BspWeapons.MODID + ".info." + key).getAsString();
+            h.assertTrue(page.contains(cables), "the " + key + " page says cables stop and lose nothing (D492)");
+        }
+        h.assertTrue(lang.has("jei." + BspWeapons.MODID + ".info.faraday_warden") && lang.get("jei." + BspWeapons.MODID + ".info.faraday_warden").getAsString().contains("It also shortens the stop of the energy cables it covers, without spending a charge."), "the Warden's page says it shortens cables for free (D492)");
+        h.assertTrue(EmpMachines.stopTicks() == 200, "the pages' ten seconds are the burst's at the default config");
+        h.succeed();
+    }
 }
