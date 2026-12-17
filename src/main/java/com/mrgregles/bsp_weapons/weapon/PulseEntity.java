@@ -45,7 +45,11 @@ public class PulseEntity extends LaserBoltEntity implements net.minecraftforge.e
         return fired && owner != null && owner == firedBy && owner instanceof LivingEntity l && l.isAlive() && l.level() == level() ? l : null;
     }
 
-    /** Whether the machines in its burst are acted on: always for a ball nobody fired, and for one that was only while its shooter is still there (see {@link #shooter()}). */
+    /**
+     * Whether the machines in its burst are acted on: always for a ball nobody fired, and for one that was only while its
+     * shooter is still there (see {@link #shooter()}); even then a shooter who is no player acts on none (D494, in
+     * {@code EmpMachines.burst}).
+     */
     public boolean actsOnMachines() {
         return !fired || shooter() != null;
     }

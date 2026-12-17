@@ -111,6 +111,32 @@ public class MachineStopGameTests {
         h.succeed();
     }
 
+    @GameTest(template = EMPTY, batch = "emp_machines_npc")
+    public void a_burst_whose_shooter_is_no_player_stops_no_machine_and_no_cable(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos near = new BlockPos(4, 2, 4), wire = new BlockPos(5, 2, 4);
+        WeaponEnhancerBlockEntity machine = enhancer(h, near, 5000);
+        Block cable = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("mekanism", "basic_universal_cable"));
+        boolean withCable = Mekanism.isLoaded() && cable != null && cable != Blocks.AIR;
+        if (withCable) h.setBlock(wire, cable);
+        Vec3 at = h.absoluteVec(new Vec3(4.5, 4.5, 4.5));
+        net.minecraft.world.entity.monster.Zombie npc = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(10, 2, 10));
+        h.assertTrue(EmpMachines.burst(level, at, 3, npc).isEmpty(), "a mob's burst stops no machine (D494)");
+        h.assertTrue(!EmpStops.stopped(level, h.absolutePos(near)) && machine.energy().getEnergyStored() == 5000, "the machine runs on with all its energy: " + machine.energy().getEnergyStored());
+        if (withCable) h.assertTrue(!EmpStops.stopped(level, h.absolutePos(wire)), "nor is a cable stopped");
+        npc.discard();
+        // unchanged: a burst with no shooter at all still acts on machines (none of this mod's paths makes one: a summoned ball or grenade fades unburst)
+        h.assertTrue(EmpMachines.burst(level, at, 3, null).contains(h.absolutePos(near)) && machine.energy().getEnergyStored() == 0, "a burst nobody fired still stops and empties it");
+        if (withCable) h.assertTrue(EmpStops.stopped(level, h.absolutePos(wire)), "and stops the cable");
+        if (!RegionGuard.installed()) {
+            EmpStops.clear();
+            machine.energy().set(5000);
+            h.assertTrue(EmpMachines.burst(level, at, 3, TestPlayers.mockServerPlayer(h)).contains(h.absolutePos(near)) && machine.energy().getEnergyStored() == 0, "and with no Region Guard a player's does too");
+        }
+        EmpStops.clear();
+        h.succeed();
+    }
+
     @GameTest(template = EMPTY, batch = "emp_machines_mek")
     public void a_mekanism_machine_is_emptied_and_an_energy_cube_loses_a_tenth(GameTestHelper h) {
         Block cube = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("mekanism", "basic_energy_cube")), chamber = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("mekanism", "enrichment_chamber"));
@@ -272,8 +298,9 @@ public class MachineStopGameTests {
         ServerLevel level = h.getLevel();
         BlockPos hitAt = new BlockPos(10, 2, 4), sparedAt = new BlockPos(10, 2, 14);
         WeaponEnhancerBlockEntity hit = enhancer(h, hitAt, 5000), spared = enhancer(h, sparedAt, 5000);
-        net.minecraft.world.entity.monster.Zombie shooter = h.spawn(net.minecraft.world.entity.EntityType.HUSK, new BlockPos(3, 2, 4));
-        shooter.setNoAi(true);
+        ServerPlayer shooter = TestPlayers.mockServerPlayer(h); // a player: a mob's ball would stop no machine (D494)
+        Vec3 stands = h.absoluteVec(new Vec3(3.5, 2, 4.5));
+        shooter.moveTo(stands.x, stands.y, stands.z, -90f, 0f);
         com.mrgregles.bsp_weapons.weapon.PulseEntity[] balls = new com.mrgregles.bsp_weapons.weapon.PulseEntity[2];
         h.onEachTick(() -> {
             if (balls[0] != null) return;
@@ -298,7 +325,7 @@ public class MachineStopGameTests {
             h.assertTrue(ball != null && ball.isRemoved() && orphan.isRemoved(), "both balls are fired and have landed");
             boolean met = EmpStops.stopped(level, h.absolutePos(hitAt)) && hit.energy().getEnergyStored() == 0;
             if (!met) h.fail("the ball met the machine, and its burst stopped and emptied it [stopped " + EmpStops.stopped(level, h.absolutePos(hitAt)) + ", energy " + hit.energy().getEnergyStored()
-                    + ", shooter() " + ball.shooter() + ", husk alive " + shooter.isAlive() + ", ball at " + h.relativeVec(ball.position()) + " after " + ball.travelled() + " blocks]");
+                    + ", shooter() " + ball.shooter() + ", shooter alive " + shooter.isAlive() + ", ball at " + h.relativeVec(ball.position()) + " after " + ball.travelled() + " blocks]");
             h.assertTrue(!EmpStops.stopped(level, h.absolutePos(sparedAt)) && spared.energy().getEnergyStored() == 5000, "the ball whose shooter had gone burst on the other and left it running with its energy");
             shooter.discard();
             h.setBlock(hitAt, Blocks.AIR);

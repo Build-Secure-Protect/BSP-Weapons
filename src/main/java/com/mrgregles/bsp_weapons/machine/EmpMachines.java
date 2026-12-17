@@ -135,17 +135,21 @@ public final class EmpMachines {
     }
 
     private static boolean allowed(ServerLevel level, BlockPos pos, @Nullable LivingEntity shooter) {
-        if (!(shooter instanceof Player player)) return true;
+        if (!(shooter instanceof Player player)) return true; // no shooter at all; a living one that is no player never gets here (see burst)
         if (player.isSpectator() || player.level() != level) return false;
         if (RegionGuard.installed()) return RegionGuard.empAllowed(level, pos, player);
         return !level.getServer().isUnderSpawnProtection(level, pos, player);
     }
 
-    /** Sets the burst off on the blocks round {@code at}. Returns the places of the machines it stopped, nearest first; the cables it stopped are not among them. */
+    /**
+     * Sets the burst off on the blocks round {@code at}. Returns the places of the machines it stopped, nearest first; the
+     * cables it stopped are not among them. A burst whose shooter is no player (a mob or another mod's NPC) acts on no
+     * machine or cable (D494): only a player can be asked whether they may act where a machine stands.
+     */
     public static List<BlockPos> burst(ServerLevel level, Vec3 at, double radius, @Nullable LivingEntity shooter) {
         List<BlockPos> stopped = new ArrayList<>();
         int ticks = stopTicks();
-        if (!(radius > 0) || ticks <= 0) return stopped;
+        if (!(radius > 0) || ticks <= 0 || shooter != null && !(shooter instanceof Player)) return stopped;
         double r = Math.min(com.mrgregles.bsp_weapons.parts.Pattern.Pulse.MAX_BURST, radius);
         AABB box = new AABB(at, at).inflate(r);
         List<BlockEntity> near = new ArrayList<>();

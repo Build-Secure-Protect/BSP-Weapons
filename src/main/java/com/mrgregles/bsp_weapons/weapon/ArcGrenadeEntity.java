@@ -143,7 +143,11 @@ public class ArcGrenadeEntity extends ThrowableItemProjectile {
         return isNoGravity() && getDeltaMovement().lengthSqr() == 0;
     }
 
-    /** Whether the machines in its burst are acted on: always for one nobody threw, and for one that was only while its thrower is still there (see {@link #thrower()}). */
+    /**
+     * Whether the machines in its burst are acted on: always for one nobody threw, and for one that was only while its
+     * thrower is still there (see {@link #thrower()}); even then a thrower who is no player acts on none (D494, in
+     * {@code EmpMachines.burst}).
+     */
     public boolean actsOnMachines() {
         return !thrown || thrower() != null;
     }

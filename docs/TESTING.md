@@ -1111,3 +1111,10 @@ Headless: 242 required GameTests in all, one more (`a_job_whose_engram_leaves_ro
 - [ ] Put the Engram back: the start sound plays (once, however quickly you take it out and put it back again), the bar turns teal and runs on from where it stood, the head moves on from where it stopped (no jump ahead), and four grenades land in the tray.
 - [ ] Hold a job, leave the area until the machine unloads, come back: it is still held and shown held; with the Engram back it finishes.
 - [ ] A second player who opens the screen while the job is held sees the same amber bar, ROLL frame and status line.
+
+## 2026-12-17: a burst fired by no player spares machines (unreleased)
+
+Headless: 243 required GameTests in all, one more (`a_burst_whose_shooter_is_no_player_stops_no_machine_and_no_cable`): a mob's burst stops and empties no machine and, with Mekanism, stops no Universal Cable; a burst nobody fired, and with no Region Guard a player's, still does. The test of a ball flying into a machine now fires it from a player instead of a husk. Not seen in a client.
+
+- [ ] If the pack has a mod whose NPCs can carry and fire an Arc Disruptor, let one fire it at a powered machine: the creatures in the burst are shocked as before and no player is hit, while the machine keeps running and keeps its energy.
+
