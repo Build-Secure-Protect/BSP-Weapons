@@ -1118,3 +1118,8 @@ Headless: 243 required GameTests in all, one more (`a_burst_whose_shooter_is_no_
 
 - [ ] If the pack has a mod whose NPCs can carry and fire an Arc Disruptor, let one fire it at a powered machine: the creatures in the burst are shocked as before and no player is hit, while the machine keeps running and keeps its energy.
 
+## 2026-12-17: a refused shock runs out by its time (unreleased)
+
+Headless: 244 required GameTests in all, one more (`a_refused_shock_runs_out_by_its_time_and_the_other_effects_tick_on`): a player shocked by a husk, which the rules refuse, keeps the shock for its five seconds with no damage, even once the husk is gone, and each of eight other effects loses exactly one tick a tick, the refused second's tick included; a new shock clears the refusal and hurts, and a Shocked put on after a refusal has ended is not held to it. With the old removal put back the test failed at the first refused second, where one of the other effects missed a tick (which one varies from run to run, and in about one run in nine none comes after the shock, so the old fault would pass unseen). Not seen in a client.
+
+- [ ] With BSP-Region Guard, shoot a player outside a PvP-denied region with an Arc Disruptor and let them step inside before the first second: the Shocked icon stays for its five seconds and they are still slowed, but they take no more shock damage, and their other effects (a potion's timer, say) count down without a hitch.

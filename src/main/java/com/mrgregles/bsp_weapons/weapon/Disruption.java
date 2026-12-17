@@ -29,6 +29,8 @@ public final class Disruption {
     public static final String SAFE_UNTIL = "bsp_weapons:emp_safe_until", BY = "bsp_weapons:emp_by";
     /** Beside them, for a spell set by a Disruption with no shock (an EMP Cell's): that Disruption's ticks, which is as long a Disruption as such a spell stops (D440, D444). A whole pulse's spell keeps none and stops every one. */
     public static final String SAFE_FOR = "bsp_weapons:emp_safe_for";
+    /** Beside them: set once a player's shock is refused (the regions say no, or the shooter is no player) to the game time that shock ends; till then it hurts no more and runs out by its time (D496). A new shock from a pulse clears it, and a Shocked put on after that time by anything else is not held to it. */
+    public static final String SHOCK_OFF = "bsp_weapons:emp_shock_off";
 
     private Disruption() {
     }
@@ -106,7 +108,10 @@ public final class Disruption {
         if (shooter != null) data.putUUID(BY, shooter.getUUID());
         else data.remove(BY);
         int shock = softened ? com.mrgregles.bsp_weapons.item.GroundingCharmItem.halved(shockTicks()) : shockTicks();
-        if (whole && shock > 0) target.addEffect(new MobEffectInstance(ModEffects.SHOCKED.get(), shock, 0, false, true, true), shooter);
+        if (whole && shock > 0) {
+            data.remove(SHOCK_OFF); // the new shooter is asked afresh, even where a longer shock still runs and this one does not replace it
+            target.addEffect(new MobEffectInstance(ModEffects.SHOCKED.get(), shock, 0, false, true, true), shooter);
+        }
         if (target instanceof Player player) {
             Scoping.set(player, false, now);
             if (whole) Grounding.ground(player, softened ? com.mrgregles.bsp_weapons.item.GroundingCharmItem.halved(Grounding.ticks()) : Grounding.ticks()); // their jetpack and suit are off for the config's seconds (D379)
@@ -117,18 +122,23 @@ public final class Disruption {
     /**
      * One second's shock. It is the shooter's hit while they are still in this world, asked of the regions like any other
      * between players and stopped for good where they say no; with the shooter gone it hurts as a shock of nobody's.
+     * Stopped, it stays on the thing and runs out by its time, slowing as before but hurting no more: it is never taken
+     * off here, since this runs inside the effect's own tick and taking it off there would skip the thing's other effects
+     * for that tick (D496).
      */
     public static void shock(LivingEntity target) {
         if (!(target.level() instanceof ServerLevel level) || !target.isAlive()) return;
         float amount = WeaponsConfig.EMP_SHOCK_DAMAGE.get().floatValue();
         if (amount <= 0) return;
         CompoundTag data = target.getPersistentData();
+        if (data.getLong(SHOCK_OFF) > level.getGameTime()) return;
         UUID by = data.hasUUID(BY) ? data.getUUID(BY) : null;
         Entity shooter = by == null ? null : level.getEntity(by);
         if (shooter != null && !shooter.isAlive()) shooter = null;
         if (shooter != null && shooter != target && target instanceof Player && (!(shooter instanceof Player attacker)
                 || !RegionGuard.pvpAllowed(level, attacker.blockPosition(), target.blockPosition(), attacker))) {
-            target.removeEffect(ModEffects.SHOCKED.get());
+            MobEffectInstance on = target.getEffect(ModEffects.SHOCKED.get());
+            data.putLong(SHOCK_OFF, level.getGameTime() + (on == null ? 0 : on.getDuration()));
             return;
         }
         DamageSource source = shooter == null ? Damage.named(level, Damage.EMP_SHOCK.location(), null, null) : Damage.named(level, Damage.EMP.location(), shooter, shooter);

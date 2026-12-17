@@ -19,7 +19,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
@@ -218,5 +220,68 @@ public class EmpGameTests {
             stands.forEach(net.minecraft.world.entity.Entity::discard);
             z.discard();
         }).thenSucceed();
+    }
+
+    /**
+     * D496: a shock the rules refuse (here a player shocked by a husk: in the game a mob's burst passes over players and
+     * a single shot adds no shock, but without Region Guard nothing else refuses one, and the refusal is the same) is never
+     * taken off inside its own tick, which would skip the player's other effects for that tick. It stays, hurts no more,
+     * and runs out by its time while every other effect loses one tick a tick; with the husk gone after the refusal it
+     * would hurt as nobody's, so the refusal is seen to hold. A new shock clears the refusal. The
+     * test's player is not in the world, so its effects are ticked here by hand, one tick at a time, and its spawn
+     * safety is ended by hand too, so that it can be hurt.
+     */
+    @GameTest(template = EMPTY, batch = "emp")
+    public void a_refused_shock_runs_out_by_its_time_and_the_other_effects_tick_on(GameTestHelper h) {
+        TestPlayers.removeMobs(h);
+        ServerPlayer p = player(h, new BlockPos(2, 2, 2));
+        Zombie shooter = husk(h, new BlockPos(6, 2, 6));
+        // a new player cannot be hurt for its first three seconds, which only the full player tick counts down: end them, so "hurt nobody" means something
+        try {
+            java.lang.reflect.Field spawnSafe = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+            spawnSafe.setAccessible(true);
+            spawnSafe.setInt(p, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException("the test cannot end its player's spawn safety", e);
+        }
+        MobEffect[] others = {MobEffects.NIGHT_VISION, MobEffects.LUCK, MobEffects.GLOWING, MobEffects.DIG_SPEED,
+                MobEffects.WATER_BREATHING, MobEffects.FIRE_RESISTANCE, MobEffects.INVISIBILITY, MobEffects.SLOW_FALLING};
+        for (MobEffect e : others) p.addEffect(new MobEffectInstance(e, 400, 0, false, false, false));
+        float health = p.getHealth();
+        h.assertTrue(Disruption.apply(p, shooter, 60) && p.getEffect(ModEffects.SHOCKED.get()).getDuration() == 100, "the hit takes, with five seconds of shock");
+        h.assertTrue(!p.getPersistentData().contains(Disruption.SHOCK_OFF), "and the shock is not yet refused");
+
+        for (int i = 1; i <= 100; i++) {
+            p.baseTick();
+            for (MobEffect e : others) {
+                MobEffectInstance on = p.getEffect(e);
+                h.assertTrue(on != null && on.getDuration() == 400 - i, "after tick " + i + " " + e.getDescriptionId() + " has lost one tick a tick: " + on);
+            }
+            MobEffectInstance shock = p.getEffect(ModEffects.SHOCKED.get());
+            if (i < 100) h.assertTrue(shock != null && shock.getDuration() == 100 - i, "after tick " + i + " the shock is still on, running out: " + shock);
+            else h.assertTrue(shock == null, "after its five seconds the shock has run out: " + shock);
+            h.assertTrue(p.getHealth() == health, "after tick " + i + " the refused shock has hurt nobody: " + p.getHealth());
+            if (i == 20) {
+                h.assertTrue(p.getPersistentData().getLong(Disruption.SHOCK_OFF) == h.getLevel().getGameTime() + 81, "by its first second the shock is refused till it ends: " + p.getPersistentData().getLong(Disruption.SHOCK_OFF));
+                shooter.discard(); // from here a shock that was not held to its refusal would hurt as nobody's
+            }
+        }
+        h.assertTrue(!Disruption.disrupted(p), "the Disruption ran its three seconds too");
+
+        // a new shock, nobody's, is not refused and hurts
+        p.getPersistentData().remove(Disruption.SAFE_UNTIL);
+        h.assertTrue(Disruption.apply(p, null, 60) && !p.getPersistentData().contains(Disruption.SHOCK_OFF), "a new shock clears the refusal");
+        for (int i = 1; i <= 20; i++) p.baseTick();
+        h.assertTrue(p.getHealth() < health, "and its first second hurts: " + p.getHealth() + " of " + health);
+        p.removeEffect(ModEffects.SHOCKED.get());
+
+        // a refusal whose time is past holds no Shocked put on by anything else (an operator's /effect, say)
+        p.getPersistentData().putLong(Disruption.SHOCK_OFF, h.getLevel().getGameTime());
+        p.setHealth(p.getMaxHealth());
+        p.invulnerableTime = 0; // a player's cooldown after a hurt is counted down only in the full player tick
+        p.addEffect(new MobEffectInstance(ModEffects.SHOCKED.get(), 40, 0, false, true, true));
+        for (int i = 1; i <= 20; i++) p.baseTick();
+        h.assertTrue(p.getHealth() < p.getMaxHealth(), "a later Shocked is not held to a refusal that has ended: " + p.getHealth());
+        h.succeed();
     }
 }
