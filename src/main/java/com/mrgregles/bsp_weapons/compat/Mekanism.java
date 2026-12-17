@@ -79,6 +79,16 @@ public final class Mekanism {
         }
     }
 
+    /** The kind every Universal Cable is, Mekanism's own tiers and any an addon adds to them; read by name, so nothing past the api is linked. */
+    private static final String UNIVERSAL_CABLE = "mekanism.common.tile.transmitter.TileEntityUniversalCable";
+
+    /** Whether the block is one of Mekanism's Universal Cables, of any tier (D485). */
+    public static boolean isCable(net.minecraft.world.level.block.entity.BlockEntity be) {
+        if (!isLoaded() || be == null) return false;
+        for (Class<?> c = be.getClass(); c != null; c = c.getSuperclass()) if (UNIVERSAL_CABLE.equals(c.getName())) return true;
+        return false;
+    }
+
     /** Whether Mekanism keeps energy in the block: one of its machines, cubes or turrets. */
     public static boolean holdsEnergy(net.minecraft.world.level.block.entity.BlockEntity be) {
         if (!isLoaded()) return false;

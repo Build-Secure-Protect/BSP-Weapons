@@ -1080,3 +1080,12 @@ Headless: 237 required GameTests in all, one more (`a_dead_throwers_grenade_and_
 - [ ] Throw a grenade at a wall and then onto a bell: the bell rings once, when it is hit.
 
 - Headless only: the test server turns natural mob spawning off along with daylight, so a monster that wanders into a test's shot at midnight cannot fail it; a game's own server is untouched.
+
+## 2026-12-17: energy cables in an EMP's burst (unreleased)
+
+Headless: 240 required GameTests in all, three more (`cables_are_stopped_on_top_of_the_64_machines_and_take_none_of_their_places`, which also checks that a spectator's burst stops no cable, `a_burst_stops_no_more_than_256_cables_the_nearest_first`, `a_warden_shortens_a_cables_stop_and_only_machines_spend_its_charge`), which try Mekanism's Universal Cables in the run with Mekanism (`-PwithMek`); without it they check only that a furnace and an Enhancer are no cables. Thermal's, Powah's and Ender IO's cables are not in the test run: they are cables only by the tag. That a cable keeps its energy is not tested headless: a lone Universal Cable takes no energy in a test. Not tried in a client, on Mohist or in single player.
+
+- [ ] Build a room of a dozen machines joined by Universal Cables, with cables running past and under them, and throw an Arc Grenade into the middle: every machine within four blocks stops and is emptied, as many as there are, however many cables lie nearer.
+- [ ] Fill a line of Universal Cables, Powah Energy Cables or Thermal Energy Ducts from a cell outside the burst and set a burst off over them: the cables lose no energy.
+- [ ] A Flux Plug or Point, a Crafts & Additions connector and an XNet connector in a burst are stopped and emptied like machines.
+- [ ] A Faraday Warden with Ring I near a cable and no machine: a burst stops the cable for seven seconds and the Warden keeps its charges.

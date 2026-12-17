@@ -1,0 +1,77 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "mekanism:basic_universal_cable",
+      "required": false
+    },
+    {
+      "id": "mekanism:advanced_universal_cable",
+      "required": false
+    },
+    {
+      "id": "mekanism:elite_universal_cable",
+      "required": false
+    },
+    {
+      "id": "mekanism:ultimate_universal_cable",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:overclocked_universal_cable",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:quantum_universal_cable",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:dense_universal_cable",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:multiversal_universal_cable",
+      "required": false
+    },
+    {
+      "id": "evolvedmekanism:creative_universal_cable",
+      "required": false
+    },
+    {
+      "id": "thermal:energy_duct",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cable_starter",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cable_basic",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cable_hardened",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cable_blazing",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cable_niotic",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cable_spirited",
+      "required": false
+    },
+    {
+      "id": "powah:energy_cable_nitro",
+      "required": false
+    },
+    {
+      "id": "enderio:conduit",
+      "required": false
+    }
+  ]
+}

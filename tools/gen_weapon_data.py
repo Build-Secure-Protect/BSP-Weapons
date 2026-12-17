@@ -494,6 +494,14 @@ EMP_PROOF = ['bsp_core:shatter_totem', 'bsp_core:anti_totem', 'bsp_core:decoy_to
 BATTERIES = ['mekanism:basic_energy_cube', 'mekanism:advanced_energy_cube', 'mekanism:elite_energy_cube', 'mekanism:ultimate_energy_cube', 'mekanism:creative_energy_cube', 'mekanism:induction_port', 'evolvedmekanism:overclocked_energy_cube', 'evolvedmekanism:quantum_energy_cube', 'evolvedmekanism:dense_energy_cube', 'evolvedmekanism:multiversal_energy_cube', 'thermal:energy_cell', 'powah:energy_cell_starter', 'powah:energy_cell_basic', 'powah:energy_cell_hardened', 'powah:energy_cell_blazing', 'powah:energy_cell_niotic', 'powah:energy_cell_spirited', 'powah:energy_cell_nitro', 'powah:energy_cell_creative', 'powah:ender_cell_starter', 'powah:ender_cell_basic', 'powah:ender_cell_hardened', 'powah:ender_cell_blazing', 'powah:ender_cell_niotic', 'powah:ender_cell_spirited', 'powah:ender_cell_nitro', 'enderio:basic_capacitor_bank', 'enderio:advanced_capacitor_bank', 'enderio:vibrant_capacitor_bank', 'rftoolspower:cell1', 'rftoolspower:cell2', 'rftoolspower:cell3', 'rftoolspower:dimensionalcell_simple', 'rftoolspower:dimensionalcell', 'rftoolspower:dimensionalcell_advanced', 'rftoolspower:dimensionalcell_creative', 'fluxnetworks:basic_flux_storage', 'fluxnetworks:herculean_flux_storage', 'fluxnetworks:gargantuan_flux_storage', 'ae2:energy_cell', 'ae2:dense_energy_cell', 'ae2:creative_energy_cell', 'megacells:mega_energy_cell', 'electrodynamics:batterybox', 'electrodynamics:lithiumbatterybox', 'electrodynamics:carbynebatterybox', 'createaddition:accumulator', 'createaddition:modular_accumulator', 'integrateddynamics:energy_battery', 'integrateddynamics:energy_battery_creative', 'wormhole:basic_energy_cell', 'wormhole:advanced_energy_cell', 'wormhole:creative_energy_cell', 'nuclearscience:quantumcapacitor', 'railcraft:nickel_iron_battery', 'railcraft:nickel_zinc_battery', 'railcraft:zinc_carbon_battery', 'railcraft:zinc_silver_battery']
 
 
+# D484, D485: the pack's energy cables, each read in its jar to offer Forge energy (Mekanism's are known by their kind as
+# well, so an addon's tiers need no line). A burst stops the nearest 256 in reach on top of its 64 machines and drains
+# none; a block also in emp_proof or batteries is never a cable.
+# Left out: endpoints that keep a store (Flux Plug and Point, Crafts & Additions' connectors, XNet's connectors) are
+# machines (D486); Electrodynamics' wires carry Voltaic's own energy, not Forge's
+CABLES = ['mekanism:basic_universal_cable', 'mekanism:advanced_universal_cable', 'mekanism:elite_universal_cable', 'mekanism:ultimate_universal_cable', 'evolvedmekanism:overclocked_universal_cable', 'evolvedmekanism:quantum_universal_cable', 'evolvedmekanism:dense_universal_cable', 'evolvedmekanism:multiversal_universal_cable', 'evolvedmekanism:creative_universal_cable', 'thermal:energy_duct', 'powah:energy_cable_starter', 'powah:energy_cable_basic', 'powah:energy_cable_hardened', 'powah:energy_cable_blazing', 'powah:energy_cable_niotic', 'powah:energy_cable_spirited', 'powah:energy_cable_nitro', 'enderio:conduit']
+
+
 def main():
     LOOT.mkdir(parents=True, exist_ok=True)
     (LOOT / "weapon_assembler.json").write_text(json.dumps({
@@ -562,7 +570,8 @@ def main():
     (proof / "emp_proof.json").write_text(json.dumps({"replace": False, "values": [{"id": i, "required": False} for i in EMP_PROOF] + ["bsp_weapons:faraday_warden"]}, indent=2) + "\n")  # D412: nor a Warden
     # D407, D426: the pack's energy storage blocks, which lose a tenth of what they hold to a burst where a machine loses all
     (proof / "batteries.json").write_text(json.dumps({"replace": False, "values": [{"id": i, "required": False} for i in BATTERIES]}, indent=2) + "\n")
-    print("block tags: 3")
+    (proof / "cables.json").write_text(json.dumps({"replace": False, "values": [{"id": i, "required": False} for i in CABLES]}, indent=2) + "\n")
+    print("block tags: 4")
     # BSP-Core declares no forge ingot tags for its metals (request WP-R3 asks it to); until then this mod declares them
     ingot_tags = Path(__file__).resolve().parent.parent / "src/main/resources/data/forge/tags/items/ingots"
     ingot_tags.mkdir(parents=True, exist_ok=True)

@@ -45,12 +45,21 @@ import java.util.Set;
  * asked. Create's kinetic blocks hold no energy and so are no machines here. A machine that a Faraday Warden covers
  * ({@link Warding}) is stopped for the Warden's shorter time and still loses its energy; each Warden that answers a
  * burst spends one charge for it, however many machines it covered; a Warden itself is never stopped.
+ * <p>
+ * An energy cable is no machine (D484 to D489): a block in the tag {@code bsp_weapons:cables} that offers energy, or
+ * one of Mekanism's Universal Cables of any tier. Every cable in reach, the nearest first and no more than
+ * {@link #MAX_CABLES} a burst, is stopped on top of the machines and uses none of their places; none is drained. A
+ * stop holds back only a cable whose mod moves energy in the cable's own tick. A Warden covering a cable shortens its
+ * stop, but only machines spend its charge.
  */
 public final class EmpMachines {
     public static final TagKey<Block> PROOF = TagKey.create(Registries.BLOCK, new ResourceLocation(BspWeapons.MODID, "emp_proof"));
     public static final TagKey<Block> BATTERIES = TagKey.create(Registries.BLOCK, new ResourceLocation(BspWeapons.MODID, "batteries"));
-    /** The most blocks one burst acts on. */
+    public static final TagKey<Block> CABLES = TagKey.create(Registries.BLOCK, new ResourceLocation(BspWeapons.MODID, "cables"));
+    /** The most machines one burst acts on. */
     public static final int MAX_BLOCKS = 64;
+    /** The most cables one burst stops, on top of its machines (D488). */
+    public static final int MAX_CABLES = 256;
 
     private EmpMachines() {
     }
@@ -78,11 +87,26 @@ public final class EmpMachines {
         return found;
     }
 
-    /** Whether the block is a machine an EMP acts on. */
+    /** Whether the block is a machine an EMP acts on: one that holds energy and is no cable. */
     public static boolean isMachine(BlockEntity be) {
         BlockState state = be.getBlockState();
         if (state.is(PROOF) || be instanceof FaradayWardenBlockEntity) return false;
+        if (isCable(be)) return false;
         return ours(state) || Mekanism.holdsEnergy(be) || !stores(be).isEmpty();
+    }
+
+    /** Whether the block is an energy cable an EMP stops but never drains (D484, D485): a Mekanism Universal Cable, or a block in the tag that offers energy. */
+    public static boolean isCable(BlockEntity be) {
+        if (!cableKind(be)) return false;
+        if (Mekanism.isCable(be)) return true;
+        return !stores(be).isEmpty() || Mekanism.holdsEnergy(be); // a conduit bundle with no energy conduit in it is no cable
+    }
+
+    /** Whether the block is of a cable's kind, before asking whether it offers energy: never a proof block, a Warden, one of ours or a battery, whatever the tags say. */
+    private static boolean cableKind(BlockEntity be) {
+        BlockState state = be.getBlockState();
+        if (state.is(PROOF) || state.is(BATTERIES) || be instanceof FaradayWardenBlockEntity || ours(state)) return false;
+        return state.is(CABLES) || Mekanism.isCable(be);
     }
 
     /** Takes {@code share} of a machine's energy wherever it lets it be taken. Returns whether any went. */
@@ -117,7 +141,7 @@ public final class EmpMachines {
         return !level.getServer().isUnderSpawnProtection(level, pos, player);
     }
 
-    /** Sets the burst off on the blocks round {@code at}. Returns the places of the machines it stopped, nearest first. */
+    /** Sets the burst off on the blocks round {@code at}. Returns the places of the machines it stopped, nearest first; the cables it stopped are not among them. */
     public static List<BlockPos> burst(ServerLevel level, Vec3 at, double radius, @Nullable LivingEntity shooter) {
         List<BlockPos> stopped = new ArrayList<>();
         int ticks = stopTicks();
@@ -140,12 +164,23 @@ public final class EmpMachines {
             }
         }
         near.sort(Comparator.comparingDouble(be -> distance(at, be.getBlockPos())));
-        int acted = 0, tried = 0;
+        int acted = 0, tried = 0, cables = 0, cablesTried = 0;
         Set<FaradayWardenBlockEntity> answered = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
         Shared shared = new Shared();
         for (BlockEntity be : near) {
-            if (acted >= MAX_BLOCKS || tried >= MAX_BLOCKS * 4) break;
-            if (!isMachine(be)) continue;
+            boolean machinesDone = acted >= MAX_BLOCKS || tried >= MAX_BLOCKS * 4, cablesDone = cables >= MAX_CABLES || cablesTried >= MAX_CABLES * 4;
+            if (machinesDone && cablesDone) break;
+            if (cableKind(be)) { // on top of the machines, never drained (D484, D487); a block of a cable's kind is never a machine
+                if (cablesDone || !isCable(be)) continue;
+                cablesTried++;
+                BlockPos pos = be.getBlockPos();
+                if (!allowed(level, pos, shooter)) continue;
+                cables++;
+                FaradayWardenBlockEntity warden = wardens.isEmpty() ? null : Warding.answering(wardens, pos);
+                EmpStops.stop(level, pos, warden != null && warden.stopTicks() < ticks ? warden.stopTicks() : ticks); // a Warden shortens it and is paid nothing for it (D489)
+                continue;
+            }
+            if (machinesDone || !isMachine(be)) continue;
             tried++;
             BlockPos pos = be.getBlockPos();
             if (!allowed(level, pos, shooter)) continue; // a machine the shooter may not touch uses up nothing of the burst
