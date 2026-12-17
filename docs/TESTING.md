@@ -1101,3 +1101,13 @@ Headless: 241 required GameTests in all, one more (`the_recipe_pages_tell_of_cab
 ## 2026-12-17: tests wait for their ground (unreleased)
 
 Headless only, nothing to see in a client: 241 required GameTests, none added. A shot ends where the server is not running the world, and a grenade, an arrow or a test dummy stands still there, while a test's ground can come up a few ticks after the test starts. 53 tests that fire, throw or move something across their area now begin once all of their ground is running (`TestGround.whenRunning`); seven more, which fire along one lane, already waited for that lane's ground and keep doing so. In a first run seven of the 53 had started on ground still coming up, by 2 to 19 ticks.
+
+## 2026-12-17: a Fabricator job held for its Engram (unreleased)
+
+Headless: 242 required GameTests in all, one more (`a_job_whose_engram_leaves_roll_shows_as_held_and_goes_on_when_it_is_back`): with the Engram out the job is held, clients are sent that once and told which Engram it needs, its time and the progress a client runs on both stand, and nothing more is sent or heard; with it back the job runs again and the start is heard once more, but not again when the Engram goes out and back within the second; four grenades reach OUT. The amber look is not seen in a client.
+
+- [ ] Start an Arc Grenade job and take the Engram out of ROLL half way: the head stops over the bed where it was, the nozzle goes dark, no sparks fly, and the console's lamp blinks amber twice a second; the half-made grenades stay on the bed.
+- [ ] On the screen meanwhile: the progress bar is amber and reads, say, "55% held" inside the bar without touching its edges; the ROLL slot's frame blinks amber with the Engram's outline in it; the status line, in amber, reads "Waiting for the Arc Grenade Engram in ROLL."; MAKE stays grey.
+- [ ] Put the Engram back: the start sound plays (once, however quickly you take it out and put it back again), the bar turns teal and runs on from where it stood, the head moves on from where it stopped (no jump ahead), and four grenades land in the tray.
+- [ ] Hold a job, leave the area until the machine unloads, come back: it is still held and shown held; with the Engram back it finishes.
+- [ ] A second player who opens the screen while the job is held sees the same amber bar, ROLL frame and status line.

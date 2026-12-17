@@ -47,13 +47,15 @@ import java.util.Locale;
  * worked out when a slot, the charge, the row, the tab, the scroll or the progress changes, not every frame.
  */
 public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabricatorMenu> {
-    private static final int PANEL = 0xFF10151C, SLOT = 0xFF0C0E12, DIM = 0xFF2A2F3A, MUTED = 0xFF9AA3B5, TEXT = 0xFFE6EBF2, TEAL = 0xFF19D3B0, GOLD = 0xFFFFD23A, VIOLET = 0xFFB58CFF, RED = 0xFFFF6B5C, FAINT = 0xFF3A4150, EMPTY = 0xFF1A1F27, CHOSEN = 0xFF15202A;
+    private static final int PANEL = 0xFF10151C, SLOT = 0xFF0C0E12, DIM = 0xFF2A2F3A, MUTED = 0xFF9AA3B5, TEXT = 0xFFE6EBF2, TEAL = 0xFF19D3B0, GOLD = 0xFFFFD23A, VIOLET = 0xFFB58CFF, RED = 0xFFFF6B5C, AMBER = 0xFFFFB020, FAINT = 0xFF3A4150, EMPTY = 0xFF1A1F27, CHOSEN = 0xFF15202A;
     private static final int GLYPH_METAL = 0xFF7D97B0, GLYPH_GOLD = 0xFFD9B23A, GLYPH_GUNMETAL = 0xFF2E343D, GLYPH_DARK = 0xFF14181E, GLYPH_LIGHT = 0xFF5A6270, GLYPH_GLASS = 0xFF8AE8DC, GLYPH_LAPIS = 0xFF2A4AC8, GLYPH_RED = 0xFFE03A3A, GLYPH_GEM = 0xFF6AF0E8;
     private static final int TABS_X = 133, TABS_Y = 5, TAB_W = 40, TAB_STEP = 41, TAB_H = 12;
     private static final int LIST_X = 6, LIST_Y = 24, LIST_W = 124, LIST_H = 122, ROW_X = 10, ROW_Y = 29, ROW_W = 114, ROW_H = 11, ROWS = 10, BAR_X = 126, BAR_Y = 26, BAR_H = 118;
     private static final int RIGHT_X = 134, NAME_W = 150, NEEDS_Y = 38, GHOST_X = 166, NEED_TEXT_X = 202, NEED_W = 84;
     /** The progress bar's box; a click on it opens the machine's recipe pages where a recipe viewer is installed (D131). */
     public static final int PROGRESS_X = 252, PROGRESS_Y = 100, PROGRESS_W = 44, PROGRESS_H = 14;
+    /** The gap between a held job's percentage and the word "held", narrower than a space so both fit the bar clear of its frame. */
+    private static final int HELD_GAP = 2;
     private static final int GAUGE_X = 290, GAUGE_Y = 24, GAUGE_W = 8, GAUGE_H = 40;
     private static final int MAKE_X = 134, MAKE_Y = 100, MAKE_W = 40, KEY_H = 14, PRICE_X = 180, ODDS_Y = 116, STATUS_Y = 126, STATUS_ROW = 10, STATUS_ROWS = 2, STATUS_W = 162, LABEL_W = 46;
     private static final String[] SLOT_KEYS = {"material", "roll", "extra", "out"};
@@ -67,7 +69,8 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
     private Job.Tab tab = Job.Tab.PARTS;
     private int scroll, lastEnergy = -1, lastChosen = -2, lastLeft = -1, lastTotal = -1, lastCycle = -1, lastScroll = -1, chosenRow = -1;
     private Job.Tab lastTab;
-    private boolean first = true, canMake, statusBad, working, rolls;
+    private boolean first = true, canMake, statusBad, working, rolls, held, lastHeld, statusHeld;
+    private String heldWord = "";
     private String title = "", makeLabel = "", feLabel = "", needsLabel = "", nameText = "", priceText = "", oddsText = "", progressText = "", need1Text = "", need2Text = "", need1Count = "", need2Count = "";
     /** The status, wrapped to at most {@link #STATUS_ROWS} rows. */
     private List<net.minecraft.util.FormattedCharSequence> status = List.of();
@@ -123,10 +126,10 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         }
         int stored = menu.energyStored(), capacity = Math.max(1, menu.energyCapacity()), chosen = menu.chosenIndex(), left = menu.ticksLeft(), total = menu.ticksTotal();
         int cycleIndex = level == null ? 0 : (int) ((level.getGameTime() / 20) % Math.max(1, cycle.size()));
-        boolean jobChanged = first || chosen != lastChosen;
-        if (stored != lastEnergy || jobChanged || left != lastLeft || total != lastTotal || tab != lastTab || scroll != lastScroll) {
+        boolean jobChanged = first || chosen != lastChosen, nowHeld = total > 0 && menu.blockEntity().held();
+        if (stored != lastEnergy || jobChanged || left != lastLeft || total != lastTotal || tab != lastTab || scroll != lastScroll || nowHeld != lastHeld) {
             changed = true;
-            lastEnergy = stored; lastChosen = chosen; lastLeft = left; lastTotal = total;
+            lastEnergy = stored; lastChosen = chosen; lastLeft = left; lastTotal = total; lastHeld = nowHeld;
         }
         if (!changed) {
             if (cycleIndex != lastCycle) { lastCycle = cycleIndex; applyCycle(cycleIndex); }
@@ -154,8 +157,16 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         gaugeFill = (int) Math.round((GAUGE_H - 2) * Math.min(1.0, (double) stored / capacity));
         // the job
         working = total > 0;
+        held = working && nowHeld;
         progressFill = working ? (int) Math.round((PROGRESS_W - 2) * (1.0 - (double) left / Math.max(1, total))) : 0;
-        progressText = working ? Math.round(100.0 * (1.0 - (double) left / Math.max(1, total))) + "%" : "";
+        long pct = Math.round(100.0 * (1.0 - (double) left / Math.max(1, total)));
+        progressText = working ? pct + "%" : "";
+        heldWord = "";
+        if (held) {                                                                   // "55% held" with a narrow gap, clear of the frame, or the percentage alone where the word will not fit
+            String word = Component.translatable("gui." + BspWeapons.MODID + ".fabricator.held_word").getString();
+            if (font.width(progressText) - 1 + HELD_GAP + font.width(word) - 1 <= PROGRESS_W - 4) heldWord = word;
+        }
+        statusHeld = false;
         boolean engram = job != null && tab == Job.Tab.ENGRAM;
         for (int i = 0; i < Fabricating.SLOTS; i++) slotLabels[i] = Text.cut(font, Component.translatable("slot." + BspWeapons.MODID + "." + (i == Fabricating.EXTRA && engram ? "blank" : SLOT_KEYS[i])), LABEL_W);
         rolls = job != null && job.rolls();
@@ -180,7 +191,11 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
                 final int t = Math.max(1, totalOdds);
                 oddsText = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".fabricator.odds", pct(c, Rarity.NORMAL, t), pct(c, Rarity.RARE, t), pct(c, Rarity.EPIC, t), pct(c, Rarity.S, t)), STATUS_W);
             }
-            if (working) {
+            if (held) {
+                net.minecraft.world.item.Item needs = menu.blockEntity().heldFor();
+                canMake = false; statusBad = false; statusHeld = true;
+                status = wrap(Component.translatable("gui." + BspWeapons.MODID + ".fabricator.held", needs == null ? Component.translatable("gui." + BspWeapons.MODID + ".fabricator.its_engram") : needs.getDescription()));
+            } else if (working) {
                 canMake = false; statusBad = false;
                 status = wrap(Component.translatable("gui." + BspWeapons.MODID + ".fabricator.working", Fabricating.name(job, level), String.format(Locale.ROOT, "%.1f", left / 20.0)));
             } else {
@@ -372,17 +387,23 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         // the slots
         for (int i = 0; i < Fabricating.SLOTS; i++) {
             int sx = x + WeaponFabricatorMenu.SLOT_XY[i][0], sy = y + WeaponFabricatorMenu.SLOT_XY[i][1];
-            boolean filled = !items.getStackInSlot(i).isEmpty();
+            boolean filled = !items.getStackInSlot(i).isEmpty(), waitsHere = held && i == Fabricating.ROLL;
             g.fill(sx, sy, sx + 18, sy + 18, SLOT);
-            frame(g, sx, sy, 18, 18, filled ? DIM : EMPTY);
+            frame(g, sx, sy, 18, 18, waitsHere && blink() ? AMBER : filled ? DIM : EMPTY);   // held: ROLL blinks amber, the Engram's ghost in it (D493)
             if (i == Fabricating.OUT && !filled && !outGlyph.isEmpty()) glyphFaint(g, outGlyph, sx + 5, sy + 5, outTint);
+            if (waitsHere && !filled) glyphFaint(g, "engram", sx + 5, sy + 5, GLYPH_METAL);
             g.drawString(font, slotLabels[i], sx, sy + 19, filled || i == Fabricating.OUT && menu.chosenIndex() >= 0 ? MUTED : FAINT, false);
         }
         // the progress bar beside MAKE, its percentage inside, and the gauge
         g.fill(x + PROGRESS_X, y + PROGRESS_Y, x + PROGRESS_X + PROGRESS_W, y + PROGRESS_Y + PROGRESS_H, SLOT);
-        frame(g, x + PROGRESS_X, y + PROGRESS_Y, PROGRESS_W, PROGRESS_H, working ? TEAL : DIM);
-        if (progressFill > 0) g.fill(x + PROGRESS_X + 1, y + PROGRESS_Y + 1, x + PROGRESS_X + 1 + progressFill, y + PROGRESS_Y + PROGRESS_H - 1, 0x9019D3B0);
-        if (!progressText.isEmpty()) g.drawString(font, progressText, x + PROGRESS_X + (PROGRESS_W - font.width(progressText)) / 2, y + PROGRESS_Y + 3, TEXT, false);
+        frame(g, x + PROGRESS_X, y + PROGRESS_Y, PROGRESS_W, PROGRESS_H, held ? AMBER : working ? TEAL : DIM);
+        if (progressFill > 0) g.fill(x + PROGRESS_X + 1, y + PROGRESS_Y + 1, x + PROGRESS_X + 1 + progressFill, y + PROGRESS_Y + PROGRESS_H - 1, held ? 0x90FFB020 : 0x9019D3B0);
+        if (!progressText.isEmpty()) {
+            int pw = font.width(progressText) - 1, ww = heldWord.isEmpty() ? 0 : HELD_GAP + font.width(heldWord) - 1;
+            int tx = x + PROGRESS_X + 1 + Math.max(0, (PROGRESS_W - 2 - pw - ww) / 2);
+            g.drawString(font, progressText, tx, y + PROGRESS_Y + 3, TEXT, false);
+            if (!heldWord.isEmpty()) g.drawString(font, heldWord, tx + pw + HELD_GAP, y + PROGRESS_Y + 3, TEXT, false);
+        }
         g.fill(x + GAUGE_X, y + GAUGE_Y, x + GAUGE_X + GAUGE_W, y + GAUGE_Y + GAUGE_H, SLOT);
         frame(g, x + GAUGE_X, y + GAUGE_Y, GAUGE_W, GAUGE_H, DIM);
         if (gaugeFill > 0) g.fill(x + GAUGE_X + 1, y + GAUGE_Y + GAUGE_H - 1 - gaugeFill, x + GAUGE_X + GAUGE_W - 1, y + GAUGE_Y + GAUGE_H - 1, GOLD);
@@ -392,7 +413,13 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         key(g, x + MAKE_X, y + MAKE_Y, MAKE_W, makeLabel, canMake);
         g.drawString(font, priceText, x + PRICE_X, y + MAKE_Y + 3, MUTED, false);
         if (!oddsText.isEmpty()) g.drawString(font, oddsText, x + RIGHT_X, y + ODDS_Y, VIOLET, false);
-        for (int i = 0; i < status.size(); i++) g.drawString(font, status.get(i), x + RIGHT_X, y + STATUS_Y + i * STATUS_ROW, statusBad ? RED : MUTED, false);
+        for (int i = 0; i < status.size(); i++) g.drawString(font, status.get(i), x + RIGHT_X, y + STATUS_Y + i * STATUS_ROW, statusBad ? RED : statusHeld ? AMBER : MUTED, false);
+    }
+
+    /** On for a quarter second, off for a quarter: twice a second, as the printer's lamp. */
+    private boolean blink() {
+        Level level = level();
+        return level == null || level.getGameTime() / 5 % 2 == 0;
     }
 
     private void ghost(GuiGraphics g, int x, int y, String kind, int tint, String count, String name) {

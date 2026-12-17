@@ -319,14 +319,21 @@ public final class Fabricating {
      * A job whose Engram has been taken out of the catalyst slot waits, its time held, until the Engram is back (D477).
      */
     public static boolean tick(Fabrication state, IItemHandlerModifiable inv) {
-        if (state.working() && state.needs() != null && state.ticksLeft() > 0) { // once the time is up the product only waits for OUT
-            net.minecraft.world.item.Item engram = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(state.needs());
-            if (engram == null || engram == net.minecraft.world.item.Items.AIR || !inv.getStackInSlot(ROLL).is(engram)) return false;
-        }
+        if (held(state, inv)) return false;
         if (!state.tick()) return false;
         if (!inv.getStackInSlot(OUT).isEmpty()) return false;
         inv.setStackInSlot(OUT, state.takeProduct());
         return true;
+    }
+
+    /**
+     * Whether the job under way is held for its Engram (D477, D493): it needs one, has time left, and ROLL does not hold it.
+     * Once the time is up the product only waits for OUT, which is no hold.
+     */
+    public static boolean held(Fabrication state, IItemHandlerModifiable inv) {
+        if (!state.working() || state.needs() == null || state.ticksLeft() <= 0) return false;
+        net.minecraft.world.item.Item engram = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(state.needs());
+        return engram == null || engram == net.minecraft.world.item.Items.AIR || !inv.getStackInSlot(ROLL).is(engram);
     }
 
     static Component materialName(WeaponMaterial m) {

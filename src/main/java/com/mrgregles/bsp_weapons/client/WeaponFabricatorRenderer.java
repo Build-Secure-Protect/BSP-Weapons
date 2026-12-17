@@ -24,10 +24,11 @@ import net.minecraft.world.phys.Vec3;
  * The Gantry Printer's moving pieces (R25, R26): the bridge and the head, parked at the back when idle and rastering over
  * the bed during a job; the product growing on the bed in its own steps; the console's lamp; and the finished product
  * flying to the tray and lying there. The machine's body is the block's baked model; these are a {@link VoxelPen}'s boxes of
- * the same textures, drawn in the model's voxels (see {@link JobLook}) from what the block entity last heard.
+ * the same textures, drawn in the model's voxels (see {@link JobLook}) from what the block entity last heard. A job held for
+ * its Engram (D493) stands still where it was, its nozzle dark and the lamp blinking amber.
  */
 public class WeaponFabricatorRenderer implements BlockEntityRenderer<WeaponFabricatorBlockEntity> {
-    private static final int WHITE = VoxelPen.WHITE, ROUND_TEAL = 0x3FE0D0;
+    private static final int WHITE = VoxelPen.WHITE, ROUND_TEAL = 0x3FE0D0, AMBER = 0xFFB020;
     private final ItemRenderer items;
     private final VoxelPen pen = new VoxelPen();
 
@@ -40,7 +41,7 @@ public class WeaponFabricatorRenderer implements BlockEntityRenderer<WeaponFabri
         if (be.getLevel() == null) return;
         Direction facing = be.getBlockState().getValue(WeaponFabricatorBlock.FACING);
         ItemStack product = be.shown();
-        boolean working = be.working() && !product.isEmpty();
+        boolean working = be.working() && !product.isEmpty(), held = working && be.held();
         float p = working ? be.shownProgress(partial) : 0;
         JobLook.Build build = JobLook.of(product);
 
@@ -59,9 +60,10 @@ public class WeaponFabricatorRenderer implements BlockEntityRenderer<WeaponFabri
         pen.box(26 - proud, 12, hz, 27 + proud, 13, hz + 2 + proud, pen.gunmetal, WHITE, false);
         pen.box(hx, hy + 1, hz, hx + 2, hy + 4, hz + 2, pen.gunmetal, WHITE, false);     // the head, sliding up as the work grows
         pen.box(hx - 0.03f, hy + 3.97f, hz - 0.03f, hx + 2.03f, hy + 5.03f, hz + 2.03f, pen.gold, WHITE, false);
-        pen.box(hx, hy, hz, hx + 2, hy + 1, hz + 2, pen.teal, WHITE, working);           // its nozzle, lit while it works
+        pen.box(hx, hy, hz, hx + 2, hy + 1, hz + 2, pen.teal, WHITE, working && !held);  // its nozzle, lit while it works, dark while held
         if (working) {
-            pen.box(26.97f, 8.97f, 0.97f, 28.03f, 10.03f, 2.03f, pen.gold, WHITE, true);  // the console's job lamp
+            if (!held) pen.box(26.97f, 8.97f, 0.97f, 28.03f, 10.03f, 2.03f, pen.gold, WHITE, true);  // the console's job lamp
+            else if (be.getLevel().getGameTime() / 5 % 2 == 0) pen.box(26.97f, 8.97f, 0.97f, 28.03f, 10.03f, 2.03f, pen.glow, AMBER, true); // held: amber, twice a second (D493)
             grow(build, product, JobLook.done(build, p));
         }
 

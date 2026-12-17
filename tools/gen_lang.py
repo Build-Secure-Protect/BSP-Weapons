@@ -303,6 +303,10 @@ KEYS = {
     f"gui.{MOD}.fabricator.price": "%s FE · %s s",
     f"gui.{MOD}.fabricator.no_job": "Choose what to make.",
     f"gui.{MOD}.fabricator.working": "Making %s: %s s left.",
+    # G3: a job held for its Engram (D493)
+    f"gui.{MOD}.fabricator.held": "Waiting for the %s in ROLL.",
+    f"gui.{MOD}.fabricator.held_word": "held",
+    f"gui.{MOD}.fabricator.its_engram": "job's Engram",
     f"gui.{MOD}.fabricator.cost": "MAKE: %s FE, %s.",
     f"gui.{MOD}.fabricator.count": "%s × %s",
     # WP-7e: the recipe pages (D128, D132)

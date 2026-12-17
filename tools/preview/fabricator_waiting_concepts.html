@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fabricator waiting for its Engram</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* G3: three ways for the Weapon Fabricator to show a job held because its Engram left ROLL. Each card: the Gantry Printer (voxel, turning)
+     and the real Catalogue screen (300 x 232, drawn at 2x from the screen's own layout), with WORKING and WAITING to compare. BSP dark board, single theme. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C; --amber: #FFB020;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--board); color: var(--text); font-family: var(--body); font-size: 15px; line-height: 1.5; overflow-x: clip;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  header, .opt, .points { max-width: 1240px; margin: 0 auto 16px; }
+  header { display: grid; gap: 6px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 44px; line-height: 1; margin: 0; color: var(--gold); text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 82ch; }
+  header b, .blurb b, .details b { color: var(--text); font-weight: 500; }
+  .opt { background: var(--panel); border: 1px solid var(--dim); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  @media (max-width: 960px) { .opt { grid-template-columns: minmax(0, 1fr); } }
+  .head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 6px; flex-wrap: wrap; border-bottom: 1px solid var(--dim); }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 30px; line-height: 1; margin: 0; color: var(--violet); }
+  .head small { font-family: var(--pixel); font-size: 18px; color: var(--muted); }
+  .stage { position: relative; background: var(--slot); aspect-ratio: 4 / 3; overflow: hidden; cursor: grab; border-right: 1px solid var(--dim); touch-action: pan-y; }
+  @media (max-width: 960px) { .stage { border-right: 0; border-bottom: 1px solid var(--dim); } }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .stage .grid { position: absolute; inset: 0; background-image: linear-gradient(var(--dim) 1px, transparent 1px), linear-gradient(90deg, var(--dim) 1px, transparent 1px); background-size: 32px 32px; opacity: 0.3; pointer-events: none; }
+  .label { position: absolute; transform: translate(-50%, -50%); font-family: var(--pixel); font-size: 16px; line-height: 1; color: var(--text); background: rgba(12,14,18,0.8); border: 1px solid var(--dim); padding: 2px 6px; pointer-events: none; white-space: nowrap; }
+  .right { display: grid; align-content: start; }
+  .screen { padding: 12px 14px 0; }
+  .screen canvas { width: 100%; height: auto; image-rendering: pixelated; border: 1px solid var(--dim); display: block; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 10px 14px; align-items: center; }
+  .k { font-family: var(--pixel); font-size: 18px; color: var(--muted); margin-right: 4px; }
+  button { font-family: var(--pixel); font-size: 18px; line-height: 1; color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 6px 10px; min-height: 32px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+  button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+  .blurb { margin: 0; padding: 0 14px 14px; color: var(--muted); }
+  .blurb + .blurb { padding-top: 0; }
+  .points { background: var(--panel); border: 1px solid var(--dim); }
+  .details { padding: 10px 14px 14px; color: var(--muted); display: grid; gap: 8px; }
+  .details h3 { font-family: var(--pixel); font-weight: 400; font-size: 24px; margin: 4px 0 0; color: var(--teal); }
+  .details ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>THE FABRICATOR WAITING FOR ITS ENGRAM</h1>
+  <p><b>G3.</b> An Arc Grenade job (four at a time, D477) needs the Arc Grenade Engram in ROLL for as long as it runs. Take the Engram out halfway and the server holds the job, its time and its 55 % with it, until the Engram is back. Today the screen still says "Making 4 × Arc Grenade: 1.8 s left." and the printer runs on by the clock as if nothing were wrong. Below, three ways to show the wait, each on the printer and on the real screen. Press <b>WAITING</b> and <b>WORKING</b> to compare; drag a printer to turn it.</p>
+</header>
+
+<section class="opt" data-opt="0">
+  <div class="head"><h2>A. HELD IN AMBER</h2><small>the head stops where it stood; the lamp blinks amber</small></div>
+  <div class="stage"><div class="grid"></div></div>
+  <div class="right">
+    <div class="screen"><canvas width="600" height="464"></canvas></div>
+    <div class="controls"></div>
+    <p class="blurb"><b>The printer:</b> the head and the bridge stop over the work, the nozzle goes dark and the sparks stop; the half-made grenades stay on the bed; the console's job lamp blinks amber twice a second. <b>The screen:</b> the progress bar turns amber and reads "55% held"; the ROLL slot shows the Engram as a ghost in a blinking amber frame; the status line, in amber: "Waiting for the Arc Grenade Engram in ROLL." Put it back and all of it turns teal and runs on from 55 %.</p>
+  </div>
+</section>
+
+<section class="opt" data-opt="1">
+  <div class="head"><h2>B. PARKED IN RED</h2><small>the bridge runs home; the lamp shows steady red</small></div>
+  <div class="stage"><div class="grid"></div></div>
+  <div class="right">
+    <div class="screen"><canvas width="600" height="464"></canvas></div>
+    <div class="controls"></div>
+    <p class="blurb"><b>The printer:</b> the bridge and the head run back to where they park when idle, leaving the half-made grenades on the bed; the nozzle goes dark; the job lamp shows a steady red. <b>The screen:</b> read as a refusal: the bar's fill turns dull red with "55 %"; the ROLL slot's frame is red with the Engram's ghost; the status line in red, as the other refusals are: "Put the Arc Grenade Engram back in ROLL to go on." Put it back and the bridge runs out to where it stopped and goes on.</p>
+  </div>
+</section>
+
+<section class="opt" data-opt="2">
+  <div class="head"><h2>C. QUIET PAUSE</h2><small>everything stops where it is; the bed goes dark</small></div>
+  <div class="stage"><div class="grid"></div></div>
+  <div class="right">
+    <div class="screen"><canvas width="600" height="464"></canvas></div>
+    <div class="controls"></div>
+    <p class="blurb"><b>The printer:</b> the head stops where it stood, the nozzle and the bed's teal points go dark, and the job lamp goes out: a machine without power looks the same, which is the point: it is not working. <b>The screen:</b> the bar keeps 55 % in grey with a pause mark, the ROLL slot shows the Engram's ghost, and the status line stays muted: "Paused: needs the Arc Grenade Engram in ROLL." The least change from what the screen shows now.</p>
+  </div>
+</section>
+
+<section class="points">
+  <div class="details">
+    <h3>WHAT IS THE SAME IN ALL THREE</h3>
+    <ul>
+      <li><b>The server tells the client.</b> Whether a job is held is sent with the block, as "working" is now, and to an open screen with the time; the printer's clock stops with it, so the look never runs ahead of the job. A GameTest takes the Engram out and puts it back and checks both.</li>
+      <li><b>Nothing else changes.</b> The job keeps its time while held, as today (D477); the Engram is never used up; MAKE stays grey; breaking the machine while a job is held drops its product, as now.</li>
+      <li><b>Sound.</b> The hum stops while held and the start sound plays again when the Engram is back.</li>
+    </ul>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+  'use strict';
+  const T = window.THREE;
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const GUNMETAL = 0x2E343D, GOLD = 0xD9B23A, TEAL = 0x19D3B0, DARK = 0x14181E, STONE = 0x4A4F58, LIGHT = 0x5A6270, RED = 0xFF6B5C, OFF = 0x1C2230, MAGNATITE = 0x4FA3C7;
+  const HELD = 0.55;
+
+  function hash(x, y, z) { let h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; }
+  function isGlow(r) { return r === 'teal' || r === 'lamp' || (typeof r === 'string' && r.slice(0, 2) === 'g:'); }
+  function VoxelPart() { this.cubes = {}; this.group = new T.Group(); }
+  VoxelPart.prototype.fill = function (x0, y0, z0, x1, y1, z1, role) { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) this.cubes[x + ',' + y + ',' + z] = role; return this; };
+  VoxelPart.prototype.cut = function (x0, y0, z0, x1, y1, z1) { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) delete this.cubes[x + ',' + y + ',' + z]; return this; };
+  VoxelPart.prototype.build = function () {
+    const lit = [], glow = [], self = this, cube = new T.BoxGeometry(1, 1, 1), m = new T.Matrix4();
+    Object.keys(this.cubes).forEach(k => (isGlow(self.cubes[k]) ? glow : lit).push(k));
+    function mesh(keys, material) {
+      if (!keys.length) return null;
+      const im = new T.InstancedMesh(cube, material, keys.length);
+      keys.forEach((k, i) => { const p = k.split(',').map(Number); m.makeTranslation(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5); im.setMatrixAt(i, m); });
+      im.instanceMatrix.needsUpdate = true; self.group.add(im); return im;
+    }
+    this.lit = lit; this.glow = glow;
+    this.mesh = mesh(lit, new T.MeshLambertMaterial({ color: 0xFFFFFF }));
+    this.glowMesh = mesh(glow, new T.MeshBasicMaterial({ color: 0xFFFFFF }));
+    this.paint();
+    return this;
+  };
+  VoxelPart.prototype.paint = function (glowAs) {
+    const self = this;
+    function colour(r) { if (r === 'teal') return glowAs === undefined ? TEAL : glowAs; if (r === 'lamp') return 0xFFD23A; if (typeof r === 'string' && r.slice(0, 2) === 'g:') return parseInt(r.slice(2), 16); return r; }
+    [[this.mesh, this.lit], [this.glowMesh, this.glow]].forEach(pair => {
+      if (!pair[0]) return;
+      pair[1].forEach((k, i) => { const p = k.split(',').map(Number), h = hash(p[0], p[1], p[2]); const c = new T.Color(colour(self.cubes[k])); c.multiplyScalar(h < 0.5 ? 1.0 : (h < 0.82 ? 0.84 : 0.68)); pair[0].setColorAt(i, c); });
+      pair[0].instanceColor.needsUpdate = true;
+    });
+  };
+  function Sparks(parent, n, colour) {
+    this.items = []; this.m = new T.Matrix4();
+    this.mesh = new T.InstancedMesh(new T.BoxGeometry(0.5, 0.5, 0.5), new T.MeshBasicMaterial({ color: colour }), n);
+    for (let i = 0; i < n; i++) this.items.push({ p: new T.Vector3(), v: new T.Vector3(), life: 0 });
+    parent.add(this.mesh); this.tick(0);
+  }
+  Sparks.prototype.spit = function (x, y, z) { const it = this.items.find(i => i.life <= 0); if (!it) return; it.p.set(x, y, z); it.v.set((Math.random() - 0.5) * 10, 4 + Math.random() * 6, (Math.random() - 0.5) * 10); it.life = 0.3 + Math.random() * 0.3; };
+  Sparks.prototype.tick = function (dt) {
+    this.items.forEach((it, i) => {
+      if (it.life > 0) { it.life -= dt; it.v.y -= 30 * dt; it.p.addScaledVector(it.v, dt); this.m.makeTranslation(it.p.x, it.p.y, it.p.z); } else this.m.makeScale(0.001, 0.001, 0.001);
+      this.mesh.setMatrixAt(i, this.m);
+    });
+    this.mesh.instanceMatrix.needsUpdate = true;
+  };
+  function player(x, z) {
+    const p = new VoxelPart(), SKIN = 0xC9956B, HAIR = 0x3B2A1E, SHIRT = 0x1F5F6A, TROUSERS = 0x2A3550, BOOT = 0x1A1D24;
+    p.fill(0, 0, 0, 3, 10, 3, TROUSERS).fill(4, 0, 0, 7, 10, 3, TROUSERS).fill(0, 0, 0, 7, 1, 3, BOOT);
+    p.fill(0, 11, 0, 7, 21, 3, SHIRT).fill(-4, 11, 0, -1, 21, 3, SHIRT).fill(-4, 11, 0, -1, 14, 3, SKIN).fill(8, 11, 0, 11, 21, 3, SHIRT).fill(8, 11, 0, 11, 14, 3, SKIN);
+    p.fill(0, 22, -2, 7, 29, 5, SKIN).fill(0, 29, -2, 7, 29, 5, HAIR).fill(0, 27, -2, 7, 28, -2, HAIR).fill(0, 26, 5, 7, 28, 5, HAIR).fill(1, 26, 5, 2, 26, 5, 0xFFFFFF).fill(5, 26, 5, 6, 26, 5, 0xFFFFFF).fill(2, 26, 5, 2, 26, 5, 0x2A3550).fill(5, 26, 5, 5, 26, 5, 0x2A3550);
+    p.build(); p.group.position.set(x, 0, z); return p.group;
+  }
+  /** The grenade job's build: a small stack in three steps, each step a row of the Arc Grenade's balls (magnatite with a teal band). */
+  function stackSteps() {
+    const out = [];
+    for (let i = 0; i < 3; i++) {
+      const l = new VoxelPart();
+      for (let b = 0; b < 4 - i; b++) { const x = b * 3 + i * 1.5 | 0; l.fill(x, 0, 0, x + 1, 1, 1, MAGNATITE).fill(x, 1, 0, x + 1, 1, 0, 'teal').fill(x, 1, 1, x, 1, 1, GOLD); }
+      l.build(); l.group.position.set(10 + i, 7 + i * 2, 6 + (i % 2)); out.push(l.group);
+    }
+    return out;
+  }
+
+  function printer() {
+    const b = new VoxelPart();
+    b.fill(0, 0, 0, 31, 5, 15, GUNMETAL).fill(0, 0, 0, 31, 0, 15, DARK).fill(0, 5, 0, 31, 5, 15, GOLD).fill(1, 5, 1, 30, 5, 14, LIGHT);
+    for (let z = 2; z <= 13; z += 3) { b.fill(0, 1, z, 0, 4, z, DARK); b.fill(31, 1, z, 31, 4, z, DARK); }
+    for (let x = 8; x <= 29; x += 3) b.fill(x, 1, 0, x, 4, 0, DARK);
+    b.fill(6, 6, 3, 25, 6, 12, DARK);
+    [[5, 2], [26, 2], [5, 13], [26, 13]].forEach(c => b.fill(c[0], 6, c[1], c[0], 15, c[1], GUNMETAL).fill(c[0], 15, c[1], c[0], 15, c[1], GOLD));
+    b.fill(5, 15, 2, 5, 15, 13, GOLD).fill(26, 15, 2, 26, 15, 13, GOLD).fill(5, 14, 3, 5, 14, 12, LIGHT).fill(26, 14, 3, 26, 14, 12, LIGHT);
+    b.fill(0, 6, 4, 4, 15, 15, GUNMETAL).fill(0, 6, 4, 4, 6, 15, LIGHT);
+    b.fill(1, 7, 3, 3, 14, 3, DARK); for (let y = 8; y <= 13; y++) b.fill(1, y, 3, 3, y, 3, y <= 11 ? 'lamp' : OFF);
+    b.fill(0, 15, 5, 4, 15, 10, GOLD).cut(1, 15, 6, 3, 15, 9).fill(1, 15, 6, 3, 15, 9, DARK).fill(1, 15, 7, 3, 15, 8, MAGNATITE);
+    b.fill(0, 8, 7, 0, 13, 12, DARK).fill(0, 9, 8, 0, 12, 11, 'teal').fill(0, 10, 9, 0, 11, 10, GUNMETAL);
+    b.fill(27, 6, 0, 31, 7, 6, GUNMETAL).fill(27, 8, 3, 31, 8, 6, GUNMETAL).fill(28, 8, 0, 30, 8, 2, LIGHT).fill(28, 9, 3, 30, 9, 6, DARK).fill(29, 9, 4, 29, 9, 5, 'teal');
+    b.fill(28, 9, 1, 28, 9, 1, GOLD).fill(30, 9, 1, 30, 9, 1, RED);
+    b.fill(31, 8, 1, 31, 10, 1, GOLD).fill(31, 11, 1, 31, 11, 1, RED);
+    b.fill(27, 6, 11, 31, 9, 15, GUNMETAL).fill(27, 10, 11, 31, 10, 15, GOLD).cut(28, 10, 12, 30, 10, 14).fill(28, 10, 12, 30, 10, 14, DARK);
+    const g = new T.Group(); g.add(b.build().group);
+    const bed = new VoxelPart(); for (let gx = 7; gx <= 24; gx += 3) for (let gz = 4; gz <= 11; gz += 3) bed.fill(gx, 6, gz, gx, 6, gz, 'teal'); bed.build(); g.add(bed.group);
+    const bridge = new VoxelPart(); bridge.fill(0, 0, 0, 21, 0, 1, GUNMETAL).fill(0, 0, 0, 21, 0, 0, GOLD).fill(0, -1, 0, 0, -1, 1, GUNMETAL).fill(21, -1, 0, 21, -1, 1, GUNMETAL); bridge.build(); g.add(bridge.group);
+    const head = new VoxelPart(); head.fill(0, 0, 0, 1, 2, 1, GUNMETAL).fill(0, 3, 0, 1, 3, 1, GOLD); head.build(); g.add(head.group);
+    const nozzle = new VoxelPart(); nozzle.fill(0, 0, 0, 1, 0, 1, 'teal'); nozzle.build(); g.add(nozzle.group);
+    const lampBox = new T.Mesh(new T.BoxGeometry(1.06, 1.06, 1.06), new T.MeshBasicMaterial({ color: OFF })); lampBox.position.set(27.5, 9.5, 1.5); g.add(lampBox);
+    const steps = stackSteps(); steps.forEach(s => g.add(s));
+    const sparks = new Sparks(g, 24, TEAL), glow = new T.PointLight(TEAL, 0.5, 18); glow.position.set(16, 12, 8); g.add(glow);
+    g.add(player(-18, 4));
+    let park = 0, lastBed = null;
+    function headAt(p) { const within = (p * 3) % 1; return { hz: 5 + 2 * (Math.floor(within * 8) % 4), hx: 10 + 11 * (0.5 - 0.5 * Math.cos(within * Math.PI * 8)) }; }
+    return {
+      group: g, cam: { pos: [60, 40, 70], look: [14, 7, 8] }, floor: [-26, -16, 47, 31],
+      labels: [['Head', [16, 13, -2]], ['Job lamp', [27.5, 12.5, -2]], ['Bed', [16, 4, 1]], ['Player, 1.9 blocks', [-14, 32, 6]]],
+      animate(now, dt, st) {
+        const waiting = st.mode === 'WAITING', opt = st.opt;
+        const p = waiting ? HELD : 0.15 + ((now * 0.12) % 0.8);
+        const at = headAt(p);
+        park = Math.max(0, Math.min(1, park + (waiting && opt === 1 ? dt : -dt) / 0.6));
+        const e = park * park * (3 - 2 * park);
+        const hx = at.hx + (25 - at.hx) * e, hz = at.hz + (12 - at.hz) * e;
+        bridge.group.position.set(5, 13, hz); head.group.position.set(hx, 10.6 + p * 2, hz); nozzle.group.position.set(hx, 9.6 + p * 2, hz);
+        nozzle.group.visible = !waiting;
+        const shown = Math.min(3, Math.floor(p * 3.5)); steps.forEach((s, i) => { s.visible = i < shown; });
+        const bedState = waiting && opt === 2 ? 'off' : 'on';
+        if (bedState !== lastBed) { bed.paint(bedState === 'off' ? OFF : TEAL); lastBed = bedState; }
+        if (!waiting && !reduced) sparks.spit(hx + 1, 9 + p * 2, hz + 1);
+        sparks.tick(dt);
+        let lamp = 0xFFD23A;
+        if (waiting) lamp = opt === 0 ? ((now * 2) % 1 < 0.5 ? 0xFFB020 : OFF) : opt === 1 ? 0xFF4A3A : OFF;
+        lampBox.material.color.setHex(lamp);
+        glow.color.setHex(waiting ? (opt === 0 ? 0xFFB020 : opt === 1 ? 0xFF4A3A : 0x000000) : TEAL);
+        glow.intensity = waiting ? (opt === 2 ? 0 : 0.35) : 0.5 + 0.3 * Math.abs(Math.sin(now * 10));
+      }
+    };
+  }
+
+  const stages = [];
+  function floor(x0, z0, x1, z1) { const f = new VoxelPart(); f.fill(x0, -1, z0, x1, -1, z1, STONE); return f.build(); }
+  function makeStage(el, opt) {
+    const renderer = new T.WebGLRenderer({ antialias: false, alpha: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.outputEncoding = T.sRGBEncoding;
+    el.insertBefore(renderer.domElement, el.firstChild);
+    const scene = new T.Scene(), m = printer();
+    const camera = new T.PerspectiveCamera(30, 4 / 3, 0.1, 500);
+    camera.position.set(...m.cam.pos); camera.lookAt(...m.cam.look);
+    scene.add(new T.HemisphereLight(0xC9D6E8, 0x1A1F27, 0.85));
+    const key = new T.DirectionalLight(0xFFF3DC, 0.75); key.position.set(30, 50, 40); scene.add(key);
+    const fill = new T.DirectionalLight(0x19D3B0, 0.2); fill.position.set(-30, 10, -40); scene.add(fill);
+    const pivot = new T.Group(); pivot.position.set(m.cam.look[0], 0, m.cam.look[2]); scene.add(pivot);
+    m.group.position.set(-m.cam.look[0], 0, -m.cam.look[2]); pivot.add(m.group);
+    const f = floor(...m.floor); f.group.position.copy(m.group.position); pivot.add(f.group);
+    const labels = m.labels.map(l => { const d = document.createElement('div'); d.className = 'label'; d.textContent = l[0]; el.appendChild(d); return { el: d, at: new T.Vector3(...l[1]) }; });
+    const st = { el, renderer, scene, camera, pivot, machine: m, labels, yaw: 0.5, dragging: false, lastX: 0, opt, mode: 'WAITING' };
+    el.addEventListener('pointerdown', ev => { st.dragging = true; st.lastX = ev.clientX; el.setPointerCapture(ev.pointerId); });
+    el.addEventListener('pointermove', ev => { if (!st.dragging) return; st.yaw += (ev.clientX - st.lastX) * 0.01; st.lastX = ev.clientX; });
+    el.addEventListener('pointerup', () => { st.dragging = false; });
+    el.addEventListener('pointercancel', () => { st.dragging = false; });
+    function resize() { const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+    const ro = new ResizeObserver(resize); ro.observe(el); resize();
+    stages.push(st);
+    return st;
+  }
+
+  // ---- the Catalogue screen, drawn from WeaponFabricatorScreen's own layout (300 x 232) ----------------------------------------------------
+  const C = { panel: '#10151C', slot: '#0C0E12', dim: '#2A2F3A', muted: '#9AA3B5', text: '#E6EBF2', teal: '#19D3B0', violet: '#B58CFF', gold: '#FFD23A', red: '#FF6B5C', faint: '#3A4150', empty: '#1A1F27', chosen: '#15202A', amber: '#FFB020', magnatite: '#4FA3C7' };
+  const MORE = [['Arc Grenade ×4', 'grenade'], ['Tier I Core', 'core'], ['Tier II Core', 'core'], ['Tier III Core', 'core'], ['Lapis Catalyst', 'catalyst'], ['Magnatite Catalyst', 'catalyst'], ['Illyrium Catalyst', 'catalyst'], ['Allthemodium Catalyst', 'catalyst']];
+  function px(ctx) { ctx.imageSmoothingEnabled = false; ctx.textBaseline = 'top'; }
+  function text(ctx, s, x, y, colour, size) { ctx.fillStyle = colour || C.text; ctx.font = (size || 16) + 'px VT323, monospace'; ctx.fillText(s, x, y); }
+  function rect(ctx, x, y, w, h, colour) { ctx.fillStyle = colour; ctx.fillRect(x, y, w, h); }
+  function frame(ctx, x, y, w, h, colour) { rect(ctx, x, y, w, 1, colour); rect(ctx, x, y + h - 1, w, 1, colour); rect(ctx, x, y, 1, h, colour); rect(ctx, x + w - 1, y, 1, h, colour); }
+  function glyph(ctx, kind, x, y) {
+    if (kind === 'grenade') { rect(ctx, x + 1, y + 1, 6, 6, C.magnatite); rect(ctx, x, y + 2, 8, 4, C.magnatite); rect(ctx, x, y + 3, 8, 1, C.teal); rect(ctx, x + 3, y, 2, 1, '#D9B23A'); }
+    else if (kind === 'core') { rect(ctx, x + 1, y + 1, 6, 6, '#2E343D'); rect(ctx, x + 3, y + 3, 2, 2, C.teal); rect(ctx, x + 1, y + 1, 6, 1, '#D9B23A'); }
+    else if (kind === 'catalyst') { rect(ctx, x + 2, y + 2, 4, 6, '#8AE8DC'); rect(ctx, x + 3, y + 4, 2, 3, '#2A4AC8'); rect(ctx, x + 2, y, 4, 2, '#D9B23A'); }
+    else if (kind === 'engram') { rect(ctx, x + 1, y, 6, 8, '#2E343D'); rect(ctx, x + 2, y + 2, 4, 3, '#14181E'); rect(ctx, x + 3, y + 3, 2, 1, C.teal); rect(ctx, x + 2, y + 7, 1, 1, '#D9B23A'); rect(ctx, x + 4, y + 7, 1, 1, '#D9B23A'); rect(ctx, x + 6, y + 7, 1, 1, '#D9B23A'); }
+    else if (kind === 'ingot') { rect(ctx, x + 1, y + 3, 6, 3, C.magnatite); rect(ctx, x + 2, y + 2, 4, 1, C.magnatite); rect(ctx, x + 1, y + 3, 6, 1, 'rgba(255,255,255,0.3)'); }
+    else if (kind === 'dust') { rect(ctx, x + 1, y + 4, 6, 3, '#C81E1E'); rect(ctx, x + 2, y + 3, 4, 1, '#E03A3A'); rect(ctx, x + 3, y + 2, 2, 1, '#E03A3A'); }
+  }
+  function slot(ctx, x, y, label, item, count, edge) {
+    rect(ctx, x, y, 18, 18, C.slot); frame(ctx, x, y, 18, 18, edge || (item ? C.dim : C.empty));
+    if (item) { ctx.globalAlpha = item.ghost ? 0.35 : 1; glyph(ctx, item.kind, x + 5, y + 5); ctx.globalAlpha = 1; if (count) text(ctx, String(count), x + 11, y + 9, C.text, 10); }
+    text(ctx, label, x, y + 19, item ? C.muted : C.faint, 10);
+  }
+  function ghost(ctx, x, y, kind, count) { rect(ctx, x, y, 12, 12, C.slot); frame(ctx, x, y, 12, 12, C.faint); ctx.globalAlpha = 0.6; glyph(ctx, kind, x + 2, y + 2); ctx.globalAlpha = 1; if (count) text(ctx, '×' + count, x + 14, y + 1, C.muted, 11); }
+  function screen(ctx, opt, mode, now) {
+    const waiting = mode === 'WAITING', blink = (now * 2) % 1 < 0.5;
+    const p = waiting ? HELD : 0.15 + ((now * 0.12) % 0.8);
+    rect(ctx, 0, 0, 300, 232, C.panel); frame(ctx, 0, 0, 300, 232, C.dim);
+    text(ctx, 'WEAPON FABRICATOR', 6, 5, C.gold, 16);
+    ['PARTS', 'CHIPS', 'ENGRAM', 'MORE'].forEach((t, i) => { const tx = 133 + i * 41, on = i === 3; if (on) rect(ctx, tx, 5, 40, 12, C.slot); frame(ctx, tx, 5, 40, 12, on ? C.teal : C.dim); text(ctx, t, tx + 2, 6, on ? C.teal : C.faint, 10); });
+    rect(ctx, 6, 24, 124, 122, C.slot); frame(ctx, 6, 24, 124, 122, C.dim);
+    MORE.forEach((r, i) => { const yy = 29 + i * 11, on = i === 0; if (on) { rect(ctx, 8, yy - 1, 116, 11, C.chosen); frame(ctx, 8, yy - 1, 116, 11, C.teal); } glyph(ctx, r[1], 10, yy); text(ctx, r[0], 21, yy - 2, on ? C.text : C.muted, 11); });
+    rect(ctx, 126, 26, 2, 118, C.empty); rect(ctx, 126, 26, 2, 70, C.dim);
+    text(ctx, '4 × Arc Grenade', 134, 22, C.text, 14);
+    text(ctx, 'needs', 134, 38, C.muted, 11);
+    ghost(ctx, 166, 37, 'ingot', 4); text(ctx, 'Charged Magnatite', 202, 38, C.faint, 11);
+    ghost(ctx, 166, 51, 'dust', 4); text(ctx, 'Redstone Dust', 202, 52, C.faint, 11);
+    let rollItem = { kind: 'engram' }, rollEdge = null;
+    if (waiting) { rollItem = { kind: 'engram', ghost: true }; rollEdge = opt === 0 ? (blink ? C.amber : C.dim) : opt === 1 ? C.red : C.empty; }
+    slot(ctx, 134, 70, 'MATERIAL', null, 0);
+    slot(ctx, 182, 70, 'ROLL', rollItem, 0, rollEdge);
+    slot(ctx, 230, 70, 'EXTRA', null, 0);
+    slot(ctx, 278, 70, 'OUT', { kind: 'grenade', ghost: true }, 0);
+    // the progress bar beside MAKE, its percentage inside
+    const fillColour = !waiting ? '#9019D3B0' : opt === 0 ? 'rgba(255,176,32,0.62)' : opt === 1 ? 'rgba(255,107,92,0.45)' : 'rgba(154,163,181,0.35)';
+    rect(ctx, 252, 100, 44, 14, C.slot); frame(ctx, 252, 100, 44, 14, waiting && opt === 0 ? C.amber : waiting && opt === 1 ? C.red : C.dim);
+    rect(ctx, 253, 101, Math.round(42 * p), 12, fillColour.length === 9 ? 'rgba(25,211,176,0.56)' : fillColour);
+    const pct = Math.round(100 * p) + '%';
+    if (waiting && opt === 2) { rect(ctx, 257, 103, 2, 8, C.muted); rect(ctx, 261, 103, 2, 8, C.muted); text(ctx, pct, 271, 102, C.muted, 11); }
+    else { const t = waiting && opt === 0 ? pct + ' held' : pct; ctx.font = '11px VT323, monospace'; text(ctx, t, 252 + (44 - ctx.measureText(t).width) / 2, 102, C.text, 11); }
+    // the gauge
+    rect(ctx, 290, 24, 8, 40, C.slot); frame(ctx, 290, 24, 8, 40, C.dim); rect(ctx, 291, 39, 6, 24, C.gold); for (let yy = 32; yy < 63; yy += 8) rect(ctx, 291, yy, 6, 1, C.slot);
+    text(ctx, 'FE', 289, 66, C.gold, 11);
+    // MAKE, its price, the status
+    rect(ctx, 134, 100, 40, 14, C.slot); frame(ctx, 134, 100, 40, 14, C.faint); text(ctx, 'MAKE', 138, 101, C.faint, 14);
+    text(ctx, '1,000 FE · 4 s', 180, 103, C.muted, 11);
+    let msg, colour = C.muted;
+    if (!waiting) msg = 'Making 4 × Arc Grenade: ' + (4 * (1 - p)).toFixed(1) + ' s left.';
+    else if (opt === 0) { msg = 'Waiting for the Arc Grenade Engram in ROLL.'; colour = C.amber; }
+    else if (opt === 1) { msg = 'Put the Arc Grenade Engram back in ROLL to go on.'; colour = C.red; }
+    else msg = 'Paused: needs the Arc Grenade Engram in ROLL.';
+    wrap(ctx, msg, 134, 126, 162).forEach((line, i) => text(ctx, line, 134, 126 + i * 10, colour, 11));
+    // the inventory, with the Engram that was taken out held in the hotbar
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 9; c++) { rect(ctx, 69 + c * 18, 150 + r * 18, 18, 18, C.slot); frame(ctx, 69 + c * 18, 150 + r * 18, 18, 18, C.empty); }
+    for (let c = 0; c < 9; c++) { rect(ctx, 69 + c * 18, 208, 18, 18, C.slot); frame(ctx, 69 + c * 18, 208, 18, 18, c === 2 ? C.muted : C.empty); }
+    if (waiting) glyph(ctx, 'engram', 69 + 2 * 18 + 5, 213);
+    glyph(ctx, 'ingot', 69 + 5, 213); text(ctx, '12', 69 + 10, 217, C.text, 10);
+  }
+  function wrap(ctx, s, x, y, w) { ctx.font = '11px VT323, monospace'; const words = s.split(' '), lines = []; let line = ''; words.forEach(wd => { const t = line ? line + ' ' + wd : wd; if (ctx.measureText(t).width > w && line) { lines.push(line); line = wd; } else line = t; }); lines.push(line); return lines.slice(0, 2); }
+
+  document.querySelectorAll('.opt').forEach(sec => {
+    const opt = Number(sec.dataset.opt), st = makeStage(sec.querySelector('.stage'), opt);
+    st.canvas = sec.querySelector('.screen canvas');
+    const holder = sec.querySelector('.controls'), k = document.createElement('span'); k.className = 'k'; k.textContent = 'STATE'; holder.appendChild(k);
+    const buttons = ['WAITING', 'WORKING'].map((m, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = m; b.setAttribute('aria-pressed', String(i === 0)); b.addEventListener('click', () => { st.mode = m; buttons.forEach(x => x.setAttribute('aria-pressed', String(x === b))); }); holder.appendChild(b); return b; });
+  });
+
+  let last = performance.now() / 1000;
+  const v = new T.Vector3();
+  function loop() {
+    const now = performance.now() / 1000, dt = Math.min(0.05, now - last); last = now;
+    stages.forEach(st => {
+      st.machine.animate(now, dt, st);
+      if (!st.dragging && !reduced) st.yaw += dt * 0.18;
+      st.pivot.rotation.y = st.yaw;
+      st.renderer.render(st.scene, st.camera);
+      const r = st.el.getBoundingClientRect();
+      st.labels.forEach(l => { v.copy(l.at); st.machine.group.localToWorld(v); v.project(st.camera); l.el.style.left = ((v.x * 0.5 + 0.5) * r.width).toFixed(0) + 'px'; l.el.style.top = ((-v.y * 0.5 + 0.5) * r.height).toFixed(0) + 'px'; });
+      const ctx = st.canvas.getContext('2d'); px(ctx); ctx.setTransform(2, 0, 0, 2, 0, 0); screen(ctx, st.opt, st.mode, now);
+    });
+    requestAnimationFrame(loop);
+  }
+  loop();
+}
+</script>
+</body>
+</html>

@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -59,7 +60,11 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
     private LazyOptional<IItemHandler> itemsIn = LazyOptional.of(() -> new Sided(true, false));
     private LazyOptional<IItemHandler> itemsOut = LazyOptional.of(() -> new Sided(false, true));
     private int lastStep = -1;
-    private boolean workingSynced;
+    private boolean workingSynced, heldSynced, lastHeld, heldSent;
+    private long resumedAt = -20;
+    private int syncs;
+    @Nullable
+    private ResourceLocation needsSynced;
     private ItemStack shown = ItemStack.EMPTY, landed = ItemStack.EMPTY;
     private int shownLeft, shownTotal = 1;
     private long shownAt = -1, landedAt = -1;
@@ -86,6 +91,20 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         return level != null && level.isClientSide ? workingSynced : state.working();
     }
 
+    /** Whether the job under way is held for its Engram (D477, D493), as the server knows it or the client last heard it. */
+    public boolean held() {
+        return level != null && level.isClientSide ? workingSynced && heldSynced : Fabricating.held(state, items);
+    }
+
+    /** The Engram a held job waits for, or null when the job is not held. */
+    @Nullable
+    public net.minecraft.world.item.Item heldFor() {
+        if (!held()) return null;
+        ResourceLocation id = level != null && level.isClientSide ? needsSynced : state.needs();
+        net.minecraft.world.item.Item item = id == null ? null : net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(id);
+        return item == null || item == net.minecraft.world.item.Items.AIR ? null : item;
+    }
+
     /** Chooses a catalogue row (R27); null clears it. */
     public void choose(@Nullable Job job) {
         state.choose(job);
@@ -105,15 +124,31 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         return why;
     }
 
-    /** One server tick: the job under way runs on, with the screen open or closed (R30). */
+    /**
+     * One server tick: the job under way runs on, with the screen open or closed (R30). Clients hear when it lands and when it
+     * is held for its Engram or goes on again (D493), so their look stops with it; going on plays the start once more.
+     */
     public void serverTick() {
-        if (!state.working()) return;
+        if (!state.working()) {
+            lastHeld = false;
+            return;
+        }
         boolean placed = Fabricating.tick(state, items);
         setChanged();
-        if (placed) {
-            sync();
-            if (level != null) com.mrgregles.bsp_weapons.registry.ModSounds.play(level, worldPosition, com.mrgregles.bsp_weapons.registry.ModSounds.FABRICATOR_DONE);
+        boolean held = Fabricating.held(state, items), resumed = lastHeld && !held && !placed;
+        lastHeld = held;
+        if (placed || held != heldSent) sync();                                   // against what clients were last sent, which a charge step may have sent meanwhile
+        if (level == null) return;
+        if (placed) com.mrgregles.bsp_weapons.registry.ModSounds.play(level, worldPosition, com.mrgregles.bsp_weapons.registry.ModSounds.FABRICATOR_DONE);
+        else if (resumed && level.getGameTime() - resumedAt >= 20) {               // at most once a second, however often the Engram goes in and out
+            resumedAt = level.getGameTime();
+            com.mrgregles.bsp_weapons.registry.ModSounds.play(level, worldPosition, com.mrgregles.bsp_weapons.registry.ModSounds.FABRICATOR_START);
         }
+    }
+
+    /** How many times clients have been sent the machine's state since it was loaded; read by the tests. */
+    public int syncs() {
+        return syncs;
     }
 
     /** Charge changes are saved at once; clients hear of them at every twentieth of the store, not every tick. */
@@ -127,7 +162,11 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
     }
 
     private void sync() {
-        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        if (level != null && !level.isClientSide) {
+            syncs++;
+            heldSent = Fabricating.held(state, items);                            // also set as the packet is built, which may come later in the tick or not at all with nobody near
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
     }
 
     @Override
@@ -176,6 +215,8 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
     private void heard(CompoundTag tag) {
         boolean was = workingSynced;
         workingSynced = tag.getBoolean("Working");
+        heldSynced = workingSynced && tag.getBoolean("Held");
+        needsSynced = workingSynced && tag.contains("Needs") ? ResourceLocation.tryParse(tag.getString("Needs")) : null;
         if (workingSynced) {
             shown = ItemStack.of(tag.getCompound("Product"));
             shownTotal = Math.max(1, tag.getInt("TicksTotal"));
@@ -196,11 +237,16 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         return shown;
     }
 
-    /** The job's progress as a client sees it, 0 to 1, run on from what it last heard by the world's clock. */
+    /** The job's progress as a client sees it, 0 to 1, run on from what it last heard by the world's clock; it stands while the job is held (D493). */
     public float shownProgress(float partial) {
         if (!workingSynced || level == null) return 0;
         if (shownAt < 0) shownAt = level.getGameTime();
-        return Mth.clamp(1 - (shownLeft - (level.getGameTime() - shownAt) - partial) / shownTotal, 0, 1);
+        return progress(shownLeft, shownTotal, heldSynced ? 0 : level.getGameTime() - shownAt + partial);
+    }
+
+    /** Progress from the ticks left and in all when last heard and the ticks since, 0 to 1. */
+    static float progress(int left, int total, float since) {
+        return Mth.clamp(1 - (left - since) / Math.max(1, total), 0, 1);
     }
 
     /** The product on its way to the tray or lying on it (R25); empty once its two seconds are over. */
@@ -216,7 +262,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
 
     /** One client tick: a spark at the nozzle while the head is out over the work. */
     public void clientTick() {
-        if (level == null || !workingSynced || shown.isEmpty()) return;
+        if (level == null || !workingSynced || heldSynced || shown.isEmpty()) return;
         float p = shownProgress(0);
         JobLook.Build build = JobLook.of(shown);
         if (p >= 1 || JobLook.out(p) < 1 || level.random.nextInt(3) != 0) return;
@@ -230,16 +276,22 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         return new AABB(worldPosition).inflate(1, 0.25, 1);
     }
 
-    /** What clients get: the charge, whether the machine works and, while it does, the product and its time; not the items in the slots (the menu carries those). */
+    /**
+     * What clients get: the charge, whether the machine works and, while it does, the product, its time, whether it is held
+     * and the Engram it needs; not the items in the slots (the menu carries those).
+     */
     @Override
     public CompoundTag getUpdateTag() {
         CompoundTag tag = new CompoundTag();
         tag.putInt("Energy", energy.getEnergyStored());
         tag.putBoolean("Working", state.working());
+        heldSent = false;
         if (state.working()) {
             tag.put("Product", state.product().save(new CompoundTag()));
             tag.putInt("TicksLeft", state.ticksLeft());
             tag.putInt("TicksTotal", state.ticksTotal());
+            tag.putBoolean("Held", heldSent = Fabricating.held(state, items));
+            if (state.needs() != null) tag.putString("Needs", state.needs().toString());
         }
         return tag;
     }

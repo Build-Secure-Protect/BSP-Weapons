@@ -62,12 +62,12 @@ public class MachineSoundGameTests {
     }
 
     /** How often a sound of ours was played at this machine's block. */
-    private static long heard(GameTestHelper h, BlockPos machine, RegistryObject<SoundEvent> sound) {
+    static long heard(GameTestHelper h, BlockPos machine, RegistryObject<SoundEvent> sound) {
         Vec3 at = Vec3.atCenterOf(h.absolutePos(machine));
         return HEARD.stream().filter(s -> s.sound().equals(sound.getId()) && s.at().distanceToSqr(at) < 0.01).count();
     }
 
-    private static long heardAny(GameTestHelper h, BlockPos machine) {
+    static long heardAny(GameTestHelper h, BlockPos machine) {
         Vec3 at = Vec3.atCenterOf(h.absolutePos(machine));
         return HEARD.stream().filter(s -> s.at().distanceToSqr(at) < 0.01).count();
     }
