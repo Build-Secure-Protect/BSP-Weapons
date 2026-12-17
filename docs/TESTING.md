@@ -986,3 +986,97 @@ Headless: 209 required GameTests in all, four more (`a_parts_roll_does_not_stret
 - [ ] Pack more than sixteen animals round a player and burst a pulse on them: the player is still hit.
 - [ ] With Mekanism: after a pulse on an Induction Matrix (port and cells in the burst), break and re-form the matrix: its energy has dropped by about a tenth and no more.
 - [ ] Fire a pulse and unload its chunk before it lands (teleport away at once); come back: no burst happens on return.
+
+## 2026-12-16: the Arc Grenade and its Engram (unreleased)
+
+Headless: 215 required GameTests in all, six more (`the_grenade_stacks_to_four_and_its_engram_fits_roll_alone`, `the_two_recipes_load_and_sit_on_their_tabs`, `no_engram_no_grenades_and_the_engram_is_never_used_up`, `the_engram_is_written_from_a_blank_and_never_spent_on_a_parts_roll`, `a_pipe_puts_the_engram_in_and_never_takes_it_out`, `the_recipe_page_shows_the_engram_in_roll`); the Engram loot tests count the grenade's Engram with the weapons'. Not tried in a client, on Mohist or in single player.
+
+- [ ] In the creative tab: the Arc Grenade Engram follows the weapons' Engrams and the Arc Grenade follows the Heavy Slug; both have an icon (the grenade a caged teal ball, the Engram a Data Chip with an arc to a gold dot), not the purple and black square.
+- [ ] Pick up five Arc Grenades: four share a slot.
+- [ ] At a Weapon Fabricator, choose the Arc Grenade on MORE with four Charged Magnatite and four redstone in and ROLL empty: MAKE is grey and the status reads "Needs the Arc Grenade Engram in ROLL." Put the Engram in ROLL: four grenades come out and the Engram stays.
+- [ ] Hover the Engram: "In a Weapon Fabricator's ROLL slot, opens the Arc Grenade job; never used up".
+- [ ] Try to put the Engram in the Assembler's engram slot: it does not go in.
+- [ ] Feed a Fabricator with the Engram in ROLL from a hopper above with Charged Magnatite and redstone: it keeps making grenades; a hopper below never pulls the Engram out.
+- [ ] Write the Engram on ENGRAM from a Blank Engram and four Charged Magnatite.
+- [ ] In JEI, look up the Arc Grenade: its page shows the Engram in the ROLL slot with "Stays in ROLL while the job runs; never used up" on hover.
+
+## 2026-12-16: throwing the Arc Grenade (unreleased)
+
+Headless: 220 required GameTests in all, five more (`the_wind_up_runs_from_a_tap_to_a_full_second`, `a_tap_lobs_it_about_six_blocks_and_a_full_second_about_twenty`, `a_throw_takes_one_and_nothing_more_is_thrown_for_twenty_seconds`, `the_wait_outlasts_leaving_and_dying_and_a_stale_one_is_none`, `the_grenade_is_gone_when_its_fuse_ends_and_one_that_meets_a_creature_drops_at_its_feet`). Not tried in a client, on Mohist or in single player.
+
+- [ ] Hold right-click with an Arc Grenade: your arm goes back over your shoulder in third person (F5), as with a trident, and you walk slowly while winding.
+- [ ] Tap right-click on flat ground looking level: it lands about six blocks off. Hold for a second or more and let go: about twenty. Look up: further; look down: shorter.
+- [ ] After a throw the slot shows a white wash that drains over twenty seconds; right-click does nothing until it is gone. Other grenades in the hotbar show the same wash.
+- [ ] Throw, leave the server at once and come back: the wash is still there for what is left of the twenty seconds. The same after dying.
+- [ ] Throw in creative: the grenade is not used up and the wait still starts.
+- [ ] Wind up, then scroll to another slot before letting go: nothing is thrown and no grenade is used.
+- [ ] Throw at a cow or a friend: it does not hurt them and drops at their feet.
+- [ ] Another player standing near sees a thrown grenade fly.
+- [ ] On a server with InventorySync, throw a grenade and move to another server: the hotbar shows no error and the grenade can be wound up there once twenty seconds have passed.
+
+## 2026-12-17: the Arc Grenade's bounces and burst (unreleased)
+
+Headless: 226 required GameTests in all, six more (`it_bounces_up_to_three_times_rolls_on_and_comes_to_rest_on_the_floor`, `off_a_wall_it_comes_back`, `three_seconds_after_the_release_it_bursts_as_a_tier_one_pulse_reaching_four_blocks`, `with_its_thrower_gone_it_leaves_machines_alone_but_still_bursts_on_creatures`, `lying_on_the_ground_a_blow_an_arrow_or_a_lance_sets_it_off_and_nothing_else_does`, `one_read_back_from_a_save_fades_without_bursting`); the throw's distance test measures to where the grenade first lands. Not tried in a client, on Mohist or in single player. Not tested headless: Region Guard and the Faraday Warden against a grenade's burst (they are the rifle's code, tested there), an explosion setting a grenade off, fading after a portal or `/summon`, and falling when the block under it is broken; a player inside a grenade's burst (its thrower, another player, the `pvp` rule, the Grounding Charm), since a test's player cannot be hurt; and the thrower who has gone through a real respawn, logout or change of world.
+
+- [ ] Throw a grenade along flat ground: it bounces two or three times, rolls a little and stops; a full throw stops about four blocks past where it first landed. It bursts three seconds after it left your hand, with the Arc Disruptor's shell of light and ring, four blocks wide.
+- [ ] Throw it at a wall a few blocks off: it comes back off the wall.
+- [ ] Throw one beside a friend (on a server that allows PvP) and a powered machine: they take 2, are Disrupted, slowed and shocked; the machine stops for ten seconds and is emptied; a battery loses about a tenth; a water wheel turns on.
+- [ ] With a Faraday Warden (rings fitted, charged) beside the machine: the machine is back after its shortened time and the Warden spends a charge.
+- [ ] Inside a region where you may not build, a grenade you throw does not stop the machines; where PvP is off it does not touch other players.
+- [ ] Punch a grenade lying on the ground, or shoot it with a bow or a BSP weapon: it bursts at once. Swinging at one in the air does nothing; you cannot target it there.
+- [ ] Throw one and leave the server at once: a second player beside a machine and a cow is not hit and the machine keeps running; the cow is hit. The same if the thrower is killed before it bursts and respawns at once.
+- [ ] Throw one, then save and quit before it bursts; load the world: the grenade is gone and nothing burst.
+- [ ] Throw a grenade onto a pillar and break the block under it before it bursts: it falls.
+
+## 2026-12-17: the Arc Grenade's look and sounds (unreleased)
+
+Headless: 229 required GameTests in all, three more (`the_blink_quickens_and_the_ball_turns_faster_over_the_fuse`, `the_throwers_arc_lands_where_the_grenade_lands`, `the_arc_stops_at_a_wall_and_a_grenade_in_the_air_is_drawn_by_its_own_box`). Everything below is drawn or heard on a client and none of it has been seen: try it all.
+
+- [ ] In a slot, in the creative tab and in the hand: the Cage Orb, its ball turning slowly on a tilted axis, a darker band showing the turn. The picture in a slot is seen from three-quarters above. In first person it sits low at the right.
+- [ ] Hold right-click: a dotted teal line runs from a little in front of you to where it would land, with a small ring there; it grows as you wind up and stops at a wall. Nobody else sees it. Let go: the grenade lands on the ring.
+- [ ] As it leaves the hand: a click, and the tab on its cap stands out sideways.
+- [ ] In the air it tumbles end over end; once still it stands upright on its foot.
+- [ ] Within sixteen blocks: its ball and four band lamps blink, slowly at first and fast at the end, with a soft glow while lit, and it beeps at each blink, higher towards the end. From further off it is drawn dark and silent.
+- [ ] Once it has landed, a faint teal ring on the ground four blocks round it follows it as it rolls, seen from within sixteen blocks; the ring is still drawn while the grenade itself is just off screen.
+- [ ] The burst: the EMP burst sound (the same as the Arc Disruptor's) and the Arc Disruptor's shell of light and ring, reaching four blocks.
+- [ ] Subtitles on: "Grenade armed", "Grenade beeps" and "EMP bursts" show.
+- [ ] The Arc Grenade Engram's chip shows a teal arc to a gold dot in its window.
+- [ ] In the dark, a lit grenade glows; an unlit one is as dark as its surroundings.
+- [ ] With shaders or a resource pack that replaces the grenade's models: the body and ball pieces (`arc_grenade_body`, `arc_grenade_ball`, `arc_grenade_thrown_on`, `arc_grenade_thrown_off`, `arc_grenade_ball_off`) are what to replace.
+
+## 2026-12-17: the Arc Grenade's texts, and the ball's burst sound (unreleased)
+
+Headless: 231 required GameTests in all, two more (`the_tooltip_tells_the_throw_the_fuse_the_reach_and_the_wait`, `a_grenade_is_heard_leaving_the_hand_and_bursting_and_the_rifles_ball_bursts_alike`). Not seen in a client.
+
+- [ ] Hover an Arc Grenade: "Hold to wind up, let go to throw", "An EMP: bursts 3 s after it leaves the hand, reaching 4 blocks", and "20 s before you can throw another" in a darker grey.
+- [ ] In JEI, press the information key on the Arc Grenade and on its Engram: one page tells both, and fits the JEI window without being cut.
+- [ ] The Weapon Fabricator's JEI information names Heavy Slugs and Arc Grenades, and says an Engram in ROLL is never used up.
+- [ ] Hover a Blank Engram: "Takes an Engram's glyph at the Weapon Fabricator".
+- [ ] Fire an Arc Disruptor at a wall: its burst makes the same sound as a grenade's, with the "EMP bursts" subtitle.
+
+## 2026-12-17: the Arc Grenade after its audit (unreleased)
+
+Headless: 236 required GameTests in all, five more (`a_thrower_who_died_or_came_back_as_a_new_player_is_gone`, `the_arc_disruptors_ball_has_the_same_rule_for_a_shooter_who_has_gone`, `a_throw_another_mod_refuses_costs_nothing`, `a_fabricator_job_waits_while_its_engram_is_out`, `in_the_air_between_bounces_it_cannot_be_set_off_and_a_still_one_moved_regains_its_weight`); three older tests made stricter. Not tried in a client, on Mohist or in single player.
+
+- [ ] A blinking grenade is never hidden by its glow: the cage and foot stay in view through every blink, and only the ball and the band lamps light up, not the whole grenade.
+- [ ] While it bounces, its ring stays flat on the ground under it.
+- [ ] Walk or jump while winding up and let go: it lands on the ring.
+- [ ] Start an Arc Grenade job and take the Engram out of ROLL at once: the job stops where it was and goes on when the Engram is put back.
+- [ ] Throw a grenade at a Range Target, a bell or a sculk sensor: one hit is recorded, the bell rings once, the sensor sounds once, however long it rolls there.
+- [ ] Shoot or punch a grenade while it is in the air after a bounce: nothing happens. Once it lies on the ground it goes off.
+- [ ] A grenade lying in flowing water is carried along and drops off ledges.
+- [ ] Look at an Arc Grenade or an Arc Disruptor item breaking (or the log at start-up): no missing-texture warning for their particle.
+- [ ] Fire an Arc Disruptor at a friend beside a machine and a cow, and be killed (respawning at once) before the ball lands: the friend is not hit and the machine keeps running; the cow is hit.
+
+## 2026-12-17: the EMP line after a second audit (unreleased)
+
+Headless: 237 required GameTests in all, one more (`a_dead_throwers_grenade_and_a_dead_shooters_ball_burst_as_nobodys`); the grenade's burst test also checks a husk and a machine 3.5 blocks off and that nobody is pushed; two EMP tests expect the shooter as the hit's source. Not tried in a client, on Mohist or in single player. Not tested headless: a burst whose caps are reached by things it may not touch, a grenade rolling off a ledge, a fishing hook on a grenade, and a grenade frozen in ground that stopped ticking.
+
+- [ ] Stand in a friend's Arc Disruptor burst or grenade burst: you are Disrupted and shocked but not pushed, not even once a second while shocked.
+- [ ] Kill a named animal with a grenade whose thrower has left: its owner's death message reads "... was shocked to death".
+- [ ] On Fabulous graphics: a grenade's glow and ring, and the thrower's arc, show against the ground and walls, and are hidden by what stands in front of them.
+- [ ] Cast a fishing rod at a grenade lying on the ground: it does not catch it.
+- [ ] A grenade rolling off a ledge cannot be shot or struck while it falls; once it lies below it can.
+- [ ] Throw a grenade at a wall and then onto a bell: the bell rings once, when it is hit.
+
+- Headless only: the test server turns natural mob spawning off along with daylight, so a monster that wanders into a test's shot at midnight cannot fail it; a game's own server is untouched.

@@ -392,6 +392,10 @@ def recipes():
         out.append((name, fabricating("catalyst", need("forge:gems/lapis", 2), {"item": f"bsp_weapons:{name}"}, need(c["ingredient"], 1))))
     out.append(("heavy_slug", fabricating("round", need("forge:ingots/iron", 1), {"item": "bsp_weapons:heavy_slug", "count": 4}, need("forge:ingots/tetrium", 1))))  # D227
     out.append(("energy_round", fabricating("round", need("forge:ingots/iron", 1), {"item": "bsp_weapons:energy_round", "count": 8}, need("forge:dusts/redstone", 1))))  # D104, D117
+    # D460, D477: four Arc Grenades from four Charged Magnatite and four redstone, with the grenade's Engram in the catalyst slot, kept
+    out.append(("arc_grenade", {**fabricating("grenade", need("forge:ingots/charged_magnatite", 4), {"item": "bsp_weapons:arc_grenade", "count": 4}, need("forge:dusts/redstone", 4)), "engram": "bsp_weapons:arc_grenade_engram"}))
+    # D478: its Engram is written like a weapon's, from a Blank Engram and four Charged Magnatite
+    out.append(("arc_grenade_engram", fabricating("engram", need("forge:ingots/charged_magnatite", 4), {"item": "bsp_weapons:arc_grenade_engram"}, need("bsp_weapons:blank_engram", 1))))
     return out
 
 
@@ -452,17 +456,21 @@ RARE_TABLES = ["minecraft:chests/stronghold_*", "minecraft:chests/bastion_*", "m
 # D191: how likely each class's Engram is against the others when a chest gives one: the rifle's half as likely as the pistol's
 LOOT_WEIGHT = {"laser_pistol": 2, "pulse_repeater_rifle": 1, "longshot_lance": 1, "mag_driver": 1, "arc_disruptor": 1}  # D331: at the Lance's chance
 # D213: the classes whose Engram the ordinary chests never hold; the rare chests' rule and the mod's own table do
-RARE_ONLY = {"longshot_lance", "mag_driver", "arc_disruptor"}  # D389: at the Lance's chance
+RARE_ONLY = {"longshot_lance", "mag_driver", "arc_disruptor", "arc_grenade"}  # D389: at the Lance's chance
+# the Engrams that open a Fabricator job rather than a weapon class (D477), drawn from the same chests
+JOB_ENGRAMS = ["arc_grenade"]
+LOOT_WEIGHT["arc_grenade"] = 1  # D460: in the rare chests at the Arc Disruptor's chance
 
 
 def loot_modifiers():
     data = Path(__file__).resolve().parent.parent / "src/main/resources/data"
-    engrams = [f"bsp_weapons:{name}_engram" for name in PATTERNS]
-    weights = [LOOT_WEIGHT[name] for name in PATTERNS]
+    names = list(PATTERNS) + JOB_ENGRAMS
+    engrams = [f"bsp_weapons:{name}_engram" for name in names]
+    weights = [LOOT_WEIGHT[name] for name in names]
     mods = data / "bsp_weapons/loot_modifiers"
     mods.mkdir(parents=True, exist_ok=True)
     (mods / "engrams_common.json").write_text(json.dumps({
-        "type": "bsp_weapons:engrams", "conditions": [], "rare": False, "contains": "chests/", "except": RARE_TABLES + ["bsp_weapons:*"], "engrams": engrams, "weights": [0 if name in RARE_ONLY else LOOT_WEIGHT[name] for name in PATTERNS]}, indent=2) + "\n")
+        "type": "bsp_weapons:engrams", "conditions": [], "rare": False, "contains": "chests/", "except": RARE_TABLES + ["bsp_weapons:*"], "engrams": engrams, "weights": [0 if name in RARE_ONLY else LOOT_WEIGHT[name] for name in names]}, indent=2) + "\n")
     (mods / "engrams_rare.json").write_text(json.dumps({
         "type": "bsp_weapons:engrams", "conditions": [], "rare": True, "tables": RARE_TABLES, "engrams": engrams, "weights": weights}, indent=2) + "\n")
     forge = data / "forge/loot_modifiers"

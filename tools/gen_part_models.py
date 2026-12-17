@@ -335,14 +335,16 @@ def disc_y(p, y0, y1, r, role, r0=0.0):
     return p
 
 
-def engram(name="laser_pistol_engram", twin=False, prongs=False, hammer=False, cage=False):
+def engram(name="laser_pistol_engram", twin=False, prongs=False, hammer=False, cage=False, throw=False):
     """D61: the Data Chip. A gunmetal cartridge, gold contacts along one end, a notch, a teal glyph window; the rifle's glyph is
     two bars, the Longshot Lance's two prongs running the other way with a node between them (D252)."""
     p = Part(name).fill(0, 0, 0, 7, 1, 9, GUNMETAL).cut(0, 0, 0, 0, 1, 0).fill(1, 1, 1, 6, 1, 8, LIGHT)
     for x in (1, 3, 5):
         p.fill(x, 0, 9, x, 1, 9, GOLD).fill(x, 1, 8, x, 1, 8, GOLD)
     p.fill(2, 2, 2, 5, 2, 5, DARK).fill(2, 1, 6, 5, 1, 6, GOLD)
-    if cage:  # the Arc Disruptor's (D439): a cage round a dot
+    if throw:  # the Arc Grenade's (D476): the arc of a throw from the lower left to a gold dot where it lands
+        p.fill(2, 2, 4, 2, 2, 5, TEAL).fill(2, 2, 3, 2, 2, 3, TEAL).fill(3, 2, 2, 4, 2, 2, TEAL).fill(5, 2, 3, 5, 2, 3, TEAL).fill(5, 2, 5, 5, 2, 5, GOLD)
+    elif cage:  # the Arc Disruptor's (D439): a cage round a dot
         p.fill(2, 2, 2, 5, 2, 5, TEAL).fill(3, 2, 3, 4, 2, 4, DARK).fill(3, 2, 3, 3, 2, 3, GOLD)
     elif hammer:  # the Mag Driver's: a beam with a hammer head
         p.fill(2, 2, 3, 4, 2, 4, TEAL).fill(5, 2, 2, 5, 2, 5, GOLD)
@@ -360,6 +362,60 @@ def catalyst():
     p = Part("catalyst").fill(1, 0, 1, 4, 6, 4, GLASS).fill(1, 0, 1, 4, 0, 4, LAPIS).fill(2, 1, 2, 3, 4, 3, LAPIS)
     p.fill(2, 2, 2, 2, 2, 2, ING).fill(3, 3, 3, 3, 3, 3, ING).fill(2, 4, 3, 2, 4, 3, ING)
     p.fill(1, 7, 1, 4, 7, 4, GOLD).fill(2, 8, 2, 3, 8, 3, GOLD).fill(2, 7, 2, 3, 7, 3, DARK)
+    return p
+
+
+def arc_grenade(name="arc_grenade", ball=TEAL, lamps=TEAL, tab_open=False):
+    """D464, D473: the Cage Orb, about 13 voxels tall. A dark foot with a gold rim, four curved gunmetal ribs tipped with gold, a
+    gold band round the middle with four lamps, a ball of light inside, a cap with a lit stud and a gold tab lying against it.
+    ball: the ball's role, or None to leave it out (client/GrenadeItemRenderer and ArcGrenadeRenderer turn it as a model of its
+    own); lamps: the role of the four band lamps and the stud (lit or dark as the thrown grenade blinks); tab_open: the tab flipped
+    out sideways, as it is once thrown (D474)."""
+    p = Part(name)
+    c = 5  # the axis runs through the corner of voxels (c - 1, c) in x and z
+
+    def layer(y, r, r0, role):
+        for x in range(-6, 6):
+            for z in range(-6, 6):
+                d = math.hypot(x + 0.5, z + 0.5)
+                if r0 <= d <= r:
+                    p.fill(c + x, y, c + z, c + x, y, c + z, role)
+    layer(0, 2.4, 0, DARK)
+    layer(1, 2.9, 2.0, GOLD)
+    layer(1, 2.0, 0, DARK)
+    for x in range(-3, 3):  # the ball
+        for y in range(3, 9):
+            for z in range(-3, 3):
+                if ball and math.sqrt((x + 0.5) ** 2 + (y - 5.5) ** 2 + (z + 0.5) ** 2) <= 2.7:
+                    p.fill(c + x, y, c + z, c + x, y, c + z, ball)
+    for i in range(25):  # four curved ribs, foot to cap
+        t = i / 24
+        yy, rr = round(2 + 8 * t), 2.0 + 2.4 * math.sin(math.pi * t)
+        for a in range(4):
+            ang = math.pi / 4 + a * math.pi / 2
+            x, z = math.floor(rr * math.cos(ang)), math.floor(rr * math.sin(ang))
+            p.fill(c + x, yy, c + z, c + x, yy, c + z, GOLD if t < 0.1 or t > 0.9 else GUNMETAL)
+    layer(6, 4.7, 3.9, GOLD)  # the band and its lamps
+    for x0, z0, x1, z1 in ((4, -1, 4, 0), (-5, -1, -5, 0), (-1, 4, 0, 4), (-1, -5, 0, -5)):
+        p.fill(c + x0, 6, c + z0, c + x1, 6, c + z1, lamps)
+    layer(10, 2.2, 0, GUNMETAL)
+    layer(10, 2.2, 1.6, GOLD)
+    layer(11, 1.4, 0, DARK)
+    p.fill(c - 1, 12, c - 1, c, 12, c, lamps)  # the stud
+    if tab_open:  # flipped out sideways from its hinge on the cap's edge
+        return p.fill(c + 1, 12, c - 5, c + 1, 12, c - 2, GOLD).fill(c + 1, 13, c - 5, c + 1, 13, c - 5, GOLD)
+    return p.fill(c + 1, 11, c - 3, c + 1, 12, c - 2, GOLD)  # the tab, shut
+
+
+def arc_grenade_ball(name="arc_grenade_ball", role=TEAL):
+    """The ball alone, in the same frame as the whole grenade, for the renderers to turn about its middle (D473)."""
+    p = Part(name)
+    for x in range(-3, 3):
+        for y in range(3, 9):
+            for z in range(-3, 3):
+                d = math.sqrt((x + 0.5) ** 2 + (y - 5.5) ** 2 + (z + 0.5) ** 2)
+                if d <= 2.7:  # two darker bands show it turning
+                    p.fill(5 + x, y, 5 + z, 5 + x, y, 5 + z, role if role != TEAL or not ((x == -1 or z == 0) and d > 1.8) else "lamp_on")
     return p
 
 
@@ -946,10 +1002,21 @@ def main():
     for emitter_part in (arc_emitter("flood_cage", 1), arc_emitter("needle_coil", 2)):
         all_parts.append(emitter_part)
         by_name[emitter_part.name] = emitter_part
-    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), engram("mag_driver_engram", hammer=True), engram("arc_disruptor_engram", cage=True), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram(), test_dummy(), damping_ring(1), damping_ring(2), damping_ring(3)]:
+    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), engram("mag_driver_engram", hammer=True), engram("arc_disruptor_engram", cage=True), engram("arc_grenade_engram", throw=True), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram(), test_dummy(), damping_ring(1), damping_ring(2), damping_ring(3)]:
         data, n = model(part)
         (models_dir / f"{part.name}.json").write_text(json.dumps(data, indent=2) + "\n")
         print(f"{part.name}: {len(part.cubes)} voxels -> {n} cubes, gui scale {data['display']['gui']['scale'][0]}")
+    # the Arc Grenade (D472 to D475): its item model says it is drawn by code (client/GrenadeItemRenderer), which draws the body
+    # with the tab shut and then the ball turning; a thrown one (client/ArcGrenadeRenderer) is drawn from the body with the tab
+    # open, lamps lit or dark as it blinks, and the ball lit or dark. Every piece is placed by the whole grenade, so they line up
+    whole = arc_grenade()
+    data, n = model(whole)
+    (models_dir / "arc_grenade.json").write_text(json.dumps({"parent": "builtin/entity", "gui_light": "side", "textures": {"particle": "bsp_weapons:item/part_teal"}, "display": data["display"]}, indent=2) + "\n")
+    for piece in (arc_grenade("arc_grenade_body", ball=None), arc_grenade("arc_grenade_thrown_on", ball=None, lamps="halo_on", tab_open=True),
+                  arc_grenade("arc_grenade_thrown_off", ball=None, lamps="halo_off", tab_open=True), arc_grenade_ball(), arc_grenade_ball("arc_grenade_ball_off", "halo_off")):
+        pdata, _ = model(piece, data["display"], 1.0, whole)
+        (models_dir / f"{piece.name}.json").write_text(json.dumps(pdata, separators=(",", ":")) + "\n")
+    print(f"arc_grenade: {len(whole.cubes)} voxels -> {n} cubes, drawn by code from five pieces")
     # the Grounding Charm: its bead dims as it wears, by the game's own "damage" property (the share of its points gone)
     fresh = grounding_charm()
     data, n = model(fresh)
@@ -1032,7 +1099,7 @@ def main():
     display = {k: dict(v, scale=[round(c * (1 / ARC_UNIT if "person" in k else fit), 4) for c in v["scale"]]) for k, v in WEAPON_DISPLAY.items()}
     # the item's own model says it is drawn by code (client/ArcRenderer): that draws the body for the stock and emitter fitted,
     # then the ball, a model of its own, turned in its cage (D403). All of them are placed by the longest, so they line up
-    (models_dir / "arc_disruptor.json").write_text(json.dumps({"parent": "builtin/entity", "gui_light": "side", "display": display}, indent=2) + "\n")
+    (models_dir / "arc_disruptor.json").write_text(json.dumps({"parent": "builtin/entity", "gui_light": "side", "textures": {"particle": "bsp_weapons:item/part_metal"}, "display": display}, indent=2) + "\n")
     for st, stock_name in enumerate(RIFLE_STOCKS):
         for em in range(len(ARC_EMITTERS)):
             a = arc_disruptor(by_name[stock_name], em, ball=False)

@@ -25,6 +25,10 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<com.mrgregles.bsp_weapons.weapon.PulseEntity>> EMP_PULSE = ENTITIES.register("emp_pulse",
             () -> EntityType.Builder.<com.mrgregles.bsp_weapons.weapon.PulseEntity>of(com.mrgregles.bsp_weapons.weapon.PulseEntity::new, MobCategory.MISC).sized(0.4f, 0.4f).clientTrackingRange(16).updateInterval(1).build("emp_pulse"));
 
+    /** A thrown Arc Grenade (WP-12b): small, seen from four chunks off so its warning carries (D456), its motion sent every other tick. */
+    public static final RegistryObject<EntityType<com.mrgregles.bsp_weapons.weapon.ArcGrenadeEntity>> ARC_GRENADE = ENTITIES.register("arc_grenade",
+            () -> EntityType.Builder.<com.mrgregles.bsp_weapons.weapon.ArcGrenadeEntity>of(com.mrgregles.bsp_weapons.weapon.ArcGrenadeEntity::new, MobCategory.MISC).sized(0.25f, 0.25f).clientTrackingRange(4).updateInterval(2).build("arc_grenade"));
+
     /** The Test Dummy (D280, D297): a player's height and width. */
     public static final RegistryObject<EntityType<TestDummyEntity>> TEST_DUMMY = ENTITIES.register("test_dummy",
             () -> EntityType.Builder.<TestDummyEntity>of(TestDummyEntity::new, MobCategory.MISC).sized(0.6f, 1.8f).clientTrackingRange(8).updateInterval(3).build("test_dummy"));

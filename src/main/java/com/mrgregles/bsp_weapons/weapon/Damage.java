@@ -57,6 +57,25 @@ public final class Damage {
 
     /** A hit dealt as the named kind of damage, or null where this server knows no such kind. */
     @Nullable
+    /** Set while an EMP's hit is being dealt: an EMP pushes nobody (the game would push its victim away from the shooter, wherever they stand). */
+    private static final ThreadLocal<int[]> QUIET = ThreadLocal.withInitial(() -> new int[1]);
+
+    /** Hurts without the push the game gives a hit with an attacker behind it. */
+    public static boolean hurtWithoutPush(net.minecraft.world.entity.LivingEntity target, DamageSource source, float amount) {
+        int[] depth = QUIET.get();
+        depth[0]++;
+        try {
+            return target.hurt(source, amount);
+        } finally {
+            depth[0]--;
+        }
+    }
+
+    /** The game's push from a hit dealt by {@link #hurtWithoutPush} is cancelled. */
+    public static void onKnockBack(net.minecraftforge.event.entity.living.LivingKnockBackEvent event) {
+        if (QUIET.get()[0] > 0) event.setCanceled(true);
+    }
+
     public static DamageSource named(Level level, ResourceLocation type, @Nullable Entity shot, @Nullable Entity shooter) {
         return level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(ResourceKey.create(Registries.DAMAGE_TYPE, type))
                 .map(holder -> new DamageSource(holder, shot, shooter)).orElse(null);

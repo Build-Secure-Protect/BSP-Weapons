@@ -27,11 +27,15 @@ public final class ClientSetup {
         modBus.addListener(WeaponPreview::registerModels);
         modBus.addListener(ArcRenderer::registerModels);
         modBus.addListener(ArcRenderer::modelsBaked);
+        modBus.addListener(GrenadeItemRenderer::registerModels);
+        modBus.addListener(GrenadeItemRenderer::modelsBaked);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(GrenadeArc::onRenderLevel);
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerEntityRenderer(ModEntities.LASER_BOLT.get(), LaserBoltRenderer::new);
             e.registerEntityRenderer(ModEntities.HEAVY_SLUG.get(), SlugRenderer::new);
             e.registerEntityRenderer(ModEntities.EMP_PULSE.get(), PulseRenderer::new);
             e.registerEntityRenderer(ModEntities.TEST_DUMMY.get(), TestDummyRenderer::new);
+            e.registerEntityRenderer(ModEntities.ARC_GRENADE.get(), ArcGrenadeRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_FABRICATOR_ENTITY.get(), WeaponFabricatorRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.RANGE_TARGET_ENTITY.get(), RangeTargetRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_ENHANCER_ENTITY.get(), WeaponEnhancerRenderer::new);

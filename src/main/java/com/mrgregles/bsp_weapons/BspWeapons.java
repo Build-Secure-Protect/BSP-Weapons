@@ -49,6 +49,10 @@ public class BspWeapons {
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.Grounding::onPlayerTick);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.Grounding::onLogin);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.Grounding::onLogout);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.GrenadeThrow::onLogin);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.Damage::onKnockBack);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.ArcGrenadeEntity::onProjectileImpact);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.GrenadeThrow::onClone);
         if (FMLEnvironment.dist == Dist.CLIENT) com.mrgregles.bsp_weapons.client.ClientSetup.register(context.getModEventBus());
         LOGGER.info("BSP-Weapons loaded");
     }

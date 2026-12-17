@@ -1,0 +1,517 @@
+<title>Arc Grenade Refined</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: header with the switches; the chosen Cage Orb large and turning, in the hand, winding up or alone with its parts named; its flight, rest and burst on a range; the first-person throw with the hotbar's wait; its picture in a slot and its Engram's mark beside the other five; the points to confirm and the task list. BSP dark-board look, single theme by choice. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  header, .wrap { max-width: 1320px; margin: 0 auto 16px; }
+  header { display: grid; gap: 6px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0; color: var(--gold); text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 90ch; }
+  .card { background: var(--panel); border: 1px solid var(--dim); min-width: 0; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 4px; flex-wrap: wrap; }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 0; color: var(--violet); }
+  .head small { font-family: var(--pixel); font-size: 17px; color: var(--muted); }
+  .split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0; }
+  @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+  .stage { position: relative; background: var(--slot); aspect-ratio: 4 / 3; max-width: 100%; overflow: hidden; border-top: 1px solid var(--dim); border-bottom: 1px solid var(--dim); cursor: grab; touch-action: pan-y; }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .stage .grid { position: absolute; inset: 0; background-image: linear-gradient(var(--dim) 1px, transparent 1px), linear-gradient(90deg, var(--dim) 1px, transparent 1px); background-size: 32px 32px; opacity: 0.3; pointer-events: none; }
+  .tag { position: absolute; transform: translate(-50%, 0); font-family: var(--pixel); font-size: 16px; line-height: 1; color: var(--text); background: rgba(12,14,18,0.8); border: 1px solid var(--dim); padding: 2px 6px; pointer-events: none; white-space: nowrap; }
+  .tag.part { font-size: 16px; color: var(--gold); border-color: #5A4A1A; }
+  .tag.hit { color: var(--gold); border-color: var(--gold); font-size: 20px; }
+  .tag.note { color: var(--teal); }
+  .tag.warn { color: var(--red); border-color: #5A2620; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 8px 0 0; align-items: center; }
+  .card .controls { padding: 8px 14px; }
+  .group { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .k { font-family: var(--pixel); font-size: 17px; color: var(--muted); margin-right: 4px; }
+  button { font-family: var(--pixel); font-size: 17px; line-height: 1; color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 4px 8px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+  button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+  .details { padding: 10px 14px 14px; display: grid; gap: 8px; align-content: start; color: var(--muted); }
+  .details b { color: var(--text); font-weight: 500; }
+  .details ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+  .blurb { margin: 0; padding: 8px 14px 14px; color: var(--muted); max-width: 100ch; }
+  .points { padding: 4px 14px 14px; }
+  .points ol { margin: 0; padding-left: 22px; display: grid; gap: 7px; color: var(--muted); max-width: 100ch; }
+  .points li::marker { color: var(--gold); font-family: var(--pixel); }
+  .points b { color: var(--text); font-weight: 500; }
+  .stage.shot, .stage.eye { aspect-ratio: 16 / 7; cursor: default; }
+  @media (max-width: 800px) { .stage.shot, .stage.eye { aspect-ratio: 4 / 3; } }
+  .hotbar { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); display: flex; background: rgba(12,14,18,0.72); border: 2px solid #3A404C; padding: 2px; pointer-events: none; }
+  .hotbar .slot { position: relative; width: 38px; height: 38px; border: 1px solid #2A2F3A; background: rgba(40,46,56,0.6); }
+  .hotbar .slot.sel { outline: 3px solid #E6EBF2; outline-offset: -1px; z-index: 1; }
+  .hotbar .slot img { position: absolute; inset: 3px; width: 32px; height: 32px; image-rendering: pixelated; }
+  .hotbar .slot .n { position: absolute; right: 2px; bottom: -2px; font-family: var(--pixel); font-size: 20px; color: #FFFFFF; text-shadow: 2px 2px 0 #3F3F3F; }
+  .hotbar .slot .cd { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(255,255,255,0.5); }
+  .hud { position: absolute; left: 50%; bottom: calc(3% + 50px); transform: translateX(-50%); font-family: var(--pixel); font-size: 18px; color: var(--teal); text-shadow: 2px 2px 0 #062019; pointer-events: none; white-space: nowrap; }
+  .cross { position: absolute; left: 50%; top: 50%; width: 15px; height: 15px; transform: translate(-50%, -50%); pointer-events: none; background: linear-gradient(#E6EBF2, #E6EBF2) center / 2px 15px no-repeat, linear-gradient(#E6EBF2, #E6EBF2) center / 15px 2px no-repeat; opacity: 0.8; }
+  .shelf { display: flex; gap: 22px; padding: 12px 14px 4px; flex-wrap: wrap; align-items: flex-end; }
+  .shelf figure { margin: 0; display: grid; gap: 6px; justify-items: center; font-family: var(--pixel); font-size: 16px; color: var(--muted); text-align: center; }
+  .shelf figure.pick figcaption { color: var(--gold); }
+  .islot { position: relative; width: 64px; height: 64px; background: #8B8B8B; border: 3px solid; border-color: #373737 #FFFFFF #FFFFFF #373737; }
+  .islot img, .islot canvas { position: absolute; inset: 0; width: 64px; height: 64px; image-rendering: pixelated; }
+  .islot .n { position: absolute; right: 3px; bottom: -3px; font-family: var(--pixel); font-size: 26px; color: #FFFFFF; text-shadow: 3px 3px 0 #3F3F3F; }
+  .islot.small { width: 38px; height: 38px; border-width: 2px; }
+  .islot.small img { width: 32px; height: 32px; inset: 1px; }
+  .chip { width: 80px; height: 100px; image-rendering: pixelated; }
+</style>
+
+<header>
+  <h1>THE ARC GRENADE, REFINED</h1>
+  <p>The Cage Orb as chosen (D464), about 13 voxels tall: a ball of light in four curved ribs, a gold band, a dark foot and a cap with a lit stud and a tab. Refined here: gold tips where the ribs meet the foot and the cap, four small lamps on the band that blink with the ball, the ball turning inside as the Arc Disruptor's orb does, and the tab flipping open as it leaves the hand. FUSE shows it resting, burning in the hand, or thrown (tab open). Drag the model to turn it.</p>
+  <div class="controls">
+    <div class="group"><span class="k">SHOW</span><span data-g="show"></span></div>
+    <div class="group"><span class="k">FUSE</span><span data-g="fuse"></span></div>
+    <div class="group"><span class="k">TURN</span><span data-g="spin"></span></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>B: CAGE ORB</h2><small data-len></small></div>
+    <div class="split">
+      <div class="stage" data-stage><div class="grid"></div></div>
+      <div class="details">
+        <ul>
+          <li><b>The ball</b> turns about a tilted axis, a quarter turn a second at rest and faster as the fuse runs, up to two turns a second just before it bursts. Darker bands on it show the turn.</li>
+          <li><b>Four curved ribs</b> of gunmetal, tipped with gold where they meet the foot and the cap.</li>
+          <li><b>The gold band</b> round the middle carries four small lamps, one between each pair of ribs; they blink with the ball.</li>
+          <li><b>The cap</b> has a lit stud and a gold tab. The tab lies against the cap while the grenade is carried and flips out sideways as it leaves the hand, so a live grenade on the ground is told from a dropped one at a glance.</li>
+          <li><b>The foot</b> is dark with a gold rim; a thrown grenade comes to rest standing on it.</li>
+          <li>In the hand it is held at the fingertips, its top out of the fist (D466); the arm goes back over the shoulder to wind up (D467).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>THE THROW AND THE BURST</h2><small>one block is a grid square on the floor</small></div>
+    <div class="controls"><div class="group"><span class="k">ENDING</span><span data-g="ending"></span></div></div>
+    <div class="stage shot" data-shot><div class="grid"></div></div>
+    <p class="blurb">As decided: a raider winds up and throws over a two-block wall, about twelve blocks. The grenade tumbles end over end with its tab open, bounces three times, rolls and stands up on its foot. Its fuse started at the release, so it blinks in the air and its ball spins faster and faster; from its first landing a faint ring shows the four blocks it will reach. At three seconds it bursts as a Tier I pulse: the defender takes 2, is Disrupted for 3 seconds, slowed and shocked for 5, loses their jetpack and suit for 10 and a quarter of the energy they hold and wear; the machine stops for 10 seconds and is emptied; the battery stops and loses a tenth; the covered machine is back in 3 seconds for one of the Warden's charges; the water wheel turns on. ENDING, SHOT WHERE IT LIES: the defender shoots it as it comes to rest and it bursts at once, still the raider's burst. Times after the burst are shortened here.</p>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>THROUGH YOUR EYES</h2><small>a full throw and a tap, in turn</small></div>
+    <div class="stage eye" data-eye><div class="grid"></div><div class="cross"></div><div class="hud" data-hud></div><div class="hotbar" data-hotbar></div></div>
+    <p class="blurb">While you hold the use button only you see the dotted arc and the small ring where it will first land; a full second reaches about 20 blocks, a tap about 6. Four to a slot, one fewer after each throw; the slot's white wash is the twenty-second wait, run faster here than in the game.</p>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>ITS SLOT AND ITS ENGRAM</h2><small>the item at the game's size and enlarged; the Data Chip's glyph window from above</small></div>
+    <div class="shelf" data-shelf></div>
+    <p class="blurb">Left: the Arc Grenade in a slot, from three-quarters above (D472), enlarged and at the game's size, and in the hotbar during its wait. Right: every Engram is a Data Chip with a four-by-four glyph window. The five weapons' marks are as built; the grenade's mark proposed here is the arc of a throw from the lower left to a gold dot where it lands.</p>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>POINTS TO CONFIRM</h2><small>"all defaults" takes the first sentence of each</small></div>
+    <div class="points">
+      <ol>
+        <li><b>The look.</b> Default: as drawn, with gold tips on the ribs, four lamps on the band that blink with the ball, and the ball turning inside, a quarter turn a second at rest rising to two turns a second just before it bursts. Other: as drawn, with the ball still.</li>
+        <li><b>The tab.</b> Default: it lies against the cap while carried and flips out sideways as the grenade leaves the hand, so a live grenade is told from a dropped one at a glance. Other: it stays shut.</li>
+        <li><b>Its flight and rest.</b> Default: it tumbles end over end while it flies and bounces, and comes to rest standing on its foot. Other: it lies on its side where it stops.</li>
+        <li><b>Its Engram's mark.</b> Default: the arc of a throw from the lower left to a gold dot where it lands, as drawn. Other: a gold cage round a dot, the Arc Disruptor's mark in gold.</li>
+        <li><b>How its Engram unlocks it.</b> Default: the Engram sits in the Fabricator's catalyst slot while the job runs and is never used up, so a Fabricator fed by pipes keeps making grenades. Other: the Fabricator learns the job once and the Engram is used up. Other: the job is listed only while the player at the screen carries the Engram, so it cannot be left to run by itself.</li>
+        <li><b>Making the Engram.</b> Default: as well as found in the rare chests, it is made at the Fabricator from a Blank Engram and four Charged Magnatite, as every weapon's Engram is made. Other: it is only found.</li>
+        <li><b>The sounds.</b> Default: a click as the tab flips, a hum that rises with the blinking, and the Arc Disruptor's burst. Other: the burst alone.</li>
+        <li><b>The task list</b>, one at a time on your go, each with its GameTests:
+          <ul>
+            <li><b>12a</b> the Arc Grenade item (four to a slot) and its Engram: the Fabricator job (four Charged Magnatite and four redstone make four), the Engram's own recipe, loot at the Arc Disruptor's chance, lang.</li>
+            <li><b>12b</b> the throw: the wind-up from 6 to 20 blocks, the twenty-second wait, one taken from the stack.</li>
+            <li><b>12c</b> the thrown grenade: its flight, three bounces and roll, stopping at a living thing, the three-second fuse from the release, the Tier I burst at four blocks through the Arc Disruptor's burst code, the thrower who has gone, one left by a save fading, set off early by a shot or a blow.</li>
+            <li><b>12d</b> the look: the item model and its picture, held and wound up in first and third person, the thrown grenade drawn (turning ball, tab, tumble, blink and glow), the ring, the thrower's arc, the burst, the sounds, the Engram's mark.</li>
+            <li><b>12e</b> texts, the JEI page, CHANGELOG and TESTING; <b>12f</b> an audit by three reviewers.</li>
+          </ul>
+        </li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = window.THREE;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var GUNMETAL = 0x2E343D, GOLD = 0xD9B23A, DARK = 0x14181E, PALEGOLD = 0x8C7A3E;
+  var state = { spin: !reduced && location.hash !== '#still', show: 0, fuse: 1 }, shot = { t: 0, ending: 0 };
+
+  function hash(x, y, z) { var h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; }
+  function Vox() { this.cubes = {}; }
+  Vox.prototype.fill = function (x0, y0, z0, x1, y1, z1, role) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) this.cubes[x + ',' + y + ',' + z] = role; return this; };
+  Vox.prototype.cut = function (x0, y0, z0, x1, y1, z1) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) delete this.cubes[x + ',' + y + ',' + z]; return this; };
+  // 'L' a fuse light and 'D' a darker band on the ball, each in three looks: 'rest' a soft steady glow, 'on' bright, 'off' dark
+  function colourOf(role, look) {
+    if (role === 'teal') return [0x19D3B0, true];
+    if (role === 'L') { if (look === 'on') return [0xCFFFF6, true]; if (look === 'off') return [0x123B36, false]; return [0x1FA48C, true]; }
+    if (role === 'D') { if (look === 'on') return [0x6FD8C4, true]; if (look === 'off') return [0x0C2622, false]; return [0x137565, true]; }
+    return [role, false];
+  }
+  var box = new T.BoxGeometry(1, 1, 1);
+  Vox.prototype.group = function (look) {
+    var self = this, lit = [], glow = [], g = new T.Group(), m = new T.Matrix4(), c = new T.Color();
+    Object.keys(this.cubes).forEach(function (k) { (colourOf(self.cubes[k], look)[1] ? glow : lit).push(k); });
+    [[lit, new T.MeshLambertMaterial()], [glow, new T.MeshBasicMaterial()]].forEach(function (pair) {
+      if (!pair[0].length) return;
+      var mesh = new T.InstancedMesh(box, pair[1], pair[0].length);
+      pair[0].forEach(function (k, i) {
+        var p = k.split(',').map(Number), h = hash(p[0], p[1], p[2]);
+        m.makeTranslation(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5); mesh.setMatrixAt(i, m);
+        c.setHex(colourOf(self.cubes[k], look)[0]); c.multiplyScalar(pair[1].isMeshBasicMaterial ? (h < 0.6 ? 1 : 0.88) : (h < 0.5 ? 1.0 : (h < 0.82 ? 0.84 : 1.14))); mesh.setColorAt(i, c);
+      });
+      mesh.instanceColor.needsUpdate = true; g.add(mesh);
+    });
+    return g;
+  };
+  Vox.prototype.bounds = function () { var b = new T.Box3(); Object.keys(this.cubes).forEach(function (k) { var p = k.split(',').map(Number); b.expandByPoint(new T.Vector3(p[0], p[1], p[2])); b.expandByPoint(new T.Vector3(p[0] + 1, p[1] + 1, p[2] + 1)); }); return b; };
+  function blinker(v) { var g = new T.Group(); g.userData.looks = ['rest', 'on', 'off'].map(function (l) { var x = v.group(l); g.add(x); return x; }); setLook(g, 0); return g; }
+  function setLook(g, i) { g.userData.looks.forEach(function (x, j) { x.visible = i === j; }); }
+  function blinkOn(u) { var ph = 2 * u + u * u; return (ph - Math.floor(ph)) < 0.5; }
+  function spinRate(u) { return u == null ? 0.25 : 0.5 + 1.5 * Math.min(1, u / 3); }      // turns a second: at rest, or u seconds into the fuse
+  function disc2(v, y, r, r0, role) { r0 = r0 || 0; var R = Math.ceil(r) + 1; for (var x = -R; x < R; x++) for (var z = -R; z < R; z++) { var d = Math.sqrt((x + 0.5) * (x + 0.5) + (z + 0.5) * (z + 0.5)); if (d > r || d < r0) continue; v.fill(x, y, z, x, y, z, role); } }
+
+  // ---- the Cage Orb, refined: the body (foot, ribs, band, cap, tab) and the ball apart, so the ball can turn ----
+  function orbBody(tabOpen) {
+    var v = new Vox(), i, a;
+    disc2(v, 0, 2.4, 0, DARK); disc2(v, 1, 2.9, 2.0, GOLD); disc2(v, 1, 2.0, 0, DARK);
+    for (i = 0; i <= 24; i++) {
+      var t = i / 24, yy = Math.round(2 + 8 * t), rr = 2.0 + 2.4 * Math.sin(Math.PI * t), role = (t < 0.1 || t > 0.9) ? GOLD : GUNMETAL;
+      for (a = 0; a < 4; a++) { var ang = Math.PI / 4 + a * Math.PI / 2, x = Math.floor(rr * Math.cos(ang)), z = Math.floor(rr * Math.sin(ang)); v.fill(x, yy, z, x, yy, z, role); }
+    }
+    disc2(v, 6, 4.7, 3.9, GOLD);
+    v.fill(4, 6, -1, 4, 6, 0, 'L').fill(-5, 6, -1, -5, 6, 0, 'L').fill(-1, 6, 4, 0, 6, 4, 'L').fill(-1, 6, -5, 0, 6, -5, 'L');   // the band's four lamps
+    disc2(v, 10, 2.2, 0, GUNMETAL); disc2(v, 10, 2.2, 1.6, GOLD); disc2(v, 11, 1.4, 0, DARK); v.fill(-1, 12, -1, 0, 12, 0, 'L');
+    if (tabOpen) v.fill(1, 12, -5, 1, 12, -2, GOLD).fill(1, 13, -5, 1, 13, -5, GOLD); else v.fill(1, 11, -3, 1, 12, -2, GOLD);
+    return v;
+  }
+  function orbBall() {
+    var v = new Vox();
+    for (var x = -3; x < 3; x++) for (var y = -3; y < 3; y++) for (var z = -3; z < 3; z++) {
+      var d = Math.sqrt((x + 0.5) * (x + 0.5) + (y + 0.5) * (y + 0.5) + (z + 0.5) * (z + 0.5)); if (d > 2.7) continue;
+      v.fill(x, y, z, x, y, z, (x === -1 || z === 1) && d > 1.8 ? 'D' : 'L');
+    }
+    return v;
+  }
+  var BALL_AT = new T.Vector3(0, 6, 0), BODY = orbBody(false), CENTRE = BODY.bounds().getCenter(new T.Vector3());
+  // the whole grenade, centred on its middle: body and ball, each in three looks; .userData.ball is the turning pivot
+  function orb(tabOpen) {
+    var g = new T.Group(), inner = new T.Group(); inner.position.copy(CENTRE).negate(); g.add(inner);
+    var body = blinker(orbBody(tabOpen)); inner.add(body);
+    var pivot = new T.Group(); pivot.position.copy(BALL_AT); pivot.rotation.z = 0.45; inner.add(pivot);
+    var spinner = new T.Group(); pivot.add(spinner); var ball = blinker(orbBall()); spinner.add(ball);
+    g.userData = { body: body, ball: ball, spinner: spinner };
+    return g;
+  }
+  function orbLook(g, i) { setLook(g.userData.body, i); setLook(g.userData.ball, i); }
+  function orbSpin(g, turns) { g.userData.spinner.rotation.y += turns * Math.PI * 2; }
+  var LABELS = [['lit stud', 0, 13.6, 0], ['tab', 1.5, 12.8, -4.5], ['gold tip', -2.4, 10.4, -2.4], ['rib', -3.8, 8, 0.5], ['turning ball', 0, 6, 3.2], ['band lamp', 4.6, 6.5, -0.5], ['gold band', -4.4, 6.5, 3], ['foot', 0, -0.6, 0]];
+
+  // ---- the stand-in player in weapon voxels (32 pixels tall, 3.7 voxels a pixel); right arm over x = 0 ----
+  var P = 3.7, TOP = -3, CX = 6 * P, ARM = 10 * P + 3;
+  var POSES = [null, { right: -1.0, left: 0, at: [CX - 4, TOP - 4 * P, 6], dist: 150 }, { right: 2.55, left: -1.1, at: [CX - 6, TOP + 1 * P, 0], dist: 245 }];
+  function mannequin(pose) {
+    var g = new T.Group(), body = new T.MeshLambertMaterial({ color: 0x39424F }), light = new T.MeshLambertMaterial({ color: 0x566173 }), dark = new T.MeshLambertMaterial({ color: 0x232830 });
+    function part(w, h, d, x, y, z, m) { var b = new T.Mesh(new T.BoxGeometry(w * P, h * P, d * P), m); b.position.set(x, y, z); g.add(b); }
+    part(8, 12, 4, CX, TOP - 6 * P, 0, body); part(8, 8, 8, CX, TOP + 4 * P, 0, light);
+    part(4, 12, 4, CX - 2 * P, TOP - 18 * P, 0, dark); part(4, 12, 4, CX + 2 * P, TOP - 18 * P, 0, dark);
+    var visor = new T.Mesh(new T.BoxGeometry(5 * P, 1.4 * P, 0.4), new T.MeshBasicMaterial({ color: 0x19D3B0 })); visor.position.set(CX, TOP + 4.4 * P, 4 * P + 0.3); g.add(visor);
+    [[0, pose.right], [12 * P, pose.left]].forEach(function (a) {
+      var pivot = new T.Group(); pivot.position.set(a[0], TOP - 2 * P, 0); pivot.rotation.x = a[1];
+      var arm = new T.Mesh(new T.BoxGeometry(4 * P, 12 * P, 4 * P), body); arm.position.y = -4 * P; pivot.add(arm); g.add(pivot);
+    });
+    return g;
+  }
+
+  function lights(scene) {
+    scene.add(new T.HemisphereLight(0xC9D6E8, 0x1A1F27, 0.85));
+    var key = new T.DirectionalLight(0xFFF3DC, 0.75); key.position.set(30, 50, 40); scene.add(key);
+    var rim = new T.DirectionalLight(0x19D3B0, 0.2); rim.position.set(-30, 10, -40); scene.add(rim);
+  }
+  function fit(el, renderer, onSize) { function resize() { var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); onSize(r.width / r.height); } if (window.ResizeObserver) new ResizeObserver(resize).observe(el); else window.addEventListener('resize', resize); resize(); }
+  function newRenderer(el) { var r = new T.WebGLRenderer({ antialias: false, alpha: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.outputEncoding = T.sRGBEncoding; el.insertBefore(r.domElement, el.firstChild); return r; }
+  function tagIn(el, cls) { var e = document.createElement('div'); e.className = 'tag ' + cls; e.style.display = 'none'; el.appendChild(e); return e; }
+  var pv = new T.Vector3();
+  function placeTag(e, cam, x, y, z, text) { pv.set(x, y, z).project(cam); if (pv.z > 1) { e.style.display = 'none'; return; } e.style.left = ((pv.x * 0.5 + 0.5) * 100) + '%'; e.style.top = ((-pv.y * 0.5 + 0.5) * 100) + '%'; e.textContent = text; e.style.display = ''; }
+  var clock = 0;
+  function fuseU() { var u = clock % 3.6; return u < 3 ? u : null; }
+
+  // ---- the large card ----
+  var stage = (function () {
+    var el = document.querySelector('[data-stage]'), renderer = newRenderer(el);
+    var scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 4 / 3, 0.1, 3000); lights(scene);
+    var holder = new T.Group(); scene.add(holder);
+    var st = { yaw: 0.7, dragging: false, lastX: 0, model: null, grenade: null, tags: [] };
+    el.addEventListener('pointerdown', function (ev) { st.dragging = true; st.lastX = ev.clientX; el.setPointerCapture(ev.pointerId); });
+    el.addEventListener('pointermove', function (ev) { if (!st.dragging) return; st.yaw += (ev.clientX - st.lastX) * 0.01; st.lastX = ev.clientX; });
+    el.addEventListener('pointerup', function () { st.dragging = false; }); el.addEventListener('pointercancel', function () { st.dragging = false; });
+    fit(el, renderer, function (aspect) { camera.aspect = aspect; camera.updateProjectionMatrix(); });
+    st.rebuild = function () {
+      if (st.model) holder.remove(st.model); st.tags.forEach(function (t) { t.remove(); }); st.tags = [];
+      var g = new T.Group(), pose = POSES[state.show], c, o = orb(state.fuse === 2); st.grenade = o;
+      if (!pose) { g.add(o); c = new T.Vector3(); camera.position.set(0, 7, 38); LABELS.forEach(function () { st.tags.push(tagIn(el, 'part')); }); }
+      else {
+        g.add(mannequin(pose)); var h = new T.Group(); h.add(o); h.position.set(0, TOP - 2 * P - ARM * Math.cos(pose.right), -ARM * Math.sin(pose.right)); h.rotation.x = pose.right + Math.PI; g.add(h);
+        c = new T.Vector3().fromArray(pose.at); camera.position.set(0, pose.dist * 0.12, pose.dist);
+      }
+      camera.lookAt(0, 0, 0); g.position.copy(c).negate(); st.model = g; holder.add(g);
+      var b = BODY.bounds(); document.querySelector('[data-len]').textContent = (b.max.y - b.min.y) + ' voxels tall, ' + (b.max.x - b.min.x) + ' across';
+    };
+    st.frame = function (dt) {
+      if (state.spin && !st.dragging) st.yaw += dt * 0.5; holder.rotation.y = st.yaw;
+      var u = state.fuse === 0 ? null : fuseU(); orbLook(st.grenade, state.fuse === 0 ? 0 : (u != null && blinkOn(u) ? 1 : 2)); orbSpin(st.grenade, spinRate(u) * dt);
+      renderer.render(scene, camera);
+      if (st.tags.length) { holder.updateMatrixWorld(true); LABELS.forEach(function (l, i) { var w = new T.Vector3(l[1], l[2], l[3]).sub(CENTRE); st.grenade.localToWorld(w); placeTag(st.tags[i], camera, w.x, w.y, w.z, l[0]); }); }
+    };
+    return st;
+  })();
+
+  // ---- pictures: the item from three-quarters above, at 64 and at the game's 16 pixels ----
+  function picture(size) {
+    var r = new T.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(size, size, false); r.outputEncoding = T.sRGBEncoding;
+    var scene = new T.Scene(), cam = new T.OrthographicCamera(-8.2, 8.2, 8.2, -8.2, 0.1, 200); lights(scene); var f = new T.DirectionalLight(0xFFFFFF, 0.5); f.position.set(20, 30, 40); scene.add(f);
+    cam.position.set(30, 24, 30); cam.lookAt(0, 0, 0); var o = orb(false); orbLook(o, 0); scene.add(o); r.render(scene, cam); var url = r.domElement.toDataURL('image/png'); r.dispose(); return url;
+  }
+  var ICON = picture(64), ICON16 = picture(16);
+
+  // ---- the shelf: the item in slots, and the six Engram glyphs on the Data Chip ----
+  (function () {
+    var shelf = document.querySelector('[data-shelf]');
+    function fig(html, cap, pick) { var f = document.createElement('figure'); if (pick) f.className = 'pick'; f.innerHTML = html + '<figcaption>' + cap + '</figcaption>'; shelf.appendChild(f); return f; }
+    fig('<div class="islot"><img alt="" src="' + ICON + '"><span class="n">4</span></div>', 'enlarged');
+    fig('<div class="islot"><img alt="" src="' + ICON16 + '"><span class="n">4</span></div>', 'game size, scaled');
+    fig('<div class="islot small"><img alt="" src="' + ICON16 + '"><span class="n" style="font-size:20px">3</span><div style="position:absolute;left:0;right:0;bottom:0;height:55%;background:rgba(255,255,255,0.5)"></div></div>', 'its wait');
+    var G = { gm: '#2E343D', light: '#8C949F', dark: '#14181E', gold: '#D9B23A', teal: '#19D3B0' };
+    var MARKS = [
+      ['Laser Pistol', [['teal', 3, 3, 4, 4]]],
+      ['Pulse Repeater', [['teal', 2, 2, 5, 2], ['teal', 2, 4, 5, 4]]],
+      ['Longshot Lance', [['teal', 2, 2, 2, 5], ['teal', 5, 2, 5, 5], ['gold', 3, 3, 4, 3]]],
+      ['Mag Driver', [['teal', 2, 3, 4, 4], ['gold', 5, 2, 5, 5]]],
+      ['Arc Disruptor', [['teal', 2, 2, 5, 5], ['dark', 3, 3, 4, 4], ['gold', 3, 3, 3, 3]]],
+      ['Arc Grenade', [['teal', 2, 4, 2, 5], ['teal', 2, 3, 2, 3], ['teal', 3, 2, 4, 2], ['teal', 5, 3, 5, 3], ['gold', 5, 5, 5, 5]], true]
+    ];
+    MARKS.forEach(function (m) {
+      var c = document.createElement('canvas'); c.width = 8; c.height = 10; c.className = 'chip'; var x = c.getContext('2d');
+      function px(col, x0, y0, x1, y1) { x.fillStyle = G[col]; x.fillRect(x0, y0, x1 - x0 + 1, y1 - y0 + 1); }
+      px('gm', 0, 0, 7, 9); px('light', 1, 1, 6, 8); [1, 3, 5].forEach(function (k) { px('gold', k, 9, k, 9); px('gold', k, 8, k, 8); }); px('dark', 2, 2, 5, 5); px('gold', 2, 6, 5, 6);
+      m[1].forEach(function (r) { px(r[0], r[1], r[2], r[3], r[4]); });
+      var f = fig('', m[0], m[2]); f.insertBefore(c, f.firstChild);
+    });
+  })();
+
+  // ---- THROUGH YOUR EYES ----
+  var B = 59.2, FEET = -3 - 24 * 3.7;
+  var eyeEl = document.querySelector('[data-eye]'), eyeR = newRenderer(eyeEl);
+  var eyeScene = new T.Scene(), eyeCam = new T.PerspectiveCamera(70, 16 / 7, 0.5, 4000); lights(eyeScene);
+  var eyeFill = new T.DirectionalLight(0xFFFFFF, 0.45); eyeFill.position.set(40, 30, -60); eyeScene.add(eyeFill);
+  eyeCam.position.set(25, 13.5, 5); eyeCam.lookAt(18, 2, 300);
+  fit(eyeEl, eyeR, function (aspect) { eyeCam.aspect = aspect; eyeCam.updateProjectionMatrix(); });
+  (function () {
+    var floor = new T.Mesh(new T.BoxGeometry(B * 16, 1, B * 32), new T.MeshLambertMaterial({ color: 0x05070A })); floor.position.set(0, FEET - 0.5, B * 14); eyeScene.add(floor);
+    for (var i = 0; i <= 30; i++) { var l = new T.Mesh(new T.BoxGeometry(B * 16, 0.4, 1.2), new T.MeshBasicMaterial({ color: 0x2A2F3A })); l.position.set(0, FEET + 0.2, i * B - B); eyeScene.add(l); }
+    for (var j = -8; j <= 8; j++) { var m = new T.Mesh(new T.BoxGeometry(1.2, 0.4, B * 32), new T.MeshBasicMaterial({ color: 0x2A2F3A })); m.position.set(j * B, FEET + 0.2, B * 14); eyeScene.add(m); }
+    for (var wx = -5; wx <= 5; wx++) for (var wy = 0; wy < 3; wy++) { var w = new T.Mesh(new T.BoxGeometry(B - 2, B - 2, B), new T.MeshLambertMaterial({ color: (wx + wy) % 2 ? 0x7A7F86 : 0x6C7178 })); w.position.set(wx * B + B / 2, FEET + wy * B + B / 2, B * 28); eyeScene.add(w); }
+  })();
+  var hand = new T.Group(); eyeScene.add(hand);
+  var armMesh = new T.Mesh(new T.BoxGeometry(4 * P, 12 * P, 4 * P), new T.MeshLambertMaterial({ color: 0x39424F })); armMesh.position.set(0, -6 * P, 0); hand.add(armMesh);
+  var cuff = new T.Mesh(new T.BoxGeometry(4.2 * P, 1 * P, 4.2 * P), new T.MeshLambertMaterial({ color: 0x566173 })); cuff.position.set(0, -1.2 * P, 0); hand.add(cuff);
+  var heldSlot = new T.Group(); heldSlot.position.set(0, 9, 0); hand.add(heldSlot);
+  var heldOrb = orb(false); heldSlot.add(heldOrb);
+  var REST = { x: 4, y: -6, z: 40, rx: 0.95, rz: -0.18 };
+  var thrown = orb(true); thrown.scale.setScalar(1); eyeScene.add(thrown);
+  var arcLine = new T.Line(new T.BufferGeometry(), new T.LineDashedMaterial({ color: 0x7CFFE6, dashSize: 10, gapSize: 9, transparent: true, opacity: 0.75 })); arcLine.frustumCulled = false; eyeScene.add(arcLine);
+  var landMark = new T.Mesh(new T.RingGeometry(B * 0.35, B * 0.45, 32), new T.MeshBasicMaterial({ color: 0x7CFFE6, transparent: true, opacity: 0.7, side: T.DoubleSide })); landMark.rotation.x = -Math.PI / 2; eyeScene.add(landMark);
+  var eyeRing = new T.Mesh(new T.RingGeometry(B * 4 - 12, B * 4, 64), new T.MeshBasicMaterial({ color: 0x19D3B0, transparent: true, opacity: 0.45, side: T.DoubleSide })); eyeRing.rotation.x = -Math.PI / 2; eyeScene.add(eyeRing);
+  var eyeBurst = new T.Mesh(new T.SphereGeometry(1, 24, 16), new T.MeshBasicMaterial({ color: 0x7CFFE6, wireframe: true, transparent: true })); eyeScene.add(eyeBurst);
+  var eyeHalo = new T.Mesh(new T.SphereGeometry(16, 12, 8), new T.MeshBasicMaterial({ color: 0x7CFFE6, transparent: true, opacity: 0.25 })); eyeScene.add(eyeHalo);
+  var hotbar = document.querySelector('[data-hotbar]'), hud = document.querySelector('[data-hud]'), slots = [];
+  for (var hs = 0; hs < 9; hs++) { var s = document.createElement('div'); s.className = 'slot' + (hs === 0 ? ' sel' : ''); hotbar.appendChild(s); slots.push(s); }
+  slots[0].innerHTML = '<img alt=""><span class="n">4</span><div class="cd"></div>'; slots[0].querySelector('img').src = ICON;
+  function throwPath(start, dist) {
+    var dir = new T.Vector3(-0.05, 0, 1).normalize(), land = start.clone().addScaledVector(dir, dist * B); land.y = FEET + 6.5;
+    var flight = 0.55 + 0.035 * dist, peak = Math.max(18, dist * B * 0.22), segs = [{ a: start, b: land, h: peak, d: flight }], p = land, len = dist * B * 0.16, hh = peak * 0.26, dd = 0.34;
+    for (var k = 0; k < 3; k++) { var q = p.clone().addScaledVector(dir, len); segs.push({ a: p, b: q, h: hh, d: dd }); p = q; len *= 0.5; hh *= 0.33; dd *= 0.68; }
+    segs.push({ a: p, b: p.clone().addScaledVector(dir, B * 0.25), h: 0, d: 0.22, roll: true });
+    return { segs: segs, rest: segs[segs.length - 1].b, land: land };
+  }
+  function moving(path) { return path.segs.reduce(function (a, s) { return a + s.d; }, 0); }
+  function along(path, t) {
+    var acc = 0;
+    for (var i = 0; i < path.segs.length; i++) {
+      var s = path.segs[i]; if (t <= acc + s.d) { var f = (t - acc) / s.d; if (s.roll) f = 1 - (1 - f) * (1 - f); var o = s.a.clone().lerp(s.b, f); o.y += 4 * s.h * f * (1 - f); return o; }
+      acc += s.d;
+    }
+    return path.rest.clone();
+  }
+  // a tumble while it flies and bounces; upright again by the end of its roll
+  function tumble(path, t) { var m = moving(path); return t >= m ? 0 : (t < m - 0.22 ? t * 9 : (m - 0.22) * 9 * (m - t) / 0.22); }
+  function setArc(path) {
+    var s = path.segs[0], pts = [];
+    for (var i = 0; i <= 40; i++) { var f = i / 40, o = s.a.clone().lerp(s.b, f); o.y += 4 * s.h * f * (1 - f); pts.push(o); }
+    arcLine.geometry.dispose(); arcLine.geometry = new T.BufferGeometry().setFromPoints(pts); arcLine.computeLineDistances();
+    landMark.position.set(path.land.x, FEET + 0.6, path.land.z);
+  }
+  var EYE_IDLE = 0.6, EYE_LEN = 10.5, eyeT = 0, eyeCycle = 0, eyePath = null;
+  function eyeFrame(dt) {
+    eyeT += dt; if (eyeT >= EYE_LEN) { eyeT = 0; eyeCycle++; }
+    var full = eyeCycle % 2 === 0, windLen = full ? 1.0 : 0.12, t = eyeT, w = Math.max(0, Math.min(1, (t - EYE_IDLE) / windLen)), released = t >= EYE_IDLE + windLen, tr = t - EYE_IDLE - windLen, dist = 6 + 14 * w;
+    var pull = released ? Math.max(0, 1 - tr / 0.12) * w : w, push = released ? Math.max(0, 1 - Math.abs(tr - 0.12) / 0.25) : 0;
+    hand.position.set(REST.x + 10 * pull, REST.y - 12 * pull + 6 * push, REST.z - 16 * pull + 14 * push); hand.rotation.set(REST.rx + 0.5 * pull - 0.3 * push, 0, REST.rz + 0.2 * pull);
+    hand.updateMatrixWorld(true);
+    if (!released) eyePath = throwPath(heldSlot.localToWorld(new T.Vector3(0, 0, 0)), dist);
+    var winding = t >= EYE_IDLE && !released; arcLine.visible = winding; landMark.visible = winding; if (winding) setArc(eyePath);
+    heldSlot.visible = !released || tr > 6.0; orbLook(heldOrb, 0); orbSpin(heldOrb, spinRate(null) * dt);
+    var burstAt = 3.0, burstA = tr - burstAt;
+    thrown.visible = released && tr < burstAt; eyeHalo.visible = false;
+    if (thrown.visible) { var at = along(eyePath, tr); thrown.position.copy(at); thrown.rotation.set(tumble(eyePath, tr), 0, 0); var on = blinkOn(tr); orbLook(thrown, on ? 1 : 2); orbSpin(thrown, spinRate(tr) * dt); eyeHalo.visible = on; eyeHalo.position.copy(at); }
+    var landed = released && tr >= eyePath.segs[0].d;
+    eyeRing.visible = landed && tr < burstAt + 0.6; if (eyeRing.visible) { var rp = tr < burstAt ? along(eyePath, tr) : eyePath.rest; eyeRing.position.set(rp.x, FEET + 0.5, rp.z); eyeRing.material.opacity = tr < burstAt ? 0.45 : Math.max(0, 0.9 - burstA * 1.5); }
+    eyeBurst.visible = released && burstA >= 0 && burstA < 0.55; if (eyeBurst.visible) { eyeBurst.position.set(eyePath.rest.x, FEET + 8, eyePath.rest.z); eyeBurst.scale.setScalar(4 + (B * 4 - 4) * (1 - Math.pow(1 - Math.min(1, burstA / 0.35), 2))); eyeBurst.material.opacity = Math.max(0, 1 - burstA / 0.55); }
+    var waitLeft = released ? Math.max(0, 1 - tr / (EYE_LEN - EYE_IDLE - windLen - 0.3)) : 0;
+    slots[0].querySelector('.n').textContent = released && tr <= 6.0 ? '3' : '4'; slots[0].querySelector('.cd').style.height = (waitLeft * 100) + '%';
+    if (winding) hud.textContent = 'WINDING ' + Math.round(w * 100) + ' %  ·  ABOUT ' + Math.round(dist) + ' BLOCKS';
+    else if (released && waitLeft > 0) hud.textContent = 'NEXT GRENADE IN ' + Math.ceil(waitLeft * 20) + ' s';
+    else hud.textContent = full ? 'HOLD TO WIND UP' : 'TAP TO LOB';
+    eyeR.render(eyeScene, eyeCam);
+  }
+
+  // ---- THE THROW AND THE BURST: one block is 8 units ----
+  function person(suit, plate, faceZ, noRightArm) {
+    var v = new Vox();
+    v.fill(-2, 0, -1, -1, 5, 0, 0x232830).fill(0, 0, -1, 1, 5, 0, 0x2B313A).fill(-2, 0, -1, 1, 0, 0, DARK);
+    v.fill(-2, 6, -1, 1, 11, 0, suit).fill(-1, 8, faceZ > 0 ? 0 : -1, 0, 10, faceZ > 0 ? 0 : -1, plate).fill(-2, 6, -1, 1, 6, 0, DARK);
+    if (!noRightArm) v.fill(-3, 6, -1, -3, 11, 0, suit).fill(-3, 11, -1, -3, 11, 0, plate);
+    v.fill(2, 6, -1, 2, 11, 0, suit).fill(2, 11, -1, 2, 11, 0, plate);
+    v.fill(-2, 12, -2, 1, 15, 1, plate);
+    if (faceZ > 0) v.fill(-1, 13, 1, 0, 14, 1, 'teal'); else v.fill(-1, 13, -2, 0, 14, -2, 'teal');
+    v.fill(-2, 13, faceZ > 0 ? 1 : -2, -2, 14, faceZ > 0 ? 1 : -2, DARK).fill(1, 13, faceZ > 0 ? 1 : -2, 1, 14, faceZ > 0 ? 1 : -2, DARK);
+    return v;
+  }
+  function machine(lit) {
+    var v = new Vox(); v.fill(0, 0, 0, 7, 7, 7, GUNMETAL).fill(0, 0, 0, 7, 0, 7, DARK).fill(0, 7, 0, 7, 7, 7, GOLD).fill(1, 7, 1, 6, 7, 6, GUNMETAL);
+    v.fill(0, 2, 1, 0, 5, 6, DARK).fill(0, 3, 2, 0, 4, 3, lit ? 'teal' : 0x10302C).fill(0, 3, 5, 0, 4, 5, lit ? 0xFFD23A : 0x3A3216).fill(0, 2, 2, 0, 2, 5, lit ? 'teal' : 0x10302C);
+    v.fill(2, 8, 2, 5, 9, 5, DARK).fill(3, 10, 3, 4, 10, 4, lit ? 0xFF6B5C : 0x3A1C18);
+    return v.group();
+  }
+  function battery(bars) {
+    var v = new Vox(); v.fill(0, 0, 0, 7, 7, 7, 0x3A4350).fill(0, 0, 0, 7, 0, 7, GOLD).fill(0, 7, 0, 7, 7, 7, GOLD).fill(0, 1, 0, 0, 6, 7, DARK);
+    for (var i = 0; i < 10; i++) v.fill(0, 2, Math.floor(i * 0.7), 0, 5, Math.floor(i * 0.7), i < bars ? 'teal' : 0x10302C);
+    return v.group();
+  }
+  function warden() {
+    var v = new Vox(); v.fill(0, 0, 0, 7, 1, 7, 0x262B33).fill(1, 2, 1, 6, 5, 6, DARK);
+    [2, 4].forEach(function (y) { v.fill(1, y, 1, 6, y, 6, 0x5A3D22); v.cut(2, y, 2, 5, y, 5).fill(2, y, 2, 5, y, 5, DARK); });
+    [[0, 0], [0, 7], [7, 0], [7, 7]].forEach(function (c) { v.fill(c[0], 0, c[1], c[0], 6, c[1], PALEGOLD); });
+    v.fill(0, 6, 0, 7, 6, 7, 0x262B33).fill(2, 7, 2, 5, 7, 5, 0xBFFFF4).fill(3, 8, 3, 4, 8, 4, 0xE6FFFB);
+    for (var i = 0; i < 8; i++) v.fill(i, 1, 0, i, 1, 0, i % 2 ? 0x2FD9B8 : 0x262B33);
+    return v.group();
+  }
+  var shotEl = document.querySelector('[data-shot]'), shotR = newRenderer(shotEl);
+  var shotScene = new T.Scene(), shotCam = new T.PerspectiveCamera(26, 16 / 7, 1, 3000); lights(shotScene);
+  fit(shotEl, shotR, function (aspect) {
+    var vf = 26 * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * aspect), d = 86 / Math.tan(hf / 2);
+    shotCam.aspect = aspect; shotCam.position.set(-d * 0.66, d * 0.66, 57 - d * 0.14); shotCam.lookAt(4, 4, 57); shotCam.updateProjectionMatrix();
+  });
+  var shotFloor = new T.Mesh(new T.BoxGeometry(96, 1, 152), new T.MeshLambertMaterial({ color: 0x161B22 })); shotFloor.position.set(4, -0.5, 54); shotScene.add(shotFloor);
+  for (var bz = -22; bz <= 130; bz += 8) { var ln = new T.Mesh(new T.BoxGeometry(96, 0.1, 0.3), new T.MeshBasicMaterial({ color: 0x2A2F3A })); ln.position.set(4, 0.06, bz); shotScene.add(ln); }
+  for (var bx = -44; bx <= 52; bx += 8) { var ln2 = new T.Mesh(new T.BoxGeometry(0.3, 0.1, 152), new T.MeshBasicMaterial({ color: 0x2A2F3A })); ln2.position.set(bx, 0.06, 54); shotScene.add(ln2); }
+  for (var wx2 = -12; wx2 < 12; wx2 += 8) for (var wy2 = 0; wy2 < 16; wy2 += 8) { var stone = new T.Mesh(new T.BoxGeometry(7.8, 7.8, 7.8), new T.MeshLambertMaterial({ color: (wx2 + wy2) % 16 ? 0x7A7F86 : 0x6C7178 })); stone.position.set(wx2 + 4, wy2 + 4, 52); shotScene.add(stone); }
+  var raider = new T.Group(); raider.add(person(0x6B2E2E, 0x8C4A44, 1, true).group()); shotScene.add(raider);
+  var raiderArm = new T.Group(); raiderArm.position.set(-2.5, 11.5, -0.5); var raMesh = new T.Mesh(new T.BoxGeometry(1, 6, 2), new T.MeshLambertMaterial({ color: 0x6B2E2E })); raMesh.position.y = -3; raiderArm.add(raMesh); raider.add(raiderArm);
+  var REST_AT = new T.Vector3(0, 0.9, 96);
+  var defOn = person(0x2E8F8A, 0x6AF0E8, -1).group(), dOff = person(0x2E8F8A, 0x6AF0E8, -1); Object.keys(dOff.cubes).forEach(function (k) { if (dOff.cubes[k] === 'teal') dOff.cubes[k] = DARK; });
+  var defOff = dOff.group(), defender = new T.Group(); defender.add(defOn); defender.add(defOff); defender.position.set(-6, 0, 101); shotScene.add(defender);
+  var mOn = machine(true), mOff = machine(false); [mOn, mOff].forEach(function (g) { g.position.set(-22, 0, 104); shotScene.add(g); });
+  var cOn = machine(true), cOff = machine(false); [cOn, cOff].forEach(function (g) { g.position.set(12, 0, 100); shotScene.add(g); });
+  var batFull = battery(10), batLess = battery(9); [batFull, batLess].forEach(function (g) { g.position.set(-24, 0, 80); shotScene.add(g); });
+  var wd = warden(); wd.position.set(26, 0, 104); shotScene.add(wd);
+  var wheel = new T.Group(), wood = new T.MeshLambertMaterial({ color: 0x8A5A2B }), woodDark = new T.MeshLambertMaterial({ color: 0x5E3C1C });
+  for (var wi = 0; wi < 8; wi++) { var spoke = new T.Mesh(new T.BoxGeometry(2.4, 5.6, 0.8), wood), hold = new T.Group(); spoke.position.y = 3.2; hold.rotation.x = wi * Math.PI / 4; hold.add(spoke); var pad = new T.Mesh(new T.BoxGeometry(3, 0.8, 2.6), woodDark); pad.position.y = 6; hold.add(pad); wheel.add(hold); }
+  wheel.add(new T.Mesh(new T.BoxGeometry(3.4, 2, 2), woodDark)); wheel.position.set(12, 7, 80); shotScene.add(wheel);
+  var water = new T.Mesh(new T.BoxGeometry(6, 0.6, 16), new T.MeshBasicMaterial({ color: 0x2F6FB0 })); water.position.set(12, 0.3, 80); shotScene.add(water);
+  var nade = orb(false), nadeOpen = orb(true), nadeHold = new T.Group(); nade.scale.setScalar(0.135); nadeOpen.scale.setScalar(0.135); nadeHold.add(nade); nadeHold.add(nadeOpen); shotScene.add(nadeHold);
+  var halo = new T.Mesh(new T.SphereGeometry(1.5, 12, 8), new T.MeshBasicMaterial({ color: 0x7CFFE6, transparent: true, opacity: 0.35 })); shotScene.add(halo);
+  var sRing = new T.Mesh(new T.RingGeometry(31.2, 32, 64), new T.MeshBasicMaterial({ color: 0x19D3B0, transparent: true, side: T.DoubleSide })); sRing.rotation.x = -Math.PI / 2; shotScene.add(sRing);
+  var sBurst = new T.Mesh(new T.SphereGeometry(1, 24, 16), new T.MeshBasicMaterial({ color: 0x7CFFE6, wireframe: true, transparent: true })); shotScene.add(sBurst);
+  var bolt = new T.Mesh(new T.BoxGeometry(0.5, 0.5, 4), new T.MeshBasicMaterial({ color: 0x7CFFE6 })); shotScene.add(bolt);
+  var sparks = []; for (var si = 0; si < 10; si++) { var sp = new T.Mesh(new T.BoxGeometry(0.6, 0.6, 0.6), new T.MeshBasicMaterial({ color: si % 3 ? 0x9CFFF0 : 0xFFD23A })); shotScene.add(sp); sparks.push(sp); }
+  var sTags = {}; ['hit', 'def', 'en', 'mach', 'cov', 'bat', 'wheel', 'raid', 'fuse', 'ward'].forEach(function (k) { sTags[k] = tagIn(shotEl, k === 'hit' ? 'hit' : (k === 'raid' ? 'warn' : (k === 'wheel' ? '' : 'note'))); });
+  var HAND0 = new T.Vector3(-3, 13, 2), FIRST = new T.Vector3(0, 0.9, 84), SHOT_PATH = { segs: [
+    { a: HAND0, b: FIRST, h: 26, d: 1.1 }, { a: FIRST, b: new T.Vector3(0, 0.9, 90.5), h: 4.5, d: 0.36 }, { a: new T.Vector3(0, 0.9, 90.5), b: new T.Vector3(0, 0.9, 94), h: 1.6, d: 0.24 },
+    { a: new T.Vector3(0, 0.9, 94), b: new T.Vector3(0, 0.9, 95.5), h: 0.5, d: 0.14 }, { a: new T.Vector3(0, 0.9, 95.5), b: REST_AT, h: 0, d: 0.2, roll: true } ], rest: REST_AT };
+  function ease(x) { x = Math.max(0, Math.min(1, x)); return 1 - (1 - x) * (1 - x); }
+  var S_WIND = 0.4, S_REL = 0.95, S_LEN = 9.6;
+  function shotFrame(dt) {
+    shot.t += dt; if (shot.t >= S_LEN) shot.t = reduced ? S_LEN - 0.6 : 0;
+    var t = shot.t, tr = t - S_REL, released = tr >= 0, mv = moving(SHOT_PATH), burstAt = shot.ending === 1 ? mv + 0.25 : 3.0, a = tr - burstAt, burst = released && a >= 0;
+    raiderArm.rotation.x = t < S_WIND ? 0 : (!released ? 2.5 * ease((t - S_WIND) / (S_REL - S_WIND)) : 2.5 - 3.6 * ease(tr / 0.18));
+    if (released && tr > 0.6) raiderArm.rotation.x = -1.1 + 1.1 * ease((tr - 0.6) / 0.5);
+    wheel.rotation.x += dt * 1.6;
+    nadeHold.visible = !released ? t >= S_WIND : !burst; nade.visible = !released; nadeOpen.visible = released; halo.visible = false;
+    if (nadeHold.visible) {
+      raider.updateMatrixWorld(true);
+      var at = released ? along(SHOT_PATH, tr) : raiderArm.localToWorld(new T.Vector3(0, -6.2, 0));
+      nadeHold.position.copy(at); nadeHold.rotation.x = released ? tumble(SHOT_PATH, tr) : 0;
+      var on = released && blinkOn(tr); orbLook(nade, 0); orbSpin(nade, spinRate(null) * dt); orbLook(nadeOpen, on ? 1 : 2); orbSpin(nadeOpen, spinRate(released ? tr : null) * dt);
+      halo.visible = on; halo.position.copy(at);
+    }
+    var landed = released && tr >= SHOT_PATH.segs[0].d;
+    sRing.visible = landed && (!burst || a < 0.8); if (sRing.visible) { var rp = burst ? REST_AT : along(SHOT_PATH, tr); sRing.position.set(rp.x, 0.14, rp.z); sRing.material.opacity = burst ? Math.max(0, 0.9 - a) : 0.45; }
+    bolt.visible = shot.ending === 1 && released && tr > mv + 0.02 && tr < burstAt; if (bolt.visible) { var f = (tr - mv - 0.02) / (burstAt - mv - 0.02); bolt.position.set(-6 + 6 * f, 9 - 8.4 * f, 99 - 3 * f); bolt.lookAt(0, 0.9, 96); }
+    sBurst.visible = burst && a < 0.5; if (sBurst.visible) { sBurst.position.set(0, 3, 96); sBurst.scale.setScalar(1 + 31 * ease(a / 0.35)); sBurst.material.opacity = Math.max(0, 1 - a / 0.5); }
+    var disrupted = burst && a < 2.2, slowed = burst && a < 3.4, stopped = burst && a < 5.4, covered = burst && a < 1.6;
+    defOn.visible = !disrupted; defOff.visible = disrupted; defender.rotation.x = burst ? -0.2 * Math.max(0, 1 - a / 0.4) : 0;
+    sparks.forEach(function (s) { s.visible = slowed && Math.random() < 0.6; if (s.visible) s.position.set(-6 + (Math.random() - 0.5) * 6, 1 + Math.random() * 15, 101 + (Math.random() - 0.5) * 4); });
+    mOn.visible = !stopped; mOff.visible = stopped; cOn.visible = !covered; cOff.visible = covered; batFull.visible = !burst; batLess.visible = burst;
+    if (burst && a < 1.2) placeTag(sTags.hit, shotCam, -6, 19 + Math.min(3, a * 10), 101, '2'); else sTags.hit.style.display = 'none';
+    if (disrupted) placeTag(sTags.def, shotCam, -14, 24, 101, 'DISRUPTED 3 s'); else if (slowed) placeTag(sTags.def, shotCam, -14, 24, 101, 'slowed, shocked: 5 s'); else if (stopped) placeTag(sTags.def, shotCam, -14, 24, 101, 'jetpack, suit off: 10 s'); else sTags.def.style.display = 'none';
+    if (burst && a < 5.4) placeTag(sTags.en, shotCam, -16, 17, 101, 'held and worn energy -25 %'); else sTags.en.style.display = 'none';
+    if (stopped) placeTag(sTags.mach, shotCam, -18, 12, 110, 'machine: STOPPED 10 s, emptied'); else sTags.mach.style.display = 'none';
+    if (burst && a < 5.4) placeTag(sTags.cov, shotCam, 16, 11, 104, covered ? 'covered: STOPPED 3 s' : 'covered: running again'); else sTags.cov.style.display = 'none';
+    if (burst && a < 5.4) placeTag(sTags.ward, shotCam, 32, 2, 110, 'Warden: 1 charge spent'); else sTags.ward.style.display = 'none';
+    if (burst && a < 5.4) placeTag(sTags.bat, shotCam, -20, -3, 84, 'battery: -10 %, stopped 10 s'); else sTags.bat.style.display = 'none';
+    if (burst && a < 5.4) placeTag(sTags.wheel, shotCam, 12, 18, 80, 'water wheel: turns on'); else sTags.wheel.style.display = 'none';
+    if (released) placeTag(sTags.raid, shotCam, 0, 21, 0, 'next grenade in ' + Math.max(1, Math.ceil(20 - tr * 20 / (S_LEN - S_REL - 0.2))) + ' s'); else if (t >= S_WIND) placeTag(sTags.raid, shotCam, 0, 21, 0, 'winding up'); else sTags.raid.style.display = 'none';
+    if (released && !burst) placeTag(sTags.fuse, shotCam, nadeHold.position.x, nadeHold.position.y + 6, nadeHold.position.z, shot.ending === 1 && tr > mv ? 'shot where it lies' : 'fuse ' + (3 - tr).toFixed(1) + ' s'); else sTags.fuse.style.display = 'none';
+    shotR.render(shotScene, shotCam);
+  }
+
+  function buttons(key, labels, get, set) {
+    var h = document.querySelector('[data-g="' + key + '"]');
+    labels.forEach(function (label, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.id = key + '-' + i; b.textContent = label;
+      b.addEventListener('click', function () { set(i); sync(); stage.rebuild(); });
+      h.appendChild(b);
+    });
+    return function () { Array.prototype.forEach.call(h.querySelectorAll('button'), function (b, i) { b.setAttribute('aria-pressed', String(get() === i)); }); };
+  }
+  var syncs = [
+    buttons('show', ['ALONE', 'IN THE HAND', 'WINDING UP'], function () { return state.show; }, function (i) { state.show = i; }),
+    buttons('fuse', ['RESTING', 'BURNING', 'THROWN'], function () { return state.fuse; }, function (i) { state.fuse = i; }),
+    buttons('spin', ['ON', 'OFF'], function () { return state.spin ? 0 : 1; }, function (i) { state.spin = i === 0; }),
+    buttons('ending', ['FUSE RUNS OUT', 'SHOT WHERE IT LIES'], function () { return shot.ending; }, function (i) { shot.ending = i; shot.t = 0; })
+  ];
+  function sync() { syncs.forEach(function (f) { f(); }); }
+  sync(); stage.rebuild();
+  var last = performance.now();
+  function loop(now) { var dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt; stage.frame(dt); eyeFrame(dt); shotFrame(dt); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+})();
+</script>

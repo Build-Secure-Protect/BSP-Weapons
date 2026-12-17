@@ -7,6 +7,7 @@ import com.mrgregles.bsp_weapons.enhancer.MachineEnergy;
 import com.mrgregles.bsp_weapons.item.BlankEngramItem;
 import com.mrgregles.bsp_weapons.item.CatalystItem;
 import com.mrgregles.bsp_weapons.item.CoreItem;
+import com.mrgregles.bsp_weapons.item.FabricatorEngramItem;
 import com.mrgregles.bsp_weapons.item.PartItem;
 import com.mrgregles.bsp_weapons.parts.Augment;
 import com.mrgregles.bsp_weapons.parts.Catalyst;
@@ -112,11 +113,11 @@ public final class Fabricating {
 
     // ---- what the slots take and what a job needs ------------------------------------------------------------------------------------
 
-    /** What each slot takes: ingots and gems; a catalyst; a second ingredient (dust, ingot, gem or Blank Engram); nothing (OUT is taken from). */
+    /** What each slot takes: ingots and gems; a catalyst or a job's Engram (D477); a second ingredient (dust, ingot, gem or Blank Engram); nothing (OUT is taken from). */
     public static boolean fits(int slot, ItemStack stack) {
         return switch (slot) {
             case MATERIAL -> stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS);
-            case ROLL -> stack.getItem() instanceof CatalystItem;
+            case ROLL -> stack.getItem() instanceof CatalystItem || stack.getItem() instanceof FabricatorEngramItem;
             case EXTRA -> stack.is(Tags.Items.DUSTS) || stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS) || stack.getItem() instanceof BlankEngramItem;
             default -> false;
         };
@@ -173,6 +174,14 @@ public final class Fabricating {
                 yield r == null ? null : r.extra();
             }
         };
+    }
+
+    /** The Engram a job needs in the catalyst slot (D477), or null when it needs none; never used up. */
+    @Nullable
+    public static net.minecraft.world.item.Item engramNeed(Job job, Level level) {
+        if (job.kind() != Job.Kind.RECIPE) return null;
+        FabricatingRecipe r = recipe(level, job.id());
+        return r == null ? null : r.engramItem();
     }
 
     /** The charge a job draws when it starts (D114). */
@@ -242,6 +251,8 @@ public final class Fabricating {
         } else {
             Need needMaterial = materialNeed(job, level), needExtra = extraNeed(job, level);
             if (needMaterial == null) return cannot("no_job");
+            net.minecraft.world.item.Item engram = engramNeed(job, level);
+            if (engram != null && !inv.getStackInSlot(ROLL).is(engram)) return cannot("need_engram", engram.getDescription());
             if (!needMaterial.satisfiedBy(material)) return cannot("need_material", needMaterial.count(), needMaterial.name());
             if (needExtra != null && !needExtra.satisfiedBy(extra)) return cannot("need_extra", needExtra.count(), needExtra.name());
         }
@@ -286,7 +297,8 @@ public final class Fabricating {
         inv.setStackInSlot(MATERIAL, material);
         inv.setStackInSlot(EXTRA, extra);
         energy.spend(cost(job, level));
-        state.start(made, ticks());
+        net.minecraft.world.item.Item engram = engramNeed(job, level);
+        state.start(made, ticks(), engram == null ? null : net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(engram));
         return null;
     }
 
@@ -302,8 +314,15 @@ public final class Fabricating {
         return r;
     }
 
-    /** One tick of the job under way: when the time is up and OUT is empty the product goes there. True when the product was placed. */
+    /**
+     * One tick of the job under way: when the time is up and OUT is empty the product goes there. True when the product was placed.
+     * A job whose Engram has been taken out of the catalyst slot waits, its time held, until the Engram is back (D477).
+     */
     public static boolean tick(Fabrication state, IItemHandlerModifiable inv) {
+        if (state.working() && state.needs() != null && state.ticksLeft() > 0) { // once the time is up the product only waits for OUT
+            net.minecraft.world.item.Item engram = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(state.needs());
+            if (engram == null || engram == net.minecraft.world.item.Items.AIR || !inv.getStackInSlot(ROLL).is(engram)) return false;
+        }
         if (!state.tick()) return false;
         if (!inv.getStackInSlot(OUT).isEmpty()) return false;
         inv.setStackInSlot(OUT, state.takeProduct());

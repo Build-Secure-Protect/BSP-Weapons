@@ -194,6 +194,11 @@ public class LaserBoltEntity extends Projectile {
         if (level().isClientSide) return;
         Entity target = hit.getEntity();
         Entity owner = getOwner();
+        if (target instanceof ArcGrenadeEntity grenade) { // D458: a grenade lying on the ground is set off by the shot, which ends there
+            grenade.struckBy(this);
+            discard();
+            return;
+        }
         if (target instanceof LivingEntity living) {
             if (target instanceof Player) {
                 // a player is hurt only by a shooter who is still here and allowed to, where either of them stands

@@ -124,17 +124,18 @@ public class MagDriverGameTests {
             if (e.equals("bsp_weapons:mag_driver_engram")) at = i;
             if (e.equals("bsp_weapons:longshot_lance_engram")) lance = i;
         }
-        // drawn, not only written: of 2,500 engrams from the rare rule about a sixth are the Mag Driver's and as many the Lance's
+        // drawn, not only written: of 2,500 engrams from the rare rule about a seventh are the Mag Driver's and as many the Lance's
         try (java.io.Reader reader = h.getLevel().getServer().getResourceManager().getResourceOrThrow(new ResourceLocation(BspWeapons.MODID, "loot_modifiers/engrams_rare.json")).openAsReader()) {
             var loaded = (com.mrgregles.bsp_weapons.loot.EngramLootModifier) net.minecraftforge.common.loot.IGlobalLootModifier.DIRECT_CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, net.minecraft.util.GsonHelper.parse(reader)).getOrThrow(false, why -> { });
             int drivers = 0, lances = 0, arcs = 0;
+            net.minecraft.util.RandomSource drawn = net.minecraft.util.RandomSource.create(5113L); // seeded, so the draw is the same every run
             for (int i = 0; i < 2500; i++) {
-                ItemStack one = loaded.roll(h.getLevel().random, 1.0);
+                ItemStack one = loaded.roll(drawn, 1.0);
                 if (one.is(ModItems.ENGRAMS.get(3).get())) drivers++;
                 else if (one.is(ModItems.ENGRAMS.get(2).get())) lances++;
                 else if (one.is(ModItems.ENGRAMS.get(4).get())) arcs++;
             }
-            h.assertTrue(drivers > 330 && drivers < 510 && lances > 330 && lances < 510 && arcs > 330 && arcs < 510, "a sixth each of the rare chests' engrams, the Arc Disruptor's too (the pistol's counts twice): " + drivers + ", " + lances + " and " + arcs);
+            h.assertTrue(drivers > 280 && drivers < 440 && lances > 280 && lances < 440 && arcs > 280 && arcs < 440, "a seventh each of the rare chests' engrams, the Arc Disruptor's too (the pistol's counts twice, the Arc Grenade's once): " + drivers + ", " + lances + " and " + arcs);
         }
         h.assertTrue(at >= 0 && common.getAsJsonArray("weights").get(at).getAsInt() == 0 && rare.getAsJsonArray("engrams").get(at).getAsString().equals("bsp_weapons:mag_driver_engram")
                 && rare.getAsJsonArray("weights").get(at).getAsInt() == rare.getAsJsonArray("weights").get(lance).getAsInt(), "ordinary chests never hold its Engram; the rare ones do, at the Lance's weight: " + common.getAsJsonArray("weights") + " and " + rare.getAsJsonArray("weights"));

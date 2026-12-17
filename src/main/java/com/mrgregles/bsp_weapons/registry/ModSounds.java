@@ -38,6 +38,12 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> WEAPON_CHARGE = sound("weapon_charge");
     /** The charge is complete: heard by the one holding the weapon only (D245). */
     public static final RegistryObject<SoundEvent> WEAPON_READY = sound("weapon_ready");
+    /** An Arc Grenade's tab flips as it leaves the hand (D479). */
+    public static final RegistryObject<SoundEvent> GRENADE_ARM = sound("grenade_arm");
+    /** A thrown Arc Grenade beeps as it blinks, higher as its fuse runs (D456, D479): heard within sixteen blocks. */
+    public static final RegistryObject<SoundEvent> GRENADE_BEEP = sound("grenade_beep");
+    /** An EMP burst: the Arc Grenade's and the Arc Disruptor's ball's (D479, D481). */
+    public static final RegistryObject<SoundEvent> EMP_BURST = sound("emp_burst");
 
     private ModSounds() {
     }

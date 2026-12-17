@@ -141,7 +141,7 @@ public class PulseGameTests {
         h.assertTrue(!landed.contains(far) && far.getHealth() == far.getMaxHealth() && !Disruption.disrupted(far), "one five blocks off is untouched");
         for (Zombie z : List.of(close, walled, shooter)) {
             h.assertTrue(Disruption.disrupted(z) && z.getEffect(ModEffects.DISRUPTED.get()).getDuration() == 60 && z.hasEffect(ModEffects.SHOCKED.get()), "each is Disrupted for the time given and Shocked");
-            h.assertTrue(z.getLastDamageSource() != null && z.getLastDamageSource().is(Damage.EMP) && z.getLastDamageSource().getEntity() == shooter && z.getLastDamageSource().getDirectEntity() == null, "hurt as the shooter's EMP");
+            h.assertTrue(z.getLastDamageSource() != null && z.getLastDamageSource().is(Damage.EMP) && z.getLastDamageSource().getEntity() == shooter && z.getLastDamageSource().getDirectEntity() == shooter, "hurt as the shooter's EMP, the shooter its source as well as its author");
         }
         float lost = full - close.getHealth();
         h.assertTrue(lost > 1.5 && lost <= 2.0001, "2 damage, less a husk's armour: " + lost);

@@ -23,6 +23,10 @@ SOUNDS = {
     "weapon_overheat": ("minecraft:block.fire.extinguish", 0.8, 0.8, "Weapon overheats"),
     "weapon_charge": ("minecraft:block.beacon.activate", 0.6, 1.8, "Weapon charges"),
     "weapon_ready": ("minecraft:block.lever.click", 0.5, 1.9, "Weapon is charged"),
+    # the Arc Grenade (D479): its tab flips as it leaves the hand; each blink beeps, higher as the fuse runs; it bursts
+    "grenade_arm": ("minecraft:block.tripwire.click_on", 0.8, 1.6, "Grenade armed"),
+    "grenade_beep": ("minecraft:block.note_block.bit", 0.6, 1.0, "Grenade beeps"),
+    "emp_burst": ("minecraft:block.respawn_anchor.deplete", 1.0, 1.3, "EMP bursts"),
 }
 
 

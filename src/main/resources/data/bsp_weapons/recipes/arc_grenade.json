@@ -1,0 +1,17 @@
+{
+  "type": "bsp_weapons:fabricating",
+  "kind": "grenade",
+  "material": {
+    "tag": "forge:ingots/charged_magnatite",
+    "count": 4
+  },
+  "result": {
+    "item": "bsp_weapons:arc_grenade",
+    "count": 4
+  },
+  "extra": {
+    "tag": "forge:dusts/redstone",
+    "count": 4
+  },
+  "engram": "bsp_weapons:arc_grenade_engram"
+}

@@ -108,5 +108,38 @@
         "pitch": 1.9
       }
     ]
+  },
+  "grenade_arm": {
+    "subtitle": "subtitles.bsp_weapons.grenade_arm",
+    "sounds": [
+      {
+        "name": "minecraft:block.tripwire.click_on",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "grenade_beep": {
+    "subtitle": "subtitles.bsp_weapons.grenade_beep",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bit",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "emp_burst": {
+    "subtitle": "subtitles.bsp_weapons.emp_burst",
+    "sounds": [
+      {
+        "name": "minecraft:block.respawn_anchor.deplete",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.3
+      }
+    ]
   }
 }

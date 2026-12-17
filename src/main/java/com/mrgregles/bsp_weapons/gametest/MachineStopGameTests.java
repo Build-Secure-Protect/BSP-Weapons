@@ -282,7 +282,8 @@ public class MachineStopGameTests {
         gone.discard(); // the shooter leaves while their ball is in the air
         h.succeedWhen(() -> {
             h.assertTrue(ball.isRemoved() && orphan.isRemoved(), "both balls have landed");
-            h.assertTrue(EmpStops.stopped(level, h.absolutePos(hitAt)) && hit.energy().getEnergyStored() == 0, "the ball met the machine, and its burst stopped and emptied it");
+            h.assertTrue(EmpStops.stopped(level, h.absolutePos(hitAt)) && hit.energy().getEnergyStored() == 0, "the ball met the machine, and its burst stopped and emptied it [stopped " + EmpStops.stopped(level, h.absolutePos(hitAt)) + ", energy " + hit.energy().getEnergyStored()
+                    + ", shooter() " + ball.shooter() + ", owner " + ball.getOwner() + ", husk alive " + shooter.isAlive() + " removed " + shooter.isRemoved() + ", ball at " + h.relativeVec(ball.position()) + "]");
             h.assertTrue(!EmpStops.stopped(level, h.absolutePos(sparedAt)) && spared.energy().getEnergyStored() == 5000, "the ball whose shooter had gone burst on the other and left it running with its energy");
             shooter.discard();
             h.setBlock(hitAt, Blocks.AIR);

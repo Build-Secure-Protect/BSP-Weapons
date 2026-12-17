@@ -51,16 +51,17 @@ public final class EmpBurst {
         List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r), e -> e.isAlive() && !e.isSpectator() && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand) && distance(at, e) <= r); // an armour stand takes no such hit, and would only use up the burst's count
         // the nearest first; of things as near as each other (everything the point is inside), players first, so a crowd of animals shields nobody
         near.sort(Comparator.<LivingEntity>comparingDouble(e -> distance(at, e)).thenComparingInt(e -> e instanceof Player ? 0 : 1));
-        DamageSource source = Damage.named(level, Damage.EMP.location(), null, shooter);
+        // the shooter is the hit's attacker and its source; a burst nobody's is the plain shock, whose death line names nobody
+        DamageSource source = shooter == null ? Damage.named(level, Damage.EMP_SHOCK.location(), null, null) : Damage.named(level, Damage.EMP.location(), shooter, shooter);
         if (source == null) return landed;
-        int acted = 0;
+        int tried = 0;
         for (LivingEntity target : near) {
-            if (acted >= MAX_TARGETS) break;
+            // only a hit that lands counts towards the cap, so things the burst may not touch shield nobody; the tries are bounded too
+            if (landed.size() >= MAX_TARGETS || ++tried > MAX_TARGETS * 4) break;
             if (target instanceof Player && target != shooter && (!(shooter instanceof Player attacker) || attacker.level() != level
                     || !RegionGuard.pvpAllowed(level, attacker.blockPosition(), target.blockPosition(), attacker))) continue;
-            acted++;
             if (target instanceof com.mrgregles.bsp_weapons.dummy.TestDummyEntity dummy) dummy.expectUnarmoured(damage);
-            if (!target.hurt(source, (float) Math.max(MIN_HIT, damage))) continue; // refused: invulnerable, in creative, or another mod said no
+            if (!Damage.hurtWithoutPush(target, source, (float) Math.max(MIN_HIT, damage))) continue; // refused: invulnerable, in creative, or another mod said no
             landed.add(target);
             net.minecraft.world.item.ItemStack charm = com.mrgregles.bsp_weapons.item.GroundingCharmItem.on(target);
             boolean softened = !charm.isEmpty();

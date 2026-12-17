@@ -1,6 +1,9 @@
 {
   "parent": "builtin/entity",
   "gui_light": "side",
+  "textures": {
+    "particle": "bsp_weapons:item/part_metal"
+  },
   "display": {
     "gui": {
       "rotation": [

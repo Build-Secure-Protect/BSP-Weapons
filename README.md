@@ -11,7 +11,7 @@ Planned contents:
 - Machines: parts manufacturing, weapon assembly, weapon enhancement, turret base, turret remote, turret AI.
 - A test dummy and a target block that show the damage per hit and per second of any weapon.
 
-The mod is in development. Built so far: the part system and the part items; the Weapon Fabricator, Weapon Assembler and Weapon Enhancer; Engrams, catalysts and augment chips; five weapons (the Laser Pistol, the Pulse Repeater Rifle, the Longshot Lance, the Mag Driver and the Arc Disruptor); the Faraday Warden and the Grounding Charm against EMPs; the Test Dummy and the Range Target. Not yet: the projectile launcher, the grenades and the turrets.
+The mod is in development. Built so far: the part system and the part items; the Weapon Fabricator, Weapon Assembler and Weapon Enhancer; Engrams, catalysts and augment chips; five weapons (the Laser Pistol, the Pulse Repeater Rifle, the Longshot Lance, the Mag Driver and the Arc Disruptor) and the Arc Grenade, an EMP thrown by hand; the Faraday Warden and the Grounding Charm against EMPs; the Test Dummy and the Range Target. Not yet: the projectile launcher, the plasma grenade and the turrets.
 
 ## Requirements
 

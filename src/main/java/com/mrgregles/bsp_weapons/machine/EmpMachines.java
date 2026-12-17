@@ -140,15 +140,16 @@ public final class EmpMachines {
             }
         }
         near.sort(Comparator.comparingDouble(be -> distance(at, be.getBlockPos())));
-        int acted = 0;
+        int acted = 0, tried = 0;
         Set<FaradayWardenBlockEntity> answered = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
         Shared shared = new Shared();
         for (BlockEntity be : near) {
-            if (acted >= MAX_BLOCKS) break;
+            if (acted >= MAX_BLOCKS || tried >= MAX_BLOCKS * 4) break;
             if (!isMachine(be)) continue;
-            acted++;
+            tried++;
             BlockPos pos = be.getBlockPos();
-            if (!allowed(level, pos, shooter)) continue;
+            if (!allowed(level, pos, shooter)) continue; // a machine the shooter may not touch uses up nothing of the burst
+            acted++;
             FaradayWardenBlockEntity warden = wardens.isEmpty() ? null : Warding.answering(wardens, pos);
             if (warden != null && warden.stopTicks() >= ticks) warden = null; // it would shorten nothing here: it does not answer, and pays nothing
             if (warden != null) answered.add(warden);

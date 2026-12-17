@@ -100,6 +100,9 @@ public final class Jei implements IModPlugin {
         for (var ring : ModItems.DAMPING_RINGS) warden.add(new net.minecraft.world.item.ItemStack(ring.get()));
         registration.addIngredientInfo(warden, mezz.jei.api.constants.VanillaTypes.ITEM_STACK, info("faraday_warden"));
         registration.addIngredientInfo(ModItems.GROUNDING_CHARM.get(), info("grounding_charm"));
+        // the Arc Grenade and its Engram (WP-12)
+        registration.addIngredientInfo(java.util.List.of(new net.minecraft.world.item.ItemStack(ModItems.ARC_GRENADE.get()), new net.minecraft.world.item.ItemStack(ModItems.ARC_GRENADE_ENGRAM.get())),
+                mezz.jei.api.constants.VanillaTypes.ITEM_STACK, info("arc_grenade"));
     }
 
     /** The weapon classes with a page of their own. */
@@ -173,7 +176,7 @@ public final class Jei implements IModPlugin {
             IRecipeSlotBuilder material = builder.addSlot(RecipeIngredientRole.INPUT, MATERIAL_X, SLOT_Y).addItemStacks(page.materials());
             if (!page.catalysts().isEmpty()) {
                 builder.addSlot(RecipeIngredientRole.INPUT, ROLL_X, SLOT_Y).addItemStacks(page.catalysts())
-                        .addRichTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("jei." + BspWeapons.MODID + ".roll").withStyle(ChatFormatting.LIGHT_PURPLE)));
+                        .addRichTooltipCallback((view, tooltip) -> tooltip.add((page.engramInRoll() ? Component.translatable("jei." + BspWeapons.MODID + ".engram_kept") : Component.translatable("jei." + BspWeapons.MODID + ".roll")).withStyle(ChatFormatting.LIGHT_PURPLE)));
             }
             if (!page.extras().isEmpty()) builder.addSlot(RecipeIngredientRole.INPUT, EXTRA_X, SLOT_Y).addItemStacks(page.extras());
             IRecipeSlotBuilder out = builder.addSlot(RecipeIngredientRole.OUTPUT, OUT_X, SLOT_Y).addItemStacks(page.outputs());

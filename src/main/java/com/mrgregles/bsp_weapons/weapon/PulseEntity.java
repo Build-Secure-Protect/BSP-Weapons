@@ -21,6 +21,9 @@ public class PulseEntity extends LaserBoltEntity implements net.minecraftforge.e
     private double drain;
     /** Whether somebody fired it. A ball that was fired and whose shooter has since gone acts on no machine: nobody is there to be asked (as a slug damages no block then). */
     private boolean fired;
+    /** The shooter as they were when they fired it: one who has died and come back, or left and rejoined, is another entity and is gone (D482). */
+    @javax.annotation.Nullable
+    private net.minecraft.world.entity.Entity firedBy;
     private boolean spent;
 
     public PulseEntity(EntityType<? extends PulseEntity> type, Level level) {
@@ -32,11 +35,19 @@ public class PulseEntity extends LaserBoltEntity implements net.minecraftforge.e
         this.burst = Math.max(0, burst);
         this.disruptTicks = Math.max(0, disruptTicks);
         this.fired = true;
+        this.firedBy = shooter;
     }
 
-    /** Whether the machines in its burst are acted on: always for a ball nobody fired, and for one that was only while its shooter is alive in this world. */
+    /** Its shooter, if they are still the one who fired it, alive and in this world (D482); otherwise null and the burst is nobody's. */
+    @javax.annotation.Nullable
+    public LivingEntity shooter() {
+        net.minecraft.world.entity.Entity owner = getOwner();
+        return fired && owner != null && owner == firedBy && owner instanceof LivingEntity l && l.isAlive() && l.level() == level() ? l : null;
+    }
+
+    /** Whether the machines in its burst are acted on: always for a ball nobody fired, and for one that was only while its shooter is still there (see {@link #shooter()}). */
     public boolean actsOnMachines() {
-        return !fired || (getOwner() instanceof LivingEntity shooter && shooter.isAlive() && shooter.level() == level());
+        return !fired || shooter() != null;
     }
 
     /** Drawn from as far as it can fly: the game would stop drawing so small a thing at twenty-five blocks. */
@@ -66,8 +77,10 @@ public class PulseEntity extends LaserBoltEntity implements net.minecraftforge.e
 
     private void burstAt(Vec3 at) {
         if (level() instanceof ServerLevel sl) {
-            EmpBurst.detonate(sl, at, burst, getOwner() instanceof LivingEntity shooter ? shooter : null, damage(), disruptTicks, drain);
-            if (actsOnMachines()) com.mrgregles.bsp_weapons.machine.EmpMachines.burst(sl, at, burst, getOwner() instanceof LivingEntity shooter ? shooter : null); // the machines in it stop and lose their energy (D398)
+            LivingEntity shooter = shooter(); // gone (died, left, another world): the burst is nobody's (D482)
+            EmpBurst.detonate(sl, at, burst, shooter, damage(), disruptTicks, drain);
+            if (actsOnMachines()) com.mrgregles.bsp_weapons.machine.EmpMachines.burst(sl, at, burst, shooter); // the machines in it stop and lose their energy (D398)
+            level().playSound(null, at.x, at.y, at.z, com.mrgregles.bsp_weapons.registry.ModSounds.EMP_BURST.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 2f, 1f); // D481: as the grenade's
             level().broadcastEntityEvent(this, (byte) 3);
             discard();
         }
@@ -116,6 +129,7 @@ public class PulseEntity extends LaserBoltEntity implements net.minecraftforge.e
     /** Where the ball met the thing: where its path enters the thing's box, or the ball's own place when it is already inside. */
     @Override
     protected void onHitEntity(EntityHitResult hit) {
+        if (hit.getEntity() instanceof ArcGrenadeEntity grenade) grenade.struckBy(this); // D458: set off where it lies, as well as the ball bursting
         Vec3 from = position();
         burstAt(hit.getEntity().getBoundingBox().inflate(0.3).clip(from, from.add(getDeltaMovement())).orElse(from));
     }

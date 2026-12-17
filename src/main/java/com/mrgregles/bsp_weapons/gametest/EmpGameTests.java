@@ -194,7 +194,7 @@ public class EmpGameTests {
         h.succeedWhen(() -> {
             DamageSource last = z.getLastDamageSource();
             h.assertTrue(last != null, "a shock has landed");
-            h.assertTrue(last.is(Damage.EMP) && last.getEntity() == shooter && last.getDirectEntity() == null, "it is the shooter's, dealt as an EMP");
+            h.assertTrue(last.is(Damage.EMP) && last.getEntity() == shooter && last.getDirectEntity() == shooter, "it is the shooter's, dealt as an EMP, the shooter its source as well as its author");
             shooter.discard();
             z.discard();
         });

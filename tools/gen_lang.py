@@ -186,6 +186,16 @@ KEYS = {
     f"item.{MOD}.skewer_head": "Skewer Head",
     f"item.{MOD}.arc_disruptor": "Arc Disruptor",
     f"item.{MOD}.arc_disruptor_engram": "Arc Disruptor Engram",
+    # WP-12a: the Arc Grenade and its Engram (D460, D461, D477, D478)
+    f"item.{MOD}.arc_grenade": "Arc Grenade",
+    f"item.{MOD}.arc_grenade_engram": "Arc Grenade Engram",
+    f"tooltip.{MOD}.fabricator_engram": "In a Weapon Fabricator's ROLL slot, opens the %s job; never used up",
+    f"fabricate.{MOD}.need_engram": "Needs the %s in ROLL.",
+    f"jei.{MOD}.engram_kept": "Stays in ROLL while the job runs; never used up",
+    f"tooltip.{MOD}.arc_grenade_throw": "Hold to wind up, let go to throw",
+    f"tooltip.{MOD}.arc_grenade_burst": "An EMP: bursts %s s after it leaves the hand, reaching %s blocks",
+    f"tooltip.{MOD}.arc_grenade_wait": "%s s before you can throw another",
+    f"jei.{MOD}.info.arc_grenade": "Thrown by hand: hold the use button to wind it up and let go. A tap lobs it about 6 blocks, a full second's wind-up about 20 on a level throw, and while you wind up you alone see a dotted line to where it will land. It bounces up to three times and rolls to a stop, and three seconds after it left your hand it bursts as an EMP through walls on everything within 4 blocks, its thrower included: players and mobs are Disrupted, Shocked and lose a quarter of the energy they hold and wear, jetpacks and powered suits stop for ten seconds, and powered machines stop for ten seconds and lose their energy, a battery block a tenth. While it waits it blinks faster and faster, beeps, and a ring on the ground shows its reach. Lying on the ground, a blow or a shot sets it off at once. After a throw you wait 20 seconds before you can throw another. Four to a stack. Made at the Weapon Fabricator, four at a time from four Charged Magnatite and four redstone, with the Arc Grenade Engram in ROLL, where it is never used up.",
     f"item.{MOD}.flood_cage": "Flood Cage",
     f"item.{MOD}.needle_coil": "Needle Coil",
     f"tooltip.{MOD}.through": "Goes through %s targets",
@@ -255,7 +265,7 @@ KEYS = {
     f"gui.{MOD}.enhancer.core_line": "Core %s  %s  %s sockets",
     # WP-7b: the Blank Engram (D102, D110) and the fabricator's refusals (D113, D119 to D122)
     f"item.{MOD}.blank_engram": "Blank Engram",
-    f"tooltip.{MOD}.blank_engram": "Takes a weapon class's glyph at the Weapon Fabricator",
+    f"tooltip.{MOD}.blank_engram": "Takes an Engram's glyph at the Weapon Fabricator",
     f"part_kind.{MOD}.core": "core",
     f"part_kind.{MOD}.barrel": "barrel",
     f"part_kind.{MOD}.cell": "cell",
@@ -333,7 +343,7 @@ KEYS = {
     f"jei.{MOD}.info.arc_disruptor": "Held in both hands and fired after a second's charge. It throws a slow ball of arcs that bursts where it lands, through walls, on everything within its Burst, whoever fired it included. Players and mobs in the burst are Disrupted: their energy weapons will not fire. They are also Shocked, which slows and hurts them for five seconds, a jetpack or powered suit is off for ten seconds, and what they hold and wear loses the Drain share of its energy. Powered machines in the burst stop for ten seconds and lose what energy can be taken from them; a battery block loses a tenth. Create's kinetic machines are not affected. Five pulses in a row overheat it. It cannot be sprinted with in hand, and hangs across the back while it waits in the hotbar.",
     f"jei.{MOD}.info.faraday_warden": "Covers every powered machine within 4 blocks of it in each direction: an EMP stops a covered machine for 7 seconds with Damping Ring I fitted, 5 with I and II, 3 with all three, instead of 10. The rings count in order from the first. Each pulse it answers spends one of its eight charges; a charge is one Charged Magnatite ingot, and it keeps a stack in reserve, which hoppers and pipes can fill. With no ring or no charge it covers nothing. A covered machine still loses its energy.",
     f"jei.{MOD}.info.grounding_charm": "Worn, it halves the time an EMP Disrupts, Shocks and grounds its wearer, and halves the energy they lose. Each pulse it softens wears it by one of its 30 points. Unbreaking and Mending work on it. It is worn in a Curios charm slot, or held in the off hand where there are no such slots.",
-    f"jei.{MOD}.info.weapon_fabricator": "Makes weapon parts from ingots and gems, augment chips, Engrams from a Blank Engram, Weapon Cores, catalysts and Energy Rounds. A catalyst in ROLL is spent to set a part's or chip's roll. Runs on Forge Energy.",
+    f"jei.{MOD}.info.weapon_fabricator": "Makes weapon parts from ingots and gems, augment chips, Engrams from a Blank Engram, Weapon Cores, catalysts, Energy Rounds and Heavy Slugs, and Arc Grenades while the Arc Grenade Engram sits in ROLL. A catalyst in ROLL is spent to set a part's or chip's roll; an Engram there is never used up. Runs on Forge Energy.",
 }
 AUGMENT_NAMES = {"quick_draw": "Quick-draw", "extended_cell": "Extended Cell"}
 for name in gen_weapon_data.AUGMENTS:

@@ -131,7 +131,7 @@ public final class Disruption {
             target.removeEffect(ModEffects.SHOCKED.get());
             return;
         }
-        DamageSource source = shooter == null ? Damage.named(level, Damage.EMP_SHOCK.location(), null, null) : Damage.named(level, Damage.EMP.location(), null, shooter);
-        if (source != null) target.hurt(source, amount);
+        DamageSource source = shooter == null ? Damage.named(level, Damage.EMP_SHOCK.location(), null, null) : Damage.named(level, Damage.EMP.location(), shooter, shooter);
+        if (source != null) Damage.hurtWithoutPush(target, source, amount); // a shock pushes nobody
     }
 }

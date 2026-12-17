@@ -15,6 +15,9 @@ public final class Fabrication {
     private Job chosen;
     private ItemStack product = ItemStack.EMPTY;
     private int ticksLeft, ticksTotal;
+    /** The Engram the job under way needs in the catalyst slot for as long as it runs (D477), or null. */
+    @Nullable
+    private net.minecraft.resources.ResourceLocation needs;
 
     @Nullable
     public Job chosen() {
@@ -47,7 +50,18 @@ public final class Fabrication {
         return ticksTotal <= 0 || !working() ? 0 : (ticksTotal - ticksLeft) / (float) ticksTotal;
     }
 
+    /** The Engram the job under way needs in the catalyst slot, or null. */
+    @Nullable
+    public net.minecraft.resources.ResourceLocation needs() {
+        return needs;
+    }
+
     void start(ItemStack made, int ticks) {
+        start(made, ticks, null);
+    }
+
+    void start(ItemStack made, int ticks, @Nullable net.minecraft.resources.ResourceLocation engram) {
+        needs = engram;
         product = made;
         ticksTotal = Math.max(1, ticks);
         ticksLeft = ticksTotal;
@@ -64,6 +78,7 @@ public final class Fabrication {
         ItemStack made = product;
         product = ItemStack.EMPTY;
         ticksLeft = ticksTotal = 0;
+        needs = null;
         return made;
     }
 
@@ -74,6 +89,7 @@ public final class Fabrication {
             t.put("Product", product.save(new CompoundTag()));
             t.putInt("TicksLeft", ticksLeft);
             t.putInt("TicksTotal", ticksTotal);
+            if (needs != null) t.putString("Needs", needs.toString());
         }
         return t;
     }
@@ -83,5 +99,6 @@ public final class Fabrication {
         product = t.contains("Product") ? ItemStack.of(t.getCompound("Product")) : ItemStack.EMPTY;
         ticksTotal = product.isEmpty() ? 0 : Math.max(1, t.getInt("TicksTotal"));
         ticksLeft = product.isEmpty() ? 0 : Math.max(0, Math.min(ticksTotal, t.getInt("TicksLeft")));
+        needs = !product.isEmpty() && t.contains("Needs") ? net.minecraft.resources.ResourceLocation.tryParse(t.getString("Needs")) : null;
     }
 }

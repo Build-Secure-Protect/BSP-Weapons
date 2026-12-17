@@ -26,7 +26,8 @@ import java.util.Locale;
  * in the second slot and in ROLL, and what comes out, with the job's charge and time. One page per row of the catalogue,
  * so a job this server cannot make has no page (D122, D129). A part's page lists every item of every material its kind
  * allows, and {@code outputs} holds the part in that same material at the same index, at a Normal roll, so a viewer can
- * cycle the two in step and pin both to one material; every other page has one output. {@code catalysts} is empty for a
+ * cycle the two in step and pin both to one material; every other page has one output. {@code catalysts} holds the job's
+ * Engram where the job needs one in the catalyst slot (D477), and is otherwise empty for a
  * job that rolls nothing (D121, D128). Built from the synced data alone, with no screen or viewer class.
  */
 public record RecipePage(Job job, List<ItemStack> materials, List<ItemStack> extras, List<ItemStack> catalysts, List<ItemStack> outputs, int charge, int ticks) {
@@ -36,6 +37,11 @@ public record RecipePage(Job job, List<ItemStack> materials, List<ItemStack> ext
         extras = List.copyOf(extras);
         catalysts = List.copyOf(catalysts);
         outputs = List.copyOf(outputs);
+    }
+
+    /** Whether what the page shows in ROLL is the job's Engram, kept, rather than catalysts that would be spent on a roll (D477). */
+    public boolean engramInRoll() {
+        return !catalysts.isEmpty() && catalysts.get(0).getItem() instanceof com.mrgregles.bsp_weapons.item.FabricatorEngramItem;
     }
 
     /** Whether MATERIAL and OUT run in step: entry n of one belongs with entry n of the other (a part's page). */
@@ -67,7 +73,7 @@ public record RecipePage(Job job, List<ItemStack> materials, List<ItemStack> ext
 
     @Nullable
     private static RecipePage of(Job job, Level level, List<ItemStack> catalysts) {
-        List<ItemStack> materials = new ArrayList<>(), extras = new ArrayList<>(), outputs = new ArrayList<>();
+        List<ItemStack> materials = new ArrayList<>(), extras = new ArrayList<>(), outputs = new ArrayList<>(), roll = job.rolls() ? catalysts : List.of();
         switch (job.kind()) {
             case PART -> {
                 PartType type = WeaponData.partType(job.id());
@@ -93,10 +99,11 @@ public record RecipePage(Job job, List<ItemStack> materials, List<ItemStack> ext
                 materials.addAll(r.material().stacks());
                 if (r.extra() != null) extras.addAll(r.extra().stacks());
                 outputs.add(r.result().copy());
+                if (r.engramItem() != null) roll = List.of(new ItemStack(r.engramItem()));   // D477: the job's Engram sits where a catalyst would
             }
         }
         if (materials.isEmpty() || outputs.isEmpty()) return null;
-        return new RecipePage(job, materials, extras, job.rolls() ? catalysts : List.of(), outputs, Fabricating.cost(job, level), Fabricating.ticks());
+        return new RecipePage(job, materials, extras, roll, outputs, Fabricating.cost(job, level), Fabricating.ticks());
     }
 
     /** The catalysts a player on this server can come by: those a listed job makes, in the items' order. */
