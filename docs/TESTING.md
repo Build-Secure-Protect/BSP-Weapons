@@ -1145,3 +1145,9 @@ With the second block's mark ignored, two of these fail (an Assembler facing nor
 - [ ] In a world with cheats, fill an Assembler facing north with parts, then `/clone` the box round it elsewhere with `replace move`: nothing lies on the floor where it stood, and the moved Assembler opens with its parts.
 - [ ] Break a Weapon Fabricator by its console with a pickaxe while it holds things: the Fabricator and its contents drop, as before.
 - [ ] Load a world saved before this change with the three two-block machines in it: they open and work as before, and breaking one by its second block drops it as before.
+
+## 2026-12-18: the Fabricator's slots keep their rules from every side (unreleased)
+
+Headless: 251 required GameTests in all, one more (`pipes_reach_the_slots_only_by_the_rules_from_every_side`): from no side and from each of the six, the Fabricator's item handler is a plain one, nothing goes into OUT, and nothing comes out of ROLL or the second slot. The earlier pipe test (`pipes_put_inputs_in_from_any_side_and_take_the_product_out_below_and_charge_from_any_side`) still passes. With the old handler, the new test fails. Not seen in a client.
+
+- [ ] With a pipe mod (Mekanism's logistical transporters, say), feed a Fabricator from the side and pull from below: inputs go in, the product comes out below, and an Engram in ROLL stays.

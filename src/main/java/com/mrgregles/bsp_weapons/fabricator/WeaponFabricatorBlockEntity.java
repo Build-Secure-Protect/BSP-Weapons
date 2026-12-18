@@ -28,7 +28,6 @@ import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.items.ItemStackHandler;
 
 import javax.annotation.Nullable;
@@ -319,8 +318,8 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         return new WeaponFabricatorMenu(windowId, inventory, this);
     }
 
-    /** The slots as a pipe sees them from one side (D105): inputs may go into MATERIAL, ROLL and the second slot, only the product may come out of OUT. */
-    private final class Sided implements IItemHandlerModifiable {
+    /** The slots as a pipe sees them from one side (D105, D506): inputs may go into MATERIAL, ROLL and the second slot, only the product may come out of OUT. */
+    private final class Sided implements IItemHandler {
         private final boolean in, out;
 
         Sided(boolean in, boolean out) {
@@ -336,11 +335,6 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         @Override
         public ItemStack getStackInSlot(int slot) {
             return items.getStackInSlot(slot);
-        }
-
-        @Override
-        public void setStackInSlot(int slot, ItemStack stack) {
-            items.setStackInSlot(slot, stack);
         }
 
         @Override

@@ -180,6 +180,26 @@ public class FabricatorBlockGameTests {
         h.succeed();
     }
 
+    /** D105, D506: from no side and from each of the six, a pipe reaches the slots only by the machine's rules: a plain item handler, nothing into OUT, and nothing out of ROLL or the second slot. */
+    @GameTest(template = EMPTY, batch = "fabricator_block")
+    public void pipes_reach_the_slots_only_by_the_rules_from_every_side(GameTestHelper h) {
+        WeaponFabricatorBlockEntity be = place(h, new BlockPos(5, 2, 5), Direction.SOUTH);
+        ItemStack engram = new ItemStack(ModItems.ARC_GRENADE_ENGRAM.get());
+        be.items().setStackInSlot(Fabricating.ROLL, engram);
+        ItemStack redstone = new ItemStack(Items.REDSTONE, 2);
+        be.items().setStackInSlot(Fabricating.EXTRA, redstone);
+        java.util.List<Direction> sides = new java.util.ArrayList<>(java.util.Arrays.asList(Direction.values()));
+        sides.add(null);
+        for (Direction side : sides) {
+            IItemHandler pipe = be.getCapability(ForgeCapabilities.ITEM_HANDLER, side).orElse(null);
+            h.assertTrue(pipe != null && !(pipe instanceof net.minecraftforge.items.IItemHandlerModifiable), "from " + side + " the handler is a plain one: " + pipe);
+            h.assertTrue(pipe.extractItem(Fabricating.ROLL, 1, false).isEmpty() && be.items().getStackInSlot(Fabricating.ROLL) == engram, "from " + side + " the Engram stays in ROLL");
+            h.assertTrue(pipe.extractItem(Fabricating.EXTRA, 1, false).isEmpty() && be.items().getStackInSlot(Fabricating.EXTRA).getCount() == 2, "from " + side + " the second slot gives nothing back");
+            h.assertTrue(pipe.insertItem(Fabricating.OUT, new ItemStack(Items.IRON_INGOT), false).getCount() == 1 && be.items().getStackInSlot(Fabricating.OUT).isEmpty(), "from " + side + " nothing goes into OUT");
+        }
+        h.succeed();
+    }
+
     @GameTest(template = EMPTY, batch = "fabricator_block")
     public void the_menu_carries_the_charge_the_progress_and_the_chosen_row_and_the_packet_chooses_and_makes(GameTestHelper h) {
         BlockPos tower = new BlockPos(5, 2, 5);
