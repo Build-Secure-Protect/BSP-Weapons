@@ -90,7 +90,7 @@ public final class EmpMachines {
     /** Whether the block is a machine an EMP acts on: one that holds energy and is no cable. */
     public static boolean isMachine(BlockEntity be) {
         BlockState state = be.getBlockState();
-        if (state.is(PROOF) || be instanceof FaradayWardenBlockEntity) return false;
+        if (state.is(PROOF) || be instanceof FaradayWardenBlockEntity || be instanceof MachinePartBlockEntity) return false; // a machine's second block holds nothing: its main block is the machine
         if (isCable(be)) return false;
         return ours(state) || Mekanism.holdsEnergy(be) || !stores(be).isEmpty();
     }

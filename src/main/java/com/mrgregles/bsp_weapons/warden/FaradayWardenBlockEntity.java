@@ -28,7 +28,7 @@ import javax.annotation.Nullable;
  * reserve alone, and only to put ingots in (D411, D433); the rings go in and out by hand. The block's state carries the
  * charges and the rings that count, so nothing else is sent to clients.
  */
-public class FaradayWardenBlockEntity extends BlockEntity implements MenuProvider {
+public class FaradayWardenBlockEntity extends BlockEntity implements MenuProvider, net.minecraft.world.Clearable {
     private final ItemStackHandler items = new ItemStackHandler(Warding.SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
@@ -200,5 +200,16 @@ public class FaradayWardenBlockEntity extends BlockEntity implements MenuProvide
     @Override
     public AbstractContainerMenu createMenu(int windowId, Inventory inventory, Player player) {
         return new FaradayWardenMenu(windowId, inventory, this);
+    }
+
+    /**
+     * Empties the machine without dropping anything (D504). It is called on a block about to be replaced by what has
+     * already copied it or means to replace it (the game's /clone, /setblock and /fill other than in destroy mode,
+     * structures, other mods copying blocks): without it the removal would drop the contents as well, and a move would
+     * double them.
+     */
+    @Override
+    public void clearContent() {
+        for (int i = 0; i < items.getSlots(); i++) items.setStackInSlot(i, net.minecraft.world.item.ItemStack.EMPTY);
     }
 }

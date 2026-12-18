@@ -1130,3 +1130,18 @@ Headless: 245 required GameTests in all, one more (`a_jetpack_taken_off_while_gr
 
 - [ ] With Mekanism, wear a jetpack set to hover, get hit by an Arc Disruptor's pulse and take the jetpack off at once into your inventory; after the ten seconds, put it back on: it hovers again without being switched.
 - [ ] The same, but drop the jetpack for a friend to pick up during the ten seconds: afterwards it is on in their hands in its old mode, or in the mode they set.
+
+## 2026-12-18: machines moved whole by /clone (unreleased)
+
+Headless: 250 required GameTests in all, five more (`CloneMoveGameTests`):
+- the Faraday Warden and the three two-block machines, each holding five diamonds and the Fabricator a job under way, are moved with a real `/clone … move` and arrive with everything while nothing is dropped where they stood;
+- each two-block machine in each of the four facings does the same, the Fabricator with its job, and the EMP's test of what is a machine says yes to the main block and no to the second (no burst is fired);
+- breaking a two-block machine by its second block still drops the machine and its five diamonds;
+- a `/setblock` on an Assembler's second block alone, and a `/clone … move` of a Fabricator's console alone, leave the machine standing with its diamonds (and job) and drop nothing; a plain `/clone` leaves the original as it was; and a `/setblock` that cleared a second block but set nothing changes nothing: broken two ticks later, the Assembler drops itself and its diamonds;
+- clearing each block, taking its block entity away and only then replacing it, second block first (as a ship being assembled does), drops nothing; and a `/fill` over a whole Enhancer empties it with no drops.
+
+With the second block's mark ignored, two of these fail (an Assembler facing north left itself and its diamonds behind; a `/setblock` on the second block broke the machine); with the mark kept past its tick, the fourth fails (nothing dropped); with the mark kept in the block entity, the fifth fails. Not tested: `/fill` and `/setblock` on a main block alone, destroy mode, a destination over a machine, filtered and masked clones, a real explosion. Region Guard's plot moves clear blocks the same way and are not tested here. Structures placed over a machine are not tested: they clear only where they place a block with saved data, and a machine under plain blocks breaks with its drops as before. Not seen in a client.
+
+- [ ] In a world with cheats, fill an Assembler facing north with parts, then `/clone` the box round it elsewhere with `replace move`: nothing lies on the floor where it stood, and the moved Assembler opens with its parts.
+- [ ] Break a Weapon Fabricator by its console with a pickaxe while it holds things: the Fabricator and its contents drop, as before.
+- [ ] Load a world saved before this change with the three two-block machines in it: they open and work as before, and breaking one by its second block drops it as before.

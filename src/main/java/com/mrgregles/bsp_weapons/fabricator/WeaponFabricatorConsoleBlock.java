@@ -18,7 +18,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** The Weapon Fabricator's console space (R24): invisible (the tower draws the whole machine), it opens the tower's screen and takes the tower with it when broken. */
-public class WeaponFabricatorConsoleBlock extends HorizontalDirectionalBlock {
+public class WeaponFabricatorConsoleBlock extends HorizontalDirectionalBlock implements net.minecraft.world.level.block.EntityBlock {
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 16, 16);
 
     public WeaponFabricatorConsoleBlock(Properties properties) {
@@ -48,7 +48,9 @@ public class WeaponFabricatorConsoleBlock extends HorizontalDirectionalBlock {
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!state.is(newState.getBlock()) && !moving) {
             BlockPos master = masterPos(pos, state.getValue(FACING));
-            if (level.getBlockState(master).is(ModBlocks.WEAPON_FABRICATOR.get())) level.destroyBlock(master, true);
+            // something replacing this part cleared it this tick (a command, a structure, a mod copying blocks): the main block is left alone, to be moved or cleared on its own turn or to stand (D508, D509)
+            boolean command = com.mrgregles.bsp_weapons.machine.MachinePartBlockEntity.cleared(level, pos);
+            if (!command && level.getBlockState(master).is(ModBlocks.WEAPON_FABRICATOR.get())) level.destroyBlock(master, true);
         }
         super.onRemove(state, level, pos, newState, moving);
     }
@@ -62,4 +64,10 @@ public class WeaponFabricatorConsoleBlock extends HorizontalDirectionalBlock {
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return SHAPE;
     }
+
+    @Override
+    public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new com.mrgregles.bsp_weapons.machine.MachinePartBlockEntity(pos, state);
+    }
+
 }

@@ -33,7 +33,7 @@ import javax.annotation.Nullable;
  * for {@link #WORKING_TICKS} afterwards the arms work and the machine takes no other operation. Clients are told what stands
  * in every slot but the roll slot (D163), and while the machine works the weapon the operation made or took apart.
  */
-public class WeaponAssemblerBlockEntity extends BlockEntity implements MenuProvider {
+public class WeaponAssemblerBlockEntity extends BlockEntity implements MenuProvider, net.minecraft.world.Clearable {
     /** Ticks the arms work after an operation: about three seconds (D56). */
     public static final int WORKING_TICKS = 60;
     private final ItemStackHandler items = new ItemStackHandler(Assembly.SLOTS) {
@@ -225,5 +225,16 @@ public class WeaponAssemblerBlockEntity extends BlockEntity implements MenuProvi
     @Override
     public AbstractContainerMenu createMenu(int windowId, Inventory inventory, Player player) {
         return new WeaponAssemblerMenu(windowId, inventory, this);
+    }
+
+    /**
+     * Empties the machine without dropping anything (D504). It is called on a block about to be replaced by what has
+     * already copied it or means to replace it (the game's /clone, /setblock and /fill other than in destroy mode,
+     * structures, other mods copying blocks): without it the removal would drop the contents as well, and a move would
+     * double them.
+     */
+    @Override
+    public void clearContent() {
+        for (int i = 0; i < items.getSlots(); i++) items.setStackInSlot(i, net.minecraft.world.item.ItemStack.EMPTY);
     }
 }

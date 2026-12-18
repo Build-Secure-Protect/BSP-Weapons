@@ -35,7 +35,7 @@ import javax.annotation.Nullable;
  * operation ran last and until when the ring runs (R17, R19). Clients are told the weapon standing in the socket (R16, R18)
  * and, while the machine works, the one item flying in and the one flying out; never the other slots.
  */
-public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvider {
+public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvider, net.minecraft.world.Clearable {
     /** Ticks the machine shows as working after an operation: about three seconds. */
     public static final int WORKING_TICKS = 60;
     private final ItemStackHandler items = new ItemStackHandler(Enhancing.SLOTS) {
@@ -245,5 +245,16 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
     @Override
     public AbstractContainerMenu createMenu(int windowId, Inventory inventory, Player player) {
         return new WeaponEnhancerMenu(windowId, inventory, this);
+    }
+
+    /**
+     * Empties the machine without dropping anything (D504). It is called on a block about to be replaced by what has
+     * already copied it or means to replace it (the game's /clone, /setblock and /fill other than in destroy mode,
+     * structures, other mods copying blocks): without it the removal would drop the contents as well, and a move would
+     * double them.
+     */
+    @Override
+    public void clearContent() {
+        for (int i = 0; i < items.getSlots(); i++) items.setStackInSlot(i, net.minecraft.world.item.ItemStack.EMPTY);
     }
 }

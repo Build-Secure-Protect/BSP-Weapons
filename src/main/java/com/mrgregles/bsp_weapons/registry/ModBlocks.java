@@ -57,6 +57,10 @@ public final class ModBlocks {
     public static final RegistryObject<MenuType<WeaponFabricatorMenu>> WEAPON_FABRICATOR_MENU = MENUS.register("weapon_fabricator",
             () -> IForgeMenuType.create((windowId, inventory, data) -> new WeaponFabricatorMenu(windowId, inventory, data.readBlockPos())));
 
+    /** The second block of each two-block machine, so that a command replacing it takes the whole machine cleanly (D508). */
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.machine.MachinePartBlockEntity>> MACHINE_PART_ENTITY = BLOCK_ENTITIES.register("machine_part",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.machine.MachinePartBlockEntity::new, WEAPON_ASSEMBLER_PART.get(), WEAPON_ENHANCER_TOP.get(), WEAPON_FABRICATOR_CONSOLE.get()).build(null));
+
     /** The Range Target (D281, D299): an iron block's hardness, mined with a pickaxe. */
     public static final RegistryObject<com.mrgregles.bsp_weapons.target.RangeTargetBlock> RANGE_TARGET = BLOCKS.register("range_target",
             () -> new com.mrgregles.bsp_weapons.target.RangeTargetBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5.0f, 6.0f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion())); // its edges are cut: what is behind it shows
