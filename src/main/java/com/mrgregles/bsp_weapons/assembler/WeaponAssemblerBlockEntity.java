@@ -78,9 +78,10 @@ public class WeaponAssemblerBlockEntity extends BlockEntity implements MenuProvi
         return level != null && level.getGameTime() < workingUntil;
     }
 
-    /** Runs ASSEMBLE or TAKE APART by its packet number; returns why not, or null when it is done and the arms have started. */
+    /** Runs ASSEMBLE or TAKE APART by its packet number; returns why not (an EMP's stop, the arms at work, the slots), or null when it is done and the arms have started. */
     @Nullable
     public String run(int action, RandomSource random) {
+        if (com.mrgregles.bsp_weapons.machine.EmpStops.stopped(level, worldPosition)) return Assembly.STOPPED; // an EMP's stop holds the arms (D511)
         if (working()) return Assembly.BUSY;
         ItemStack before = items.getStackInSlot(Assembly.OUTPUT).copy();
         String why = action == Assembly.OP_ASSEMBLE ? Assembly.assemble(items, random) : Assembly.takeApart(items);

@@ -216,4 +216,57 @@ public class AssemblerGameTests {
         h.getLevel().destroyBlock(h.absolutePos(at), false);
         h.succeed();
     }
+
+    /** D511: while an EMP has it stopped, the Assembler refuses ASSEMBLE and TAKE APART and its menu tells the client so; once the stop ends, it works. */
+    @GameTest(template = EMPTY, batch = "assembler")
+    public void a_stopped_assembler_refuses_its_keys_until_the_stop_ends(GameTestHelper h) {
+        BlockPos at = new BlockPos(3, 2, 3), other = new BlockPos(3, 2, 10);
+        WeaponAssemblerBlock.placeMachine(h.getLevel(), h.absolutePos(at), Direction.SOUTH);
+        WeaponAssemblerBlockEntity be = (WeaponAssemblerBlockEntity) h.getBlockEntity(at);
+        ItemStackHandler inv = filled("illyrium_catalyst");
+        for (int i = 0; i < Assembly.SLOTS; i++) be.items().setStackInSlot(i, inv.getStackInSlot(i).copy());
+        // a second Assembler holding a finished weapon and a catalyst, never run, so its arms are not at work
+        WeaponAssemblerBlock.placeMachine(h.getLevel(), h.absolutePos(other), Direction.SOUTH);
+        WeaponAssemblerBlockEntity apart = (WeaponAssemblerBlockEntity) h.getBlockEntity(other);
+        ItemStackHandler made = filled("illyrium_catalyst");
+        Assembly.assemble(made, RandomSource.create(4));
+        for (int i = 0; i < Assembly.SLOTS; i++) apart.items().setStackInSlot(i, made.getStackInSlot(i).copy());
+        h.assertTrue(Assembly.cannotTakeApart(apart.items()) == null && !apart.working(), "the second is ready to take apart: " + Assembly.cannotTakeApart(apart.items()));
+
+        var menu = new com.mrgregles.bsp_weapons.assembler.WeaponAssemblerMenu(1, TestPlayers.mockServerPlayer(h).getInventory(), be);
+        h.assertTrue(!menu.stopped() && slot(menu) == 0 && Assembly.cannotAssemble(be.items()) == null, "running, and ready to assemble");
+        com.mrgregles.bsp_weapons.machine.EmpStops.stop(h.getLevel(), h.absolutePos(at), 100);
+        com.mrgregles.bsp_weapons.machine.EmpStops.stop(h.getLevel(), h.absolutePos(other), 100);
+        h.assertTrue(menu.stopped() && slot(menu) == 1, "the menu knows it is stopped, and its data slot carries it to the client");
+        h.assertTrue(Assembly.STOPPED.equals(be.run(Assembly.OP_ASSEMBLE, h.getLevel().random)) && be.items().getStackInSlot(Assembly.OUTPUT).isEmpty() && !be.items().getStackInSlot(Assembly.CORE).isEmpty() && !be.working(), "stopped, ASSEMBLE is refused and nothing is used");
+        ItemStack weapon = apart.items().getStackInSlot(Assembly.OUTPUT);
+        h.assertTrue(Assembly.STOPPED.equals(apart.run(Assembly.OP_TAKE_APART, h.getLevel().random)) && apart.items().getStackInSlot(Assembly.OUTPUT) == weapon && !apart.working(), "stopped, TAKE APART is refused and the weapon stays");
+
+        // a menu with no world, as a client's is, says what it was last told
+        WeaponAssemblerBlockEntity away = new WeaponAssemblerBlockEntity(h.absolutePos(at), h.getBlockState(at));
+        var client = new com.mrgregles.bsp_weapons.assembler.WeaponAssemblerMenu(2, TestPlayers.mockServerPlayer(h).getInventory(), away);
+        h.assertTrue(!client.stopped(), "a client menu not yet told is not stopped");
+        client.setData(0, 1);
+        h.assertTrue(client.stopped(), "told, it is stopped");
+        client.setData(0, 0);
+        h.assertTrue(!client.stopped(), "told again, it is not");
+
+        com.mrgregles.bsp_weapons.machine.EmpStops.clear();
+        h.assertTrue(!menu.stopped() && slot(menu) == 0, "the stop is over");
+        h.assertTrue(be.run(Assembly.OP_ASSEMBLE, h.getLevel().random) == null && !be.items().getStackInSlot(Assembly.OUTPUT).isEmpty(), "it assembles");
+        h.assertTrue(apart.run(Assembly.OP_TAKE_APART, h.getLevel().random) == null && apart.items().getStackInSlot(Assembly.OUTPUT).isEmpty(), "and the second takes apart");
+        h.succeed();
+    }
+
+    /** What the Assembler menu's one data slot holds now, as the server would send it. */
+    @SuppressWarnings("unchecked")
+    private static int slot(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        try {
+            java.lang.reflect.Field f = net.minecraft.world.inventory.AbstractContainerMenu.class.getDeclaredField("dataSlots");
+            f.setAccessible(true);
+            return ((java.util.List<net.minecraft.world.inventory.DataSlot>) f.get(menu)).get(0).get();
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException("the test cannot read the menu's data slot", e);
+        }
+    }
 }

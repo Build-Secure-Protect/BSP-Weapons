@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The ball an EMP weapon throws (D377): it flies as the lance does, straight and without drop, at its class's own
  * speed, and where it meets a living thing or a block it bursts ({@link EmpBurst}) and is gone. At the end of its
- * Range it fades without bursting, as every shot does. It pierces nothing, throws nobody and damages no block.
+ * Range it fades without bursting, as every shot does. It pierces nothing, throws nobody and does no block damage; a block it meets is told of the hit first, as of any shot (D512).
  */
 public class PulseEntity extends LaserBoltEntity implements net.minecraftforge.entity.IEntityAdditionalSpawnData {
     private double burst = 3;
@@ -150,6 +150,9 @@ public class PulseEntity extends LaserBoltEntity implements net.minecraftforge.e
 
     @Override
     protected void onHitBlock(BlockHitResult hit) {
+        // the block is told it was hit before the ball bursts, as the game tells it of any projectile and as the lance does (D512): a Range Target reads it, a bell rings
+        net.minecraft.world.level.block.state.BlockState state = level().getBlockState(hit.getBlockPos());
+        state.onProjectileHit(level(), state, hit, this);
         burstAt(hit.getLocation());
     }
 

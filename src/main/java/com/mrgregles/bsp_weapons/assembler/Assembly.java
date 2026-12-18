@@ -33,6 +33,8 @@ public final class Assembly {
     public static final int OP_ASSEMBLE = 0, OP_TAKE_APART = 1;
     /** What a click gets while the arms are still at work on the last operation. */
     public static final String BUSY = "The arms are at work.";
+    /** Why nothing is done while an EMP has the machine stopped (D511). */
+    public static final String STOPPED = "Stopped by an EMP.";
     public static final int ENGRAM = 0, CORE = 1, FIRST_PART = 2, ROLL = 6, OUTPUT = 7, STOCK = 8, SLOTS = 9;
     /** The slots that hold parts. The Stock's came later and stands after the output, so machines placed before it keep their items where they were (D197). */
     public static final int[] PART_SLOTS = {2, 3, 4, 5, STOCK};

@@ -24,6 +24,8 @@ public class WeaponAssemblerMenu extends AbstractContainerMenu {
     private final ContainerLevelAccess access;
     private final BlockPos pos;
     private boolean slotsHidden;
+    /** On a client, what the server last said of an EMP's stop: 1 while stopped (D511). */
+    private int stoppedShown;
 
     public WeaponAssemblerMenu(int windowId, Inventory inventory, BlockPos pos) {
         this(windowId, inventory, inventory.player.level().getBlockEntity(pos) instanceof WeaponAssemblerBlockEntity be ? be
@@ -57,6 +59,23 @@ public class WeaponAssemblerMenu extends AbstractContainerMenu {
         }
         for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++) addSlot(new Shown(inventory, col + row * 9 + 9, INVENTORY_X + 1 + col * 18, INVENTORY_Y + 1 + row * 18));
         for (int col = 0; col < 9; col++) addSlot(new Shown(inventory, col, INVENTORY_X + 1 + col * 18, HOTBAR_Y + 1));
+        addDataSlot(new net.minecraft.world.inventory.DataSlot() { // the stop is held on the server alone: the screen hears of it here
+            @Override
+            public int get() {
+                return blockEntity.getLevel() != null && !blockEntity.getLevel().isClientSide ? (com.mrgregles.bsp_weapons.machine.EmpStops.stopped(blockEntity.getLevel(), pos) ? 1 : 0) : stoppedShown;
+            }
+
+            @Override
+            public void set(int value) {
+                stoppedShown = value;
+            }
+        });
+    }
+
+    /** Whether an EMP has the machine stopped: asked of the stops on the server, as last heard on a client (D511). */
+    public boolean stopped() {
+        net.minecraft.world.level.Level level = blockEntity.getLevel();
+        return level != null && !level.isClientSide ? com.mrgregles.bsp_weapons.machine.EmpStops.stopped(level, pos) : stoppedShown == 1;
     }
 
     /** On a client: the PLAN tab is open and draws over every slot, so none is shown or takes a click (D175). The items stay where they are. */

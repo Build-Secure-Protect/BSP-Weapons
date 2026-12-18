@@ -333,6 +333,34 @@ public class MachineStopGameTests {
         });
     }
 
+    /** D512: a ball that bursts on a Range Target tells it of the hit first, so the target reads it, as it reads a lance or a grenade. */
+    @GameTest(template = EMPTY, batch = "emp_machines_ball", timeoutTicks = 200)
+    public void a_ball_that_bursts_on_a_range_target_is_read_by_it(GameTestHelper h) {
+        TestPlayers.removeMobs(h);
+        ServerLevel level = h.getLevel();
+        BlockPos targetAt = new BlockPos(10, 2, 4);
+        h.setBlock(targetAt, com.mrgregles.bsp_weapons.registry.ModBlocks.RANGE_TARGET.get());
+        com.mrgregles.bsp_weapons.target.RangeTargetBlockEntity target = (com.mrgregles.bsp_weapons.target.RangeTargetBlockEntity) h.getBlockEntity(targetAt);
+        ServerPlayer shooter = TestPlayers.mockServerPlayer(h);
+        Vec3 stands = h.absoluteVec(new Vec3(3.5, 2, 4.5));
+        shooter.moveTo(stands.x, stands.y, stands.z, -90f, 0f);
+        com.mrgregles.bsp_weapons.weapon.PulseEntity[] ball = new com.mrgregles.bsp_weapons.weapon.PulseEntity[1];
+        TestGround.whenRunning(h, () -> {
+            h.assertTrue(target.hits() == 0, "the target has read nothing yet");
+            ball[0] = new com.mrgregles.bsp_weapons.weapon.PulseEntity(level, shooter, 0, 32, 0x19D3B0, 2, 60);
+            ball[0].setPos(ball[0].getX(), h.absoluteVec(new Vec3(0, 2.5, 0)).y, ball[0].getZ());
+            ball[0].fly(new Vec3(1, 0, 0));
+            level.addFreshEntity(ball[0]);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(ball[0] != null && ball[0].isRemoved(), "the ball is fired and has burst");
+            h.assertTrue(target.hits() == 1, "the target read the ball once: " + target.hits());
+            shooter.discard();
+            EmpStops.clear();
+            h.setBlock(targetAt, Blocks.AIR);
+        });
+    }
+
     /** D399: BSP-Core's totems, Projector and plasma blocks are never acted on; its energy machines stop like any other. */
     @GameTest(template = EMPTY, batch = "emp_machines")
     public void what_is_emp_proof_is_left_alone_and_bsp_cores_energy_blocks_are_not(GameTestHelper h) {

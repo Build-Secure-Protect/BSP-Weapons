@@ -89,15 +89,16 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         super.removed();
     }
 
-    private boolean wasBusy, planOpen;
+    private boolean wasBusy, wasStopped, planOpen;
     private PlanTab plan;
     private static final int TAB_Y = 4, TAB_W = 40, TAB_H = 12;
 
     /** Recomputes the sheet, the status line, the odds and the bar strings when a slot's item, count or tag object changes. */
     private void refresh() {
-        boolean busy = menu.blockEntity().working();
-        boolean changed = first || busy != wasBusy;
+        boolean busy = menu.blockEntity().working(), stopped = menu.stopped();
+        boolean changed = first || busy != wasBusy || stopped != wasStopped;
         wasBusy = busy;
+        wasStopped = stopped;
         for (int i = 0; i < Assembly.SLOTS; i++) {
             ItemStack s = items.getStackInSlot(i);
             if (s.getItem() != lastItems[i] || s.getCount() != lastCounts[i] || s.getTag() != lastTags[i]) {
@@ -124,6 +125,11 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         canTake = Assembly.cannotTakeApart(items) == null;
         if (busy) { // the arms are at work on the last operation: both keys wait
             status = Text.cut(font, Assembly.BUSY, STATUS_W);
+            canAssemble = false;
+            canTake = false;
+        }
+        if (stopped) { // an EMP holds the arms (D511): both keys wait
+            status = Text.cut(font, Assembly.STOPPED, STATUS_W);
             canAssemble = false;
             canTake = false;
         }

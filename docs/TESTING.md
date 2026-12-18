@@ -1157,3 +1157,16 @@ Headless: 251 required GameTests in all, one more (`pipes_reach_the_slots_only_b
 Headless: 252 required GameTests in all, one more (`a_range_target_is_no_machine_to_an_emp`): a burst over a Range Target and a machine stops the machine alone, and a Warden covering only a target keeps its charges. With the old rule, the test fails. Not seen in a client.
 
 - [ ] Throw an Arc Grenade at a Range Target beside a Faraday Warden with Damping Ring I and a charge, and no machine near: the target reads the grenade as ever, and the Warden keeps its charge.
+
+## 2026-12-18: a stopped Weapon Assembler waits (unreleased)
+
+Headless: 253 required GameTests in all, one more (`a_stopped_assembler_refuses_its_keys_until_the_stop_ends`): while an EMP has it stopped, the Assembler refuses ASSEMBLE and TAKE APART with nothing used; its menu sends the stop to the client (the data slot reads 1 while stopped, and a menu with no world, as on a client, says stopped once told); once the stop ends it assembles and takes apart. With the stop check taken out, the test fails. The screen's side (both keys dark, the status line) is not tested headless. Not seen in a client.
+
+- [ ] Open a Weapon Assembler with a full set of parts and have an Arc Grenade burst beside it: both keys go dark and the status line reads "Stopped by an EMP." for ten seconds, then the keys light again by themselves.
+
+## 2026-12-18: an Arc Disruptor's ball is read by a Range Target (unreleased)
+
+Headless: 254 required GameTests in all, one more (`a_ball_that_bursts_on_a_range_target_is_read_by_it`): a ball that bursts on a Range Target is read by it once. With the old ball, the target read nothing. Not seen in a client.
+
+- [ ] Fire an Arc Disruptor at a Range Target: it reads the hit (one hit, the ball's figures) and gives its redstone signal, as for a Laser Pistol shot.
+- [ ] Fire one at a bell and at a vanilla target block: the bell rings and the target block gives its redstone signal, as for an arrow. (A wooden button is pressed by arrows alone, as with the lance.)
