@@ -276,4 +276,24 @@ public class WardenGameTests {
             for (BlockPos pos : new BlockPos[] {from, to, new BlockPos(8, 2, 2)}) h.setBlock(pos, Blocks.AIR);
         });
     }
+
+    /** D510: a Range Target is no machine to an EMP: a burst over it and a machine stops the machine alone, and a Warden covering only a target spends nothing. */
+    @GameTest(template = EMPTY, batch = "warden")
+    public void a_range_target_is_no_machine_to_an_emp(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos targetAt = new BlockPos(3, 2, 4), wardenAt = new BlockPos(4, 2, 4), machineAt = new BlockPos(5, 2, 4);
+        Vec3 at = h.absoluteVec(new Vec3(4.5, 3.5, 4.5));
+        h.setBlock(targetAt, ModBlocks.RANGE_TARGET.get());
+        machine(h, machineAt);
+        h.assertTrue(!EmpMachines.isMachine(h.getBlockEntity(targetAt)), "the Range Target is no machine to an EMP");
+        List<BlockPos> stopped = EmpMachines.burst(level, at, 2, null);
+        h.assertTrue(stopped.equals(List.of(h.absolutePos(machineAt))) && left(h, targetAt) == 0 && left(h, machineAt) == 200, "a burst over both stops the machine alone: " + stopped);
+        EmpStops.clear();
+        h.setBlock(machineAt, Blocks.AIR);
+        FaradayWardenBlockEntity w = warden(h, wardenAt, 2, 1);
+        h.assertTrue(EmpMachines.burst(level, at, 2, null).isEmpty() && w.charges() == 2, "a Warden covering only a target spends nothing: " + w.charges());
+        EmpStops.clear();
+        for (BlockPos pos : new BlockPos[] {targetAt, wardenAt}) h.setBlock(pos, Blocks.AIR);
+        h.succeed();
+    }
 }

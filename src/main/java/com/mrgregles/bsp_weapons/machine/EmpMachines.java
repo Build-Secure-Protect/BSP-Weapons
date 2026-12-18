@@ -36,7 +36,7 @@ import java.util.Set;
 
 /**
  * What an EMP's burst does to the blocks in it (D398, D399, D407). A machine is a block that holds energy, Forge's or
- * Mekanism's, or one of this mod's own machines. Each machine within the burst's reach, the nearest first and no more
+ * Mekanism's, or one of this mod's own machines (not the Faraday Warden, the Range Target or a machine's second block). Each machine within the burst's reach, the nearest first and no more
  * than {@link #MAX_BLOCKS} a burst, is stopped for the config's seconds ({@link EmpStops}) and loses its energy
  * wherever the block lets it be taken: all of it, or the config's tenth for a block in the tag
  * {@code bsp_weapons:batteries}. No block is broken and the energy goes nowhere. A block in the tag
@@ -87,10 +87,11 @@ public final class EmpMachines {
         return found;
     }
 
-    /** Whether the block is a machine an EMP acts on: one that holds energy and is no cable. */
+    /** Whether the block is a machine an EMP acts on: one that holds energy or is one of this mod's machines, and is no cable, no Warden, no Range Target and no machine's second block. */
     public static boolean isMachine(BlockEntity be) {
         BlockState state = be.getBlockState();
         if (state.is(PROOF) || be instanceof FaradayWardenBlockEntity || be instanceof MachinePartBlockEntity) return false; // a machine's second block holds nothing: its main block is the machine
+        if (be instanceof com.mrgregles.bsp_weapons.target.RangeTargetBlockEntity) return false; // it holds no energy and does no work a stop would halt (D510)
         if (isCable(be)) return false;
         return ours(state) || Mekanism.holdsEnergy(be) || !stores(be).isEmpty();
     }

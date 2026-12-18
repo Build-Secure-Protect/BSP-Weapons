@@ -1151,3 +1151,9 @@ With the second block's mark ignored, two of these fail (an Assembler facing nor
 Headless: 251 required GameTests in all, one more (`pipes_reach_the_slots_only_by_the_rules_from_every_side`): from no side and from each of the six, the Fabricator's item handler is a plain one, nothing goes into OUT, and nothing comes out of ROLL or the second slot. The earlier pipe test (`pipes_put_inputs_in_from_any_side_and_take_the_product_out_below_and_charge_from_any_side`) still passes. With the old handler, the new test fails. Not seen in a client.
 
 - [ ] With a pipe mod (Mekanism's logistical transporters, say), feed a Fabricator from the side and pull from below: inputs go in, the product comes out below, and an Engram in ROLL stays.
+
+## 2026-12-18: a Range Target is no machine to an EMP (unreleased)
+
+Headless: 252 required GameTests in all, one more (`a_range_target_is_no_machine_to_an_emp`): a burst over a Range Target and a machine stops the machine alone, and a Warden covering only a target keeps its charges. With the old rule, the test fails. Not seen in a client.
+
+- [ ] Throw an Arc Grenade at a Range Target beside a Faraday Warden with Damping Ring I and a charge, and no machine near: the target reads the grenade as ever, and the Warden keeps its charge.
