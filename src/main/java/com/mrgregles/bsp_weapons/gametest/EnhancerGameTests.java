@@ -302,4 +302,36 @@ public class EnhancerGameTests {
         h.assertTrue(back.equals(p), "the packet round-trips: " + back);
         h.succeed();
     }
+
+    /** D513: while an EMP has it stopped, the Enhancer refuses every key, saying so, and its menu tells the client; once the stop ends, it answers as ever. */
+    @GameTest(template = EMPTY, batch = "enhancer")
+    public void a_stopped_enhancer_refuses_its_keys_until_the_stop_ends(GameTestHelper h) {
+        BlockPos lower = new BlockPos(5, 2, 5);
+        WeaponEnhancerBlock.placeMachine(h.getLevel(), h.absolutePos(lower), Direction.SOUTH);
+        WeaponEnhancerBlockEntity be = (WeaponEnhancerBlockEntity) h.getBlockEntity(lower);
+        be.energy().set(be.energy().getMaxEnergyStored());
+        ItemStack gun = pistol(3, List.of()), chip = ModItems.AUGMENT_CHIP.get().of(id("piercing"), Rarity.RARE);
+        be.items().setStackInSlot(Enhancing.WEAPON, gun);
+        be.items().setStackInSlot(Enhancing.CHIP_IN, chip);
+        h.assertTrue(Enhancing.cannotFit(be.items(), be.energy()) == null, "running, the chip would fit: " + Enhancing.cannotFit(be.items(), be.energy()));
+        var menu = new com.mrgregles.bsp_weapons.enhancer.WeaponEnhancerMenu(1, TestPlayers.mockServerPlayer(h).getInventory(), be);
+        h.assertTrue(!menu.stopped(), "running");
+        com.mrgregles.bsp_weapons.machine.EmpStops.stop(h.getLevel(), h.absolutePos(lower), 100);
+        h.assertTrue(menu.stopped(), "the menu knows it is stopped");
+        int energy = be.energy().getEnergyStored();
+        for (int op : new int[] {Enhancing.FIT, Enhancing.SWAP, Enhancing.REMOVE, Enhancing.OP_UPGRADE, Enhancing.OP_REPAIR}) {
+            Enhancing.Report report = be.run(op, 0);
+            h.assertTrue(!report.ok() && report.message() != null && key(report.message()).equals("enhance." + BspWeapons.MODID + ".stopped"), "stopped, key " + op + " is refused as stopped: " + (report.message() == null ? null : key(report.message())));
+        }
+        h.assertTrue(be.items().getStackInSlot(Enhancing.WEAPON) == gun && be.items().getStackInSlot(Enhancing.CHIP_IN) == chip && be.energy().getEnergyStored() == energy, "and nothing is used: the chip waits, the charge is whole");
+        // a menu with no world, as a client's is, says what it was last told
+        var client = new com.mrgregles.bsp_weapons.enhancer.WeaponEnhancerMenu(2, TestPlayers.mockServerPlayer(h).getInventory(), new WeaponEnhancerBlockEntity(h.absolutePos(lower), h.getBlockState(lower)));
+        h.assertTrue(!client.stopped(), "a client menu not yet told is not stopped");
+        client.setData(4, 1);
+        h.assertTrue(client.stopped(), "told, it is stopped");
+        com.mrgregles.bsp_weapons.machine.EmpStops.clear();
+        Enhancing.Report after = be.run(Enhancing.FIT, 0);
+        h.assertTrue(!menu.stopped() && after.ok() && be.items().getStackInSlot(Enhancing.CHIP_IN).isEmpty(), "with the stop over the chip is fitted: " + (after.message() == null ? null : key(after.message())));
+        h.succeed();
+    }
 }

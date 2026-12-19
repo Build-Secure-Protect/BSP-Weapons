@@ -200,6 +200,31 @@ public class FabricatorBlockGameTests {
         h.succeed();
     }
 
+    /** D513: while an EMP has it stopped, the Fabricator refuses MAKE, saying so, and its menu tells the client; once the stop ends, the job starts. */
+    @GameTest(template = EMPTY, batch = "fabricator_block")
+    public void a_stopped_fabricator_refuses_make_until_the_stop_ends(GameTestHelper h) {
+        BlockPos tower = new BlockPos(5, 2, 5);
+        WeaponFabricatorBlockEntity be = place(h, tower, Direction.SOUTH);
+        be.items().setStackInSlot(Fabricating.MATERIAL, new ItemStack(Items.IRON_INGOT, 5));
+        be.items().setStackInSlot(Fabricating.ROLL, new ItemStack(ModItems.CATALYST_ITEMS.get(1).get()));
+        be.items().setStackInSlot(Fabricating.EXTRA, new ItemStack(Items.REDSTONE, 2));
+        be.choose(Job.part(id("focused_barrel")));
+        var menu = new com.mrgregles.bsp_weapons.fabricator.WeaponFabricatorMenu(1, TestPlayers.mockServerPlayer(h).getInventory(), be);
+        h.assertTrue(!menu.stopped(), "running");
+        com.mrgregles.bsp_weapons.machine.EmpStops.stop(h.getLevel(), h.absolutePos(tower), 100);
+        h.assertTrue(menu.stopped(), "the menu knows it is stopped");
+        net.minecraft.network.chat.Component why = be.make();
+        h.assertTrue(why != null && why.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals("fabricate." + BspWeapons.MODID + ".stopped"), "stopped, MAKE is refused as stopped: " + why);
+        h.assertTrue(!be.state().working() && be.items().getStackInSlot(Fabricating.MATERIAL).getCount() == 5, "and nothing is spent");
+        var client = new com.mrgregles.bsp_weapons.fabricator.WeaponFabricatorMenu(2, TestPlayers.mockServerPlayer(h).getInventory(), new WeaponFabricatorBlockEntity(h.absolutePos(tower), h.getBlockState(tower)));
+        h.assertTrue(!client.stopped(), "a client menu not yet told is not stopped");
+        client.setData(7, 1);
+        h.assertTrue(client.stopped(), "told, it is stopped");
+        com.mrgregles.bsp_weapons.machine.EmpStops.clear();
+        h.assertTrue(!menu.stopped() && be.make() == null && be.state().working(), "with the stop over the job starts");
+        h.succeed();
+    }
+
     @GameTest(template = EMPTY, batch = "fabricator_block")
     public void the_menu_carries_the_charge_the_progress_and_the_chosen_row_and_the_packet_chooses_and_makes(GameTestHelper h) {
         BlockPos tower = new BlockPos(5, 2, 5);

@@ -25,7 +25,7 @@ public class WeaponFabricatorMenu extends AbstractContainerMenu {
     /** Slot positions on the screen, by {@link Fabricating} slot number: material, roll, the second slot, out. */
     public static final int[][] SLOT_XY = {{134, 70}, {182, 70}, {230, 70}, {278, 70}};
     public static final int INVENTORY_X = 69, INVENTORY_Y = 150, HOTBAR_Y = 208;
-    public static final int DATA_COUNT = 7;
+    public static final int DATA_COUNT = 8;
     private final WeaponFabricatorBlockEntity blockEntity;
     private final ContainerLevelAccess access;
     private final BlockPos pos;
@@ -67,6 +67,7 @@ public class WeaponFabricatorMenu extends AbstractContainerMenu {
                     case 4 -> Math.min(0xFFFF, state.ticksLeft());
                     case 5 -> Math.min(0xFFFF, state.working() ? state.ticksTotal() : 0);
                     case 6 -> state.chosen() == null ? 0 : Fabricating.catalogue(blockEntity.getLevel()).indexOf(state.chosen()) + 1;
+                    case 7 -> com.mrgregles.bsp_weapons.machine.EmpStops.stopped(blockEntity.getLevel(), blockEntity.getBlockPos()) ? 1 : 0; // the stop is held on the server alone (D513)
                     default -> 0;
                 };
             }
@@ -112,6 +113,11 @@ public class WeaponFabricatorMenu extends AbstractContainerMenu {
 
     public boolean working() {
         return ticksTotal() > 0;
+    }
+
+    /** Whether an EMP has the machine stopped, as the client last heard it (D513). */
+    public boolean stopped() {
+        return data.get(7) == 1;
     }
 
     /** The chosen catalogue row's index, or -1 for none. */

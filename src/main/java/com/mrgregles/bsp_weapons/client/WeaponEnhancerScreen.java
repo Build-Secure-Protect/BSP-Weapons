@@ -62,7 +62,7 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
     private final int[] barParts = new int[BARS.length], barCore = new int[BARS.length], barFinal = new int[BARS.length];
     private final List<ChipRow> chipRows = new ArrayList<>();
     private int chosen = -1, sockets = 0, gaugeFill = 0;
-    private boolean statusBad, swapMode, canFit, canRemove, canUpgrade, canRepair, loaded;
+    private boolean statusBad, swapMode, canFit, canRemove, canUpgrade, canRepair, loaded, lastStopped;
     private WeaponSpec spec;
 
     private record ChipRow(ItemStack icon, String name, String points, String rarity, int colour, int dura, int max) {
@@ -103,7 +103,8 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
             }
         }
         int stored = menu.energyStored(), capacity = Math.max(1, menu.energyCapacity());
-        if (stored != lastEnergy || chosen != lastChosen) { changed = true; lastEnergy = stored; lastChosen = chosen; }
+        boolean stopped = menu.stopped();
+        if (stored != lastEnergy || chosen != lastChosen || stopped != lastStopped) { changed = true; lastEnergy = stored; lastChosen = chosen; lastStopped = stopped; }
         if (!changed) return;
         first = false;
         feText = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".enhancer.fe", String.format(Locale.ROOT, "%,d", stored), String.format(Locale.ROOT, "%,d", capacity)), GAUGE_W);
@@ -170,6 +171,11 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
             if (repairWhy != null) { line = repairWhy; statusBad = true; }
             else { line = Component.translatable("gui." + BspWeapons.MODID + ".enhancer.upgrade_cost", repairLabel, String.format(Locale.ROOT, "%,d", Enhancing.repairCost())); statusBad = false; }
         } else { line = Component.translatable("gui." + BspWeapons.MODID + ".enhancer.idle"); statusBad = false; }
+        if (stopped) { // an EMP holds it (D513): every key waits
+            canFit = canRemove = canUpgrade = canRepair = false;
+            line = Component.translatable("enhance." + BspWeapons.MODID + ".stopped");
+            statusBad = true;
+        }
         status = Text.cut(font, line, STATUS_W);
     }
 

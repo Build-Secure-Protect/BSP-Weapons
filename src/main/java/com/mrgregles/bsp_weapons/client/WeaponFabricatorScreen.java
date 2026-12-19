@@ -69,7 +69,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
     private Job.Tab tab = Job.Tab.PARTS;
     private int scroll, lastEnergy = -1, lastChosen = -2, lastLeft = -1, lastTotal = -1, lastCycle = -1, lastScroll = -1, chosenRow = -1;
     private Job.Tab lastTab;
-    private boolean first = true, canMake, statusBad, working, rolls, held, lastHeld, statusHeld;
+    private boolean first = true, canMake, statusBad, working, rolls, held, lastHeld, statusHeld, lastStopped;
     private String heldWord = "";
     private String title = "", makeLabel = "", feLabel = "", needsLabel = "", nameText = "", priceText = "", oddsText = "", progressText = "", need1Text = "", need2Text = "", need1Count = "", need2Count = "";
     /** The status, wrapped to at most {@link #STATUS_ROWS} rows. */
@@ -126,10 +126,10 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         }
         int stored = menu.energyStored(), capacity = Math.max(1, menu.energyCapacity()), chosen = menu.chosenIndex(), left = menu.ticksLeft(), total = menu.ticksTotal();
         int cycleIndex = level == null ? 0 : (int) ((level.getGameTime() / 20) % Math.max(1, cycle.size()));
-        boolean jobChanged = first || chosen != lastChosen, nowHeld = total > 0 && menu.blockEntity().held();
-        if (stored != lastEnergy || jobChanged || left != lastLeft || total != lastTotal || tab != lastTab || scroll != lastScroll || nowHeld != lastHeld) {
+        boolean jobChanged = first || chosen != lastChosen, nowHeld = total > 0 && menu.blockEntity().held(), stopped = menu.stopped();
+        if (stored != lastEnergy || jobChanged || left != lastLeft || total != lastTotal || tab != lastTab || scroll != lastScroll || nowHeld != lastHeld || stopped != lastStopped) {
             changed = true;
-            lastEnergy = stored; lastChosen = chosen; lastLeft = left; lastTotal = total; lastHeld = nowHeld;
+            lastEnergy = stored; lastChosen = chosen; lastLeft = left; lastTotal = total; lastHeld = nowHeld; lastStopped = stopped;
         }
         if (!changed) {
             if (cycleIndex != lastCycle) { lastCycle = cycleIndex; applyCycle(cycleIndex); }
@@ -174,8 +174,8 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         if (job == null) {
             nameText = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".fabricator.nothing_chosen"), NAME_W);
             need1Glyph = need2Glyph = outGlyph = ""; need1Text = need2Text = need1Count = need2Count = ""; cycle = List.of(); priceText = "";
-            canMake = false; statusBad = false;
-            status = wrap(Component.translatable("gui." + BspWeapons.MODID + ".fabricator.no_job"));
+            canMake = false; statusBad = lastStopped;
+            status = wrap(lastStopped ? Component.translatable("fabricate." + BspWeapons.MODID + ".stopped") : Component.translatable("gui." + BspWeapons.MODID + ".fabricator.no_job"));
         } else {
             nameText = Text.cut(font, Fabricating.name(job, level), NAME_W);
             needs(job, level);
@@ -191,7 +191,10 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
                 final int t = Math.max(1, totalOdds);
                 oddsText = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".fabricator.odds", pct(c, Rarity.NORMAL, t), pct(c, Rarity.RARE, t), pct(c, Rarity.EPIC, t), pct(c, Rarity.S, t)), STATUS_W);
             }
-            if (held) {
+            if (lastStopped) { // an EMP holds it (D513): MAKE waits, and a job under way stands
+                canMake = false; statusBad = true; statusHeld = false;
+                status = wrap(Component.translatable("fabricate." + BspWeapons.MODID + ".stopped"));
+            } else if (held) {
                 net.minecraft.world.item.Item needs = menu.blockEntity().heldFor();
                 canMake = false; statusBad = false; statusHeld = true;
                 status = wrap(Component.translatable("gui." + BspWeapons.MODID + ".fabricator.held", needs == null ? Component.translatable("gui." + BspWeapons.MODID + ".fabricator.its_engram") : needs.getDescription()));

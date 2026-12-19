@@ -114,6 +114,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
     @Nullable
     public Component make() {
         if (level == null) return Fabricating.cannot("no_job");
+        if (com.mrgregles.bsp_weapons.machine.EmpStops.stopped(level, worldPosition)) return Fabricating.cannot("stopped"); // an EMP's stop holds it (D513)
         Component why = Fabricating.make(state.chosen(), items, energy, state, level, level.random);
         if (why == null) {
             setChanged();

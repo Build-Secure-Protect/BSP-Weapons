@@ -1170,3 +1170,10 @@ Headless: 254 required GameTests in all, one more (`a_ball_that_bursts_on_a_rang
 
 - [ ] Fire an Arc Disruptor at a Range Target: it reads the hit (one hit, the ball's figures) and gives its redstone signal, as for a Laser Pistol shot.
 - [ ] Fire one at a bell and at a vanilla target block: the bell rings and the target block gives its redstone signal, as for an arrow. (A wooden button is pressed by arrows alone, as with the lance.)
+
+## 2026-12-18: a stopped Enhancer and Fabricator wait (unreleased)
+
+Headless: 256 required GameTests in all, two more (`a_stopped_enhancer_refuses_its_keys_until_the_stop_ends`, `a_stopped_fabricator_refuses_make_until_the_stop_ends`): while an EMP has it stopped, the Enhancer refuses every key and the Fabricator MAKE, with "Stopped by an EMP." and nothing used or spent (the Enhancer's chip waits, its charge whole); each menu reports the stop, and a menu with no world, as a client's is, says stopped once told; once the stop ends, the Enhancer fits the chip and the Fabricator's job starts. With the server's check taken out, both tests fail. The screens' side (keys dark, the status line) is not tested headless. Not seen in a client.
+
+- [ ] Open a charged Weapon Enhancer with a pistol and a chip in it, and have an Arc Grenade burst beside it: every key goes dark and the status line reads "Stopped by an EMP." until the stop ends, even if power is piped in meanwhile.
+- [ ] The same with a Weapon Fabricator and a job chosen: MAKE goes dark with the same line (with no job chosen the line shows too); a job already under way stands in the screen and goes on when the stop ends. The printer in the world is not told of the stop and may run on in its look meanwhile.

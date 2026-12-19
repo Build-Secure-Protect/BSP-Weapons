@@ -85,6 +85,7 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
 
     /** Runs an operation by its packet number on this machine; a success starts the look, with the item that went in and the item that came out. */
     public Enhancing.Report run(int action, int socket) {
+        if (com.mrgregles.bsp_weapons.machine.EmpStops.stopped(level, worldPosition)) return Enhancing.Report.refused(Enhancing.refusal("stopped")); // an EMP's stop holds it (D513)
         ItemStack in = switch (action) {
             case Enhancing.FIT, Enhancing.SWAP -> items.getStackInSlot(Enhancing.CHIP_IN).copyWithCount(1);
             case Enhancing.OP_UPGRADE -> items.getStackInSlot(Enhancing.CORE).copyWithCount(1);

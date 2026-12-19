@@ -60,6 +60,7 @@ public class WeaponEnhancerMenu extends AbstractContainerMenu {
         this.data = server ? new ContainerData() {
             @Override
             public int get(int i) {
+                if (i == 4) return com.mrgregles.bsp_weapons.machine.EmpStops.stopped(blockEntity.getLevel(), blockEntity.getBlockPos()) ? 1 : 0; // the stop is held on the server alone (D513)
                 int v = i < 2 ? energy.getEnergyStored() : energy.getMaxEnergyStored();
                 return (i % 2 == 0 ? v : v >>> 16) & 0xFFFF;
             }
@@ -71,9 +72,9 @@ public class WeaponEnhancerMenu extends AbstractContainerMenu {
 
             @Override
             public int getCount() {
-                return 4;
+                return 5;
             }
-        } : new net.minecraft.world.inventory.SimpleContainerData(4);
+        } : new net.minecraft.world.inventory.SimpleContainerData(5);
         addDataSlots(data);
     }
 
@@ -92,6 +93,11 @@ public class WeaponEnhancerMenu extends AbstractContainerMenu {
 
     public int energyCapacity() {
         return (data.get(2) & 0xFFFF) | (data.get(3) & 0xFFFF) << 16;
+    }
+
+    /** Whether an EMP has the machine stopped, as the client last heard it (D513). */
+    public boolean stopped() {
+        return data.get(4) == 1;
     }
 
     @Override
