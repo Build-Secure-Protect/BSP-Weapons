@@ -1,0 +1,15 @@
+{
+  "kind": "WARHEAD",
+  "modifiers": {
+    "DAMAGE": {
+      "percent": 30
+    },
+    "BLOCK_DAMAGE": {
+      "percent": -50
+    }
+  },
+  "classes": [
+    "bsp_weapons:siege_launcher"
+  ],
+  "cost": 2
+}

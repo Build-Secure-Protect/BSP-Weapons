@@ -26,6 +26,7 @@ STAT_NAMES = {
     "damage": "Damage", "piercing": "Armour piercing", "range": "Range", "fire_rate": "Fire rate", "charge_time": "Charge time", "capacity": "Capacity",
     "recharge": "Recharge", "spread": "Spread", "zoom": "Zoom", "heat_cap": "Heat capacity", "block_damage": "Block damage", "ricochets": "Ricochets",
     "durability": "Durability", "disruption": "Disruption", "drain": "Drain", "burst": "Burst", "shot_speed": "Pulse speed",
+    "blast_radius": "Blast radius",
 }
 
 
@@ -74,6 +75,7 @@ KEYS = {
     f"slot.{MOD}.grip": "GRIP",
     f"slot.{MOD}.optic": "OPTIC",
     f"slot.{MOD}.stock": "STOCK",
+    f"slot.{MOD}.warhead": "WARHEAD",
     f"slot.{MOD}.roll": "ROLL",
     f"slot.{MOD}.weapon": "WEAPON",
     f"slot.{MOD}.part": "PART",
@@ -182,6 +184,16 @@ KEYS = {
     f"tooltip.{MOD}.heavy_slug": "Loads a Longshot Lance or a Mag Driver",
     f"item.{MOD}.mag_driver": "Mag Driver",
     f"item.{MOD}.mag_driver_engram": "Mag Driver Engram",
+    # WP-13a: the Siege Launcher, its Engram and its round
+    f"item.{MOD}.siege_launcher": "Siege Launcher",
+    f"item.{MOD}.siege_launcher_engram": "Siege Launcher Engram",
+    f"item.{MOD}.blast_rocket": "Blast Rocket",
+    f"tooltip.{MOD}.blast_rocket": "Loads a Siege Launcher",
+    f"item.{MOD}.rocket_casing": "Rocket Casing",
+    f"tooltip.{MOD}.rocket_casing": "Filled with Blast Powder at the Weapon Fabricator",
+    f"item.{MOD}.blast_powder": "Blast Powder",
+    f"tooltip.{MOD}.blast_powder": "Fills Rocket Casings at the Weapon Fabricator",
+    f"tooltip.{MOD}.chip_fits_but": "Fits any weapon but the %s",
     f"item.{MOD}.breach_head": "Breach Head",
     f"item.{MOD}.skewer_head": "Skewer Head",
     f"item.{MOD}.arc_disruptor": "Arc Disruptor",
@@ -274,6 +286,7 @@ KEYS = {
     f"part_kind.{MOD}.grip": "grip",
     f"part_kind.{MOD}.optic": "optic",
     f"part_kind.{MOD}.stock": "stock",
+    f"part_kind.{MOD}.warhead": "warhead",
     f"fabricate.{MOD}.no_job": "Choose something to make.",
     f"fabricate.{MOD}.busy": "The machine is working.",
     f"fabricate.{MOD}.out_full": "Take the product out of OUT first.",
@@ -349,7 +362,7 @@ KEYS = {
     f"jei.{MOD}.info.arc_disruptor": "Held in both hands and fired after a second's charge. It throws a slow ball of arcs that bursts where it lands, through walls, on everything within its Burst, whoever fired it included. Players and mobs in the burst are Disrupted: their energy weapons will not fire. They are also Shocked, which slows and hurts them for five seconds, a jetpack or powered suit is off for ten seconds, and what they hold and wear loses the Drain share of its energy. Powered machines in the burst stop for ten seconds and lose what energy can be taken from them; a battery block loses a tenth. Energy cables in the burst stop for ten seconds too, and lose nothing. Create's kinetic machines are not affected. Five pulses in a row overheat it. It cannot be sprinted with in hand, and hangs across the back while it waits in the hotbar.",
     f"jei.{MOD}.info.faraday_warden": "Covers every powered machine within 4 blocks of it in each direction: an EMP stops a covered machine for 7 seconds with Damping Ring I fitted, 5 with I and II, 3 with all three, instead of 10. The rings count in order from the first. Each pulse it answers spends one of its eight charges; a charge is one Charged Magnatite ingot, and it keeps a stack in reserve, which hoppers and pipes can fill. With no ring or no charge it covers nothing. A covered machine still loses its energy. It also shortens the stop of the energy cables it covers, without spending a charge.",
     f"jei.{MOD}.info.grounding_charm": "Worn, it halves the time an EMP Disrupts, Shocks and grounds its wearer, and halves the energy they lose. Each pulse it softens wears it by one of its 30 points. Unbreaking and Mending work on it. It is worn in a Curios charm slot, or held in the off hand where there are no such slots.",
-    f"jei.{MOD}.info.weapon_fabricator": "Makes weapon parts from ingots and gems, augment chips, Engrams from a Blank Engram, Weapon Cores, catalysts, Energy Rounds and Heavy Slugs, and Arc Grenades while the Arc Grenade Engram sits in ROLL. A catalyst in ROLL is spent to set a part's or chip's roll; an Engram there is never used up. Runs on Forge Energy.",
+    f"jei.{MOD}.info.weapon_fabricator": "Makes weapon parts from ingots and gems, augment chips, Engrams from a Blank Engram, Weapon Cores, catalysts, Energy Rounds, Heavy Slugs and Blast Rockets (from Rocket Casings and Blast Powder), and Arc Grenades while the Arc Grenade Engram sits in ROLL. A catalyst in ROLL is spent to set a part's or chip's roll; an Engram there is never used up. Runs on Forge Energy.",
 }
 AUGMENT_NAMES = {"quick_draw": "Quick-draw", "extended_cell": "Extended Cell"}
 for name in gen_weapon_data.AUGMENTS:

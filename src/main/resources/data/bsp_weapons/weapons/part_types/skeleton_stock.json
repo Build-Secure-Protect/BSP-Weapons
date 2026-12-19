@@ -9,7 +9,8 @@
     "bsp_weapons:pulse_repeater_rifle",
     "bsp_weapons:longshot_lance",
     "bsp_weapons:mag_driver",
-    "bsp_weapons:arc_disruptor"
+    "bsp_weapons:arc_disruptor",
+    "bsp_weapons:siege_launcher"
   ],
   "cost": 2
 }

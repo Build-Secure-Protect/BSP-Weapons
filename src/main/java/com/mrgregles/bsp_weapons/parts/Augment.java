@@ -29,6 +29,8 @@ public record Augment(ResourceLocation id, Modifiers modifiers, Set<WeaponKind> 
     }
 
     public boolean allowedOn(Pattern pattern) {
+        // a blast class keeps its drum's rounds whatever is fitted (D552): a chip that changes only those would do nothing
+        if (pattern.blast() != null && !modifiers.isEmpty() && modifiers.changes().keySet().stream().allMatch(s -> s == Stat.CAPACITY)) return false;
         return (kinds.isEmpty() || kinds.contains(pattern.kind())) && (classes.isEmpty() || classes.contains(pattern.id()));
     }
 

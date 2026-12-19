@@ -44,9 +44,10 @@ public class BenchGameTests {
     @GameTest(template = EMPTY, batch = "plan")
     public void every_part_has_a_seat_on_every_weapon_it_fits_and_meets_the_frame(GameTestHelper h) {
         h.assertTrue(WeaponSeats.parts().contains("weapon_core"), "the Core's shape is known");
-        for (ResourceLocation type : WeaponData.partTypes().keySet()) h.assertTrue(WeaponSeats.parts().contains(type.getPath()), "the shape of " + type.getPath() + " is known");
+        for (ResourceLocation type : WeaponData.partTypes().keySet()) h.assertTrue(WeaponSeats.parts().contains(type.getPath()) != PendingLooks.SHAPES.contains(type.getPath()), "the shape of " + type.getPath() + " is known, unless it is still to be drawn");
         for (ResourceLocation pattern : WeaponData.patterns().keySet()) {
             WeaponSeats.Box frame = WeaponSeats.frameBox(pattern);
+            if (PendingLooks.FRAMES.contains(pattern.getPath())) { h.assertTrue(frame == null, pattern.getPath() + " has no frame yet, and is listed as such"); continue; }
             ResourceLocation model = WeaponSeats.frameModel(pattern);
             h.assertTrue(frame != null && model != null, pattern.getPath() + " has a frame to build on");
             h.assertTrue(BenchGameTests.class.getResource("/assets/" + model.getNamespace() + "/models/" + model.getPath() + ".json") != null, "and the frame's model is among the mod's files: " + model);

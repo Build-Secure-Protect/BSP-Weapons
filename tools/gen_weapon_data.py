@@ -13,7 +13,7 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parent.parent / "src/main/resources/data/bsp_weapons/weapons"
 
 KINDS = ["BARREL", "CELL", "GRIP", "OPTIC"]
-METAL_KINDS = KINDS + ["STOCK"]  # D194: a stock is made of any metal a grip is, never a gem
+METAL_KINDS = KINDS + ["STOCK", "WARHEAD"]  # D194: a stock is made of any metal a grip is, never a gem; D529: so is a warhead
 GEM_KINDS = ["OPTIC"]  # D35: gems for optics (and cores and chips, which are not material parts)
 
 
@@ -50,6 +50,7 @@ def band(n):
             "GRIP": merge(pct(fire_rate=p * 0.5), pct(spread=-p * 0.6)),
             "OPTIC": merge(pct(zoom=p * 0.5), pct(spread=-p * 0.4)),
             "STOCK": pct(spread=-BAND_STOCK_SPREAD[n]),
+            "WARHEAD": pct(block_damage=p),  # a warhead of better metal breaks harder blocks sooner
             "ANY": merge(flat(durability=BAND_DURABILITY[n]), flat(heat_cap=BAND_HEAT[n])),
         },
     }
@@ -180,10 +181,11 @@ MATERIALS = [
 ]
 
 # ---- part types (D6): the shape and behaviour chosen at the parts machine ---------------------------------------------------
-STOCK_CLASSES = ["bsp_weapons:pulse_repeater_rifle", "bsp_weapons:longshot_lance", "bsp_weapons:mag_driver", "bsp_weapons:arc_disruptor"]
+STOCK_CLASSES = ["bsp_weapons:pulse_repeater_rifle", "bsp_weapons:longshot_lance", "bsp_weapons:mag_driver", "bsp_weapons:arc_disruptor", "bsp_weapons:siege_launcher"]
 SLUG_CLASSES = ["bsp_weapons:longshot_lance", "bsp_weapons:mag_driver"]  # D214, D328: the Lance's own parts fit the Mag Driver too
 DRIVER_ONLY = ["bsp_weapons:mag_driver"]
 EMP_ONLY = ["bsp_weapons:arc_disruptor"]
+LAUNCHER_ONLY = ["bsp_weapons:siege_launcher"]
 PART_TYPES = {
     "focused_barrel": {"kind": "BARREL", "modifiers": merge(pct(range=20), pct(spread=-30))},
     "scatter_barrel": {"kind": "BARREL", "modifiers": merge(pct(damage=15, spread=80), pct(range=-35))},
@@ -216,9 +218,18 @@ PART_TYPES = {
     # fast and as far whose burst reaches a block less
     "flood_cage": {"kind": "BARREL", "modifiers": merge(flat(burst=1), pct(range=-25)), "classes": EMP_ONLY},
     "needle_coil": {"kind": "BARREL", "modifiers": merge(flat(burst=-1), pct(range=50, shot_speed=50)), "classes": EMP_ONLY},
+    # D529, D539, D554: the Siege Launcher's own barrels. A blast half a block wider and a tenth less damage; a rocket a quarter
+    # faster and a quarter further, whose blast reaches a quarter less
+    "wide_bore": {"kind": "BARREL", "modifiers": merge(flat(blast_radius=0.5), pct(damage=-10)), "classes": LAUNCHER_ONLY},
+    "long_tube": {"kind": "BARREL", "modifiers": pct(shot_speed=25, range=25, blast_radius=-25), "classes": LAUNCHER_ONLY},
+    # D529, D540: its warheads, in the Optic's place. Standard changes nothing; the Breacher breaks blocks harder and hurts less;
+    # the Frag hurts more and breaks blocks less
+    "standard_warhead": {"kind": "WARHEAD", "modifiers": {}, "classes": LAUNCHER_ONLY},
+    "breacher_warhead": {"kind": "WARHEAD", "modifiers": pct(block_damage=50, damage=-15), "classes": LAUNCHER_ONLY},
+    "frag_warhead": {"kind": "WARHEAD", "modifiers": pct(damage=30, block_damage=-50), "classes": LAUNCHER_ONLY},
 }
 # D100: the ingots or gems of the chosen material one part costs at the Weapon Fabricator
-PART_COST = {"BARREL": 3, "CELL": 2, "GRIP": 2, "OPTIC": 1, "STOCK": 2}
+PART_COST = {"BARREL": 3, "CELL": 2, "GRIP": 2, "OPTIC": 1, "STOCK": 2, "WARHEAD": 2}
 for _t in PART_TYPES.values():
     _t.setdefault("cost", PART_COST[_t["kind"]])
 
@@ -298,6 +309,25 @@ PATTERNS = {
         "pulse": {"energy": 4, "growth": 0.475, "disrupt_cap": 6, "drain_cap": 50},
         "overheat": {"cool_seconds": 80, "lock_ticks": 200, "wear": 15},  # D406
         "signature": {"tag": "forge:ingots/charged_magnatite", "count": 6},  # D389
+    },
+    # D519 to D550: the Siege Launcher, over the shoulder: four Blast Rockets in a drum, a rocket guided while the trigger is held,
+    # a blast whose reach is set by the roll
+    "siege_launcher": {
+        "kind": "PROJECTILE",
+        "slots": ["BARREL", "CELL", "GRIP", "WARHEAD", "STOCK"],  # D529: a Warhead in the Optic's place
+        # D521: one shot every second and a half, four rockets, a three-second reload; D523: 16 at Tier I; D538: a block a tick;
+        # D539: four blocks at a Normal roll; D554: its Range grows with the tier like any weapon's, and the rocket flies that far
+        "base": {"DAMAGE": 16.0, "PIERCING": 0, "RANGE": 160, "FIRE_RATE": 0.67, "CHARGE_TIME": 0, "CAPACITY": 4, "RECHARGE": 60,
+                 "SPREAD": 0.5, "ZOOM": 1, "HEAT_CAP": 100, "BLOCK_DAMAGE": 20, "RICOCHETS": 0, "DURABILITY": 300,
+                 "SHOT_SPEED": 1.0, "BLAST_RADIUS": 4},
+        "shot_heat": 20, "shot_wear": 3,
+        "damage_growth": 0.4, "damage_cap": 40,  # D523: 16 grows with the tier to 40 at the very top
+        "round": "bsp_weapons:blast_rocket",  # D521
+        "no_sprint": True,  # D519, D536
+        "carry": "shoulder",  # D532, D535: on the shoulder in the hand, across the back in the hotbar
+        "blast": {"radius": [4, 5, 6, 8]},  # D539: Normal, Rare, Epic, S
+        "cell": "rounds",  # D529: a Magazine, never an energy cell
+        "signature": {"tag": "forge:ingots/steel", "count": 8},  # D530
     },
 }
 
@@ -381,6 +411,12 @@ def recipes():
         ("damping_ring_3", shaped([" M ", "MWM", " M "], {"M": {"tag": "forge:ingots/illyrium"}, "W": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 5}}}, "bsp_weapons:damping_ring_3")),
         # D415: the Grounding Charm: four Illyrium, four Charged Magnatite and a Nether Star
         ("grounding_charm", shaped(["ICI", "CNC", "ICI"], {"I": {"tag": "forge:ingots/illyrium"}, "C": {"tag": "forge:ingots/charged_magnatite"}, "N": {"item": "minecraft:nether_star"}}, "bsp_weapons:grounding_charm")),
+        # D555: the Rocket Casing, four steel round a copper ingot with a redstone fuse below, two to a craft
+        ("rocket_casing", {**shaped(["S S", "SCS", " R "], {"S": {"tag": "forge:ingots/steel"}, "C": {"tag": "forge:ingots/copper"}, "R": {"tag": "forge:dusts/redstone"}}, "bsp_weapons:rocket_casing"), "result": {"item": "bsp_weapons:rocket_casing", "count": 2}}),
+        # D556: Blast Powder, a Charged Magnatite ingot and two gunpowder, two to a craft
+        ("blast_powder", {"type": "minecraft:crafting_shapeless", "category": "misc",
+                          "ingredients": [{"tag": "forge:ingots/charged_magnatite"}, {"item": "minecraft:gunpowder"}, {"item": "minecraft:gunpowder"}],
+                          "result": {"item": "bsp_weapons:blast_powder", "count": 2}}),
         ("weapon_enhancer", shaped(["TAT", "TWT", "TRT"], {"T": {"tag": "forge:ingots/tetrium"}, "A": {"item": "minecraft:amethyst_shard"}, "W": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "R": {"tag": "forge:storage_blocks/redstone"}}, "bsp_weapons:weapon_enhancer")),
     ]
     for name, p in PATTERNS.items():  # D102: a class's Engram from a Blank Engram and its signature material
@@ -391,6 +427,8 @@ def recipes():
     for name, c in CATALYSTS.items():  # D104, D116: two lapis and the ingredient
         out.append((name, fabricating("catalyst", need("forge:gems/lapis", 2), {"item": f"bsp_weapons:{name}"}, need(c["ingredient"], 1))))
     out.append(("heavy_slug", fabricating("round", need("forge:ingots/iron", 1), {"item": "bsp_weapons:heavy_slug", "count": 4}, need("forge:ingots/tetrium", 1))))  # D227
+    # D557: two Blast Rockets from two Rocket Casings in MATERIAL filled with two Blast Powder in the second slot
+    out.append(("blast_rocket", fabricating("round", need("bsp_weapons:rocket_casing", 2), {"item": "bsp_weapons:blast_rocket", "count": 2}, need("bsp_weapons:blast_powder", 2))))
     out.append(("energy_round", fabricating("round", need("forge:ingots/iron", 1), {"item": "bsp_weapons:energy_round", "count": 8}, need("forge:dusts/redstone", 1))))  # D104, D117
     # D460, D477: four Arc Grenades from four Charged Magnatite and four redstone, with the grenade's Engram in the catalyst slot, kept
     out.append(("arc_grenade", {**fabricating("grenade", need("forge:ingots/charged_magnatite", 4), {"item": "bsp_weapons:arc_grenade", "count": 4}, need("forge:dusts/redstone", 4)), "engram": "bsp_weapons:arc_grenade_engram"}))
@@ -413,6 +451,8 @@ UNLOCKS = {
     "damping_ring_2": [{"items": ["bsp_weapons:faraday_warden"]}],
     "damping_ring_3": [{"items": ["bsp_weapons:faraday_warden"]}],
     "blank_engram": [{"tag": "forge:ingots/iron"}, {"tag": "forge:dusts/redstone"}],
+    "rocket_casing": [{"tag": "forge:ingots/steel"}],
+    "blast_powder": [{"items": ["minecraft:gunpowder"]}],
 }
 
 
@@ -454,9 +494,9 @@ RARE_TABLES = ["minecraft:chests/stronghold_*", "minecraft:chests/bastion_*", "m
 
 
 # D191: how likely each class's Engram is against the others when a chest gives one: the rifle's half as likely as the pistol's
-LOOT_WEIGHT = {"laser_pistol": 2, "pulse_repeater_rifle": 1, "longshot_lance": 1, "mag_driver": 1, "arc_disruptor": 1}  # D331: at the Lance's chance
+LOOT_WEIGHT = {"laser_pistol": 2, "pulse_repeater_rifle": 1, "longshot_lance": 1, "mag_driver": 1, "arc_disruptor": 1, "siege_launcher": 1}  # D331, D530: at the Lance's chance
 # D213: the classes whose Engram the ordinary chests never hold; the rare chests' rule and the mod's own table do
-RARE_ONLY = {"longshot_lance", "mag_driver", "arc_disruptor", "arc_grenade"}  # D389: at the Lance's chance
+RARE_ONLY = {"longshot_lance", "mag_driver", "arc_disruptor", "arc_grenade", "siege_launcher"}  # D389, D530: at the Lance's chance
 # the Engrams that open a Fabricator job rather than a weapon class (D477), drawn from the same chests
 JOB_ENGRAMS = ["arc_grenade"]
 LOOT_WEIGHT["arc_grenade"] = 1  # D460: in the rare chests at the Arc Disruptor's chance
@@ -551,6 +591,10 @@ def main():
     for tag, ids in (("emp_grounded", ("create_jetpack:jetpack", "create_jetpack:netherite_jetpack")),
                      ("emp_emptied", ("powersuits:powerarmor_head", "powersuits:powerarmor_torso", "powersuits:powerarmor_legs", "powersuits:powerarmor_feet", "powersuits:powerfist"))):
         (item_tags / f"{tag}.json").write_text(json.dumps({"replace": False, "values": [{"id": i, "required": False} for i in ids]}, indent=2) + "\n")
+    # D557: what the Weapon Fabricator's MATERIAL slot takes besides ingots and gems (the Rocket Casing), and its second slot
+    # besides dusts, ingots, gems and Blank Engrams (Blast Powder)
+    (item_tags / "fabricator_materials.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:rocket_casing"]}, indent=2) + "\n")
+    (item_tags / "fabricator_extras.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:blast_powder"]}, indent=2) + "\n")
     # D413, D416: Curios gives players no slot by itself, so this mod's data gives them one charm slot, and the Grounding Charm
     # goes in it by Curios' own tag. Without Curios the game reads neither file
     curios = OUT.parent / "curios" / "entities"

@@ -126,12 +126,12 @@ public class FabricatorGameTests {
         Pattern pistol = WeaponData.pattern(id("laser_pistol"));
         h.assertTrue(pistol.signature() != null && pistol.signature().equals(Need.ofTag("forge:ingots/tetrium", 4)), "the Laser Pistol's signature is four Tetrium, got " + pistol.signature());
         List<FabricatingRecipe> recipes = level.getRecipeManager().getAllRecipesFor(ModRecipes.FABRICATING.get());
-        h.assertTrue(recipes.size() == 18, "18 fabricating recipes (six engrams, five Cores, four catalysts, the two rounds, the Arc Grenade), got " + recipes.size());
+        h.assertTrue(recipes.size() == 20, "20 fabricating recipes (seven engrams, five Cores, four catalysts, the three rounds, the Arc Grenade), got " + recipes.size());
         int engrams = 0, cores = 0, catalysts = 0, rounds = 0, grenades = 0;
         for (FabricatingRecipe r : recipes) {
             switch (r.kind()) { case FabricatingRecipe.ENGRAM -> engrams++; case FabricatingRecipe.CORE -> cores++; case FabricatingRecipe.CATALYST -> catalysts++; case FabricatingRecipe.ROUND -> rounds++; case "grenade" -> grenades++; default -> h.fail("unexpected kind " + r.kind()); }
         }
-        h.assertTrue(engrams == 6 && cores == 5 && catalysts == 4 && rounds == 2 && grenades == 1, "kinds: " + engrams + " engrams, " + cores + " cores, " + catalysts + " catalysts, " + rounds + " rounds, " + grenades + " grenade job");
+        h.assertTrue(engrams == 7 && cores == 5 && catalysts == 4 && rounds == 3 && grenades == 1, "kinds: " + engrams + " engrams, " + cores + " cores, " + catalysts + " catalysts, " + rounds + " rounds, " + grenades + " grenade job");
         FabricatingRecipe core3 = Fabricating.recipe(level, id("weapon_core_3"));
         h.assertTrue(core3 != null && core3.material().equals(Need.ofTag("forge:ingots/magnatite", 4)) && Need.ofTag("forge:gems/diamond", 1).equals(core3.extra())
                 && core3.result().getItem() instanceof CoreItem && CoreItem.tierOf(core3.result()) == 3, "Core III: four Magnatite and a diamond make a Tier III Core");
@@ -159,7 +159,11 @@ public class FabricatorGameTests {
         h.assertTrue(!has(chips, Job.chip(id("breacher"))) && !has(chips, Job.chip(id("ricochet"))), "Breacher and Ricochet are not listed");
         h.assertTrue(has(chips, Job.chip(id("piercing"))) && has(chips, Job.chip(id("knockback"))), "Piercing and Knockback are");
         List<Job> engrams = Fabricating.catalogue(level, Job.Tab.ENGRAM);
-        h.assertTrue(engrams.equals(List.of(Job.recipe(id("arc_disruptor_engram")), Job.recipe(id("arc_grenade_engram")), Job.recipe(id("laser_pistol_engram")), Job.recipe(id("longshot_lance_engram")), Job.recipe(id("mag_driver_engram")), Job.recipe(id("pulse_repeater_rifle_engram")))), "the ENGRAM tab holds the five weapons' Engrams and the Arc Grenade's, got " + engrams);
+        // the Siege Launcher's Engram is written with steel, which only other mods add: it is listed where some mod does
+        boolean steel = Need.ofTag("forge:ingots/steel", 8).obtainable();
+        List<Job> expected = new java.util.ArrayList<>(List.of(Job.recipe(id("arc_disruptor_engram")), Job.recipe(id("arc_grenade_engram")), Job.recipe(id("laser_pistol_engram")), Job.recipe(id("longshot_lance_engram")), Job.recipe(id("mag_driver_engram")), Job.recipe(id("pulse_repeater_rifle_engram"))));
+        if (steel) expected.add(Job.recipe(id("siege_launcher_engram")));
+        h.assertTrue(engrams.equals(expected), "the ENGRAM tab holds the weapons' Engrams and the Arc Grenade's, the Siege Launcher's where steel exists (" + steel + "), got " + engrams);
         List<Job> more = Fabricating.catalogue(level, Job.Tab.MORE);
         for (int tier = 1; tier <= 5; tier++) {
             FabricatingRecipe r = Fabricating.recipe(level, id("weapon_core_" + tier));

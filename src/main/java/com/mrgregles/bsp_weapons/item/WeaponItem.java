@@ -38,7 +38,7 @@ import java.util.Locale;
 public class WeaponItem extends Item {
     /** The stats the tooltip lists, in order. */
     public static final Stat[] SHOWN = {Stat.DAMAGE, Stat.PIERCING, Stat.RANGE, Stat.FIRE_RATE, Stat.CAPACITY, Stat.HEAT_CAP, Stat.DURABILITY};
-    public static final Stat[] SHOWN_WHEN_SET = {Stat.CHARGE_TIME, Stat.BLOCK_DAMAGE, Stat.DISRUPTION, Stat.DRAIN, Stat.BURST};
+    public static final Stat[] SHOWN_WHEN_SET = {Stat.CHARGE_TIME, Stat.BLOCK_DAMAGE, Stat.DISRUPTION, Stat.DRAIN, Stat.BURST, Stat.BLAST_RADIUS};
     private static final PartKind[] TINTS = {PartKind.BARREL, PartKind.CELL, PartKind.GRIP, PartKind.OPTIC};
     /** The breech lamps (D153 to D157): one for each fitted chip in fitting order, at most {@code LAMPS}; lamp i is tint {@code LAMP_TINT + i}. */
     public static final int LAMPS = 9, LAMP_TINT = 6;
@@ -453,7 +453,7 @@ public class WeaponItem extends Item {
     public static String number(Stat s, double v) {
         if (s == Stat.PIERCING || s == Stat.DRAIN) return Math.round(v) + "%";
         if (s == Stat.FIRE_RATE && Math.abs(v * 10 - Math.round(v * 10)) > 0.2) return String.format(Locale.ROOT, "%.2f", v); // 0.67 a second is not 0.7
-        if (s == Stat.DAMAGE || s == Stat.FIRE_RATE || s == Stat.SPREAD || s == Stat.CHARGE_TIME || s == Stat.DISRUPTION) return String.format(Locale.ROOT, "%.1f", v);
+        if (s == Stat.DAMAGE || s == Stat.FIRE_RATE || s == Stat.SPREAD || s == Stat.CHARGE_TIME || s == Stat.DISRUPTION || s == Stat.BLAST_RADIUS) return String.format(Locale.ROOT, "%.1f", v);
         return String.valueOf(Math.round(v));
     }
 }

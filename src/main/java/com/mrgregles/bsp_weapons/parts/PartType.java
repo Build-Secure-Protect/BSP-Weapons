@@ -52,4 +52,9 @@ public record PartType(ResourceLocation id, PartKind kind, Modifiers modifiers, 
     public boolean allowedOn(ResourceLocation pattern) {
         return classes.isEmpty() || classes.contains(pattern);
     }
+
+    /** Whether this type may fill its slot on a weapon of this class: the type allows the class, and a class that takes only rounds is offered no energy cell (D529). */
+    public boolean fits(Pattern pattern) {
+        return allowedOn(pattern.id()) && !(pattern.roundsOnly() && kind == PartKind.CELL && holdsEnergy());
+    }
 }

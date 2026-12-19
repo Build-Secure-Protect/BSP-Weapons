@@ -33,7 +33,7 @@ import java.util.Map;
 final class WeaponPreview {
     /** Which way each kind of piece comes in from, in voxels at the start of its flight. */
     private static final Map<PartKind, Vec3> FLY = new EnumMap<>(Map.of(PartKind.BARREL, new Vec3(0, 0, 26), PartKind.CELL, new Vec3(0, -14, 0),
-            PartKind.GRIP, new Vec3(0, -16, -8), PartKind.OPTIC, new Vec3(0, 16, -4), PartKind.CORE, new Vec3(0, 20, 0), PartKind.STOCK, new Vec3(0, 0, -24)));
+            PartKind.GRIP, new Vec3(0, -16, -8), PartKind.OPTIC, new Vec3(0, 16, -4), PartKind.CORE, new Vec3(0, 20, 0), PartKind.STOCK, new Vec3(0, 0, -24), PartKind.WARHEAD, new Vec3(0, 0, 26)));
     private static final ResourceLocation CORE = new ResourceLocation(BspWeapons.MODID, "weapon_core");
     /** How long a piece's flight lasts, and how fast the weapon turns by itself, in turns of a radian a second. */
     private static final float FLIGHT_SECONDS = 0.35f, TURN = 0.35f, TILT_DEGREES = 14;

@@ -39,7 +39,7 @@ import java.util.Optional;
 
 /**
  * The Weapon Fabricator's rules on an inventory, a charge and a {@link Fabrication} (D99 to D104, D112 to D122; R27 to R30),
- * with no block, player or screen, so GameTests run them as they are. Slots: 0 MATERIAL (the ingots or gems), 1 ROLL (an
+ * with no block, player or screen, so GameTests run them as they are. Slots: 0 MATERIAL (the ingots or gems, or a Rocket Casing), 1 ROLL (an
  * optional catalyst for a part's or chip's roll), 2 the second slot (the Blank Engram on the ENGRAM tab, otherwise a job's
  * second ingredient: the screen labels it after the job, D113), 3 OUT. A job spends its inputs and charge when it starts
  * and rolls then (D119); the product waits in the {@link Fabrication} for the config's ticks and then goes to OUT.
@@ -113,12 +113,16 @@ public final class Fabricating {
 
     // ---- what the slots take and what a job needs ------------------------------------------------------------------------------------
 
-    /** What each slot takes: ingots and gems; a catalyst or a job's Engram (D477); a second ingredient (dust, ingot, gem or Blank Engram); nothing (OUT is taken from). */
+    /** What MATERIAL takes besides ingots and gems, and the second slot besides dusts, ingots, gems and the Blank Engram: the items recipes name there, a Rocket Casing and Blast Powder (D557). */
+    public static final TagKey<net.minecraft.world.item.Item> MATERIALS = TagKey.create(Registries.ITEM, new ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "fabricator_materials")),
+            EXTRAS = TagKey.create(Registries.ITEM, new ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "fabricator_extras"));
+
+    /** What each slot takes: ingots, gems and the {@link #MATERIALS} tag; a catalyst or a job's Engram (D477); a second ingredient (dust, ingot, gem, Blank Engram or the {@link #EXTRAS} tag); nothing (OUT is taken from). */
     public static boolean fits(int slot, ItemStack stack) {
         return switch (slot) {
-            case MATERIAL -> stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS);
+            case MATERIAL -> stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS) || stack.is(MATERIALS);
             case ROLL -> stack.getItem() instanceof CatalystItem || stack.getItem() instanceof FabricatorEngramItem;
-            case EXTRA -> stack.is(Tags.Items.DUSTS) || stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS) || stack.getItem() instanceof BlankEngramItem;
+            case EXTRA -> stack.is(Tags.Items.DUSTS) || stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS) || stack.getItem() instanceof BlankEngramItem || stack.is(EXTRAS);
             default -> false;
         };
     }

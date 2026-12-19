@@ -429,6 +429,7 @@ public class MagDriverGameTests {
                 "the layout's length and units are the generated model's own, and the model fits a model's 48 units: " + fit.length() + " at " + fit.unit());
         java.util.Set<Vec3> places = new java.util.HashSet<>();
         for (PartKind kind : PartKind.values()) {
+            if (kind != PartKind.CORE && !WeaponData.pattern(DRIVER).slots().contains(kind)) continue; // a launcher's warhead is no Mag Driver's
             Vec3 at = com.mrgregles.bsp_weapons.assembler.AssemblerLook.place(DRIVER, kind);
             h.assertTrue(places.add(at) && Math.abs(at.z) <= 61 && Math.abs(at.y) <= 25 && Math.abs(at.x) <= 11, kind + " has a place of its own inside the weapon: " + at);
         }

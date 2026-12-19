@@ -59,6 +59,7 @@ public class EngramLootGameTests {
         EngramLootModifier common = modifier(h, false), rare = modifier(h, true);
         for (EngramLootModifier m : List.of(common, rare)) {
             h.assertTrue(m.engrams().size() == ModItems.ENGRAMS.size() + 1 && m.weight(0) == 2 && m.weight(1) == 1, "a modifier draws from every engram, the pistol's twice as likely as the rifle's (D191), got " + m.engrams());
+            h.assertTrue(m.engrams().get(5) == ModItems.ENGRAMS.get(5).get() && m.weight(5) == (m.rare() ? 1 : 0), "the Siege Launcher's Engram counts 1 in the rare chests and 0 in the ordinary ones (D530), got " + m.weight(5));
             h.assertTrue(m.weight(ModItems.ENGRAMS.size()) == (m.rare() ? 1 : 0), "the Arc Grenade's Engram counts 1 in the rare chests and 0 in the ordinary ones (D460), got " + m.weight(ModItems.ENGRAMS.size()));
             h.assertTrue(m.engrams().get(ModItems.ENGRAMS.size()) == ModItems.ARC_GRENADE_ENGRAM.get(), "the Arc Grenade's Engram comes after the weapons' (D460)");
             h.assertTrue(m.engrams().stream().allMatch(i -> i instanceof EngramItem || i instanceof FabricatorEngramItem), "and from nothing else");
@@ -106,10 +107,10 @@ public class EngramLootGameTests {
         h.assertTrue(pistols + rifles == 3000 && rifles > 900 && rifles < 1100, "of 3,000 engrams about a third are the rifle's, got " + rifles + " and " + pistols + " pistol's");
         // weights as data: none written counts 1 each; nothing but noughts gives nothing
         EngramLootModifier even = new EngramLootModifier(new net.minecraft.world.level.storage.loot.predicates.LootItemCondition[0], false, "chests/", List.of(), List.of(), common.engrams());
-        EngramLootModifier none = new EngramLootModifier(new net.minecraft.world.level.storage.loot.predicates.LootItemCondition[0], false, "chests/", List.of(), List.of(), common.engrams(), List.of(0, -4, 0, 0, 0, 0));
+        EngramLootModifier none = new EngramLootModifier(new net.minecraft.world.level.storage.loot.predicates.LootItemCondition[0], false, "chests/", List.of(), List.of(), common.engrams(), List.of(0, -4, 0, 0, 0, 0, 0));
         int evenRifles = 0;
         for (int i = 0; i < 2000; i++) if (even.roll(random, 1.0).is(ModItems.ENGRAMS.get(1).get())) evenRifles++;
-        h.assertTrue(common.engrams().size() == 6 && evenRifles > 270 && evenRifles < 400 && none.roll(random, 1.0).isEmpty() && none.weight(1) == 0, "no weights: each of the six as likely as the next (" + evenRifles + " of 2,000); all nought: nothing");
+        h.assertTrue(common.engrams().size() == 7 && evenRifles > 220 && evenRifles < 360 && none.roll(random, 1.0).isEmpty() && none.weight(1) == 0, "no weights: each of the seven as likely as the next (" + evenRifles + " of 2,000); all nought: nothing");
         for (int i = 0; i < 200; i++) {
             List<ItemStack> loot = new ArrayList<>();
             h.assertTrue(!common.add(dungeon, loot, random, true, 0.0) && loot.isEmpty(), "a chance of nothing adds nothing");

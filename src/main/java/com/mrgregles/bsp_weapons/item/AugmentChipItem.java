@@ -111,7 +111,12 @@ public class AugmentChipItem extends Item {
         if (a.push() > 0) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".chip_push", String.format(Locale.ROOT, "%.1f", a.push() * mult)).withStyle(ChatFormatting.AQUA));
         lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".chip_durability", chip.durability(), a.durability()).withStyle(ChatFormatting.GRAY));
         if (!a.available()) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".chip_not_yet").withStyle(ChatFormatting.RED));
-        else if (a.kinds().isEmpty() && a.classes().isEmpty()) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".chip_fits_any").withStyle(ChatFormatting.DARK_GRAY));
+        else if (a.kinds().isEmpty() && a.classes().isEmpty()) {
+            // a class may refuse a chip of its own accord (D552: a launcher's drum is fixed, so a Capacity chip does nothing there)
+            List<ResourceLocation> refused = WeaponData.patterns().values().stream().filter(p -> !a.allowedOn(p)).map(com.mrgregles.bsp_weapons.parts.Pattern::id).sorted().toList();
+            if (refused.isEmpty()) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".chip_fits_any").withStyle(ChatFormatting.DARK_GRAY));
+            else lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".chip_fits_but", names(refused)).withStyle(ChatFormatting.DARK_GRAY));
+        }
         else lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".chip_fits", fits(a)).withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".chip_wear").withStyle(ChatFormatting.DARK_GRAY));
     }
@@ -122,6 +127,16 @@ public class AugmentChipItem extends Item {
         while (s.endsWith("0")) s = s.substring(0, s.length() - 1);
         if (s.endsWith(".")) s = s.substring(0, s.length() - 1);
         return s;
+    }
+
+    /** Weapon classes by their item names, in a list. */
+    static Component names(List<ResourceLocation> classes) {
+        var out = Component.empty();
+        for (int i = 0; i < classes.size(); i++) {
+            if (i > 0) out.append(", ");
+            out.append(Component.translatable("item." + classes.get(i).getNamespace() + "." + classes.get(i).getPath()));
+        }
+        return out;
     }
 
     /** What a limited augment fits: the kinds, then the classes by their item names. */

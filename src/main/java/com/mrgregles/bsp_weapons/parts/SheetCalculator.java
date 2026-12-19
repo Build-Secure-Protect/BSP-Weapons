@@ -11,8 +11,8 @@ import com.mrgregles.bsp_weapons.data.WeaponData;
  * needed; nothing is read back from the item but the spec.
  */
 public final class SheetCalculator {
-    /** The figures of an EMP class that a part gives whole, whatever the part's roll. */
-    private static final Stat[] PULSE_STATS = {Stat.DISRUPTION, Stat.DRAIN, Stat.BURST, Stat.SHOT_SPEED};
+    /** The figures of an EMP class and a launcher that a part gives whole, whatever the part's roll. */
+    private static final Stat[] WHOLE_STATS = {Stat.DISRUPTION, Stat.DRAIN, Stat.BURST, Stat.SHOT_SPEED, Stat.BLAST_RADIUS};
 
     private SheetCalculator() {
     }
@@ -22,10 +22,12 @@ public final class SheetCalculator {
         Pattern pattern = WeaponData.pattern(spec.pattern());
         Sheet sheet = pattern == null ? new Sheet() : new Sheet(pattern.base());
         sheet.improve(WeaponsConfig.tierMultiplier(spec.coreTier()));
+        // a blast's reach is the weapon's roll's, before its parts (D539); neither the Core's tier nor the roll stretch it after
+        if (pattern != null && pattern.blast() != null) sheet.set(Stat.BLAST_RADIUS, pattern.blast().radius(spec.roll()));
         // a class may take only a share of the Damage its tier, parts and rolls add (D229). What a part's type or its metal takes
         // away is kept out of that sum and comes off whole afterwards (D258, D264), so a loss is never thinned by the gains beside it
         boolean shared = pattern != null && pattern.damageGrowth() < 1 && sheet.has(Stat.DAMAGE);
-        double losses = 1;
+        double losses = 1, wholeGains = 1;
         for (PartSpec part : spec.parts()) {
             Modifiers m = partModifiers(part);
             if (m.isEmpty()) continue;
@@ -33,18 +35,21 @@ public final class SheetCalculator {
             Sheet after = m.apply(new Sheet(sheet));
             sheet.blendTowards(after, mult);
             // a pulse's own figures are a part's whole or not at all: its roll neither stretches nor shrinks them (D405, the 11e readings)
-            for (Stat own : PULSE_STATS) if (after.has(own)) sheet.set(own, after.get(own));
+            for (Stat own : WHOLE_STATS) if (after.has(own)) sheet.set(own, after.get(own));
             if (!shared || !(before > 0)) continue;
             Modifiers gains = Modifiers.NONE;
-            double loss = 1;
+            double loss = 1, gain = 1;
             for (Modifiers piece : pieces(part)) {
                 double alone = damageWith(piece, before);
                 if (alone < before) loss *= Math.max(0, 1 + (alone / before - 1) * mult);
+                // a warhead's gain is the warhead's whole (D540), as a loss is: the class's share does not thin it
+                else if (part.kind() == PartKind.WARHEAD && alone > before) gain *= 1 + (alone / before - 1) * mult;
                 else gains = gains.plus(piece);
             }
-            if (loss < 1) {
+            if (loss < 1 || gain > 1) {
                 sheet.set(Stat.DAMAGE, before + (damageWith(gains, before) - before) * mult);
                 losses *= loss;
+                wholeGains *= gain;
             }
         }
         sheet.improve(WeaponsConfig.rarityWeaponMultiplier(spec.roll()));
@@ -52,6 +57,7 @@ public final class SheetCalculator {
             double base = pattern.base().get(Stat.DAMAGE);
             double change = sheet.get(Stat.DAMAGE) - base;
             if (change > 0) sheet.set(Stat.DAMAGE, base + change * pattern.damageGrowth());
+            sheet.set(Stat.DAMAGE, sheet.get(Stat.DAMAGE) * wholeGains);
         }
         // a class's ceiling (D361): what its tier, parts and rolls give stops there; a part's loss then comes off whole, as it
         // does below the ceiling (D258), and the chips act on the result
@@ -77,6 +83,8 @@ public final class SheetCalculator {
             Sheet after = a.modifiers().apply(new Sheet(sheet));
             sheet.blendTowards(after, WeaponsConfig.rarityPartMultiplier(chip.rarity()));
         }
+        // a blast class's drum holds its pattern's rounds whatever else it has (D552)
+        if (pattern != null && pattern.blast() != null && pattern.base().has(Stat.CAPACITY)) sheet.set(Stat.CAPACITY, pattern.base().get(Stat.CAPACITY));
         return clamp(sheet);
     }
 
@@ -126,6 +134,7 @@ public final class SheetCalculator {
         if (sheet.has(Stat.DRAIN)) sheet.set(Stat.DRAIN, Math.min(100, sheet.get(Stat.DRAIN)));
         if (sheet.has(Stat.BURST)) sheet.set(Stat.BURST, Math.min(Pattern.Pulse.MAX_BURST, sheet.get(Stat.BURST)));
         if (sheet.has(Stat.SHOT_SPEED)) sheet.set(Stat.SHOT_SPEED, Math.min(Pattern.Pulse.MAX_SPEED, sheet.get(Stat.SHOT_SPEED)));
+        if (sheet.has(Stat.BLAST_RADIUS)) sheet.set(Stat.BLAST_RADIUS, Math.min(Pattern.Blast.MAX_RADIUS, sheet.get(Stat.BLAST_RADIUS)));
         return sheet;
     }
 

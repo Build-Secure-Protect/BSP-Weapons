@@ -27,7 +27,7 @@ public final class Bench {
     public static final int NAME_Y = 219, NEEDS_Y = 230, SPENT_Y = 235, FROM_X = 272, FROM_Y = 226, FROM_W = 62, FROM_H = 11;
     /** The pips a stat's row has, and the stats in the card's order: a weapon shows the ones its class has. */
     public static final int PIPS = 8;
-    private static final Stat[] ORDER = {Stat.DAMAGE, Stat.BLOCK_DAMAGE, Stat.FIRE_RATE, Stat.CHARGE_TIME, Stat.RANGE, Stat.SPREAD, Stat.CAPACITY, Stat.RECHARGE,
+    private static final Stat[] ORDER = {Stat.DAMAGE, Stat.BLOCK_DAMAGE, Stat.BLAST_RADIUS, Stat.FIRE_RATE, Stat.CHARGE_TIME, Stat.RANGE, Stat.SPREAD, Stat.CAPACITY, Stat.RECHARGE,
             Stat.HEAT_CAP, Stat.PIERCING, Stat.ZOOM, Stat.DURABILITY};
 
     private Bench() {

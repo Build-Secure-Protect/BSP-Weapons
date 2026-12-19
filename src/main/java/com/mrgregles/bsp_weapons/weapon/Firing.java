@@ -401,6 +401,7 @@ public final class Firing {
         WeaponSpec spec = WeaponItem.specOf(stack);
         int colour = CoreItem.TIER_COLOURS[Math.max(1, Math.min(CoreItem.TIER_COLOURS.length, spec.coreTier())) - 1];
         com.mrgregles.bsp_weapons.parts.Pattern fired = com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern());
+        if (fired != null && fired.blast() != null) return Refusal.INVALID; // a class whose round bursts as a blast fires its rocket alone, and has none yet
         boolean slug = fired != null && fired.kind() == com.mrgregles.bsp_weapons.parts.WeaponKind.PROJECTILE; // a projectile weapon fires a slug, any other the lance
         double damage = sheet.get(Stat.DAMAGE) * weaknessShare(shooter) * share, range = sheet.get(Stat.RANGE) * share;
         com.mrgregles.bsp_weapons.parts.Pattern.Pulse pulse = fired == null ? null : fired.pulse(); // a class whose shot is a ball that bursts (D377)

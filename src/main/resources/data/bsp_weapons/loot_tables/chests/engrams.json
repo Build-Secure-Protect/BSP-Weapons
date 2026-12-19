@@ -31,12 +31,17 @@
         },
         {
           "type": "minecraft:item",
+          "name": "bsp_weapons:siege_launcher_engram",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
           "name": "bsp_weapons:arc_grenade_engram",
           "weight": 1
         },
         {
           "type": "minecraft:empty",
-          "weight": 63
+          "weight": 72
         }
       ]
     }

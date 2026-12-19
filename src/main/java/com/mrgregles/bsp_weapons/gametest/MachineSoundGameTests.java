@@ -115,19 +115,22 @@ public class MachineSoundGameTests {
 
     @GameTest(template = EMPTY, batch = "machine_sounds", timeoutTicks = 400)
     public void the_fabricator_sounds_when_a_job_starts_and_when_its_product_reaches_out(GameTestHelper h) {
-        BlockPos tower = new BlockPos(5, 2, 5);
-        WeaponFabricatorBlock.placeMachine(h.getLevel(), h.absolutePos(tower), Direction.SOUTH);
-        WeaponFabricatorBlockEntity be = (WeaponFabricatorBlockEntity) h.getBlockEntity(tower);
-        be.energy().set(be.energy().getMaxEnergyStored());
-        h.assertTrue(be.make() != null && heardAny(h, tower) == 0, "a refused MAKE makes no sound");
-        be.choose(Job.part(id("focused_barrel")));
-        be.items().setStackInSlot(Fabricating.MATERIAL, new ItemStack(Items.IRON_INGOT, 3));
-        h.assertTrue(be.make() == null && heard(h, tower, ModSounds.FABRICATOR_START) == 1 && heardAny(h, tower) == 1, "MAKE plays the start once and nothing else");
-        h.runAfterDelay(Fabricating.ticks() / 2, () -> h.assertTrue(heardAny(h, tower) == 1, "nothing more while the job runs"));
-        h.runAfterDelay(Fabricating.ticks() + 3, () -> {
-            h.assertTrue(!be.items().getStackInSlot(Fabricating.OUT).isEmpty() && heard(h, tower, ModSounds.FABRICATOR_DONE) == 1, "the product in OUT plays the finish once");
-            h.assertTrue(heard(h, tower, ModSounds.FABRICATOR_START) == 1 && heardAny(h, tower) == 2, "and that is all the job played");
-            h.succeed();
+        // the job runs on the machine's own ticks, which begin once the test's ground is running: it starts then, and the end is
+        // waited for rather than looked for at a set tick
+        TestGround.whenRunning(h, () -> {
+            BlockPos tower = new BlockPos(5, 2, 5);
+            WeaponFabricatorBlock.placeMachine(h.getLevel(), h.absolutePos(tower), Direction.SOUTH);
+            WeaponFabricatorBlockEntity be = (WeaponFabricatorBlockEntity) h.getBlockEntity(tower);
+            be.energy().set(be.energy().getMaxEnergyStored());
+            h.assertTrue(be.make() != null && heardAny(h, tower) == 0, "a refused MAKE makes no sound");
+            be.choose(Job.part(id("focused_barrel")));
+            be.items().setStackInSlot(Fabricating.MATERIAL, new ItemStack(Items.IRON_INGOT, 3));
+            h.assertTrue(be.make() == null && heard(h, tower, ModSounds.FABRICATOR_START) == 1 && heardAny(h, tower) == 1, "MAKE plays the start once and nothing else");
+            h.runAfterDelay(Fabricating.ticks() / 2, () -> h.assertTrue(heardAny(h, tower) == 1 && be.items().getStackInSlot(Fabricating.OUT).isEmpty(), "nothing more while the job runs"));
+            h.startSequence().thenWaitUntil(() -> h.assertTrue(!be.items().getStackInSlot(Fabricating.OUT).isEmpty(), "the product reaches OUT")).thenExecute(() -> {
+                h.assertTrue(heard(h, tower, ModSounds.FABRICATOR_DONE) == 1, "the product in OUT plays the finish once");
+                h.assertTrue(heard(h, tower, ModSounds.FABRICATOR_START) == 1 && heardAny(h, tower) == 2, "and that is all the job played");
+            }).thenSucceed();
         });
     }
 }

@@ -117,7 +117,7 @@ public class WeaponAssemblerBlockEntity extends BlockEntity implements MenuProvi
         if (!hologramWeapon().isEmpty()) return parts;
         if (shown(Assembly.CORE).getItem() instanceof com.mrgregles.bsp_weapons.item.CoreItem) parts.add(shown(Assembly.CORE));
         for (int slot : Assembly.PART_SLOTS) {
-            if (shown(slot).getItem() instanceof com.mrgregles.bsp_weapons.item.PartItem p && p.kind() == Assembly.kindOf(slot)) parts.add(shown(slot));
+            if (shown(slot).getItem() instanceof com.mrgregles.bsp_weapons.item.PartItem p && Assembly.kindOf(slot) != null && Assembly.slotFor(p.kind()) == slot) parts.add(shown(slot));
         }
         return parts;
     }

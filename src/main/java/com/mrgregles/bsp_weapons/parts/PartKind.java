@@ -7,7 +7,9 @@ import java.util.Locale;
  * end: the data packet sends a kind as its place in this list.
  */
 public enum PartKind {
-    CORE, BARREL, CELL, GRIP, OPTIC, STOCK;
+    CORE, BARREL, CELL, GRIP, OPTIC, STOCK,
+    /** A launcher's warhead (D529): in the Optic's place, so it shares the Optic's slot in the Weapon Assembler. */
+    WARHEAD;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

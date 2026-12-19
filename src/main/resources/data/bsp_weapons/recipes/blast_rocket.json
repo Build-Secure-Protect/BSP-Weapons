@@ -1,0 +1,16 @@
+{
+  "type": "bsp_weapons:fabricating",
+  "kind": "round",
+  "material": {
+    "item": "bsp_weapons:rocket_casing",
+    "count": 2
+  },
+  "result": {
+    "item": "bsp_weapons:blast_rocket",
+    "count": 2
+  },
+  "extra": {
+    "item": "bsp_weapons:blast_powder",
+    "count": 2
+  }
+}

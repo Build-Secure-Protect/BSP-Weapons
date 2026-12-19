@@ -1,0 +1,47 @@
+{
+  "kind": "PROJECTILE",
+  "slots": [
+    "BARREL",
+    "CELL",
+    "GRIP",
+    "WARHEAD",
+    "STOCK"
+  ],
+  "base": {
+    "DAMAGE": 16.0,
+    "PIERCING": 0,
+    "RANGE": 160,
+    "FIRE_RATE": 0.67,
+    "CHARGE_TIME": 0,
+    "CAPACITY": 4,
+    "RECHARGE": 60,
+    "SPREAD": 0.5,
+    "ZOOM": 1,
+    "HEAT_CAP": 100,
+    "BLOCK_DAMAGE": 20,
+    "RICOCHETS": 0,
+    "DURABILITY": 300,
+    "SHOT_SPEED": 1.0,
+    "BLAST_RADIUS": 4
+  },
+  "shot_heat": 20,
+  "shot_wear": 3,
+  "damage_growth": 0.4,
+  "damage_cap": 40,
+  "round": "bsp_weapons:blast_rocket",
+  "no_sprint": true,
+  "carry": "shoulder",
+  "blast": {
+    "radius": [
+      4,
+      5,
+      6,
+      8
+    ]
+  },
+  "cell": "rounds",
+  "signature": {
+    "tag": "forge:ingots/steel",
+    "count": 8
+  }
+}

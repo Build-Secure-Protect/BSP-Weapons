@@ -26,7 +26,7 @@ import java.util.List;
 /**
  * The assembler's rules (D5, D17, D20, D21, D53, D54, D59), on an inventory and nothing else, so GameTests run them
  * without a player. Slots: 0 the engram, 1 the core, 2 to 5 the parts by kind (barrel, cell, grip, optic), 6 the roll
- * slot (a catalyst), 7 the finished weapon.
+ * slot (a catalyst), 7 the finished weapon, 8 the stock. A warhead goes in the optic's slot: no weapon has both (D529).
  */
 public final class Assembly {
     /** The two operations, as the action packet numbers them. */
@@ -42,11 +42,17 @@ public final class Assembly {
     private Assembly() {
     }
 
-    /** The slot a part of this kind goes in; the Core has its own slot. */
+    /** The slot a part of this kind goes in; the Core has its own slot, and a warhead the optic's. */
     public static int slotFor(PartKind kind) {
-        return kind == PartKind.CORE ? CORE : kind == PartKind.STOCK ? STOCK : FIRST_PART + kind.ordinal() - 1;
+        return switch (kind) {
+            case CORE -> CORE;
+            case STOCK -> STOCK;
+            case WARHEAD -> slotFor(PartKind.OPTIC);
+            default -> FIRST_PART + kind.ordinal() - 1;
+        };
     }
 
+    /** The kind a part slot was first made for (the optic's slot also takes a warhead, see {@link #slotFor}), or null for a slot that holds no part. */
     public static PartKind kindOf(int slot) {
         if (slot == STOCK) return PartKind.STOCK;
         if (slot < FIRST_PART || slot >= ROLL) return null;
@@ -75,6 +81,11 @@ public final class Assembly {
         WeaponSpec spec = preview(inv);
         if (spec == null) return "That engram names no weapon this server knows.";
         if (!(inv.getStackInSlot(CORE).getItem() instanceof CoreItem)) return "The core slot is empty.";
+        // one slot holds an optic or a warhead (D529): a part of the other kind left there is named as such, not as an empty slot
+        Pattern pattern = WeaponData.pattern(spec.pattern());
+        if (pattern != null) for (PartKind kind : pattern.slots()) {
+            if (inv.getStackInSlot(slotFor(kind)).getItem() instanceof PartItem p && p.kind() != kind) return ("aeiou".indexOf(p.kind().id().charAt(0)) >= 0 ? "An " : "A ") + p.kind().id() + " is no " + kind.id() + ".";
+        }
         List<String> problems = Validation.problems(spec);
         if (!problems.isEmpty()) return problems.get(0);
         if (!inv.getStackInSlot(OUTPUT).isEmpty()) return "Take the finished weapon out first.";
@@ -155,8 +166,7 @@ public final class Assembly {
         if (slot == CORE) return stack.getItem() instanceof CoreItem;
         if (slot == ROLL) return stack.getItem() instanceof CatalystItem;
         if (slot == OUTPUT) return stack.getItem() instanceof WeaponItem;
-        PartKind kind = kindOf(slot);
-        return kind != null && stack.getItem() instanceof PartItem p && p.kind() == kind;
+        return kindOf(slot) != null && stack.getItem() instanceof PartItem p && p.kind() != PartKind.CORE && slotFor(p.kind()) == slot;
     }
 
     /** The data the catalyst in the roll slot stands for, for the screen's odds line. */

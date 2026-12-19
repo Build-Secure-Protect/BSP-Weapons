@@ -1,0 +1,505 @@
+<title>Siege Launcher Refined</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: header with the shared switches; the refined Siege Tube turning beside its notes; through your eyes; the guided shot and the blast on a small base; the points to confirm. BSP dark-board look, single theme by choice. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 40px; }
+  header, .wrap { max-width: 1320px; margin: 0 auto 16px; }
+  header { display: grid; gap: 6px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0; color: var(--gold); text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 90ch; }
+  .card { background: var(--panel); border: 1px solid var(--dim); min-width: 0; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 4px; flex-wrap: wrap; }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 0; color: var(--violet); }
+  .head small { font-family: var(--pixel); font-size: 17px; color: var(--muted); }
+  .stage { position: relative; background: var(--slot); aspect-ratio: 4 / 3; max-width: 100%; overflow: hidden; border-top: 1px solid var(--dim); border-bottom: 1px solid var(--dim); cursor: grab; touch-action: pan-y; }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .stage .grid { position: absolute; inset: 0; background-image: linear-gradient(var(--dim) 1px, transparent 1px), linear-gradient(90deg, var(--dim) 1px, transparent 1px); background-size: 32px 32px; opacity: 0.3; pointer-events: none; }
+  .stage.eye { aspect-ratio: 16 / 9; cursor: default; }
+  .stage.shot { aspect-ratio: 16 / 9; cursor: default; }
+  .tag { position: absolute; transform: translate(-50%, 0); font-family: var(--pixel); font-size: 16px; line-height: 1; color: var(--text); background: rgba(12,14,18,0.82); border: 1px solid var(--dim); padding: 2px 6px; pointer-events: none; white-space: nowrap; }
+  .tag.hit { color: var(--gold); border-color: var(--gold); font-size: 19px; }
+  .tag.note { color: var(--teal); }
+  .tag.warn { color: var(--red); border-color: var(--red); }
+  .reticle { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); pointer-events: none; }
+  .reticle::before, .reticle::after { content: ''; position: absolute; background: var(--teal); }
+  .reticle::before { left: 10px; top: 0; width: 2px; height: 22px; } .reticle::after { top: 10px; left: 0; height: 2px; width: 22px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 8px 0 0; align-items: center; }
+  .card .controls { padding: 8px 14px; }
+  .group { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .k { font-family: var(--pixel); font-size: 17px; color: var(--muted); margin-right: 4px; }
+  button { font-family: var(--pixel); font-size: 17px; line-height: 1; color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 4px 8px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+  button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+  .two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+  .details { padding: 10px 14px 14px; display: grid; gap: 8px; align-content: start; color: var(--muted); }
+  .details b { color: var(--text); font-weight: 500; }
+  .details ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+  .blurb { margin: 0; padding: 8px 14px 14px; color: var(--muted); max-width: 100ch; }
+  .points { padding: 4px 14px 14px; }
+  .points ol { margin: 0; padding-left: 26px; display: grid; gap: 7px; color: var(--muted); max-width: 105ch; }
+  .points li::marker { color: var(--gold); font-family: var(--pixel); }
+  .points b { color: var(--text); font-weight: 500; }
+</style>
+
+<header>
+  <h1>THE SIEGE LAUNCHER, REFINED</h1>
+  <p>Option A, the Siege Tube, as picked: over the right shoulder, two and a half blocks long, a drum of four Blast Rockets, a guide laser by the eye. Below it, what you see down it, and the guided shot and its blast on a small base. Switch SHOW to see it on the shoulder, across the back or alone, WARHEAD and BARREL to see the parts, ROCKETS to see the drum's pips. Drag the model to turn it.</p>
+  <div class="controls">
+    <div class="group"><span class="k">SHOW</span><span data-g="show"></span></div>
+    <div class="group"><span class="k">WARHEAD</span><span data-g="war"></span></div>
+    <div class="group"><span class="k">BARREL</span><span data-g="bar"></span></div>
+    <div class="group"><span class="k">ROCKETS</span><span data-g="left"></span></div>
+    <div class="group"><span class="k">MATERIALS</span><span data-g="set"></span></div>
+    <div class="group"><span class="k">CORE</span><span data-g="tier"></span></div>
+    <div class="group"><span class="k">TURN</span><span data-g="spin"></span></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>THE SIEGE TUBE</h2><small data-len></small></div>
+    <div class="two">
+      <div class="stage" data-stage><div class="grid"></div></div>
+      <div class="details">
+        <ul>
+          <li><b>The tube</b> (the Barrel) in its metal, gold bands every two thirds of a block, four lit strakes along it that brighten while a rocket is being guided. The Wide Bore is fatter and shorter with a flared mouth; the Long Tube longer and slimmer.</li>
+          <li><b>The mouth</b> shows the loaded rocket's warhead (the Warhead part) in its metal: Standard a rounded nose with a teal tip, Breacher a fluted spike, Frag a grooved ball with an ember band. With no rocket loaded the mouth is dark.</li>
+          <li><b>The drum</b> (the Cell) of four behind the shoulder, on the side away from your head. Four pips on its outer face show the rockets left; each chamber's nose shows at its front, and an empty chamber is dark.</li>
+          <li><b>The guide laser</b> in a box by your eye, with a small screen facing you: a teal reticle, and the rocket's distance while it flies.</li>
+          <li><b>The saddle</b> on the shoulder and a brace down your back (the Stock), a pistol grip (the Grip) and a forward handle under the tube, the Core in its cradle on top.</li>
+          <li><b>The exhaust</b> behind your back flares and glows ember for a moment after each shot.</li>
+          <li>Not in your hand, it hangs across your back, muzzle up over the right shoulder.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>THROUGH YOUR EYES</h2><small>about what you see in first person</small></div>
+    <div class="stage eye" data-eye><div class="grid"></div><div class="reticle"></div></div>
+    <p class="blurb">The tube runs out from the right edge of the screen with the guide box beside your eye, its little screen facing you. The middle of the screen is where the guide laser points, so while you hold the trigger the rocket bends towards whatever is under your crosshair.</p>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>THE GUIDED SHOT AND THE BLAST</h2><small>slowed four times; Tier I figures, plain parts</small></div>
+    <div class="controls">
+      <div class="group"><span class="k">ROLL</span><span data-g="roll"></span></div>
+      <div class="group"><span class="k">SHOT WARHEAD</span><span data-g="swar"></span></div>
+      <div class="group"><span class="k">PLAY</span><span data-g="play"></span></div>
+    </div>
+    <div class="stage shot" data-shot><div class="grid"></div></div>
+    <p class="blurb" data-shotcap></p>
+  </section>
+</div>
+
+<div class="wrap">
+  <section class="card">
+    <div class="head"><h2>POINTS TO CONFIRM</h2><small>"all defaults" takes the first sentence of each</small></div>
+    <div class="points">
+      <ol>
+        <li><b>The refined Siege Tube.</b> Default: as drawn, with the drum's four pips, the guide screen and the strakes that brighten while guiding. Other: name what to change.</li>
+        <li><b>In first person.</b> Default: as in THROUGH YOUR EYES, the tube from the right edge and the guide box by your eye. Other: only the guide box and the tube's far end show, to keep the screen clear.</li>
+        <li><b>Across the back.</b> Default: as drawn, muzzle up over the right shoulder. Other: muzzle down by the left hip.</li>
+        <li><b>The rocket in flight.</b> Default: as drawn, a finned rocket in the Cell's metal with its warhead in the Warhead's metal, a bright ember exhaust and a grey trail of smoke puffs, so it reads from far off. Other: a teal exhaust and no smoke, cleaner but easier to lose.</li>
+        <li><b>The guide beam.</b> Default: everyone sees the thin teal beam and its dot where it lands, so the player being aimed at can see it coming. Other: only the shooter sees the beam; others see only the rocket.</li>
+        <li><b>Shooting the rocket down.</b> Default: a rocket in flight is set off by any shot, arrow or blow that meets it, bursting where it is as its shooter's, as a lying Arc Grenade is. Other: nothing stops it but what it meets.</li>
+        <li><b>The blast's look.</b> Default: as drawn, a burst of gold and white cubes, a ring on the ground at the radius that fades in a second and a half, smoke and debris, and every broken block popping out as its item. Other: the ring is left out, only the burst.</li>
+        <li><b>Its sounds.</b> Default: a deep thump at launch heard to 48 blocks, a rising whistle in flight heard within 32, a heavy boom at the burst heard to 96, and a click and a clunk for each rocket on a reload, each with a subtitle, made by the sound script. Other: no whistle in flight.</li>
+        <li><b>The tasks, one at a time on your go.</b> Default:
+          <br>13a, the data: the pattern; the Warhead part kind and slot in the Optic's place; the Wide Bore and the Long Tube; the three warheads; the Blast Rocket and its recipe; Blast radius on the sheet with the roll's steps; the Engram, recipes and loot; the dev build on Region Guard 0.11.2.
+          <br>13b, the rocket: its flight, life and guiding; the walk; the drum and reload; being shot down.
+          <br>13c, the blast: damage and falloff; the shooter's half; knockback; blocks through Region Guard and Fortify; every drop; containers, totems and shot-proof blocks spared; the blast damage type and its death lines.
+          <br>13d, the model and renderer: on the shoulder, in first person, across the back, the rocket and the blast.
+          <br>13e, the sounds.
+          <br>13f, icons for the five new parts and the rocket (three mock-ups first), the Assembler's Warhead slot, the Bench, texts and JEI.
+          <br>13g, an audit.
+          <br>Other: tell me another order.</li>
+      </ol>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = window.THREE;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var GUNMETAL = 0x2E343D, GOLD = 0xD9B23A, DARK = 0x14181E;
+  var SETS = [
+    { name: 'MIXED', b: 0x6B4FA3, c: 0x8C949F, g: 0x5C7FB8, o: 0xC9772F, s: 0xB87333, title: 'Tetrium barrel, Steel cell, Magnatite grip, Copper warhead, Bronze stock' },
+    { name: 'IRON', b: 0xB9BDC4, c: 0xB9BDC4, g: 0xB9BDC4, o: 0xB9BDC4, s: 0xB9BDC4, title: 'every part Iron' },
+    { name: 'TOP', b: 0xB04BE0, c: 0xF2B233, g: 0x3FD6A6, o: 0x4A3F44, s: 0x4A3F44, title: 'Unobtainium barrel, Allthemodium cell, Vibranium grip, Netherite warhead, Netherite stock' }
+  ];
+  var TIERS = [0x9AA3B5, 0x19D3B0, 0x4DA3FF, 0xB58CFF, 0xFFD23A], ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+  var WARHEADS = ['STANDARD', 'BREACHER', 'FRAG'], BARRELS = ['STANDARD', 'WIDE BORE', 'LONG TUBE'];
+  var ROLLS = [['NORMAL', 4], ['RARE', 5], ['EPIC', 6], ['S', 8]];
+  var state = { set: 0, tier: 3, spin: !reduced, show: 0, war: 0, bar: 0, left: 4 };
+  var shot = { roll: 0, war: 0, t: 0, playing: !reduced };
+
+  function hash(x, y, z) { var h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; }
+  function Vox() { this.cubes = {}; }
+  Vox.prototype.fill = function (x0, y0, z0, x1, y1, z1, role) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) this.cubes[x + ',' + y + ',' + z] = role; return this; };
+  Vox.prototype.cut = function (x0, y0, z0, x1, y1, z1) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) delete this.cubes[x + ',' + y + ',' + z]; return this; };
+  Vox.prototype.shift = function (dx, dy, dz) { var n = {}, c = this.cubes; Object.keys(c).forEach(function (k) { var p = k.split(',').map(Number); n[(p[0] + dx) + ',' + (p[1] + dy) + ',' + (p[2] + dz)] = c[k]; }); this.cubes = n; return this; };
+  // "strake" is lit brighter while guiding (bright = true)
+  function colourOf(role, bright) {
+    var s = SETS[state.set];
+    if (typeof role === 'string' && role.length === 1 && s[role] != null) return [s[role], false];
+    if (role === 'core') return [TIERS[state.tier], true]; if (role === 'teal') return [0x19D3B0, true];
+    if (role === 'ember') return [0xFF8A3C, true]; if (role === 'pip') return [0x7CFFE6, true]; if (role === 'off') return [0x123B36, false];
+    if (role === 'strake') return bright ? [0xB8FFF4, true] : [0x2E8F80, true];
+    return [role, false];
+  }
+  var box = new T.BoxGeometry(1, 1, 1);
+  Vox.prototype.group = function (bright) {
+    var self = this, lit = [], glow = [], g = new T.Group(), m = new T.Matrix4(), c = new T.Color();
+    Object.keys(this.cubes).forEach(function (k) { (colourOf(self.cubes[k], bright)[1] ? glow : lit).push(k); });
+    [[lit, new T.MeshLambertMaterial()], [glow, new T.MeshBasicMaterial()]].forEach(function (pair) {
+      if (!pair[0].length) return;
+      var mesh = new T.InstancedMesh(box, pair[1], pair[0].length);
+      pair[0].forEach(function (k, i) {
+        var p = k.split(',').map(Number), h = hash(p[0], p[1], p[2]);
+        m.makeTranslation(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5); mesh.setMatrixAt(i, m);
+        c.setHex(colourOf(self.cubes[k], bright)[0]); c.multiplyScalar(pair[1].isMeshBasicMaterial ? (h < 0.6 ? 1 : 0.88) : (h < 0.5 ? 1.0 : (h < 0.82 ? 0.84 : 1.14))); mesh.setColorAt(i, c);
+      });
+      mesh.instanceColor.needsUpdate = true; g.add(mesh);
+    });
+    return g;
+  };
+  Vox.prototype.bounds = function () { var b = new T.Box3(); Object.keys(this.cubes).forEach(function (k) { var p = k.split(',').map(Number); b.expandByPoint(new T.Vector3(p[0], p[1], p[2])); b.expandByPoint(new T.Vector3(p[0] + 1, p[1] + 1, p[2] + 1)); }); return b; };
+
+  function ring(v, xc, yc, z0, z1, r1, r0, role) {
+    for (var x = Math.floor(xc - r1 - 1); x <= Math.ceil(xc + r1); x++) for (var y = Math.floor(yc - r1 - 1); y <= Math.ceil(yc + r1); y++) {
+      var dx = x + 0.5 - xc, dy = y + 0.5 - yc, d = Math.sqrt(dx * dx + dy * dy);
+      if (d > r1 || d <= r0) continue;
+      if (role === null) v.cut(x, y, z0, x, y, z1); else v.fill(x, y, z0, x, y, z1, role);
+    }
+  }
+  function warheadLen(r, kind) { return kind === 1 ? Math.round(r * 2.6) : Math.round(r * 1.6); }
+  function warhead(v, xc, yc, zTip, r, kind) {
+    var len = warheadLen(r, kind);
+    for (var i = 0; i <= len; i++) {
+      var z = zTip - i, f = i / len, rr;
+      if (kind === 0) rr = r * Math.sqrt(Math.min(1, f * 1.15));
+      else if (kind === 1) rr = Math.max(0.7, r * f);
+      else rr = r * Math.sqrt(Math.max(0, 1 - (1 - f) * (1 - f)));
+      ring(v, xc, yc, z, z, rr + 0.01, -1, 'o');
+      if (kind === 1 && i % 3 === 1) ring(v, xc, yc, z, z, rr + 0.01, rr - 1.2, DARK);
+      if (kind === 2 && i % 2 === 1) ring(v, xc, yc, z, z, rr + 0.01, rr - 1, DARK);
+    }
+    ring(v, xc, yc, zTip - len - 1, zTip - len - 1, r + 0.01, -1, GOLD);
+    if (kind === 0) ring(v, xc, yc, zTip, zTip, Math.max(0.8, r * 0.35), -1, 'teal');
+    if (kind === 1) ring(v, xc, yc, zTip, zTip, 0.8, -1, GOLD);
+    if (kind === 2) ring(v, xc, yc, zTip - len + 2, zTip - len + 2, r + 0.01, r - 1, 'ember');
+  }
+  function coreOn(v, xc, z, y) {
+    v.fill(xc - 3, y, z, xc + 2, y + 3, z, GOLD).fill(xc - 3, y, z + 5, xc + 2, y + 3, z + 5, GOLD).fill(xc - 2, y, z + 1, xc + 1, y + 3, z + 4, 'core');
+    v.fill(xc - 2, y, z + 1, xc + 1, y, z + 4, GUNMETAL).fill(xc - 2, y + 3, z + 1, xc + 1, y + 3, z + 4, GUNMETAL).fill(xc - 1, y + 3, z + 2, xc, y + 3, z + 3, 'core');
+  }
+  function gripAt(v, xc, z, y, rows) {
+    v.fill(xc - 2, y + 1, z - 8, xc + 1, y + 3, z + 4, GUNMETAL);
+    for (var i = 0; i < rows; i++) { var back = Math.floor(i / 2); v.fill(xc - 2, y - i, z - 4 - back, xc + 1, y - i, z - back, 'g'); if (i % 3 === 2) v.fill(xc - 2, y - i, z - back, xc + 1, y - i, z - back, DARK); }
+    var bb = Math.floor((rows - 1) / 2); v.fill(xc - 2, y - rows, z - 4 - bb, xc + 1, y - rows, z - bb, DARK);
+    v.fill(xc - 1, y - 4, z + 1, xc, y - 4, z + 5, DARK).fill(xc - 1, y - 4, z + 5, xc, y, z + 5, DARK).fill(xc - 1, y - 2, z + 2, xc, y - 1, z + 2, GOLD);
+  }
+  function saddle(v, xc, w, y) {
+    v.fill(xc - w, y - 2, -12, xc + w - 1, y, 12, 's').fill(xc - w + 1, y - 2, -11, xc + w - 2, y - 2, 11, DARK).fill(xc - w, y - 1, -12, xc + w - 1, y - 1, -12, GOLD).fill(xc - w, y - 1, 12, xc + w - 1, y - 1, 12, GOLD);
+    v.fill(xc - w, y - 5, -7, xc - w, y - 2, 7, 's').fill(xc - w, y - 5, -7, xc - w, y - 5, 7, DARK);
+  }
+  function barrel() { return [[0, 0], [2, -10], [-1, 26]][state.bar]; }
+
+  // the Siege Tube, refined. Forward is +z, up is +y; it sits on the right shoulder (the saddle's underside is the shoulder's top).
+  function siegeTube(left, war) {
+    var v = new Vox(), B = barrel(), R = 10 + B[0], yc = R - 1, z0 = -46, z1 = 110 + B[1];
+    ring(v, 0, yc, z0 + 7, z1 - 8, R, R - 2, 'b');
+    ring(v, 0, yc, -14, 16, R + 1.2, R - 1, GUNMETAL); ring(v, 0, yc, -15, -15, R + 2, R - 1, GOLD); ring(v, 0, yc, 17, 17, R + 2, R - 1, GOLD);
+    for (var z = 30; z <= z1 - 20; z += 16) { ring(v, 0, yc, z, z + 1, R + 1.2, R - 1, GOLD); ring(v, 0, yc, z + 3, z + 3, R + 0.6, R - 1, DARK); }
+    for (var s = 0; s < 4; s++) { var a = Math.PI / 4 + s * Math.PI / 2, sx = Math.round(Math.cos(a) * (R + 0.6) - 0.5), sy = Math.round(yc + Math.sin(a) * (R + 0.6) - 0.5); v.fill(sx, sy, 22, sx, sy, z1 - 24, 'strake'); }
+    var flare = state.bar === 1 ? 1.4 : 0;
+    ring(v, 0, yc, z1 - 8, z1, R + 2.2 + flare, R - 2, 'b'); ring(v, 0, yc, z1 - 8, z1 - 8, R + 2.6 + flare, R - 2, GOLD); ring(v, 0, yc, z1, z1, R + 2.6 + flare, R - 2, GOLD); ring(v, 0, yc, z1, z1, R - 2, R - 3, 'teal');
+    if (left > 0) { warhead(v, 0, yc, z1 - 3, R - 4, war); ring(v, 0, yc, z1 - 30, z1 - 4 - warheadLen(R - 4, war) - 2, R - 4, -1, 'c'); }
+    else ring(v, 0, yc, z1 - 6, z1 - 6, R - 2, -1, DARK);
+    ring(v, 0, yc, z0, z0 + 6, R + 2.2, R - 1, DARK); ring(v, 0, yc, z0, z0, R + 2.6, R + 1, GOLD); ring(v, 0, yc, z0 + 3, z0 + 3, R - 1, -1, 'ember'); ring(v, 0, yc, z0 + 6, z0 + 6, R - 1, -1, DARK);
+    for (var f = 0; f < 4; f++) { var fa = f * Math.PI / 2, fx = Math.round(Math.cos(fa) * (R + 3) - 0.5), fy = Math.round(yc + Math.sin(fa) * (R + 3) - 0.5); v.fill(Math.min(0, fx), Math.min(yc, fy), z0 + 1, Math.max(0, fx), Math.max(yc, fy), z0 + 2, GUNMETAL); }
+    // the drum of four: chamber k is loaded while k < left; four pips on its outer face
+    var dx = -R - 8, dy = yc - 2, dr = 7.5;
+    ring(v, dx, dy, -36, -10, dr, -1, 'c'); ring(v, dx, dy, -37, -37, dr + 1, -1, GOLD); ring(v, dx, dy, -9, -9, dr + 1, -1, GOLD); ring(v, dx, dy, -23, -23, dr + 0.6, dr - 1, DARK);
+    for (var k = 0; k < 4; k++) {
+      var ka = Math.PI / 4 + k * Math.PI / 2, cx = dx + Math.cos(ka) * 4, cy = dy + Math.sin(ka) * 4;
+      if (k < left) { ring(v, cx, cy, -9, -8, 2.4, -1, 'o'); ring(v, cx, cy, -7, -7, 1.2, -1, 'teal'); } else ring(v, cx, cy, -9, -9, 2.4, -1, DARK);
+      var px = Math.floor(dx - dr - 1); v.fill(px, dy - 4 + k * 2, -30, px, dy - 4 + k * 2, -27, k < left ? 'pip' : 'off');
+    }
+    ring(v, dx, dy, -38, -38, 1.5, -1, 'teal');
+    v.fill(Math.round(dx) + 4, dy - 2, -34, -R + 1, dy + 2, -12, GUNMETAL);
+    // the guide box by the eye; its screen faces back with a reticle
+    var gx = R + 2;
+    v.fill(gx - 1, yc + 1, 22, gx, yc + 2, 26, DARK).fill(gx + 1, yc - 2, 16, gx + 6, yc + 5, 44, GUNMETAL).fill(gx + 2, yc - 1, 45, gx + 5, yc + 4, 45, DARK).fill(gx + 3, yc, 45, gx + 4, yc + 3, 45, 'teal');
+    v.fill(gx + 1, yc - 2, 15, gx + 6, yc + 5, 15, DARK).fill(gx + 2, yc + 1, 15, gx + 5, yc + 2, 15, 'pip').fill(gx + 3, yc - 1, 15, gx + 4, yc + 4, 15, 'pip');
+    v.fill(gx + 1, yc + 6, 26, gx + 6, yc + 6, 27, GOLD).fill(gx + 1, yc + 6, 36, gx + 6, yc + 6, 37, GOLD);
+    coreOn(v, 0, -2, yc + R + 1);
+    saddle(v, 0, 7, -1); gripAt(v, 0, 32, -4, 10);
+    v.fill(-1, -10, 66, 0, -1, 68, DARK).fill(-1, -10, 66, 0, -10, 68, GOLD).fill(-2, -2, 64, 1, -1, 70, GUNMETAL);
+    v.fill(-4, -14, -32, 3, -2, -18, 's').fill(-3, -14, -18, 2, -12, -14, 's').fill(-4, -14, -32, 3, -14, -18, DARK).fill(-4, -6, -32, 3, -6, -18, GOLD);
+    v.shift(-4, 0, 0);
+    return v;
+  }
+  // the Blast Rocket in flight, about four fifths of a block long at this scale (two voxels a pixel)
+  function rocket(war) {
+    var v = new Vox();
+    ring(v, 0, 0, -12, 6, 3, -1, 'c'); ring(v, 0, 0, -6, -6, 3.2, -1, GOLD); ring(v, 0, 0, 4, 4, 3.2, -1, GOLD);
+    warhead(v, 0, 0, 13, 3, war);
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { v.fill(Math.min(0, d[0] * 5), Math.min(0, d[1] * 5), -13, Math.max(-1, d[0] * 5), Math.max(-1, d[1] * 5), -8, DARK); });
+    ring(v, 0, 0, -14, -14, 2.2, -1, 'ember');
+    return v;
+  }
+
+  function mannequin(down) {
+    var P = 3.7, g = new T.Group(), body = new T.MeshLambertMaterial({ color: 0x39424F }), light = new T.MeshLambertMaterial({ color: 0x566173 }), dark = new T.MeshLambertMaterial({ color: 0x232830 });
+    function part(w, h, d, x, y, z, m) { var b = new T.Mesh(new T.BoxGeometry(w * P, h * P, d * P), m); b.position.set(x, y, z); g.add(b); return b; }
+    var cx = 6 * P, top = -3;
+    part(8, 12, 4, cx, top - 6 * P, 0, body); part(8, 8, 8, cx, top + 4 * P, 0, light);
+    part(4, 12, 4, cx - 2 * P, top - 18 * P, 0, dark); part(4, 12, 4, cx + 2 * P, top - 18 * P, 0, dark);
+    var visor = new T.Mesh(new T.BoxGeometry(5 * P, 1.4 * P, 0.4), new T.MeshBasicMaterial({ color: 0x19D3B0 })); visor.position.set(cx, top + 4.4 * P, 4 * P + 0.3); g.add(visor);
+    [[0, down ? 0 : -1.25], [12 * P, down ? 0 : -0.8]].forEach(function (a) {
+      var pivot = new T.Group(); pivot.position.set(a[0], top - 2 * P, 0); pivot.rotation.x = a[1];
+      var arm = new T.Mesh(new T.BoxGeometry(4 * P, 12 * P, 4 * P), body); arm.position.y = -4 * P; pivot.add(arm); g.add(pivot);
+    });
+    return g;
+  }
+  function lights(scene) {
+    scene.add(new T.HemisphereLight(0xC9D6E8, 0x1A1F27, 0.85));
+    var key = new T.DirectionalLight(0xFFF3DC, 0.75); key.position.set(30, 50, 40); scene.add(key);
+    var rim = new T.DirectionalLight(0x19D3B0, 0.2); rim.position.set(-30, 10, -40); scene.add(rim);
+  }
+  function fit(el, renderer, onSize) { function resize() { var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; renderer.setSize(r.width, r.height, false); onSize(r.width / r.height); } if (window.ResizeObserver) new ResizeObserver(resize).observe(el); else window.addEventListener('resize', resize); resize(); }
+  function renderer(el) { var r = new T.WebGLRenderer({ antialias: false, alpha: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.outputEncoding = T.sRGBEncoding; el.insertBefore(r.domElement, el.firstChild); return r; }
+
+  // ---- the turning model ----
+  var stEl = document.querySelector('[data-stage]'), stR = renderer(stEl), stScene = new T.Scene(), stCam = new T.PerspectiveCamera(26, 4 / 3, 0.1, 4000), stHolder = new T.Group();
+  lights(stScene); stScene.add(stHolder);
+  var st = { yaw: 2.3, dragging: false, lastX: 0, model: null };
+  stEl.addEventListener('pointerdown', function (ev) { st.dragging = true; st.lastX = ev.clientX; stEl.setPointerCapture(ev.pointerId); });
+  stEl.addEventListener('pointermove', function (ev) { if (!st.dragging) return; st.yaw += (ev.clientX - st.lastX) * 0.01; st.lastX = ev.clientX; });
+  stEl.addEventListener('pointerup', function () { st.dragging = false; }); stEl.addEventListener('pointercancel', function () { st.dragging = false; });
+  fit(stEl, stR, function (aspect) { stCam.aspect = aspect; stCam.updateProjectionMatrix(); });
+  function rebuildStage() {
+    if (st.model) stHolder.remove(st.model);
+    var v = siegeTube(state.left, state.war), b = v.bounds(), c = b.getCenter(new T.Vector3()), g = new T.Group(), w = v.group(false);
+    if (state.show === 0) { g.add(w); g.add(mannequin(false)); c.set(14, -40, 24); stCam.position.set(0, 80, 540); }
+    else if (state.show === 1) {                                                                       // across the back: the muzzle up over the right shoulder
+      var zAxis = new T.Vector3(-0.64, 0.77, 0).normalize(), yAxis = new T.Vector3(0, 0, -1), xAxis = new T.Vector3().crossVectors(yAxis, zAxis), m = new T.Matrix4().makeBasis(xAxis, yAxis, zAxis);
+      var slung = new T.Group(); slung.add(w); slung.setRotationFromMatrix(m);
+      var mid = new T.Vector3(-4, 9, 32).applyMatrix4(m); slung.position.set(22 - mid.x, -22 - mid.y, -20 - mid.z);
+      g.add(slung); g.add(mannequin(true)); c.set(18, -30, -4); stCam.position.set(0, 60, 520);
+    } else { g.add(w); stCam.position.set(0, 60, 420); }
+    stCam.lookAt(0, 0, 0); g.position.copy(c).negate(); st.model = g; stHolder.add(g);
+    document.querySelector('[data-len]').textContent = (b.max.z - b.min.z) + ' voxels long, ' + (b.max.x - b.min.x) + ' wide; a block is 59';
+  }
+
+  // ---- through your eyes ----
+  var eyeEl = document.querySelector('[data-eye]'), eyeR = renderer(eyeEl), eyeScene = new T.Scene(), eyeCam = new T.PerspectiveCamera(70, 16 / 9, 0.5, 4000), eyeHolder = new T.Group();
+  lights(eyeScene); eyeScene.add(eyeHolder); var eyeFill = new T.DirectionalLight(0xFFFFFF, 0.45); eyeFill.position.set(40, 30, -60); eyeScene.add(eyeFill);
+  eyeCam.position.set(27, 16, 2); eyeCam.lookAt(12, 6, 400);
+  fit(eyeEl, eyeR, function (aspect) { eyeCam.aspect = aspect; eyeCam.updateProjectionMatrix(); });
+  (function () {
+    var B = 59.2, feet = -3 - 24 * 3.7, floor = new T.Mesh(new T.BoxGeometry(B * 16, 1, B * 26), new T.MeshLambertMaterial({ color: 0x1A2029 })); floor.position.set(0, feet - 0.5, B * 12); eyeScene.add(floor);
+    for (var i = 0; i <= 26; i++) { var l = new T.Mesh(new T.BoxGeometry(B * 16, 0.4, 1.2), new T.MeshBasicMaterial({ color: 0x2A2F3A })); l.position.set(0, feet + 0.2, i * B - B); eyeScene.add(l); }
+    for (var j = -8; j <= 8; j++) { var m = new T.Mesh(new T.BoxGeometry(1.2, 0.4, B * 26), new T.MeshBasicMaterial({ color: 0x2A2F3A })); m.position.set(j * B, feet + 0.2, B * 12); eyeScene.add(m); }
+    for (var wx = -2; wx <= 5; wx++) for (var wy = 0; wy < 3; wy++) { var w = new T.Mesh(new T.BoxGeometry(B - 2, B - 2, B), new T.MeshLambertMaterial({ color: (wx + wy) % 2 ? 0x9A7B4F : 0x8A6D44 })); w.position.set(wx * B + B / 2, feet + wy * B + B / 2, B * 22); eyeScene.add(w); }
+    var dot = new T.Mesh(new T.BoxGeometry(6, 6, 1), new T.MeshBasicMaterial({ color: 0x7CFFE6 })); dot.position.set(27 - 15 * (B * 22 - B / 2 - 3) / 398, 16 - 10 * (B * 22 - B / 2 - 3) / 398, B * 22 - B / 2 - 1); eyeScene.add(dot);
+  })();
+  function rebuildEye() { while (eyeHolder.children.length) eyeHolder.remove(eyeHolder.children[0]); eyeHolder.add(siegeTube(state.left, state.war).group(false)); }
+
+  // ---- the guided shot and the blast. One block is 8 units; x is right, z forward, y up; the shooter starts at the origin. ----
+  var U = 8, shotEl = document.querySelector('[data-shot]'), shotR = renderer(shotEl), shotScene = new T.Scene(), shotCam = new T.PerspectiveCamera(30, 16 / 9, 1, 4000);
+  lights(shotScene);
+  fit(shotEl, shotR, function (aspect) { shotCam.aspect = aspect; shotCam.updateProjectionMatrix(); });
+  var CAM_A = [[-120, 175, -95], [52, 0, 128]], CAM_B = [[-26, 112, 116], [88, 4, 222]], camLook = new T.Vector3();
+  function aimCam(k) { var p = CAM_A[0].map(function (v, i) { return v + (CAM_B[0][i] - v) * k; }), l = CAM_A[1].map(function (v, i) { return v + (CAM_B[1][i] - v) * k; }); shotCam.position.set(p[0], p[1], p[2]); camLook.set(l[0], l[1], l[2]); shotCam.lookAt(camLook); }
+  aimCam(0);
+  var floorM = new T.Mesh(new T.BoxGeometry(40 * U, 1, 44 * U), new T.MeshLambertMaterial({ color: 0x161B22 })); floorM.position.set(5 * U, -0.5, 18 * U); shotScene.add(floorM);
+  for (var gz = -4; gz <= 40; gz++) { var gl = new T.Mesh(new T.BoxGeometry(40 * U, 0.1, 0.3), new T.MeshBasicMaterial({ color: 0x232833 })); gl.position.set(5 * U, 0.06, gz * U); shotScene.add(gl); }
+  for (var gx2 = -15; gx2 <= 25; gx2++) { var gl2 = new T.Mesh(new T.BoxGeometry(0.3, 0.1, 44 * U), new T.MeshBasicMaterial({ color: 0x232833 })); gl2.position.set(gx2 * U, 0.06, 18 * U); shotScene.add(gl2); }
+  // blocks: [x, y, z, kind]; kinds: stone, cobble, planks (blast resistance 6, 6, 3: broken in one), obsidian (1200: cracks), chest (holds things: spared), totem (never)
+  var KIND = { stone: [0x7A7F86, 'stone'], cobble: [0x6C7178, 'cobblestone'], planks: [0x9A7B4F, 'planks'], obsidian: [0x241A33, 'obsidian'], chest: [0x8A5A2B, 'chest'], totem: [0x6B4FA3, 'Shatter Totem'] };
+  var BLOCKS = [];
+  for (var x = -5; x <= 3; x++) for (var y = 0; y <= 2; y++) BLOCKS.push([x, y, 16, 'stone']);
+  for (x = 7; x <= 14; x++) for (y = 0; y <= 2; y++) BLOCKS.push([x, y, 26, (x === 13 && y < 2) ? 'obsidian' : 'planks']);
+  for (var z = 27; z <= 32; z++) for (y = 0; y <= 2; y++) { BLOCKS.push([7, y, z, 'stone']); BLOCKS.push([14, y, z, 'cobble']); }
+  for (x = 8; x <= 13; x++) for (y = 0; y <= 2; y++) BLOCKS.push([x, y, 32, 'stone']);
+  BLOCKS.push([9, 0, 28, 'chest']); BLOCKS.push([12, 0, 30, 'totem']); BLOCKS.push([12, 1, 30, 'totem']);
+  var blockMeshes = BLOCKS.map(function (bl) {
+    var col = KIND[bl[3]][0], m = new T.Mesh(new T.BoxGeometry(U - 0.4, U - 0.4, U - 0.4), new T.MeshLambertMaterial({ color: col }));
+    if (bl[3] === 'chest') m.scale.set(0.88, 0.88, 0.88);
+    m.position.set(bl[0] * U + U / 2, bl[1] * U + U / 2, bl[2] * U + U / 2); shotScene.add(m);
+    if (bl[3] === 'totem' && bl[1] === 1) { var glow = new T.Mesh(new T.BoxGeometry(U * 0.5, U * 0.5, U * 0.5), new T.MeshBasicMaterial({ color: 0xFFD23A })); glow.position.set(0, U * 0.6, 0); m.add(glow); }
+    return m;
+  });
+  var crackMat = new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.55 });
+  function person(suit, plate) {
+    var v = new Vox();
+    v.fill(-2, 0, -1, -1, 5, 0, 0x232830).fill(0, 0, -1, 1, 5, 0, 0x2B313A).fill(-2, 0, -1, 1, 0, 0, DARK);
+    v.fill(-2, 6, -1, 1, 11, 0, suit).fill(-1, 8, 0, 0, 10, 0, plate).fill(-3, 6, -1, -3, 11, 0, suit).fill(2, 6, -1, 2, 11, 0, suit);
+    v.fill(-2, 12, -2, 1, 15, 1, plate).fill(-1, 13, 1, 0, 14, 1, 'teal');
+    var g = v.group(false), h = new T.Group(); g.scale.setScalar(0.9); h.add(g); return h;
+  }
+  var shooter = person(0x39424F, 0x566173); shotScene.add(shooter);
+  var held = new T.Group(); held.position.set(-1.6, 13, 0); held.scale.setScalar(14.4 / 118); shooter.add(held);
+  function buildHeld() { while (held.children.length) held.remove(held.children[0]); held.add(siegeTube(state.left, shot.war).group(true)); }
+  // two players: one inside the hut, one by the wall's end
+  var TARGETS = [[10.5, 28.5, 0x2E8F8A, 0x6AF0E8], [5.5, 23.5, 0x8C949F, 0xC9CED6]].map(function (t) { var p = person(t[2], t[3]); p.rotation.y = Math.PI; shotScene.add(p); return { home: [t[0], t[1]], g: p }; });
+  // the rocket's path, worked out tick by tick: one block a tick, turning at most 4 degrees a tick towards the aim
+  var AIM0 = [0, 24], AIMQ = [10.5, 26], SWING = [4, 8], STEP = 1, TURN = 4 * Math.PI / 180, PATH = [], BURST = null;
+  (function () {
+    var p = [0.3, 1.5], a = 0;
+    PATH.push({ p: p.slice(), a: a, aim: AIM0.slice() });
+    for (var t = 1; t < 160; t++) {
+      var f = t < SWING[0] ? 0 : (t >= SWING[1] ? 1 : (t - SWING[0]) / (SWING[1] - SWING[0])), aim = [AIM0[0] + (AIMQ[0] - AIM0[0]) * f, AIM0[1] + (AIMQ[1] - AIM0[1]) * f];
+      var want = Math.atan2(aim[0] - p[0], aim[1] - p[1]), da = ((want - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+      a += Math.max(-TURN, Math.min(TURN, da));
+      var n = [p[0] + STEP * Math.sin(a), p[1] + STEP * Math.cos(a)];
+      if (n[0] >= 7 && n[0] <= 15 && n[1] >= 26) { var back = (n[1] - 26) / Math.cos(a); n = [n[0] - back * Math.sin(a), 26]; BURST = [n[0], 1.5, 25.95]; PATH.push({ p: n, a: a, aim: aim }); break; }
+      p = n; PATH.push({ p: p.slice(), a: a, aim: aim });
+    }
+  })();
+  var TPS = 5, FLIGHT = (PATH.length - 1) / TPS, LAUNCH = 0.8, AFTER = 3.6, CYCLE = LAUNCH + FLIGHT + AFTER;
+  var rocketG = new T.Group(); shotScene.add(rocketG); var rocketHolder = new T.Group(); rocketHolder.scale.setScalar(U * 0.8 / 28); rocketG.add(rocketHolder);
+  function buildRocket() { while (rocketHolder.children.length) rocketHolder.remove(rocketHolder.children[0]); rocketHolder.add(rocket(shot.war).group(false)); }
+  var smoke = []; for (var si = 0; si < 40; si++) { var sm = new T.Mesh(new T.BoxGeometry(2.2, 2.2, 2.2), new T.MeshLambertMaterial({ color: 0x6E7480, transparent: true })); shotScene.add(sm); smoke.push(sm); }
+  var beamMat = new T.MeshBasicMaterial({ color: 0x7CFFE6, transparent: true, opacity: 0.6 }), beamM = new T.Mesh(new T.BoxGeometry(0.4, 0.4, 1), beamMat); shotScene.add(beamM);
+  var aimDot = new T.Mesh(new T.BoxGeometry(2.4, 2.4, 2.4), new T.MeshBasicMaterial({ color: 0x7CFFE6 })); shotScene.add(aimDot);
+  var flash = []; for (var fi = 0; fi < 90; fi++) { var fm = new T.Mesh(new T.BoxGeometry(2.6, 2.6, 2.6), new T.MeshBasicMaterial({ color: fi % 3 ? 0xFFE9A8 : 0xFFFFFF, transparent: true })); var th = Math.acos(1 - 2 * hash(fi, 1, 3)), ph = 2 * Math.PI * hash(fi, 5, 7); fm.userData.d = new T.Vector3(Math.sin(th) * Math.cos(ph), Math.abs(Math.cos(th)), Math.sin(th) * Math.sin(ph)); shotScene.add(fm); flash.push(fm); }
+  var ringCubes = []; for (var ri = 0; ri < 96; ri++) { var rm = new T.Mesh(new T.BoxGeometry(1.6, 0.6, 1.6), new T.MeshBasicMaterial({ color: ri % 2 ? 0xFFD23A : 0x19D3B0, transparent: true })); shotScene.add(rm); ringCubes.push(rm); }
+  var drops = BLOCKS.map(function (bl) { var dm = new T.Mesh(new T.BoxGeometry(2.6, 2.6, 2.6), new T.MeshLambertMaterial({ color: KIND[bl[3]][0] })); dm.visible = false; shotScene.add(dm); return dm; });
+  var cracks = BLOCKS.map(function (bl, i) { var c = new T.Mesh(new T.BoxGeometry(U + 0.1, U + 0.1, U + 0.1), crackMat); c.visible = false; c.position.copy(blockMeshes[i].position); shotScene.add(c); return c; });
+  function tag(cls) { var e = document.createElement('div'); e.className = 'tag ' + cls; e.style.display = 'none'; shotEl.appendChild(e); return e; }
+  var tags = { t0: tag('hit'), t1: tag('hit'), kb0: tag('note'), kb1: tag('note'), broke: tag('note'), obs: tag('note'), chest: tag('note'), totem: tag('warn'), radius: tag('note'), guide: tag('note'), walk: tag('note') }, pv = new T.Vector3();
+  function place(e, x, y, z, text) { pv.set(x, y, z).project(shotCam); if (pv.z > 1) { e.style.display = 'none'; return; } e.style.left = ((pv.x * 0.5 + 0.5) * 100) + '%'; e.style.top = ((-pv.y * 0.5 + 0.5) * 100) + '%'; e.textContent = text; e.style.display = ''; }
+  function hide(e) { e.style.display = 'none'; }
+  function ease(x) { x = Math.max(0, Math.min(1, x)); return 1 - (1 - x) * (1 - x); }
+  // what the blast does, worked out once for the roll and warhead
+  var effect = null;
+  function work() {
+    var R = ROLLS[shot.roll][1], mult = [1, 0.85, 1.3][shot.war], e = { R: R, broken: [], cracked: [], spared: [], totem: false, people: [] };
+    BLOCKS.forEach(function (bl, i) {
+      var dx = bl[0] + 0.5 - BURST[0], dy = bl[1] + 0.5 - BURST[1], dz = bl[2] + 0.5 - BURST[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d > R) return;
+      if (bl[3] === 'totem') e.totem = true; else if (bl[3] === 'chest') e.spared.push(i); else if (bl[3] === 'obsidian') e.cracked.push(i); else e.broken.push({ i: i, d: d });
+    });
+    TARGETS.forEach(function (t, k) {
+      var dx = t.home[0] - BURST[0], dz = t.home[1] - BURST[2], dy = 0.9 - BURST[1], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (d > R) { e.people.push(null); return; }
+      var dmg = d <= 1 ? 16 : 16 * (1 - 0.75 * (d - 1) / (R - 1)), kb = 3.5 - 2.5 * Math.min(1, d / R), h = Math.sqrt(dx * dx + dz * dz) || 1;
+      e.people.push({ dmg: dmg * mult, kb: kb, dir: [dx / h, dz / h], d: d });
+    });
+    effect = e;
+  }
+  function shotFrame(dt) {
+    if (shot.playing) { shot.t += dt; if (shot.t >= CYCLE) shot.t = 0; }
+    var t = shot.t, since = t - LAUNCH, tick = Math.max(0, since * TPS), flying = since >= 0 && tick < PATH.length - 1, burst = tick >= PATH.length - 1 && since >= 0, ab = burst ? since - FLIGHT : -1;
+    // the shooter walks at half speed while guiding, and stands before and after
+    var walked = Math.min(tick, PATH.length - 1) * 0.108;
+    shooter.position.set(0, 0, (since >= 0 ? walked : 0) * U);
+    if (since >= 0 && since < 0.3) held.rotation.x = -0.15 * (1 - since / 0.3); else held.rotation.x = 0;
+    // the rocket
+    rocketG.visible = flying;
+    var i0 = Math.min(PATH.length - 2, Math.floor(tick)), fr = tick - i0, a0 = PATH[i0], a1 = PATH[i0 + 1];
+    if (flying) { rocketG.position.set((a0.p[0] + (a1.p[0] - a0.p[0]) * fr) * U, 1.5 * U, (a0.p[1] + (a1.p[1] - a0.p[1]) * fr) * U); rocketG.rotation.y = a0.a + (a1.a - a0.a) * fr; }
+    smoke.forEach(function (sm, k) {
+      var back = k * 0.5, tt = tick - back; sm.visible = since >= 0 && tt >= 0 && tt <= PATH.length - 1 && (tick - tt) < 14 && ab < 2.5;
+      if (!sm.visible) return; var j = Math.min(PATH.length - 2, Math.floor(tt)), f2 = tt - j, q0 = PATH[j], q1 = PATH[j + 1], age = tick - tt;
+      sm.position.set((q0.p[0] + (q1.p[0] - q0.p[0]) * f2) * U, 1.5 * U + age * 0.35, (q0.p[1] + (q1.p[1] - q0.p[1]) * f2) * U); sm.scale.setScalar(0.6 + age * 0.12); sm.material.opacity = Math.max(0, 0.55 - age * 0.04);
+    });
+    // the guide beam, from the launcher's eye box to the aim point, while the rocket flies
+    var aim = PATH[Math.min(PATH.length - 1, Math.floor(tick))].aim, sx = 1.2 * U, sy = 1.7 * U, sz = shooter.position.z + 0.6 * U;
+    beamM.visible = aimDot.visible = since >= 0 && !burst;
+    if (beamM.visible) {
+      var ex = aim[0] * U, ey = 1.4 * U, ez = aim[1] * U - 0.6 * U, len = Math.sqrt((ex - sx) * (ex - sx) + (ey - sy) * (ey - sy) + (ez - sz) * (ez - sz));
+      beamM.position.set((sx + ex) / 2, (sy + ey) / 2, (sz + ez) / 2); beamM.scale.z = len; beamM.lookAt(ex, ey, ez); aimDot.position.set(ex, ey, ez);
+      beamMat.opacity = 0.4 + 0.3 * Math.abs(Math.sin(t * 6));
+      place(tags.guide, ex, ey + 14, ez, tick < SWING[0] ? 'aim: the wall' : (tick < SWING[1] ? 'swing the aim left' : 'aim: the hut'));
+      place(tags.walk, 0, 30, shooter.position.z, 'guiding: walks at half speed');
+    } else { hide(tags.guide); hide(tags.walk); }
+    // the burst: the camera eases in towards the hut
+    aimCam(ab >= 0 ? ease(ab / 0.7) * (ab < 3.1 ? 1 : Math.max(0, 1 - (ab - 3.1) / 0.5)) : 0);
+    var e = effect, Rb = e.R;
+    flash.forEach(function (fm, k) { fm.visible = ab >= 0 && ab < 0.7; if (fm.visible) { var r = (0.4 + Rb * ease(ab / 0.5)) * U * (0.85 + 0.15 * hash(k, 2, 2)); fm.position.set(BURST[0] * U + fm.userData.d.x * r, BURST[1] * U + fm.userData.d.y * r, BURST[2] * U + fm.userData.d.z * r); fm.material.opacity = Math.max(0, 1 - ab / 0.7); } });
+    ringCubes.forEach(function (rm, k) { rm.visible = ab >= 0 && ab < 1.5; if (rm.visible) { var an = k / ringCubes.length * Math.PI * 2; rm.position.set((BURST[0] + Math.cos(an) * Rb) * U, 0.4, (BURST[2] + Math.sin(an) * Rb) * U); rm.material.opacity = Math.max(0, 1 - ab / 1.5); } });
+    if (ab >= 0 && ab < 1.5) place(tags.radius, (BURST[0] - Rb) * U, 10, BURST[2] * U, 'radius ' + Rb + ' blocks (' + ['Normal', 'Rare', 'Epic', 'S'][shot.roll] + ')'); else hide(tags.radius);
+    var brokenSet = {}; e.broken.forEach(function (b) { brokenSet[b.i] = b.d; });
+    blockMeshes.forEach(function (m, i) { m.visible = !(ab >= 0 && brokenSet[i] != null && ab >= brokenSet[i] * 0.04); });
+    drops.forEach(function (dm, i) {
+      var d = brokenSet[i]; dm.visible = ab >= 0 && d != null && ab >= d * 0.04; if (!dm.visible) return;
+      var bl = BLOCKS[i], a = ab - d * 0.04, ox = bl[0] + 0.5 - BURST[0], oz = bl[2] + 0.5 - BURST[2], h = Math.sqrt(ox * ox + oz * oz) || 1, out = 0.6 + 1.4 * ease(a / 0.6);
+      dm.position.set((bl[0] + 0.5 + ox / h * out) * U, Math.max(1.3, (bl[1] + 0.5) * U + 14 * a - 40 * a * a) + (a > 0.8 ? Math.sin(t * 3 + i) * 0.6 : 0), (bl[2] + 0.5 + oz / h * out) * U); dm.rotation.y = t * 1.5 + i;
+    });
+    cracks.forEach(function (c, i) { c.visible = ab >= 0 && (e.cracked.indexOf(i) >= 0 || e.spared.indexOf(i) >= 0); c.material.opacity = shot.war === 1 ? 0.7 : 0.45; });
+    TARGETS.forEach(function (tg, k) {
+      var pe = e.people[k], tg2 = tags['t' + k], kb2 = tags['kb' + k];
+      if (ab >= 0 && pe) {
+        var a = ease(ab / 0.45), hop = Math.max(0, Math.sin(Math.min(1, ab / 0.45) * Math.PI)) * 6;
+        tg.g.position.set((tg.home[0] + pe.dir[0] * pe.kb * a) * U, hop, (tg.home[1] + pe.dir[1] * pe.kb * a) * U);
+        if (ab < 2.6) { place(tg2, tg.g.position.x, 24, tg.g.position.z, pe.dmg.toFixed(1)); place(kb2, tg.g.position.x, 33, tg.g.position.z, 'pushed ' + pe.kb.toFixed(1) + ' blocks'); } else { hide(tg2); hide(kb2); }
+      } else { tg.g.position.set(tg.home[0] * U, 0, tg.home[1] * U); hide(tg2); hide(kb2); }
+    });
+    if (ab >= 0.3 && ab < 3.2) {
+      place(tags.broke, (BURST[0] + 2) * U, 30, (BURST[2] - 3) * U, e.broken.length + ' blocks broken, ' + e.broken.length + ' dropped');
+      if (e.cracked.length) place(tags.obs, 13.5 * U, 26, 26.5 * U, shot.war === 1 ? 'obsidian: cracked deep, holds' : 'obsidian: cracked, holds'); else hide(tags.obs);
+      if (e.spared.length) place(tags.chest, 9.5 * U, 16, 28.5 * U, 'chest: holds'); else hide(tags.chest);
+      if (e.totem) place(tags.totem, 12.5 * U, 30, 30.5 * U, 'totem: never touched'); else hide(tags.totem);
+    } else { hide(tags.broke); hide(tags.obs); hide(tags.chest); hide(tags.totem); }
+    shotR.render(shotScene, shotCam);
+  }
+  function caption() {
+    var R = ROLLS[shot.roll][1], w = ['a Standard', 'a Breacher', 'a Frag'][shot.war];
+    document.querySelector('[data-shotcap]').textContent = 'The shooter aims at the wall and fires, then swings the aim left to the hut beyond it while holding the trigger, walking on at half speed. The rocket, one block a tick, bends towards the new aim at no more than four degrees a tick, rounds the wall\'s end and meets the hut\'s planks ' + (PATH.length - 1) + ' ticks after launch. With ' + w + ' warhead and ' + ['a Normal', 'a Rare', 'an Epic', 'an S'][shot.roll] + ' roll the blast reaches ' + R + ' blocks: full damage (16 at Tier I' + (shot.war === 1 ? ', less 15 %' : shot.war === 2 ? ', and 30 % more' : '') + ') within one block, falling to a quarter at the edge; everyone caught is thrown away from it, 3.5 blocks at the centre down to 1 at the edge. Planks, stone and cobblestone in reach are broken and every one drops; obsidian is too hard and only cracks; the chest holds things and is spared; a Shatter Totem is never touched. Region Guard is asked for the shooter at each block and player.';
+  }
+
+  function buttons(key, labels, get, set, titles) {
+    var h = document.querySelector('[data-g="' + key + '"]');
+    labels.forEach(function (label, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.id = key + '-' + i; b.textContent = label; if (titles) b.title = titles[i];
+      b.addEventListener('click', function () { set(i); sync(); rebuildAll(); });
+      h.appendChild(b);
+    });
+    return function () { Array.prototype.forEach.call(h.querySelectorAll('button'), function (b, i) { b.setAttribute('aria-pressed', String(get() === i)); }); };
+  }
+  function rebuildAll() { rebuildStage(); rebuildEye(); buildHeld(); buildRocket(); work(); caption(); }
+  var syncs = [
+    buttons('show', ['ON THE SHOULDER', 'ACROSS THE BACK', 'ALONE'], function () { return state.show; }, function (i) { state.show = i; }),
+    buttons('war', WARHEADS, function () { return state.war; }, function (i) { state.war = i; }),
+    buttons('bar', BARRELS, function () { return state.bar; }, function (i) { state.bar = i; }),
+    buttons('left', ['4', '3', '2', '1', '0'], function () { return 4 - state.left; }, function (i) { state.left = 4 - i; }),
+    buttons('set', SETS.map(function (s) { return s.name; }), function () { return state.set; }, function (i) { state.set = i; }, SETS.map(function (s) { return s.title; })),
+    buttons('tier', ROMAN, function () { return state.tier; }, function (i) { state.tier = i; }),
+    buttons('spin', ['ON', 'OFF'], function () { return state.spin ? 0 : 1; }, function (i) { state.spin = i === 0; }),
+    buttons('roll', ROLLS.map(function (r) { return r[0] + ' ' + r[1]; }), function () { return shot.roll; }, function (i) { shot.roll = i; shot.t = 0; shot.playing = true; }),
+    buttons('swar', WARHEADS, function () { return shot.war; }, function (i) { shot.war = i; shot.t = 0; shot.playing = true; }),
+    buttons('play', ['PLAY', 'PAUSE'], function () { return shot.playing ? 0 : 1; }, function (i) { shot.playing = i === 0; })
+  ];
+  function sync() { syncs.forEach(function (f) { f(); }); }
+  if (!shot.playing) shot.t = LAUNCH + FLIGHT + 0.5;
+  sync(); rebuildAll();
+  var last = performance.now();
+  function loop(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (state.spin && !st.dragging) st.yaw += dt * 0.5; stHolder.rotation.y = st.yaw; stR.render(stScene, stCam);
+    eyeR.render(eyeScene, eyeCam); shotFrame(dt); requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>

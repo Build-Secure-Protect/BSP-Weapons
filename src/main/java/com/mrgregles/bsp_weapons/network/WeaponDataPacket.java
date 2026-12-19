@@ -114,6 +114,9 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             buf.writeBoolean(p.overheat() != null);
             if (p.overheat() != null) { buf.writeDouble(p.overheat().coolSeconds()); buf.writeVarInt(p.overheat().lockTicks()); buf.writeVarInt(p.overheat().wear()); }
             buf.writeBoolean(p.slung());
+            buf.writeBoolean(p.blast() != null);
+            if (p.blast() != null) for (double r : p.blast().radius()) buf.writeDouble(r);
+            buf.writeBoolean(p.roundsOnly());
         }
         buf.writeVarInt(catalysts.size());
         for (Catalyst c : catalysts.values()) {
@@ -197,7 +200,8 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             java.util.List<PartKind> slots = new java.util.ArrayList<>();
             for (int j = 0; j < sc; j++) {
                 PartKind k = PartKind.values()[Math.min(PartKind.values().length - 1, Math.max(0, buf.readByte()))];
-                if (k != PartKind.CORE && !slots.contains(k)) slots.add(k);
+                boolean shared = (k == PartKind.WARHEAD && slots.contains(PartKind.OPTIC)) || (k == PartKind.OPTIC && slots.contains(PartKind.WARHEAD)); // one slot holds either
+                if (k != PartKind.CORE && !slots.contains(k) && !shared) slots.add(k);
             }
             Sheet base = new Sheet();
             for (Stat s : Stat.values()) base.set(s, buf.readDouble());
@@ -232,10 +236,17 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
                 if (cool >= 0.1 && cool <= 600 && lock >= 1 && lock <= Pattern.Overheat.MAX_LOCK_TICKS && wear >= 0 && wear <= 1000) overheat = new Pattern.Overheat(cool, lock, wear);
             }
             boolean slung = buf.readBoolean();
+            Pattern.Blast blast = null;
+            if (buf.readBoolean()) {
+                java.util.List<Double> radius = new java.util.ArrayList<>();
+                for (int r = 0; r < com.mrgregles.bsp_weapons.parts.Rarity.values().length; r++) radius.add(buf.readDouble());
+                if (radius.stream().allMatch(r -> r >= 0 && r <= Pattern.Blast.MAX_RADIUS)) blast = new Pattern.Blast(radius);
+            }
+            boolean roundsOnly = buf.readBoolean();
             patterns.put(id, new Pattern(id, kind, slots, base, signature, Double.isNaN(shotHeat) ? 0 : Math.max(0, Math.min(1000, shotHeat)),
                     Double.isNaN(shotWear) ? 0 : Math.max(0, Math.min(100, shotWear)),
                     Double.isNaN(hipSpread) ? 1 : Math.max(1, Math.min(100, hipSpread)), automatic, muzzles,
-                    growth > 0 && growth <= 1 ? growth : 1, round, through, passLoss, earlyShot, shove, kick, noSprint, damageType, stockRounds, shoulder, damageCap, chargeInWait, pulse, overheat, slung));
+                    growth > 0 && growth <= 1 ? growth : 1, round, through, passLoss, earlyShot, shove, kick, noSprint, damageType, stockRounds, shoulder, damageCap, chargeInWait, pulse, overheat, slung, blast, roundsOnly));
         }
         Map<ResourceLocation, Catalyst> catalysts = new HashMap<>();
         int cn = Math.min(MAX_ENTRIES, buf.readVarInt());

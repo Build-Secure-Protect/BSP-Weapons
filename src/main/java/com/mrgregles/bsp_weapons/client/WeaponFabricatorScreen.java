@@ -271,6 +271,8 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
     private static String glyphOfNeed(Need need) {
         String path = need.id().getPath();
         if (!need.tag() && path.equals("blank_engram")) return "slate";
+        if (!need.tag() && path.equals("rocket_casing")) return "round";
+        if (!need.tag() && path.equals("blast_powder")) return "dust";
         if (path.startsWith("gems/")) return "gem";
         if (path.startsWith("dusts/")) return "dust";
         return "ingot";
@@ -310,6 +312,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
             case GRIP -> "grip";
             case OPTIC -> "optic";
             case STOCK -> "stock";
+            case WARHEAD -> "round";
             default -> "core";
         };
     }
@@ -332,7 +335,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         if (stack.getItem() instanceof EngramItem) return new Glyph("engram", GLYPH_METAL);
         if (stack.getItem() instanceof CoreItem) return new Glyph("core", 0xFF000000 | CoreItem.colourOf(stack));
         if (stack.getItem() instanceof CatalystItem) return new Glyph("catalyst", 0xFF000000 | CatalystItem.colourOf(stack));
-        if (stack.is(ModItems.ENERGY_ROUND.get()) || stack.is(ModItems.HEAVY_SLUG.get())) return new Glyph("round", GLYPH_METAL);
+        if (stack.is(ModItems.ENERGY_ROUND.get()) || stack.is(ModItems.HEAVY_SLUG.get()) || stack.is(ModItems.BLAST_ROCKET.get())) return new Glyph("round", GLYPH_METAL);
         return new Glyph("ingot", GLYPH_METAL);
     }
 

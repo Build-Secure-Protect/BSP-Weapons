@@ -10,11 +10,13 @@ public enum Stat {
     DAMAGE(false), PIERCING(false), RANGE(false), FIRE_RATE(false), CHARGE_TIME(true), CAPACITY(false), RECHARGE(true),
     SPREAD(true), ZOOM(false), HEAT_CAP(false), BLOCK_DAMAGE(false), RICOCHETS(false), DURABILITY(false),
     /** An EMP class's own (D377, D382, D404): seconds of Disruption, the percentage of energy drained, the burst's reach in blocks, the ball's blocks a tick. */
-    DISRUPTION(false), DRAIN(false), BURST(false), SHOT_SPEED(false);
+    DISRUPTION(false), DRAIN(false), BURST(false), SHOT_SPEED(false),
+    /** A launcher's (D522, D539): the blocks its blast reaches, set by the weapon's roll and changed by its parts. */
+    BLAST_RADIUS(false);
 
     /** Whether a core's tier and a roll leave this stat alone: a share or a size that parts and chips alone change, or one a class grows by its own rule. */
     public boolean fixed() {
-        return this == PIERCING || this == DISRUPTION || this == DRAIN || this == BURST || this == SHOT_SPEED;
+        return this == PIERCING || this == DISRUPTION || this == DRAIN || this == BURST || this == SHOT_SPEED || this == BLAST_RADIUS;
     }
 
     public final boolean lowerIsBetter;

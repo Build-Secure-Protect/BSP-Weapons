@@ -30,7 +30,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** The mod's items: one part item per part type, the Weapon Core, the engrams and the Blank Engram, the catalysts, the round, the Augment Chip, the machines, and the BSP-Weapons creative tab. */
+/** The mod's items: one part item per part type, the Weapon Core, the engrams and the Blank Engram, the catalysts, the rounds, the Augment Chip, the machines, and the BSP-Weapons creative tab. */
 public final class ModItems {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, BspWeapons.MODID);
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, BspWeapons.MODID);
@@ -39,15 +39,17 @@ public final class ModItems {
     public static final String[][] PART_TYPES = {
             {"focused_barrel", "BARREL"}, {"scatter_barrel", "BARREL"}, {"thermal_barrel", "BARREL"}, {"pulse_barrel", "BARREL"},
             {"longshot_rails", "BARREL"}, {"snap_rails", "BARREL"}, {"breach_head", "BARREL"}, {"skewer_head", "BARREL"}, {"flood_cage", "BARREL"}, {"needle_coil", "BARREL"},
+            {"wide_bore", "BARREL"}, {"long_tube", "BARREL"},
             {"energy_cell", "CELL"}, {"overcharge_cell", "CELL"}, {"magazine", "CELL"}, {"emp_cell", "CELL"},
             {"standard_grip", "GRIP"}, {"light_grip", "GRIP"}, {"heavy_grip", "GRIP"},
             {"iron_sight", "OPTIC"}, {"scope", "OPTIC"}, {"holo_sight", "OPTIC"}, {"long_scope", "OPTIC"},
-            {"compact_stock", "STOCK"}, {"skeleton_stock", "STOCK"}, {"braced_stock", "STOCK"}
+            {"compact_stock", "STOCK"}, {"skeleton_stock", "STOCK"}, {"braced_stock", "STOCK"},
+            {"standard_warhead", "WARHEAD"}, {"breacher_warhead", "WARHEAD"}, {"frag_warhead", "WARHEAD"}
     };
     public static final List<RegistryObject<PartItem>> PARTS;
     public static final RegistryObject<CoreItem> WEAPON_CORE = ITEMS.register("weapon_core", () -> new CoreItem(new Item.Properties().stacksTo(16)));
     /** The weapon classes that are items, with their engrams; each name is a pattern data file and a weapon model. */
-    public static final String[] WEAPONS = {"laser_pistol", "pulse_repeater_rifle", "longshot_lance", "mag_driver", "arc_disruptor"};
+    public static final String[] WEAPONS = {"laser_pistol", "pulse_repeater_rifle", "longshot_lance", "mag_driver", "arc_disruptor", "siege_launcher"};
     public static final String[] CATALYSTS = {"lapis_catalyst", "magnatite_catalyst", "illyrium_catalyst", "allthemodium_catalyst"};
     public static final List<RegistryObject<WeaponItem>> WEAPON_ITEMS;
     public static final List<RegistryObject<EngramItem>> ENGRAMS;
@@ -66,6 +68,26 @@ public final class ModItems {
         @Override
         public void appendHoverText(net.minecraft.world.item.ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
             lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".heavy_slug").withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    });
+    /** The round the Siege Launcher loads (D521): four to a drum. */
+    public static final RegistryObject<Item> BLAST_ROCKET = ITEMS.register("blast_rocket", () -> new Item(new Item.Properties().stacksTo(16)) {
+        @Override
+        public void appendHoverText(net.minecraft.world.item.ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+            lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".blast_rocket").withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    });
+    /** What a Blast Rocket is made of (D551, D555, D556): a casing from the crafting table, filled with Blast Powder at the Weapon Fabricator. */
+    public static final RegistryObject<Item> ROCKET_CASING = ITEMS.register("rocket_casing", () -> new Item(new Item.Properties()) {
+        @Override
+        public void appendHoverText(net.minecraft.world.item.ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+            lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".rocket_casing").withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    });
+    public static final RegistryObject<Item> BLAST_POWDER = ITEMS.register("blast_powder", () -> new Item(new Item.Properties()) {
+        @Override
+        public void appendHoverText(net.minecraft.world.item.ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+            lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".blast_powder").withStyle(net.minecraft.ChatFormatting.GRAY));
         }
     });
     /** The Arc Grenade (D449 to D463): an EMP thrown by hand, four to a slot, made at the Weapon Fabricator and used up. */
@@ -141,6 +163,9 @@ public final class ModItems {
                     for (RegistryObject<CatalystItem> c : CATALYST_ITEMS) output.accept(c.get());
                     output.accept(ENERGY_ROUND.get());
                     output.accept(HEAVY_SLUG.get());
+                    output.accept(ROCKET_CASING.get());
+                    output.accept(BLAST_POWDER.get());
+                    output.accept(BLAST_ROCKET.get());
                     output.accept(ARC_GRENADE.get());
                     // one chip per available augment (D73), Normal roll, in id order
                     WeaponData.augments().values().stream().filter(Augment::available).sorted(java.util.Comparator.comparing(a -> a.id().toString()))

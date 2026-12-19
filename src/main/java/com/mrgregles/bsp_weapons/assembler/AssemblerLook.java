@@ -88,7 +88,7 @@ public final class AssemblerLook {
                 case BARREL -> new Vec3(1.5, 3.5, 23);
                 case CELL -> new Vec3(1.5, -1.5, -4);
                 case GRIP -> new Vec3(1.5, -4, -25);
-                case OPTIC -> new Vec3(-3, 6.5, -9);
+                case OPTIC, WARHEAD -> new Vec3(-3, 6.5, -9);
                 case STOCK -> new Vec3(1.5, 1.5, -33.5);
             };
         }
@@ -100,7 +100,7 @@ public final class AssemblerLook {
                 case BARREL -> new Vec3(-3.5, 11.5, 27.5);
                 case CELL -> new Vec3(-3.5, -5.5, -50.5);
                 case GRIP -> new Vec3(-3.5, -1.5, 5.5);
-                case OPTIC -> new Vec3(8, 18.5, 8.5);
+                case OPTIC, WARHEAD -> new Vec3(8, 18.5, 8.5);
                 case STOCK -> new Vec3(-3.5, 4.5, -42.5);
             };
         }
@@ -112,7 +112,7 @@ public final class AssemblerLook {
                 case BARREL -> new Vec3(0, 1.5, 13.5);
                 case CELL -> new Vec3(0, -5.5, -10.5);
                 case GRIP -> new Vec3(0, -5.5, -25.5);
-                case OPTIC -> new Vec3(0, 7, -7);
+                case OPTIC, WARHEAD -> new Vec3(0, 7, -7);
                 case STOCK -> new Vec3(0, 0, -33.5);
             };
         }
@@ -122,7 +122,7 @@ public final class AssemblerLook {
             case BARREL -> new Vec3(0, 2.5, 22);
             case CELL -> new Vec3(0, -4, 2.5);
             case GRIP -> new Vec3(0, -5, -15);
-            case OPTIC -> new Vec3(0, 8, -12);
+            case OPTIC, WARHEAD -> new Vec3(0, 8, -12);
             case STOCK -> new Vec3(0, 0.5, -24.5);
         };
     }
@@ -134,7 +134,7 @@ public final class AssemblerLook {
             case BARREL -> new Vec3(0, 2, 13.5);
             case CELL -> new Vec3(0, -4, -11);
             case GRIP -> new Vec3(0, -6, -16);
-            case OPTIC -> new Vec3(0, 7, -12);
+            case OPTIC, WARHEAD -> new Vec3(0, 7, -12);
             case STOCK -> new Vec3(0, 1, -16); // the pistol has none; a weapon that has one has its own places
         };
     }

@@ -16,11 +16,13 @@
     "bsp_weapons:longshot_lance_engram",
     "bsp_weapons:mag_driver_engram",
     "bsp_weapons:arc_disruptor_engram",
+    "bsp_weapons:siege_launcher_engram",
     "bsp_weapons:arc_grenade_engram"
   ],
   "weights": [
     2,
     1,
+    0,
     0,
     0,
     0,

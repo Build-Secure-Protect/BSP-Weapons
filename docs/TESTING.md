@@ -1185,3 +1185,27 @@ Headless: 260 required GameTests in all, four more (`a_lance_through_lava_primes
 - [ ] Fire a Laser Pistol, a Pulse Repeater Rifle, a Mag Driver, a Longshot Lance and an Arc Disruptor along a lava pool at least seven blocks long (a slug covers six blocks a tick) at TNT, an unlit campfire and a candle standing more than three blocks past the lava's end (lava can set flammable blocks nearer than that alight by itself): nothing is primed or lit, and no shot is drawn burning as it leaves the lava.
 - [ ] Throw an Arc Grenade through fire burning on netherrack onto TNT at least four blocks beyond it (fire nearer than that can spread to the TNT by itself): it lands, bursts as ever and primes nothing.
 - [ ] A Flame-enchanted bow's arrow still primes the same TNT, as in plain Minecraft.
+
+## 2026-12-19: the Siege Launcher's parts and data (unreleased)
+
+Headless: 268 required GameTests in all, eight more in `LauncherDataGameTests`:
+- the class (slots with a warhead in the optic's place, rounds, shoulder, no sprint, steel Engram) and the packet that tells clients of its blast and cell rule;
+- the Blast radius by roll and barrel, untouched by the Core's tier and a part's roll, and the drum of four whatever the parts and the tier, while the Range grows with the tier;
+- the warheads' Damage and Block damage, the Frag's gain whole, and the ceiling of 40;
+- an energy cell and the Extended Cell refused, while the Mag Driver still takes both; a class with both an optic and a warhead refused;
+- a warhead in the optic's slot, assembled and taken apart;
+- the Rocket Casing's and Blast Powder's crafting recipes; at the Fabricator, the casing in MATERIAL alone, the powder in the second slot alone, TNT in neither, and two rockets made from two of each; the warheads and the Engram;
+- a launcher that fires nothing and spends nothing until its rocket exists;
+- the PLAN tab offering a launcher the Magazine alone, dropping an Energy Cell when a plan switches to it, and its card showing the Blast radius.
+
+Each fails with its rule taken out. Counts in six older tests follow the new items, and the model and seat checks list the launcher's items, parts and frame as still to be drawn (they fail if one is drawn while still listed). The dev build runs on BSP-Region Guard 0.11.2. Not seen in a client.
+
+Until its rocket, blast, model and icons are built, the Siege Launcher, its Engram, the Blast Rocket, the Rocket Casing, Blast Powder and its five parts show the game's missing-model look, its PLAN tab draws no weapon, its warhead's slot is labelled OPTIC, and it does not fire. The Fabricator lists its Engram only where some mod adds steel; without one its Blast Rocket job is listed but no Rocket Casing can be crafted.
+
+- [ ] The creative tab lists the Siege Launcher's Engram, the Blast Rocket, the Wide Bore, the Long Tube and the Standard, Breacher and Frag Warheads in every metal (no gem); their names and tooltips read right.
+- [ ] On a crafting table (with a mod that adds steel): four steel round a copper ingot with a redstone below make two Rocket Casings; a Charged Magnatite ingot and two gunpowder make two Blast Powder; both show in the recipe book once you hold steel or gunpowder, and in JEI.
+- [ ] At a Weapon Fabricator: a warhead of any metal costs two ingots; Rocket Casings go in MATERIAL and Blast Powder in the second slot, by hand, by shift-click and by hopper, and two of each make two Blast Rockets; a Blank Engram and eight steel make the Siege Launcher Engram.
+- [ ] At a Weapon Assembler with the Siege Launcher Engram: a warhead goes in the slot marked OPTIC, an Iron Sight there gives "An optic is no warhead."; an Energy Cell gives "A siege launcher takes only a cell that holds rounds."; with a Magazine it assembles, and its tooltip reads Blast radius 4.0 at a Normal roll (4.5 with the Wide Bore) and four rounds. At the Weapon Enhancer an Extended Cell does not fit it, and the chip's tooltip reads "Fits any weapon but the Siege Launcher". Loaded with rockets and fired, it does nothing and spends nothing.
+- [ ] The PLAN tab with the Siege Launcher Engram opens and draws no weapon, without an error; its CELL row offers the Magazine alone, and its card shows Blast radius under Block damage.
+- [ ] JEI shows the new recipes; the other weapons' tooltips are unchanged and show no Blast radius.
+- [ ] A client and a server of this build connect (network protocol 9); an older client is turned away.

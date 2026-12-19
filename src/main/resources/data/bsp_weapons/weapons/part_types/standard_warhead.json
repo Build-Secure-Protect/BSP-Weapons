@@ -1,0 +1,8 @@
+{
+  "kind": "WARHEAD",
+  "modifiers": {},
+  "classes": [
+    "bsp_weapons:siege_launcher"
+  ],
+  "cost": 2
+}

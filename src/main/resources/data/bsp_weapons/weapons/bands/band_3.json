@@ -38,6 +38,11 @@
         "percent": -6
       }
     },
+    "WARHEAD": {
+      "BLOCK_DAMAGE": {
+        "percent": 16
+      }
+    },
     "ANY": {
       "DURABILITY": {
         "flat": 140

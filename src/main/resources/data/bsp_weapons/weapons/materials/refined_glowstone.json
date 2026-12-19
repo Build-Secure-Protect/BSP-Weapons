@@ -7,7 +7,8 @@
     "CELL",
     "GRIP",
     "OPTIC",
-    "STOCK"
+    "STOCK",
+    "WARHEAD"
   ],
   "modifiers": {
     "OPTIC": {

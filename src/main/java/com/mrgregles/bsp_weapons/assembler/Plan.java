@@ -137,7 +137,8 @@ public final class Plan {
     private boolean takes(PartKind kind, ResourceLocation type, ResourceLocation material) {
         PartType t = WeaponData.partType(type);
         WeaponMaterial m = WeaponData.material(material);
-        return slots().contains(kind) && t != null && t.kind() == kind && t.allowedOn(pattern) && m != null && m.allows(kind);
+        Pattern p = WeaponData.pattern(pattern);
+        return slots().contains(kind) && t != null && t.kind() == kind && p != null && t.fits(p) && m != null && m.allows(kind);
     }
 
     /** The plan as a weapon: every part and the weapon itself at the plan's one roll (D178), no chips (D181). */
@@ -175,7 +176,8 @@ public final class Plan {
     /** The part types a slot of this pattern may take, by id. */
     public static List<PartType> typesFor(ResourceLocation pattern, PartKind kind) {
         List<PartType> out = new ArrayList<>();
-        for (PartType t : WeaponData.partTypes().values()) if (t.kind() == kind && t.allowedOn(pattern)) out.add(t);
+        Pattern p = WeaponData.pattern(pattern);
+        for (PartType t : WeaponData.partTypes().values()) if (t.kind() == kind && (p == null ? t.allowedOn(pattern) : t.fits(p))) out.add(t);
         out.sort(Comparator.comparing(t -> t.id().toString()));
         return out;
     }

@@ -131,7 +131,26 @@ public final class WeaponData {
         return new Pattern(id, kind, slots, base, signature, shotHeat, shotWear, hipSpread, automatic, muzzles, damageGrowth, round, through, passLoss, earlyShot, shove, kick, noSprint, damageType, stockRounds,
                 o.has("carry") && "shoulder".equals(o.get("carry").getAsString()),
                 o.has("damage_cap") ? Modifiers.finite(o.get("damage_cap").getAsDouble(), "damage_cap") : 0, o.has("charge_in_wait") && o.get("charge_in_wait").getAsBoolean(), pulse(o), overheat(o),
-                o.has("carry") && "back".equals(o.get("carry").getAsString()));
+                o.has("carry") && "back".equals(o.get("carry").getAsString()), blast(o),
+                roundsOnly(o));
+    }
+
+    /** A class's "cell": "rounds" for one that takes only a cell holding rounds (D529), "energy" or nothing for any cell. */
+    private static boolean roundsOnly(JsonObject o) {
+        if (!o.has("cell")) return false;
+        String cell = o.get("cell").getAsString();
+        if (!cell.equals(PartType.ROUNDS) && !cell.equals(PartType.ENERGY)) throw new IllegalArgumentException("cell must be rounds or energy, not '" + cell + "'");
+        if (cell.equals(PartType.ROUNDS) && !o.has("round")) throw new IllegalArgumentException("a class that takes only rounds names the round it loads");
+        return cell.equals(PartType.ROUNDS);
+    }
+
+    @javax.annotation.Nullable
+    private static Pattern.Blast blast(JsonObject o) {
+        if (!o.has("blast")) return null;
+        if (!o.has("round") || !"PROJECTILE".equalsIgnoreCase(o.get("kind").getAsString())) throw new IllegalArgumentException("a class whose round bursts as a blast is a projectile class and names its round");
+        java.util.List<Double> radius = new java.util.ArrayList<>();
+        for (JsonElement e : o.getAsJsonObject("blast").getAsJsonArray("radius")) radius.add(Modifiers.finite(e.getAsDouble(), "radius"));
+        return new Pattern.Blast(radius);
     }
 
     @javax.annotation.Nullable

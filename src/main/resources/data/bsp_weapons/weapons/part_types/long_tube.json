@@ -1,0 +1,18 @@
+{
+  "kind": "BARREL",
+  "modifiers": {
+    "SHOT_SPEED": {
+      "percent": 25
+    },
+    "RANGE": {
+      "percent": 25
+    },
+    "BLAST_RADIUS": {
+      "percent": -25
+    }
+  },
+  "classes": [
+    "bsp_weapons:siege_launcher"
+  ],
+  "cost": 3
+}

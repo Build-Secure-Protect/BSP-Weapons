@@ -33,7 +33,7 @@ def main():
         needed.add(f"material.{MOD}.{p.stem}")
     for p in (DATA / "part_types").glob("*.json"):
         needed.add(f"item.{MOD}.{p.stem}")
-    for stat in ("damage", "piercing", "range", "fire_rate", "charge_time", "capacity", "recharge", "spread", "zoom", "heat_cap", "block_damage", "ricochets", "durability", "disruption", "drain", "burst", "shot_speed"):
+    for stat in ("damage", "piercing", "range", "fire_rate", "charge_time", "capacity", "recharge", "spread", "zoom", "heat_cap", "block_damage", "ricochets", "durability", "disruption", "drain", "burst", "shot_speed", "blast_radius"):
         needed.add(f"stat.{MOD}.{stat}")
     for rarity in ("normal", "rare", "epic", "s"):
         needed.add(f"rarity.{MOD}.{rarity}")
@@ -44,7 +44,7 @@ def main():
     for p in (DATA / "patterns").glob("*.json"):
         needed.add(f"item.{MOD}.{p.stem}")
         needed.add(f"item.{MOD}.{p.stem}_engram")
-    for kind in ("engram", "core", "barrel", "cell", "grip", "optic", "stock", "roll", "weapon", "part", "chip_in", "repair", "material", "extra", "blank", "out"):
+    for kind in ("engram", "core", "barrel", "cell", "grip", "optic", "stock", "warhead", "roll", "weapon", "part", "chip_in", "repair", "material", "extra", "blank", "out"):
         needed.add(f"slot.{MOD}.{kind}")
     for block in ("weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "range_target", "faraday_warden"):
         needed.add(f"block.{MOD}.{block}")
@@ -54,6 +54,9 @@ def main():
         needed.add(f"effect.{MOD}.{key}")
     needed.add(f"item.{MOD}.energy_round")
     needed.add(f"item.{MOD}.heavy_slug")
+    needed.add(f"item.{MOD}.blast_rocket")
+    needed.add(f"item.{MOD}.rocket_casing")
+    needed.add(f"item.{MOD}.blast_powder")
     for shot in ("heavy_slug", "laser_bolt"):
         needed.add(f"entity.{MOD}.{shot}")  # a kill whose shooter has gone names the shot
     for key in (f"item.{MOD}.test_dummy", f"entity.{MOD}.test_dummy", f"message.{MOD}.dummy_limit", f"source.{MOD}.inFire", f"source.{MOD}.magic",
@@ -73,7 +76,7 @@ def main():
         needed.add(f"hud.{MOD}.{key}")
     # the fabricator's refusals are built as "fabricate." + MODID + "." + key from cannot("key"); part kinds as part_kind.<id>
     needed |= {f"fabricate.{MOD}.{k}" for k in re.findall(r'\bcannot\("([a-z_]+)"', every)}
-    for kind in ("core", "barrel", "cell", "grip", "optic", "stock"):
+    for kind in ("core", "barrel", "cell", "grip", "optic", "stock", "warhead"):
         needed.add(f"part_kind.{MOD}.{kind}")
     needed.add(f"item.{MOD}.blank_engram")
     # the fabricator's tabs are built as "gui." + MODID + ".fabricator.tab." + tab.id(): a prefix ending in a dot names no key itself

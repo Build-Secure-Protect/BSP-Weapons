@@ -38,6 +38,7 @@ public final class Validation {
                 if (type.kind() != part.kind()) out.add("'" + part.type() + "' is a " + type.kind().id() + ", not a " + part.kind().id() + ".");
                 if (!type.allowedOn(pattern.id())) out.add("'" + part.type() + "' does not fit a " + pattern.id().getPath().replace('_', ' ') + ".");
             }
+            if (type != null && pattern.roundsOnly() && part.kind() == PartKind.CELL && type.holdsEnergy()) out.add("A " + pattern.id().getPath().replace('_', ' ') + " takes only a cell that holds rounds.");
             WeaponMaterial material = WeaponData.material(part.material());
             if (material == null) out.add("No material '" + part.material() + "'.");
             else if (!material.allows(part.kind())) out.add("A " + part.kind().id() + " cannot be made of " + material.id().getPath().replace('_', ' ') + ".");

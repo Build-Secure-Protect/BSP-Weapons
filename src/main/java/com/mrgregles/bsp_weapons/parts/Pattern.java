@@ -28,14 +28,17 @@ import java.util.List;
  * between shots, so that the wait is the whole time from one full shot to the next (D362); {@code pulse} is named by a
  * class whose shot is a ball that bursts (D377), none for a lance or a slug; {@code overheat} by a class with a cooling
  * and an overheat of its own (D406), none for the config's; {@code slung} classes are held in the hands like any
- * weapon and hang across the back while they are in the hotbar and out of the hands (D395).
+ * weapon and hang across the back while they are in the hotbar and out of the hands (D395). {@code blast} is named by a
+ * class whose shot bursts as a blast (D522), none for every other; {@code roundsOnly} classes take only a Cell that holds rounds
+ * (D529), every other any Cell.
  */
 public record Pattern(ResourceLocation id, WeaponKind kind, List<PartKind> slots, Sheet base, @Nullable Need signature,
                       double shotHeat, double shotWear, double hipSpread, boolean automatic, int muzzles,
                       double damageGrowth, @Nullable ResourceLocation round, int through, double passLoss,
                       double earlyShot, double shove, double kick, boolean noSprint,
                       @Nullable ResourceLocation damageType, double stockRounds, boolean shoulder,
-                      double damageCap, boolean chargeInWait, @Nullable Pulse pulse, @Nullable Overheat overheat, boolean slung) {
+                      double damageCap, boolean chargeInWait, @Nullable Pulse pulse, @Nullable Overheat overheat, boolean slung,
+                      @Nullable Blast blast, boolean roundsOnly) {
 
     /** Whether a weapon of this class hangs across its carrier's back while it waits in the hotbar: a shoulder class or a slung one. */
     public boolean onBack() {
@@ -74,6 +77,36 @@ public record Pattern(ResourceLocation id, WeaponKind kind, List<PartKind> slots
         }
     }
 
+    /**
+     * A class whose shot bursts as a blast (D522, D539): {@code radius} is the blocks it reaches for each roll, Normal, Rare, Epic and S,
+     * before its parts; no part takes it past {@link #MAX_RADIUS}. Its round flies until it has gone its Range (D554), and its Capacity
+     * is its pattern's whatever else it has (D552): the drum's chambers.
+     */
+    public record Blast(List<Double> radius) {
+        public static final double MAX_RADIUS = 8;
+
+        public Blast {
+            if (radius == null || radius.size() != Rarity.values().length) throw new IllegalArgumentException("blast radius must give one figure for each of the " + Rarity.values().length + " rolls");
+            for (Double r : radius) if (r == null || Double.isNaN(r) || r < 0 || r > MAX_RADIUS) throw new IllegalArgumentException("blast radius must be 0 to " + MAX_RADIUS + ", not " + r);
+            radius = List.copyOf(radius);
+        }
+
+        /** The blocks the blast reaches for a roll, before the parts. */
+        public double radius(Rarity roll) {
+            return radius.get(roll.ordinal());
+        }
+    }
+
+    /** A class with no blast, that takes any Cell. */
+    public Pattern(ResourceLocation id, WeaponKind kind, List<PartKind> slots, Sheet base, @Nullable Need signature,
+                   double shotHeat, double shotWear, double hipSpread, boolean automatic, int muzzles,
+                   double damageGrowth, @Nullable ResourceLocation round, int through, double passLoss,
+                   double earlyShot, double shove, double kick, boolean noSprint,
+                   @Nullable ResourceLocation damageType, double stockRounds, boolean shoulder,
+                   double damageCap, boolean chargeInWait, @Nullable Pulse pulse, @Nullable Overheat overheat, boolean slung) {
+        this(id, kind, slots, base, signature, shotHeat, shotWear, hipSpread, automatic, muzzles, damageGrowth, round, through, passLoss, earlyShot, shove, kick, noSprint, damageType, stockRounds, shoulder, damageCap, chargeInWait, pulse, overheat, slung, null, false);
+    }
+
     /** A class that does not hang across the back unless it is a shoulder class. */
     public Pattern(ResourceLocation id, WeaponKind kind, List<PartKind> slots, Sheet base, @Nullable Need signature,
                    double shotHeat, double shotWear, double hipSpread, boolean automatic, int muzzles,
@@ -95,6 +128,7 @@ public record Pattern(ResourceLocation id, WeaponKind kind, List<PartKind> slots
     public Pattern {
         if (slots.contains(PartKind.CORE)) throw new IllegalArgumentException(id + ": the Core is every pattern's first slot and is not listed");
         for (PartKind k : slots) if (slots.indexOf(k) != slots.lastIndexOf(k)) throw new IllegalArgumentException(id + ": slot " + k + " listed twice");
+        if (slots.contains(PartKind.OPTIC) && slots.contains(PartKind.WARHEAD)) throw new IllegalArgumentException(id + ": a warhead takes the optic's place, so no class has both");
         slots = List.copyOf(slots);
         if (Double.isNaN(shotHeat) || shotHeat < 0 || shotHeat > 1000) throw new IllegalArgumentException(id + ": shot_heat must be 0 to 1000, not " + shotHeat);
         if (Double.isNaN(shotWear) || shotWear < 0 || shotWear > 100) throw new IllegalArgumentException(id + ": shot_wear must be 0 to 100, not " + shotWear);

@@ -29,6 +29,7 @@ public final class StatBars {
             case DRAIN -> 50;
             case BURST -> 5;
             case SHOT_SPEED -> 2;
+            case BLAST_RADIUS -> 8;
         };
     }
 
