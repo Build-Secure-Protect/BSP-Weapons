@@ -281,6 +281,12 @@ public class ArcGrenadeEntity extends ThrowableItemProjectile {
         return lying() && !isRemoved();
     }
 
+    /** It never catches fire (D514), as the shots do not: one through lava or fire comes out unlit, so it primes and lights nothing where it lands. */
+    @Override
+    public boolean fireImmune() {
+        return true;
+    }
+
     /** A shot or a blow on a grenade lying on the ground sets it off at once; harm with nobody and nothing behind it (fire, a fall) does not. */
     @Override
     public boolean hurt(DamageSource source, float amount) {

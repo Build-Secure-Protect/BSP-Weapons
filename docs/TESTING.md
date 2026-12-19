@@ -1177,3 +1177,11 @@ Headless: 256 required GameTests in all, two more (`a_stopped_enhancer_refuses_i
 
 - [ ] Open a charged Weapon Enhancer with a pistol and a chip in it, and have an Arc Grenade burst beside it: every key goes dark and the status line reads "Stopped by an EMP." until the stop ends, even if power is piped in meanwhile.
 - [ ] The same with a Weapon Fabricator and a job chosen: MAKE goes dark with the same line (with no job chosen the line shows too); a job already under way stands in the screen and goes on when the stop ends. The printer in the world is not told of the stop and may run on in its look meanwhile.
+
+## 2026-12-19: shots never catch fire (unreleased)
+
+Headless: 260 required GameTests in all, four more (`a_lance_through_lava_primes_and_lights_nothing`, `a_slug_through_lava_primes_and_lights_nothing`, `an_arc_disruptor_ball_through_lava_primes_and_lights_nothing`, `an_arc_grenade_through_lava_primes_and_lights_nothing`): each shot is sent through a lava block in its path at TNT, an unlit campfire and an unlit candle; it never catches fire, it ends beside what it was sent at, and all three are left as they were. With the shots able to burn, each test fails. Not seen in a client.
+
+- [ ] Fire a Laser Pistol, a Pulse Repeater Rifle, a Mag Driver, a Longshot Lance and an Arc Disruptor along a lava pool at least seven blocks long (a slug covers six blocks a tick) at TNT, an unlit campfire and a candle standing more than three blocks past the lava's end (lava can set flammable blocks nearer than that alight by itself): nothing is primed or lit, and no shot is drawn burning as it leaves the lava.
+- [ ] Throw an Arc Grenade through fire burning on netherrack onto TNT at least four blocks beyond it (fire nearer than that can spread to the TNT by itself): it lands, bursts as ever and primes nothing.
+- [ ] A Flame-enchanted bow's arrow still primes the same TNT, as in plain Minecraft.

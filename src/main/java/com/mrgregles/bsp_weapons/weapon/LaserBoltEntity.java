@@ -312,4 +312,10 @@ public class LaserBoltEntity extends Projectile {
     public boolean isPickable() {
         return false;
     }
+
+    /** A shot never catches fire (D514): one through lava or fire comes out unlit, so it primes and lights nothing where it lands. */
+    @Override
+    public boolean fireImmune() {
+        return true;
+    }
 }
