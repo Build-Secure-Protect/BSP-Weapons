@@ -68,14 +68,20 @@ public final class AssemblerLook {
     /** The Arc Disruptor: 84 voxels with its longest stock and emitter, drawn at 0.56 model units a voxel. */
     public static final float ARC_LENGTH = 84, ARC_UNIT = 0.56f;
 
+    private static final net.minecraft.resources.ResourceLocation LAUNCHER = new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "siege_launcher");
+    /** The Siege Launcher: 183 voxels with the Long Tube, by which every one of its models is placed, drawn at 0.26 model units a voxel. */
+    public static final float LAUNCHER_LENGTH = 183, LAUNCHER_UNIT = 0.26f;
+
     /** A weapon's voxel under the dome and in the hologram as a share of the pistol's: every weapon lies as long as the pistol does. */
     public static float voxel(@javax.annotation.Nullable net.minecraft.resources.ResourceLocation pattern) {
-        return RIFLE.equals(pattern) ? PISTOL_LENGTH / RIFLE_LENGTH : LANCE.equals(pattern) ? PISTOL_LENGTH / LANCE_LENGTH : DRIVER.equals(pattern) ? PISTOL_LENGTH / DRIVER_LENGTH : ARC.equals(pattern) ? PISTOL_LENGTH / ARC_LENGTH : 1;
+        return RIFLE.equals(pattern) ? PISTOL_LENGTH / RIFLE_LENGTH : LANCE.equals(pattern) ? PISTOL_LENGTH / LANCE_LENGTH : DRIVER.equals(pattern) ? PISTOL_LENGTH / DRIVER_LENGTH : ARC.equals(pattern) ? PISTOL_LENGTH / ARC_LENGTH
+                : LAUNCHER.equals(pattern) ? PISTOL_LENGTH / LAUNCHER_LENGTH : 1;
     }
 
     /** How much the weapon's own item model is scaled to lie at {@link #voxel}: its model is drawn at fewer units a voxel than a part's. */
     public static float fit(@javax.annotation.Nullable net.minecraft.resources.ResourceLocation pattern) {
-        return RIFLE.equals(pattern) ? voxel(pattern) / RIFLE_UNIT : LANCE.equals(pattern) ? voxel(pattern) / LANCE_UNIT : DRIVER.equals(pattern) ? voxel(pattern) / DRIVER_UNIT : ARC.equals(pattern) ? voxel(pattern) / ARC_UNIT : 1;
+        return RIFLE.equals(pattern) ? voxel(pattern) / RIFLE_UNIT : LANCE.equals(pattern) ? voxel(pattern) / LANCE_UNIT : DRIVER.equals(pattern) ? voxel(pattern) / DRIVER_UNIT : ARC.equals(pattern) ? voxel(pattern) / ARC_UNIT
+                : LAUNCHER.equals(pattern) ? voxel(pattern) / LAUNCHER_UNIT : 1;
     }
 
     /** Where a part's middle lies from the weapon's middle, in that weapon's own voxels (x its width, y up, z forward). */

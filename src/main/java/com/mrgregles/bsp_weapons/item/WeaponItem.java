@@ -47,7 +47,17 @@ public class WeaponItem extends Item {
     /** The charge nodes of a weapon that has them (D244): node i is tint {@code NODE_TINT + i}, lit from the breech forward as the charge fills. */
     public static final int NODE_TINT = STOCK_TINT + 1, NODES = 5;
     /** The windows of a magazine that shows its rounds (D351): window i is tint {@code ROUND_TINT + i}, the first nearest the breech and the last to go dark. */
-    public static final int ROUND_TINT = NODE_TINT + NODES, ROUNDS = 8, SHORT_HOOK_ROUNDS = 5, TINT_COUNT = ROUND_TINT + ROUNDS;
+    public static final int ROUND_TINT = NODE_TINT + NODES, ROUNDS = 8, SHORT_HOOK_ROUNDS = 5;
+    /**
+     * The Siege Launcher's own (D542): its four strakes, bright while its holder keeps the trigger held; chamber k's cap in the
+     * Warhead's metal and its light teal while the drum holds its rocket, both dark after; the rocket in the mouth, its warhead,
+     * body, light and gold, dark while the drum is empty. Its pips are the first four windows, one a rocket.
+     */
+    public static final int STRAKE_TINT = ROUND_TINT + ROUNDS, CHAMBER_TINT = STRAKE_TINT + 1, CHAMBER_LIGHT_TINT = CHAMBER_TINT + 4, DRUM = 4,
+            LOAD_HEAD_TINT = CHAMBER_LIGHT_TINT + DRUM, LOAD_BODY_TINT = LOAD_HEAD_TINT + 1, LOAD_LIGHT_TINT = LOAD_BODY_TINT + 1, LOAD_GOLD_TINT = LOAD_LIGHT_TINT + 1, TINT_COUNT = LOAD_GOLD_TINT + 1;
+    public static final int STRAKE_DIM = 0x2E8F80, STRAKE_LIT = 0xB8FFF4, EMBER = 0xFF8A3C, LAUNCHER_TEAL = 0x19D3B0, LAUNCHER_GOLD = 0xD9B23A;
+    /** Whether whoever holds this very stack keeps its trigger held; the client supplies it, and it is false where nobody asks. */
+    public static java.util.function.Predicate<ItemStack> GUIDING_OF = stack -> false;
     /** An unlit lamp on a model that always carries its lamps. */
     public static final int LAMP_DARK = 0x14181E;
     public static final int NODE_DARK = 0x123B36, NODE_LIT = 0x7CFFE6, NODE_FULL = 0xFFD23A, PULSE_FULL = 0xD8FFF8;
@@ -121,7 +131,7 @@ public class WeaponItem extends Item {
         int capacity = sheet == null ? 0 : (int) Math.round(sheet.get(Stat.CAPACITY));
         int rounds = Math.max(0, Math.min(capacity, loaded));
         litLoaded = loaded;
-        int lit = litWindows(rounds, capacity, stockShape(stack) == 0 ? SHORT_HOOK_ROUNDS : ROUNDS);
+        int lit = launcher(stack) ? Math.min(DRUM, rounds) : litWindows(rounds, capacity, stockShape(stack) == 0 ? SHORT_HOOK_ROUNDS : ROUNDS); // the launcher's pips: one a rocket
         litTag = tag;
         litTick = now;
         litCount = lit;
@@ -190,6 +200,30 @@ public class WeaponItem extends Item {
         return barrel == null ? 0 : Math.max(0, EMITTER_SHAPES.indexOf(barrel.type().getPath()));
     }
 
+    private static final List<String> LAUNCHER_BARRELS = List.of("", "wide_bore", "long_tube");
+    private static final List<String> LAUNCHER_WARHEADS = List.of("standard_warhead", "breacher_warhead", "frag_warhead");
+
+    /** Whether the weapon's class fires a rocket that bursts as a blast: the Siege Launcher. Asked of the item's class, with no reading of its tag. */
+    public static boolean launcher(ItemStack stack) {
+        return com.mrgregles.bsp_weapons.weapon.Steering.guides(stack);
+    }
+
+    /** Which warhead a launcher carries, by its place among the shapes: 0 Standard (and any unknown), 1 Breacher, 2 Frag. */
+    public static int warheadShape(ItemStack stack) {
+        WeaponSpec spec = specOf(stack);
+        PartSpec warhead = spec == null ? null : spec.part(PartKind.WARHEAD);
+        return warhead == null ? 0 : Math.max(0, LAUNCHER_WARHEADS.indexOf(warhead.type().getPath()));
+    }
+
+    /** Which of the launcher's models is drawn (the item's "launcher" property): its barrel's shape (0 any ordinary, 1 the Wide Bore, 2 the Long Tube) times three, and its warhead's; 0 for any other weapon. */
+    public static int launcherShape(ItemStack stack) {
+        if (!launcher(stack)) return 0;
+        WeaponSpec spec = specOf(stack);
+        PartSpec barrel = spec == null ? null : spec.part(PartKind.BARREL);
+        int bar = barrel == null ? 0 : Math.max(0, LAUNCHER_BARRELS.indexOf(barrel.type().getPath()));
+        return bar * 3 + warheadShape(stack);
+    }
+
     /** Which stock the weapon's model shows: its stock type's place among the shapes, 0 for a weapon with none or one unknown. */
     public static int stockShape(ItemStack stack) {
         WeaponSpec spec = specOf(stack);
@@ -232,6 +266,18 @@ public class WeaponItem extends Item {
         }
         if (tint >= LAMP_TINT && tint < LAMP_TINT + LAMPS) return lampColour(spec, tint - LAMP_TINT);
         if (tint >= ROUND_TINT && tint < ROUND_TINT + ROUNDS) return tint - ROUND_TINT < litWindows(stack) ? NODE_LIT : NODE_DARK;
+        if (tint == STRAKE_TINT) return GUIDING_OF.test(stack) ? STRAKE_LIT : STRAKE_DIM;
+        if (tint >= CHAMBER_TINT && tint <= LOAD_GOLD_TINT) {
+            if (!launcher(stack)) return 0xFFFFFF; // no other weapon's model asks for these
+            int loaded = Firing.charge(stack);
+            if (tint < CHAMBER_LIGHT_TINT) return tint - CHAMBER_TINT < loaded ? colourOf(stack, 3) : LAMP_DARK;
+            if (tint < LOAD_HEAD_TINT) return tint - CHAMBER_LIGHT_TINT < loaded ? LAUNCHER_TEAL : LAMP_DARK;
+            if (loaded <= 0) return LAMP_DARK; // the drum is empty: a dark mouth
+            if (tint == LOAD_HEAD_TINT) return colourOf(stack, 3);
+            if (tint == LOAD_BODY_TINT) return colourOf(stack, 1);
+            if (tint == LOAD_GOLD_TINT) return LAUNCHER_GOLD;
+            return warheadShape(stack) == 2 ? EMBER : LAUNCHER_TEAL; // the Frag's ring is an ember; the Standard's tip teal
+        }
         if (tint >= NODE_TINT && tint < NODE_TINT + NODES) {
             int c = nodeColour(tint - NODE_TINT, CHARGE_OF.applyAsDouble(stack));
             com.mrgregles.bsp_weapons.parts.Pattern p = WeaponData.pattern(spec.pattern());
@@ -239,6 +285,7 @@ public class WeaponItem extends Item {
         }
         if (tint != STOCK_TINT && (tint < 0 || tint >= TINTS.length)) return 0xFFFFFF;
         PartSpec p = spec.part(tint == STOCK_TINT ? PartKind.STOCK : TINTS[tint]);
+        if (p == null && tint == 3) p = spec.part(PartKind.WARHEAD); // a launcher's warhead sits in the optic's place and takes its tint
         WeaponMaterial m = p == null ? null : WeaponData.material(p.material());
         return m == null ? PartItem.UNKNOWN_COLOUR : m.colour();
     }

@@ -21,7 +21,8 @@ import java.util.Map;
  */
 public final class ShoulderFit {
     /** {@code unit}: model units a voxel. {@code shoulder} and {@code middle}: x, y, z from the model's middle, in model units; the middle's own for a weapon with no shoulder point. {@code length} and {@code height}: the model's, in voxels. {@code depth}: the voxels from the middle point to the side that lies on the back. */
-    public record Fit(float unit, float[] shoulder, float[] middle, float length, float height, float depth) {
+    public record Fit(float unit, float[] shoulder, float[] middle, float length, float height, float depth, boolean upright, boolean mirrorLeft) {
+        /** {@code upright}: across the back it lies with its underside on the back and its top away (the Siege Launcher, D544), not on its side. {@code mirrorLeft}: on the left shoulder it is drawn mirrored, so what is outboard on the right stays outboard. */
     }
 
     /** A player is 32 pixels tall and a weapon's voxel is the Laser Pistol's in the hand: 0.27 of a pixel (D40). */
@@ -39,7 +40,8 @@ public final class ShoulderFit {
                     float unit = o.get("unit").getAsFloat();
                     float[] middle = point(o.getAsJsonArray("middle"));
                     float depth = o.has("depth") ? o.get("depth").getAsFloat() : DEPTH;
-                    if (unit > 0 && unit <= 1 && depth >= 0 && depth <= 32) FITS.put(e.getKey(), new Fit(unit, o.has("shoulder") ? point(o.getAsJsonArray("shoulder")) : middle, middle, o.get("length").getAsFloat(), o.get("height").getAsFloat(), depth));
+                    boolean upright = o.has("upright") && o.get("upright").getAsBoolean(), mirrorLeft = o.has("mirror_left") && o.get("mirror_left").getAsBoolean();
+                    if (unit > 0 && unit <= 1 && depth >= 0 && depth <= 32) FITS.put(e.getKey(), new Fit(unit, o.has("shoulder") ? point(o.getAsJsonArray("shoulder")) : middle, middle, o.get("length").getAsFloat(), o.get("height").getAsFloat(), depth, upright, mirrorLeft));
                 }
             }
         } catch (Exception e) {

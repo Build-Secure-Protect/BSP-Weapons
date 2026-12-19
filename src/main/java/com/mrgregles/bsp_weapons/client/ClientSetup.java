@@ -122,6 +122,7 @@ public final class ClientSetup {
                 net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "chips"), (stack, level, entity, seed) -> WeaponItem.lampCount(stack));
                 net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "stock"), (stack, level, entity, seed) -> WeaponItem.stockShape(stack));
                 net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "emitter"), (stack, level, entity, seed) -> WeaponItem.emitterShape(stack));
+                net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "launcher"), (stack, level, entity, seed) -> WeaponItem.launcherShape(stack));
                 // a shoulder weapon held by a player is drawn by the shoulder layer, not in the hand (D366): only one the layer does draw
                 net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "shouldered"), (stack, level, entity, seed) -> entity instanceof net.minecraft.world.entity.player.Player && WeaponItem.onShoulder(stack) ? 1 : 0);
             }
@@ -132,6 +133,13 @@ public final class ClientSetup {
             if (level == null) return 0;
             for (var player : level.players()) if (player.isUsingItem() && player.getUseItem() == stack) return WeaponItem.chargeShare(player);
             return 0;
+        };
+        // a launcher's strakes brighten while whoever holds that very launcher keeps its trigger held (D542)
+        WeaponItem.GUIDING_OF = stack -> {
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            if (level == null || !WeaponItem.launcher(stack)) return false;
+            for (var player : level.players()) if (player.isUsingItem() && player.getUseItem() == stack) return true;
+            return false;
         };
         WeaponItem.CLIENT_TIME = () -> { var level = net.minecraft.client.Minecraft.getInstance().level; return level == null ? 0 : level.getGameTime(); };
     }

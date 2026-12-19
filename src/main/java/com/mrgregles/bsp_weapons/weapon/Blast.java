@@ -124,6 +124,7 @@ public final class Blast {
         List<Entity> near = new ArrayList<>(level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r),
                 e -> e.isAlive() && !e.isSpectator() && EmpBurst.distance(at, e) <= r));
         ForgeEventFactory.onExplosionDetonate(level, explosion, near, r * 2); // every mod takes out what it protects
+        level.gameEvent(rocket, GameEvent.EXPLODE, at); // heard as an explosion is, by sculk and wardens
         java.util.Set<BlockPos> left = new java.util.HashSet<>(reached);
         for (BlockPos t : targets) if (left.contains(t)) read(level, t, at, r, rocket, shooter, damage, blockDamage); // one a mod took out reads nothing
         List<LivingEntity> hurt = hurt(level, at, r, near, rocket, shooter, damage);
@@ -136,8 +137,8 @@ public final class Blast {
         List<LivingEntity> hurt = new ArrayList<>();
         List<LivingEntity> living = new ArrayList<>();
         for (Entity e : near) if (e instanceof LivingEntity l && l.isAlive()) living.add(l);
-        // the nearest first; of things as near as each other, players first, so a crowd of animals shields nobody
-        living.sort(Comparator.<LivingEntity>comparingDouble(e -> EmpBurst.distance(at, e)).thenComparingInt(e -> e instanceof Player ? 0 : 1));
+        // players first, then the nearest: the most it hurts never runs out on creatures before it reaches a player
+        living.sort(Comparator.<LivingEntity>comparingInt(e -> e instanceof Player ? 0 : 1).thenComparingDouble(e -> EmpBurst.distance(at, e)));
         DamageSource source = Damage.blast(level, rocket, shooter);
         int tried = 0;
         for (LivingEntity target : living) {
@@ -276,7 +277,7 @@ public final class Blast {
         double d = nearest.distanceTo(at);
         Vec3 towards = at.subtract(box.getCenter());
         Direction face = Direction.getNearest(towards.x, towards.y, towards.z);
-        double block = blockDamage * share(d, r) * (shooter instanceof ServerPlayer player ? BlockDamage.miningShare(level, pos, level.getBlockState(pos), player) : 1);
+        double block = !BlockDamage.enabled() ? 0 : blockDamage * share(d, r) * (shooter instanceof ServerPlayer player ? BlockDamage.miningShare(level, pos, level.getBlockState(pos), player) : 1);
         target.blasted((float) (damage * share(d, r)), (float) block, nearest, face, shooter, rocket);
     }
 }

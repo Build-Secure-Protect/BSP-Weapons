@@ -181,6 +181,13 @@ public class RocketEntity extends LaserBoltEntity {
         if (level() instanceof net.minecraft.server.level.ServerLevel sl) blast = Blast.detonate(sl, at, radius, this, shooter(), damage(), blockDamage());
     }
 
+    /** Drawn as far as it can fly while its shooter guides it: the game would stop drawing so small a thing at nineteen blocks. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        double far = 128 * getViewScale();
+        return distance < far * far;
+    }
+
     /** A rocket is never written to disk: one in ground that stops running is gone. */
     @Override
     public boolean shouldBeSaved() {

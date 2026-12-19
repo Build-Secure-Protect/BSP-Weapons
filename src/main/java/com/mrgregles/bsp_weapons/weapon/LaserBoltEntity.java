@@ -161,7 +161,13 @@ public class LaserBoltEntity extends Projectile {
                 ended();
                 return;
             }
-            if (net.minecraftforge.event.ForgeEventFactory.onProjectileImpact(this, hit)) break;
+            var result = net.minecraftforge.event.ForgeEventFactory.onProjectileImpactResult(this, hit);
+            if (result == net.minecraftforge.event.entity.ProjectileImpactEvent.ImpactResult.SKIP_ENTITY) break; // it goes on past what a mod let it pass
+            if (result != net.minecraftforge.event.entity.ProjectileImpactEvent.ImpactResult.DEFAULT) { // a mod stopped it here: it ends where it is, doing nothing
+                level().broadcastEntityEvent(this, (byte) 3);
+                discard();
+                return;
+            }
             onHit(hit);
             if (isRemoved()) return;
             if (!(hit instanceof EntityHitResult e) || !struck.contains(e.getEntity())) break; // only a thing gone through is followed by a second look

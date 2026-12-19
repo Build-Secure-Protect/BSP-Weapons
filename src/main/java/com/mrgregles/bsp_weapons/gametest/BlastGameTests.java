@@ -50,10 +50,18 @@ public class BlastGameTests {
     /** Where a blast this test sets off is stopped, as a region forbidding such blasts would; and what a mod spares from one. */
     private static final Set<BlockPos> STOP_AT = ConcurrentHashMap.newKeySet(), SPARE_BLOCKS = ConcurrentHashMap.newKeySet();
     private static final Set<UUID> SPARE_ENTITIES = ConcurrentHashMap.newKeySet();
+    /** Blocks another mod refuses the breaking of; and the explosions heard as game events. */
+    private static final Set<BlockPos> REFUSE_BREAK = ConcurrentHashMap.newKeySet(), HEARD = ConcurrentHashMap.newKeySet();
 
     static {
         MinecraftForge.EVENT_BUS.addListener((ExplosionEvent.Start e) -> {
             if (STOP_AT.contains(BlockPos.containing(e.getExplosion().getPosition()))) e.setCanceled(true);
+        });
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.level.BlockEvent.BreakEvent e) -> {
+            if (REFUSE_BREAK.contains(e.getPos())) e.setCanceled(true);
+        });
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.VanillaGameEvent e) -> {
+            if (e.getVanillaEvent() == net.minecraft.world.level.gameevent.GameEvent.EXPLODE) HEARD.add(BlockPos.containing(e.getEventPosition()));
         });
         MinecraftForge.EVENT_BUS.addListener((ExplosionEvent.Detonate e) -> {
             e.getAffectedBlocks().removeIf(SPARE_BLOCKS::contains);
@@ -88,6 +96,19 @@ public class BlastGameTests {
         return pig;
     }
 
+    /** A step of a sequence in which anything thrown fails this test, not the whole test server. */
+    private static Runnable guarded(Runnable body) {
+        return () -> {
+            try {
+                body.run();
+            } catch (net.minecraft.gametest.framework.GameTestAssertException e) {
+                throw e;
+            } catch (RuntimeException e) {
+                throw new net.minecraft.gametest.framework.GameTestAssertException(e + (e.getStackTrace().length > 0 ? " at " + e.getStackTrace()[0] : ""));
+            }
+        };
+    }
+
     private static boolean near(double a, double b) {
         return Math.abs(a - b) < 1e-3;
     }
@@ -113,7 +134,7 @@ public class BlastGameTests {
         ServerPlayer p = player(h, new Vec3(12.5, 2, 10.2), GameType.ADVENTURE);
         net.minecraft.world.entity.decoration.ArmorStand stand = h.spawn(EntityType.ARMOR_STAND, new Vec3(12.5, 2, 14.5));
         stand.setNoGravity(true);
-        h.startSequence().thenWaitUntil(() -> h.assertTrue(inside.tickCount >= 2 && three.tickCount >= 2 && outside.tickCount >= 2, "the pigs here are ticking")).thenExecute(() -> {
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(inside.tickCount >= 2 && three.tickCount >= 2 && outside.tickCount >= 2, "the pigs here are ticking")).thenExecute(guarded(() -> {
             boolean pvp = h.getLevel().getServer().isPvpAllowed();
             h.getLevel().getServer().setPvpAllowed(true); // the test server has PvP off, and a player hurts even themselves only where it is on
             try {
@@ -137,7 +158,35 @@ public class BlastGameTests {
                 p.discard();
                 for (Pig x : List.of(inside, three, outside)) x.discard();
             }
-        }).thenSucceed();
+        })).thenSucceed();
+    }
+
+    @GameTest(template = EMPTY, batch = "launcher_blast", timeoutTicks = 100)
+    public void a_crowd_of_creatures_never_shields_a_player_from_the_blast(GameTestHelper h) {
+        TestPlayers.removeMobs(h);
+        List<Pig> crowd = new java.util.ArrayList<>();
+        for (int i = 0; i < Blast.MAX_TARGETS + 6; i++) crowd.add(pig(h, new Vec3(9.5 + i % 8, 2, 9.5 + i / 8)));
+        Vec3 burst = new Vec3(12.5, 3.5, 12.5);
+        // a player farther from the burst than every pig of the crowd, the shooter another player well away
+        ServerPlayer victim = player(h, new Vec3(12.5, 2, 6.2), GameType.SURVIVAL), shooter = player(h, new Vec3(2.5, 2, 22.5), GameType.ADVENTURE);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(crowd.stream().allMatch(c -> c.tickCount >= 2), "the crowd is ticking")).thenExecute(guarded(() -> {
+            boolean pvp = h.getLevel().getServer().isPvpAllowed();
+            h.getLevel().getServer().setPvpAllowed(true); // the test server has PvP off
+            try {
+                double far = net.minecraft.world.phys.Vec3.ZERO.length();
+                for (Pig c : crowd) far = Math.max(far, com.mrgregles.bsp_weapons.weapon.EmpBurst.distance(h.absoluteVec(burst), c));
+                h.assertTrue(com.mrgregles.bsp_weapons.weapon.EmpBurst.distance(h.absoluteVec(burst), victim) > far, "the player is the farthest of all");
+                float health = victim.getHealth();
+                Blast.Result r = Blast.detonate(h.getLevel(), h.absoluteVec(burst), 7, null, shooter, 4, 0);
+                h.assertTrue(r.hurt().contains(victim) && victim.getHealth() < health, "the player is hurt though more creatures than the most stand nearer");
+                h.assertTrue(r.hurt().size() == Blast.MAX_TARGETS, "and no more than the most in all: " + r.hurt().size());
+            } finally {
+                h.getLevel().getServer().setPvpAllowed(pvp);
+                victim.discard();
+                shooter.discard();
+                crowd.forEach(Pig::discard);
+            }
+        })).thenSucceed();
     }
 
     @GameTest(template = EMPTY, batch = "launcher_blast", timeoutTicks = 100)
@@ -146,7 +195,11 @@ public class BlastGameTests {
             ServerLevel level = h.getLevel();
             items(h).forEach(Entity::discard);
             BlockPos stone = new BlockPos(12, 5, 14), cobble = new BlockPos(12, 5, 10), planks = new BlockPos(13, 5, 12), tnt = new BlockPos(12, 7, 12),
-                    obsidian = new BlockPos(10, 5, 12), chest = new BlockPos(12, 5, 15), bedrock = new BlockPos(14, 4, 12), far = new BlockPos(12, 5, 17);
+                    obsidian = new BlockPos(10, 5, 12), chest = new BlockPos(12, 5, 15), bedrock = new BlockPos(14, 4, 12), far = new BlockPos(12, 5, 17),
+                    slab = new BlockPos(11, 5, 13), refused = new BlockPos(13, 5, 11), target = new BlockPos(14, 5, 14);
+            h.setBlock(slab, Blocks.STONE_SLAB.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, true));
+            h.setBlock(refused, Blocks.STONE);
+            h.setBlock(target, ModBlocks.RANGE_TARGET.get().defaultBlockState().setValue(RangeTargetBlock.FACING, Direction.WEST));
             h.setBlock(stone, Blocks.STONE);
             h.setBlock(cobble, Blocks.COBBLESTONE);
             h.setBlock(planks, Blocks.OAK_PLANKS);
@@ -170,10 +223,15 @@ public class BlastGameTests {
                 }
                 h.assertTrue(off.broken().isEmpty() && off.damaged().isEmpty() && h.getBlockState(stone).is(Blocks.STONE), "with weapons' block damage switched off nothing is broken or cracked");
                 h.assertTrue(!stand.isAlive(), "an armour stand is broken where its shooter may break blocks");
+                RangeTargetBlockEntity read = (RangeTargetBlockEntity) h.getBlockEntity(target);
+                h.assertTrue(read != null && read.hits() == 1 && read.blockDamage() == 0, "and a Range Target reads its hit but no block damage");
+                REFUSE_BREAK.add(h.absolutePos(refused));
                 Blast.Result r = Blast.detonate(level, h.absoluteVec(new Vec3(12.5, 5.5, 12.5)), 4, null, p, 0, 40);
                 for (BlockPos soft : List.of(stone, cobble, planks, tnt))
                     h.assertTrue(h.getBlockState(soft).isAir() && r.broken().contains(h.absolutePos(soft)), "a block of resistance up to 6 breaks in one blast: " + soft);
-                h.assertTrue(r.broken().size() == 4, "and only those: " + r.broken().size());
+                h.assertTrue(h.getBlockState(slab).is(Blocks.WATER) && r.broken().contains(h.absolutePos(slab)), "a waterlogged slab breaks and leaves its water");
+                h.assertTrue(h.getBlockState(refused).is(Blocks.STONE) && !r.broken().contains(h.absolutePos(refused)), "a stone another mod refuses the breaking of stands");
+                h.assertTrue(r.broken().size() == 5, "and only those: " + r.broken().size());
                 h.assertTrue(level.getEntitiesOfClass(PrimedTnt.class, new AABB(h.absolutePos(tnt)).inflate(3)).isEmpty(), "the TNT is not set off");
                 List<ItemEntity> dropped = items(h);
                 h.assertTrue(count(dropped, Items.COBBLESTONE) == 2 && count(dropped, Items.OAK_PLANKS) == 1 && count(dropped, Items.TNT) == 1,
@@ -187,9 +245,10 @@ public class BlastGameTests {
                 h.assertTrue(h.getBlockState(bedrock).is(Blocks.BEDROCK) && h.getBlockState(far).is(Blocks.STONE), "bedrock and the stone past the edge stand");
                 h.assertTrue(BlockDamage.hit(level, h.absolutePos(chest), 1, p) == BlockDamage.Outcome.BROKEN, "the next hit that may break the chest does");
             } finally {
+                REFUSE_BREAK.remove(h.absolutePos(refused));
                 p.discard();
                 stand.discard();
-                for (BlockPos b : List.of(stone, cobble, planks, tnt, obsidian, chest, bedrock, far)) {
+                for (BlockPos b : List.of(slab, refused, target, stone, cobble, planks, tnt, obsidian, chest, bedrock, far)) {
                     h.setBlock(b, Blocks.AIR);
                     BlockDamage.forget(level, h.absolutePos(b));
                 }
@@ -208,7 +267,7 @@ public class BlastGameTests {
         husk.setNoGravity(true);
         ServerPlayer p = player(h, new Vec3(13.5, 2, 13.5), GameType.SURVIVAL);
         h.setBlock(new BlockPos(11, 2, 12), Blocks.STONE);
-        h.startSequence().thenWaitUntil(() -> h.assertTrue(pig.tickCount >= 2 && husk.tickCount >= 2, "the pig and the husk are ticking")).thenExecute(() -> {
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(pig.tickCount >= 2 && husk.tickCount >= 2, "the pig and the husk are ticking")).thenExecute(guarded(() -> {
             try {
                 float health = p.getHealth(), huskHealth = husk.getHealth();
                 Blast.Result r = Blast.detonate(h.getLevel(), h.absoluteVec(new Vec3(12.5, 2.5, 12.5)), 4, null, null, 8, 40);
@@ -223,7 +282,7 @@ public class BlastGameTests {
                 husk.discard();
                 h.setBlock(new BlockPos(11, 2, 12), Blocks.AIR);
             }
-        }).thenSucceed();
+        })).thenSucceed();
     }
 
     @GameTest(template = EMPTY, batch = "launcher_blast", timeoutTicks = 100)
@@ -237,19 +296,20 @@ public class BlastGameTests {
         h.setBlock(stoneB, Blocks.STONE);
         ServerPlayer p = player(h, new Vec3(20.5, 2, 20.5), GameType.SURVIVAL);
         Vec3 burst = h.absoluteVec(new Vec3(7.5, 4.5, 7.5));
-        h.startSequence().thenWaitUntil(() -> h.assertTrue(a.tickCount >= 2 && b.tickCount >= 2, "the pigs are ticking")).thenExecute(() -> {
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(a.tickCount >= 2 && b.tickCount >= 2, "the pigs are ticking")).thenExecute(guarded(() -> {
             try {
                 STOP_AT.add(BlockPos.containing(burst));
                 Blast.Result stopped = Blast.detonate(h.getLevel(), burst, 3, null, p, 8, 40);
                 STOP_AT.remove(BlockPos.containing(burst));
-                h.assertTrue(stopped.stopped() && near(a.getHealth(), 100) && near(b.getHealth(), 100) && h.getBlockState(stoneA).is(Blocks.STONE) && h.getBlockState(stoneB).is(Blocks.STONE),
-                        "stopped where it goes off (a region forbidding such blasts): nothing is hurt or broken");
+                h.assertTrue(stopped.stopped() && near(a.getHealth(), 100) && near(b.getHealth(), 100) && h.getBlockState(stoneA).is(Blocks.STONE) && h.getBlockState(stoneB).is(Blocks.STONE)
+                        && !HEARD.contains(BlockPos.containing(burst)), "stopped where it goes off (a region forbidding such blasts): nothing is hurt, broken or heard");
                 SPARE_BLOCKS.add(h.absolutePos(stoneA));
                 SPARE_BLOCKS.add(h.absolutePos(target));
                 SPARE_ENTITIES.add(a.getUUID());
                 Blast.Result spared = Blast.detonate(h.getLevel(), burst, 3, null, p, 8, 40);
                 h.assertTrue(!spared.stopped() && h.getBlockState(stoneA).is(Blocks.STONE) && h.getBlockState(stoneB).isAir(), "a block a mod takes out of the blast (Fortify, a region) stands; the one beside it breaks");
                 h.assertTrue(near(a.getHealth(), 100) && b.getHealth() < 100, "and a creature it takes out is unhurt; the other is not");
+                h.assertTrue(HEARD.remove(BlockPos.containing(burst)), "the blast is heard as an explosion");
                 h.assertTrue(((RangeTargetBlockEntity) h.getBlockEntity(target)).hits() == 0, "a Range Target it takes out reads nothing");
             } finally {
                 STOP_AT.remove(BlockPos.containing(burst));
@@ -264,7 +324,7 @@ public class BlastGameTests {
                 h.setBlock(stoneB, Blocks.AIR);
                 items(h).forEach(Entity::discard);
             }
-        }).thenSucceed();
+        })).thenSucceed();
     }
 
     @GameTest(template = EMPTY, batch = "launcher_blast", timeoutTicks = 200)
@@ -282,11 +342,11 @@ public class BlastGameTests {
         ServerPlayer p = player(h, new Vec3(2.5, 2, 20.5), GameType.ADVENTURE);
         double[] from = new double[1];
         double expected = Blast.thrown(1.55, 5); // the burst a block and a half from the pig's side
-        h.startSequence().thenWaitUntil(() -> h.assertTrue(pig.tickCount >= 10 && pig.onGround(), "the pig stands on the stone")).thenExecute(() -> {
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(pig.tickCount >= 10 && pig.onGround(), "the pig stands on the stone")).thenExecute(guarded(() -> {
             from[0] = pig.getX();
             Blast.Result r = Blast.detonate(h.getLevel(), h.absoluteVec(new Vec3(6.5, 2.45, 4.5)), 5, null, p, 1, 0);
             h.assertTrue(r.hurt().contains(pig), "the pig is hit");
-        }).thenIdle(60).thenExecute(() -> {
+        })).thenIdle(60).thenExecute(guarded(() -> {
             try {
                 double moved = pig.getX() - from[0];
                 h.assertTrue(Math.abs(moved - expected) < 0.5, "thrown about " + expected + " blocks, came to rest " + moved + " away");
@@ -295,7 +355,7 @@ public class BlastGameTests {
                 pig.discard();
                 for (int x = 2; x <= 22; x++) h.setBlock(new BlockPos(x, 1, 4), Blocks.AIR);
             }
-        }).thenSucceed();
+        })).thenSucceed();
     }
 
     @GameTest(template = EMPTY, batch = "launcher_blast", timeoutTicks = 100)
@@ -314,19 +374,22 @@ public class BlastGameTests {
                 double nearest = r.damaged().stream().mapToDouble(b -> Vec3.atCenterOf(b).distanceTo(h.absoluteVec(new Vec3(12.5, 5.5, 12.5)))).max().orElse(99);
                 h.assertTrue(nearest <= 3.4, "the nearest: the farthest cracked is " + nearest + " off");
                 for (int x = 8; x <= 16; x++) for (int y = 2; y <= 9; y++) for (int z = 8; z <= 16; z++) BlockDamage.forget(level, h.absolutePos(new BlockPos(x, y, z)));
-                // a store of two: a third block's hit drops the oldest
-                BlockDamage.limitForTest(2);
+                // a store of sixteen: a seventeenth block's hit drops the oldest eighth, two
+                BlockDamage.limitForTest(16);
                 long now = level.getGameTime();
-                BlockPos one = h.absolutePos(new BlockPos(8, 2, 8)), two = h.absolutePos(new BlockPos(9, 2, 8)), three = h.absolutePos(new BlockPos(10, 2, 8));
+                List<BlockPos> blocks = new java.util.ArrayList<>();
+                for (int i = 0; i < 17; i++) blocks.add(h.absolutePos(new BlockPos(8 + i % 9, 2, 8 + i / 9)));
                 try {
                     // stamped well back, so a total another test made this tick is newer and goes first as one that is not yet due
-                    BlockDamage.hit(level, one, 5, p, now - 100);
-                    BlockDamage.hit(level, two, 5, p, now - 99);
-                    h.assertTrue(BlockDamage.hit(level, three, 5, p, now) == BlockDamage.Outcome.DAMAGED, "the third is cracked though the store was full");
-                    h.assertTrue(BlockDamage.taken(level, one, now) == 0 && BlockDamage.taken(level, two, now) == 5 && BlockDamage.taken(level, three, now) == 5, "and the oldest is dropped");
+                    for (int i = 0; i < 16; i++) BlockDamage.hit(level, blocks.get(i), 5, p, now - 100 + i);
+                    h.assertTrue(BlockDamage.hit(level, blocks.get(16), 5, p, now) == BlockDamage.Outcome.DAMAGED, "the seventeenth is cracked though the store was full");
+                    h.assertTrue(BlockDamage.taken(level, blocks.get(0), now) == 0 && BlockDamage.taken(level, blocks.get(1), now) == 0 && BlockDamage.taken(level, blocks.get(2), now) == 5
+                            && BlockDamage.taken(level, blocks.get(16), now) == 5, "and the oldest eighth, the two oldest, is dropped");
                 } finally {
                     BlockDamage.limitForTest(0);
                 }
+                BlockDamage.onServerStopped(null);
+                h.assertTrue(BlockDamage.tracked() == 0, "a server that stops keeps no total for the next world");
             } finally {
                 p.discard();
                 for (int x = 8; x <= 16; x++) for (int y = 2; y <= 9; y++) for (int z = 8; z <= 16; z++) {

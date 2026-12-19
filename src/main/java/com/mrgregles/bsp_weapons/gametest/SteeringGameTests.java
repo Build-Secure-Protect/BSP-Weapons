@@ -262,10 +262,15 @@ public class SteeringGameTests {
             h.assertTrue(out.size() == 1, "a rocket fired");
             RocketEntity r = out.get(0);
             h.runAfterDelay(2, () -> {
-                LauncherWalk.update(p);
-                h.assertTrue(r.guided() && Steering.guiding(p, h.getLevel().getGameTime()) && Math.abs(speed.getValue() - base * 0.5) < 1e-9,
-                        "guiding the rocket: half: " + speed.getValue() / base);
-                p.releaseUsingItem();
+                try {
+                    LauncherWalk.update(p);
+                    h.assertTrue(r.guided() && Steering.guiding(p, h.getLevel().getGameTime()) && Math.abs(speed.getValue() - base * 0.5) < 1e-9,
+                            "guiding the rocket: half: " + speed.getValue() / base);
+                    p.releaseUsingItem();
+                } catch (RuntimeException e) {
+                    r.discard(); // never left flying through the neighbouring tests
+                    throw e;
+                }
             });
             h.runAfterDelay(5, () -> {
                 LauncherWalk.update(p);
@@ -275,6 +280,9 @@ public class SteeringGameTests {
                 p.setItemInHand(InteractionHand.OFF_HAND, gun);
                 LauncherWalk.update(p);
                 h.assertTrue(Math.abs(speed.getValue() - base * 0.7) < 1e-9, "in the off hand: seven tenths");
+                p.setSprinting(true);
+                gun.inventoryTick(h.getLevel(), p, 40, false);
+                h.assertTrue(!p.isSprinting(), "and no sprint with it in the off hand either");
                 p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
                 LauncherWalk.update(p);
                 h.assertTrue(speed.getModifier(LauncherWalk.MODIFIER) == null && Math.abs(speed.getValue() - base) < 1e-9, "put away: their own speed, the modifier gone");

@@ -46,6 +46,9 @@ TEXTURES = {  # name: (base colour, the three pixel shades as factors)
     "part_core_off": (0x1A2126, (1.0, 0.9, 0.8)),
     "part_halo_on": (0x7CFFE6, (1.0, 0.9, 1.0)),
     "part_halo_off": (0x161C21, (1.0, 0.9, 0.8)),
+    # the Siege Launcher (D542): its exhaust's ember and its guide screen's reticle
+    "part_ember": (0xFF8A3C, (1.0, 0.85, 1.0)),
+    "part_reticle": (0x7CFFE6, (1.0, 0.9, 1.0)),
 }
 GLASS_TEXTURE = ("part_glass", 0x8AE8DC, 120)  # translucent
 ROLE_TEXTURE = {MAT: "part_metal", GLOW: "part_glow", GUNMETAL: "part_gunmetal", GOLD: "part_gold", DARK: "part_dark",
@@ -813,6 +816,171 @@ for _n in range(DRIVER_WINDOWS):
     LIT.add(f"round{_n}")
 
 
+# ---- the Siege Launcher (D532 to D545): the Siege Tube of tools/preview/launcher_refined.html, over the right shoulder. One great
+# round tube; the drum of four beside it behind the shoulder, with a pip for each rocket and a chamber cap that shows the
+# warhead's metal while its rocket is in; the guide box by the eye, its screen facing back with a reticle; four strakes that
+# brighten while a rocket is guided; a flared exhaust; the loaded rocket in the mouth, its warhead in the Warhead's metal
+# (Standard a rounded nose, Breacher a fluted spike, Frag a grooved ball), dark while the drum is empty. The Wide Bore is wider
+# with a flared mouth, the Long Tube longer. One model a barrel shape and warhead; the rest is tinted. Nine breech lamps sit on
+# the jacket's outer side behind the guide box, dark where no chip is fitted.
+LAUNCHER_BARRELS = ["", "wide_bore", "long_tube"]  # the item's "launcher" property is barrel * 3 + warhead, by these orders
+LAUNCHER_WARHEADS = ["standard_warhead", "breacher_warhead", "frag_warhead"]
+TINT_STRAKE = TINT_ROUND + DRIVER_WINDOWS  # 29: the strakes, bright while guided
+TINT_CHAMBER = TINT_STRAKE + 1             # 30 to 33: chamber k's cap, the Warhead's metal while loaded
+TINT_CHAMBER_LIGHT = TINT_CHAMBER + 4      # 34 to 37: chamber k's light, teal while loaded
+TINT_LOAD_HEAD, TINT_LOAD_BODY, TINT_LOAD_LIGHT, TINT_LOAD_GOLD = TINT_CHAMBER_LIGHT + 4, TINT_CHAMBER_LIGHT + 5, TINT_CHAMBER_LIGHT + 6, TINT_CHAMBER_LIGHT + 7  # 38 to 41: the rocket in the mouth
+LAUNCHER_SHOULDER = (0, -3, 0)  # on the shoulder's middle, as on the page: the tube four voxels outboard of it, clear of the head
+LAUNCHER_UNIT = 0.26  # 183 voxels with the Long Tube: 47.6 of a model's 48 units
+
+
+def js_round(x):
+    return math.floor(x + 0.5)
+
+
+def tube_ring(w, xc, yc, z0, z1, r1, r0, role):
+    """A ring (or with r0 below zero a disc) across the length: every voxel whose middle lies within r1 and beyond r0 of (xc, yc)."""
+    for x in range(math.floor(xc - r1 - 1), math.ceil(xc + r1) + 1):
+        for y in range(math.floor(yc - r1 - 1), math.ceil(yc + r1) + 1):
+            d = math.hypot(x + 0.5 - xc, y + 0.5 - yc)
+            if d > r1 or d <= r0:
+                continue
+            if role is None:
+                w.cut(x, y, z0, x, y, z1)
+            else:
+                w.fill(x, y, z0, x, y, z1, role)
+
+
+def warhead_len(r, kind):
+    return js_round(r * 2.6) if kind == 1 else js_round(r * 1.6)
+
+
+def launcher_warhead(w, xc, yc, z_tip, r, kind, head="mat_optic", light="weapon_teal", ember="ember", gold=GOLD):
+    length = warhead_len(r, kind)
+    for i in range(length + 1):
+        z, f = z_tip - i, i / length
+        if kind == 0:
+            rr = r * math.sqrt(min(1, f * 1.15))
+        elif kind == 1:
+            rr = max(0.7, r * f)
+        else:
+            rr = r * math.sqrt(max(0, 1 - (1 - f) * (1 - f)))
+        tube_ring(w, xc, yc, z, z, rr + 0.01, -1, head)
+        if kind == 1 and i % 3 == 1:
+            tube_ring(w, xc, yc, z, z, rr + 0.01, rr - 1.2, DARK)
+        if kind == 2 and i % 2 == 1:
+            tube_ring(w, xc, yc, z, z, rr + 0.01, rr - 1, DARK)
+    tube_ring(w, xc, yc, z_tip - length - 1, z_tip - length - 1, r + 0.01, -1, gold)
+    if kind == 0:
+        tube_ring(w, xc, yc, z_tip, z_tip, max(0.8, r * 0.35), -1, light)
+    if kind == 1:
+        tube_ring(w, xc, yc, z_tip, z_tip, 0.8, -1, gold)
+    if kind == 2:
+        tube_ring(w, xc, yc, z_tip - length + 2, z_tip - length + 2, r + 0.01, r - 1, ember)
+
+
+def siege_launcher(bar, war):
+    """bar: 0 any ordinary barrel, 1 the Wide Bore, 2 the Long Tube; war: 0 Standard, 1 Breacher, 2 Frag."""
+    w = Part("siege_launcher")
+    grow, longer = [(0, 0), (2, -10), (-1, 26)][bar]
+    R = 10 + grow
+    yc, z0, z1 = R - 1, -46, 110 + longer
+    tube_ring(w, 0, yc, z0 + 7, z1 - 8, R, R - 2, "mat_barrel")                                     # the tube
+    tube_ring(w, 0, yc, -14, 16, R + 1.2, R - 1, GUNMETAL)                                          # the jacket over the shoulder
+    tube_ring(w, 0, yc, -15, -15, R + 2, R - 1, GOLD)
+    tube_ring(w, 0, yc, 17, 17, R + 2, R - 1, GOLD)
+    for z in range(30, z1 - 20 + 1, 16):                                                          # bands
+        tube_ring(w, 0, yc, z, z + 1, R + 1.2, R - 1, GOLD)
+        tube_ring(w, 0, yc, z + 3, z + 3, R + 0.6, R - 1, DARK)
+    for st in range(4):                                                                           # the strakes
+        a = math.pi / 4 + st * math.pi / 2
+        sx, sy = js_round(math.cos(a) * (R + 0.6) - 0.5), js_round(yc + math.sin(a) * (R + 0.6) - 0.5)
+        w.fill(sx, sy, 22, sx, sy, z1 - 24, "strake")
+    flare = 1.4 if bar == 1 else 0
+    tube_ring(w, 0, yc, z1 - 8, z1, R + 2.2 + flare, R - 2, "mat_barrel")                           # the muzzle
+    tube_ring(w, 0, yc, z1 - 8, z1 - 8, R + 2.6 + flare, R - 2, GOLD)
+    tube_ring(w, 0, yc, z1, z1, R + 2.6 + flare, R - 2, GOLD)
+    tube_ring(w, 0, yc, z1, z1, R - 2, R - 3, "weapon_teal")
+    # the rocket in the mouth: always drawn, dark while the drum is empty
+    launcher_warhead(w, 0, yc, z1 - 3, R - 4, war, head="load_head", light="load_light", ember="load_light", gold="load_gold")
+    tube_ring(w, 0, yc, z1 - 30, z1 - 4 - warhead_len(R - 4, war) - 2, R - 4, -1, "load_body")
+    tube_ring(w, 0, yc, z0, z0 + 6, R + 2.2, R - 1, DARK)                                           # the exhaust
+    tube_ring(w, 0, yc, z0, z0, R + 2.6, R + 1, GOLD)
+    tube_ring(w, 0, yc, z0 + 3, z0 + 3, R - 1, -1, "ember")
+    tube_ring(w, 0, yc, z0 + 6, z0 + 6, R - 1, -1, DARK)
+    for f in range(4):
+        fa = f * math.pi / 2
+        fx, fy = js_round(math.cos(fa) * (R + 3) - 0.5), js_round(yc + math.sin(fa) * (R + 3) - 0.5)
+        w.fill(min(0, fx), min(yc, fy), z0 + 1, max(0, fx), max(yc, fy), z0 + 2, GUNMETAL)
+    # the drum of four: chamber k's cap and light show its rocket, a pip each on the outer face
+    dx, dy, dr = -R - 8, yc - 2, 7.5
+    tube_ring(w, dx, dy, -36, -10, dr, -1, "mat_cell")
+    tube_ring(w, dx, dy, -37, -37, dr + 1, -1, GOLD)
+    tube_ring(w, dx, dy, -9, -9, dr + 1, -1, GOLD)
+    tube_ring(w, dx, dy, -23, -23, dr + 0.6, dr - 1, DARK)
+    for k in range(4):
+        ka = math.pi / 4 + k * math.pi / 2
+        cx, cy = dx + math.cos(ka) * 4, dy + math.sin(ka) * 4
+        tube_ring(w, cx, cy, -9, -8, 2.4, -1, f"chamber{k}")
+        tube_ring(w, cx, cy, -7, -7, 1.2, -1, f"chamber_light{k}")
+        px = math.floor(dx - dr - 1)
+        w.fill(px, dy - 4 + k * 2, -30, px, dy - 4 + k * 2, -27, f"round{k}")
+    tube_ring(w, dx, dy, -38, -38, 1.5, -1, "weapon_teal")
+    w.fill(js_round(dx) + 4, dy - 2, -34, -R + 1, dy + 2, -12, GUNMETAL)
+    # the guide box by the eye; its screen faces back with a reticle
+    gx = R + 2
+    w.fill(gx - 1, yc + 1, 22, gx, yc + 2, 26, DARK).fill(gx + 1, yc - 2, 16, gx + 6, yc + 5, 44, GUNMETAL).fill(gx + 2, yc - 1, 45, gx + 5, yc + 4, 45, DARK).fill(gx + 3, yc, 45, gx + 4, yc + 3, 45, "weapon_teal")
+    w.fill(gx + 1, yc - 2, 15, gx + 6, yc + 5, 15, DARK).fill(gx + 2, yc + 1, 15, gx + 5, yc + 2, 15, "reticle").fill(gx + 3, yc - 1, 15, gx + 4, yc + 4, 15, "reticle")
+    w.fill(gx + 1, yc + 6, 26, gx + 6, yc + 6, 27, GOLD).fill(gx + 1, yc + 6, 36, gx + 6, yc + 6, 37, GOLD)
+    # the Core's cradle on top of the jacket
+    cy0 = yc + R + 1
+    w.fill(-3, cy0, -2, 2, cy0 + 3, -2, GOLD).fill(-3, cy0, 3, 2, cy0 + 3, 3, GOLD).fill(-2, cy0, -1, 1, cy0 + 3, 2, "core_glow")
+    w.fill(-2, cy0, -1, 1, cy0, 2, GUNMETAL).fill(-2, cy0 + 3, -1, 1, cy0 + 3, 2, GUNMETAL).fill(-1, cy0 + 3, 0, 0, cy0 + 3, 1, "core_glow")
+    # the saddle, the grip under the tube, a brace, and the stock block behind the shoulder
+    sw, sy = 7, -1
+    w.fill(-sw, sy - 2, -12, sw - 1, sy, 12, "mat_stock").fill(-sw + 1, sy - 2, -11, sw - 2, sy - 2, 11, DARK).fill(-sw, sy - 1, -12, sw - 1, sy - 1, -12, GOLD).fill(-sw, sy - 1, 12, sw - 1, sy - 1, 12, GOLD)
+    w.fill(-sw, sy - 5, -7, -sw, sy - 2, 7, "mat_stock").fill(-sw, sy - 5, -7, -sw, sy - 5, 7, DARK)
+    gz, gy, rows = 32, -4, 10
+    w.fill(-2, gy + 1, gz - 8, 1, gy + 3, gz + 4, GUNMETAL)
+    for i in range(rows):
+        back = i // 2
+        w.fill(-2, gy - i, gz - 4 - back, 1, gy - i, gz - back, "mat_grip")
+        if i % 3 == 2:
+            w.fill(-2, gy - i, gz - back, 1, gy - i, gz - back, DARK)
+    bb = (rows - 1) // 2
+    w.fill(-2, gy - rows, gz - 4 - bb, 1, gy - rows, gz - bb, DARK)
+    w.fill(-1, gy - 4, gz + 1, 0, gy - 4, gz + 5, DARK).fill(-1, gy - 4, gz + 5, 0, gy, gz + 5, DARK).fill(-1, gy - 2, gz + 2, 0, gy - 1, gz + 2, GOLD)
+    w.fill(-1, -10, 66, 0, -1, 68, DARK).fill(-1, -10, 66, 0, -10, 68, GOLD).fill(-2, -2, 64, 1, -1, 70, GUNMETAL)
+    w.fill(-4, -14, -32, 3, -2, -18, "mat_stock").fill(-3, -14, -18, 2, -12, -14, "mat_stock").fill(-4, -14, -32, 3, -14, -18, DARK).fill(-4, -6, -32, 3, -6, -18, GOLD)
+    # nine breech lamps on the jacket's outer side, ahead of the drum: three rows of three, standing out of the jacket
+    lx = -math.floor(R + 1.2) - 1
+    for i in range(9):
+        row, col = i // 3, i % 3
+        y, z = yc + 3 - row * 3, -2 + col * 4
+        w.fill(lx, y, z, lx, y, z + 1, f"lamp{i}")
+    shifted = Part("siege_launcher")
+    shifted.cubes = {(x - 4, y, z): role for (x, y, z), role in w.cubes.items()}
+    return shifted
+
+
+ROLE_TEXTURE["ember"] = "part_ember"
+LIT.add("ember")
+ROLE_TEXTURE["reticle"] = "part_reticle"
+LIT.add("reticle")
+ROLE_TEXTURE["strake"] = "part_glow"
+TINT["strake"] = TINT_STRAKE
+LIT.add("strake")
+for _k in range(4):
+    ROLE_TEXTURE[f"chamber{_k}"] = "part_metal"
+    TINT[f"chamber{_k}"] = TINT_CHAMBER + _k
+    ROLE_TEXTURE[f"chamber_light{_k}"] = "part_glow"
+    TINT[f"chamber_light{_k}"] = TINT_CHAMBER_LIGHT + _k
+    LIT.add(f"chamber_light{_k}")
+for _role, _tint, _tex in (("load_head", TINT_LOAD_HEAD, "part_metal"), ("load_body", TINT_LOAD_BODY, "part_metal"), ("load_light", TINT_LOAD_LIGHT, "part_glow"), ("load_gold", TINT_LOAD_GOLD, "part_metal")):
+    ROLE_TEXTURE[_role] = _tex
+    TINT[_role] = _tint
+LIT.add("load_light")
+
+
 def frame():
     """The Spine Rail frame: fixed colours, never tinted."""
     f = Part("frame").fill(-2, 0, -10, 1, 3, 12, GUNMETAL).cut(-1, 3, -10, 0, 3, 12)
@@ -913,9 +1081,23 @@ WEAPON_DISPLAY = {
 }
 
 
-def model(part, display=None, unit=1.0, centre=None):
+FACE_STEP = {"north": (0, 0, -1), "south": (0, 0, 1), "west": (-1, 0, 0), "east": (1, 0, 0), "down": (0, -1, 0), "up": (0, 1, 0)}
+
+
+def covered(part, box, face):
+    """Whether every voxel beside this face of the box is filled, so the face can never be seen (no role here is see-through)."""
+    x0, y0, z0, x1, y1, z1 = box[:6]
+    dx, dy, dz = FACE_STEP[face]
+    xs = [x0 - 1] if dx < 0 else [x1 + 1] if dx > 0 else range(x0, x1 + 1)
+    ys = [y0 - 1] if dy < 0 else [y1 + 1] if dy > 0 else range(y0, y1 + 1)
+    zs = [z0 - 1] if dz < 0 else [z1 + 1] if dz > 0 else range(z0, z1 + 1)
+    return all((x, y, z) in part.cubes for x in xs for y in ys for z in zs)
+
+
+def model(part, display=None, unit=1.0, centre=None, hide_covered=False):
     """unit: model units a voxel. Other than 1, the pixel pattern is taken from the voxels themselves, so it never stretches.
-    centre: another part whose bounds place this one, so models that differ in one piece keep everything else where it was."""
+    centre: another part whose bounds place this one, so models that differ in one piece keep everything else where it was.
+    hide_covered: leave out the faces wholly against other voxels, for a large solid model with nothing see-through."""
     boxes = part.boxes()
     measured = (centre or part).boxes()
     xs = [b[0] for b in measured] + [b[3] + 1 for b in measured]
@@ -934,10 +1116,14 @@ def model(part, display=None, unit=1.0, centre=None):
         uv = (int(fx0), int(fy0), int(fz0), int(fx1), int(fy1), int(fz1)) if unit == 1 else (x0, y0, z0, x1 + 1, y1 + 1, z1 + 1)
         faces = {}
         for face in ("north", "south", "east", "west", "up", "down"):
+            if hide_covered and covered(part, (x0, y0, z0, x1, y1, z1), face):
+                continue
             f = {"uv": face_uv(face, *uv), "texture": f"#{tex}"}
             if role in TINT:
                 f["tintindex"] = TINT[role]
             faces[face] = f
+        if not faces:
+            continue
         element = {"from": [fx0, fy0, fz0], "to": [fx1, fy1, fz1], "faces": faces}
         if role in LIT:
             element["forge_data"] = {"block_light": 15, "sky_light": 15}
@@ -1150,8 +1336,56 @@ def main():
     centre = [(b[i] + b[i + 3]) / 2 for i in range(3)]
     shoulder = [round((DRIVER_SHOULDER[i] - centre[i]) * DRIVER_UNIT, 4) for i in range(3)]
     middle = [round(((0, -10, 22)[i] - centre[i]) * DRIVER_UNIT, 4) for i in range(3)]
-    (ASSETS / "shoulder_weapons.json").write_text(json.dumps({"mag_driver": {"unit": DRIVER_UNIT, "shoulder": shoulder, "middle": middle, "length": length, "height": b[4] - b[1]}, "arc_disruptor": arc_fit}, indent=1) + "\n")
+    driver_fit = {"unit": DRIVER_UNIT, "shoulder": shoulder, "middle": middle, "length": length, "height": b[4] - b[1]}
     print(f"mag_driver: {length} voxels long, bounds {b}, shoulder at {shoulder}, middle at {middle}")
+
+    # the Siege Launcher: one model a barrel shape and warhead, all placed by the box that holds every one of them, so the
+    # saddle stays on the shoulder whatever is fitted. Drawn on the shoulder and across the back by the client's layer, as the
+    # Mag Driver is; in first person the saddle's underside sits where the Mag Driver's does
+    shapes = [siege_launcher(bar, war) for bar in range(3) for war in range(3)]
+    lo = [min(min(c[i] for c in sh.cubes) for sh in shapes) for i in range(3)]
+    hi = [max(max(c[i] for c in sh.cubes) for sh in shapes) for i in range(3)]
+    envelope = Part("siege_launcher_envelope").fill(lo[0], lo[1], lo[2], lo[0], lo[1], lo[2], GUNMETAL).fill(hi[0], hi[1], hi[2], hi[0], hi[1], hi[2], GUNMETAL)
+    b = bounds(envelope)
+    length = b[5] - b[2]
+    fit = 40 / (length * LAUNCHER_UNIT)
+    display = {k: dict(v, scale=[round(c * (1 / LAUNCHER_UNIT if "person" in k else fit), 4) for c in v["scale"]]) for k, v in WEAPON_DISPLAY.items()}
+    centre = [(b[i] + b[i + 3]) / 2 for i in range(3)]
+    shoulder = [round((LAUNCHER_SHOULDER[i] - centre[i]) * LAUNCHER_UNIT, 4) for i in range(3)]
+    # first person: the game places a held item at (0.56, -0.52, -0.72) from the eye and then the model by its transform (a
+    # half turn about y, then the scale); the translation that brings the saddle's underside to (0.36, -0.32, 0.1) is worked
+    # out from those, as the Mag Driver's was (the same sums give its -4.25, 2.15, 6.4)
+    k = display["firstperson_righthand"]["scale"][0]
+    turned = (-k * shoulder[0], k * shoulder[1], -k * shoulder[2])
+    first = [round(16 * (t - g) - q, 2) for t, g, q in zip((0.36, -0.32, 0.1), (0.56, -0.52, -0.72), turned)]
+    # the left hand: the game places it at -0.56 and turns the translation's x round, but not the model, so its x is worked on
+    # its own, the saddle further out (0.49) so the drum and the Wide Bore's flared mouth, on the inner side in that hand, stay
+    # as clear of the crosshair as in the right (about four degrees)
+    first_left = [round(-16 * (-0.49 + 0.56) + turned[0], 2), first[1], first[2]]
+    display["firstperson_righthand"] = dict(display["firstperson_righthand"], translation=first)
+    display["firstperson_lefthand"] = dict(display["firstperson_lefthand"], translation=first_left)
+    def launcher_name(shape):
+        return "siege_launcher" if shape == 0 else f"siege_launcher_{shape}"
+    overrides = [{"predicate": {"bsp_weapons:launcher": n}, "model": f"bsp_weapons:item/{launcher_name(n)}"} for n in range(1, 9)]
+    overrides += [{"predicate": {"bsp_weapons:launcher": n, "bsp_weapons:shouldered": 1}, "model": f"bsp_weapons:item/{launcher_name(n)}_shouldered"} for n in range(9)]
+    nothing = {hand: dict(display[hand], scale=[0, 0, 0]) for hand in ("thirdperson_righthand", "thirdperson_lefthand")}
+    for n, sh in enumerate(shapes):
+        data, cubes = model(sh, display, LAUNCHER_UNIT, envelope, hide_covered=True)
+        if n == 0:
+            data["overrides"] = overrides
+        (models_dir / f"{launcher_name(n)}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
+        (models_dir / f"{launcher_name(n)}_shouldered.json").write_text(json.dumps({"parent": f"bsp_weapons:item/{launcher_name(n)}", "display": nothing}, indent=2) + "\n")
+        print(f"siege_launcher {LAUNCHER_BARRELS[n // 3] or 'standard barrel'}, {LAUNCHER_WARHEADS[n % 3]}: {len(sh.cubes)} voxels -> {cubes} cubes")
+    # across the back as the page lays it (D544): upright, its underside (saddle, grip, stock) on the back and its top away, the
+    # muzzle up over the right shoulder; the middle is on the tube's axis 27 voxels along (the page's 32, five back, so the
+    # exhaust ends just above the soles on a player's own body); the depth runs from there down to the underside. On the left
+    # shoulder it is drawn mirrored, the tube outboard
+    yc = 9
+    middle = [round(((-4, yc, 27)[i] - centre[i]) * LAUNCHER_UNIT, 4) for i in range(3)]
+    launcher_fit = {"unit": LAUNCHER_UNIT, "shoulder": shoulder, "middle": middle, "length": length, "height": b[4] - b[1], "depth": yc - b[1],
+                    "upright": True, "mirror_left": True}
+    print(f"siege_launcher: {length} voxels long, bounds {b}, shoulder at {shoulder}, middle at {middle}, first person at {first}, left {first_left}")
+    (ASSETS / "shoulder_weapons.json").write_text(json.dumps({"mag_driver": driver_fit, "arc_disruptor": arc_fit, "siege_launcher": launcher_fit}, indent=1) + "\n")
 
 
 if __name__ == "__main__":

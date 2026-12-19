@@ -24,5 +24,23 @@
   "length": 84,
   "height": 21,
   "depth": 7
+ },
+ "siege_launcher": {
+  "unit": 0.26,
+  "shoulder": [
+   2.08,
+   -2.6,
+   -11.83
+  ],
+  "middle": [
+   1.04,
+   0.52,
+   -4.81
+  ],
+  "length": 183,
+  "height": 42,
+  "depth": 23,
+  "upright": true,
+  "mirror_left": true
  }
 }

@@ -50,8 +50,10 @@ public class RocketGameTests {
                 new PartSpec(PartKind.WARHEAD, id("standard_warhead"), iron, Rarity.NORMAL), new PartSpec(PartKind.STOCK, id("skeleton_stock"), iron, Rarity.NORMAL)), Rarity.NORMAL, List.of()));
     }
 
+    /** A test's player looking along +x, in adventure mode, so a rocket of theirs that is not caught breaks nothing of the test's. */
     private static ServerPlayer shooter(GameTestHelper h, BlockPos at) {
         ServerPlayer p = TestPlayers.mockServerPlayer(h);
+        TestPlayers.setMode(p, net.minecraft.world.level.GameType.ADVENTURE);
         Vec3 pos = h.absoluteVec(Vec3.atBottomCenterOf(at));
         p.moveTo(pos.x, pos.y, pos.z, -90f, 0f); // looks along +x
         return p;
@@ -85,11 +87,14 @@ public class RocketGameTests {
                 gun.getTag().remove(Firing.LAST_SHOT); // the wait between shots is the rounds code's own; skipped here
             }
             List<RocketEntity> out = rockets(h, p);
-            h.assertTrue(out.size() == 4 && Firing.charge(gun) == 0, "four rockets leave the drum and it is empty: " + out.size() + ", " + Firing.charge(gun));
-            RocketEntity r = out.get(0);
-            h.assertTrue(Math.abs(r.getDeltaMovement().length() - 1) < 1e-6 && Math.abs(r.radius() - 4) < 1e-6 && Math.abs(r.damage() - 16) < 1e-6 && r.range() > 150 && r.getOwner() == p && r.fireImmune(),
-                    "a block a tick, a blast of 4, Damage 16, its Range, its shooter's, never alight: " + r.getDeltaMovement().length() + ", " + r.radius() + ", " + r.damage() + ", " + r.range());
-            out.forEach(RocketEntity::discard);
+            try {
+                h.assertTrue(out.size() == 4 && Firing.charge(gun) == 0, "four rockets leave the drum and it is empty: " + out.size() + ", " + Firing.charge(gun));
+                RocketEntity r = out.get(0);
+                h.assertTrue(Math.abs(r.getDeltaMovement().length() - 1) < 1e-6 && Math.abs(r.radius() - 4) < 1e-6 && Math.abs(r.damage() - 16) < 1e-6 && r.range() > 150 && r.getOwner() == p && r.fireImmune(),
+                        "a block a tick, a blast of 4, Damage 16, its Range, its shooter's, never alight: " + r.getDeltaMovement().length() + ", " + r.radius() + ", " + r.damage() + ", " + r.range());
+            } finally {
+                out.forEach(RocketEntity::discard); // never left flying through the neighbouring tests, though a check fails
+            }
             h.assertTrue(Firing.tryFire(level, p, gun) == Firing.Refusal.EMPTY && !Firing.reloading(gun, level.getGameTime()), "a fifth is refused, and with no rockets carried nothing reloads");
             p.getInventory().add(new ItemStack(ModItems.BLAST_ROCKET.get(), 6));
             h.assertTrue(Firing.tryFire(level, p, gun) == Firing.Refusal.EMPTY && Firing.reloading(gun, level.getGameTime()), "with rockets carried the reload starts");
@@ -164,6 +169,47 @@ public class RocketGameTests {
                 h.assertTrue(h.relativeVec(shot.burstAt()).distanceTo(new Vec3(12.5, 4, 4.5)) < 0.01 && h.relativeVec(arrowed.burstAt()).distanceTo(new Vec3(12.5, 4, 12.5)) < 0.01 && shot.tickCount < 60 && arrowed.tickCount < 60,
                         "each where it hung, well before it would end by itself: " + shot.tickCount + ", " + arrowed.tickCount);
                 arrow.discard();
+            }).thenSucceed();
+        });
+    }
+
+    /** Where a mod stops a shot at a block, as BSP-Core's frozen ground does: the impact is refused with no damage. */
+    private static final java.util.Set<BlockPos> STOP_AT = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    static {
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.ProjectileImpactEvent e) -> {
+            if (e.getRayTraceResult() instanceof net.minecraft.world.phys.BlockHitResult b && STOP_AT.contains(b.getBlockPos()))
+                e.setImpactResult(net.minecraftforge.event.entity.ProjectileImpactEvent.ImpactResult.STOP_AT_CURRENT_NO_DAMAGE);
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "launcher_rocket", timeoutTicks = 100)
+    public void a_rocket_a_mod_stops_ends_there_unburst_and_one_is_nobodys_once_its_shooter_is_gone(GameTestHelper h) {
+        TestGround.whenRunning(h, () -> {
+            ServerPlayer p = shooter(h, new BlockPos(1, 2, 1));
+            BlockPos held = new BlockPos(12, 3, 8);
+            h.setBlock(held, Blocks.STONE);
+            h.setBlock(new BlockPos(20, 3, 8), Blocks.STONE);
+            STOP_AT.add(h.absolutePos(held));
+            RocketEntity r = new RocketEntity(h.getLevel(), p, 16, 40, 0x19D3B0, 4);
+            Vec3 from = h.absoluteVec(new Vec3(4.5, 3.5, 8.5));
+            r.setPos(from.x, from.y, from.z);
+            r.fly(new Vec3(1, 0, 0));
+            h.getLevel().addFreshEntity(r);
+            h.assertTrue(!r.shouldBeSaved(), "a rocket is never written to disk");
+            h.assertTrue(r.shooter() == p, "its shooter's while they are here");
+            h.startSequence().thenWaitUntil(() -> h.assertTrue(r.isRemoved(), "the rocket has ended")).thenExecute(() -> {
+                try {
+                    h.assertTrue(r.burstAt() == null && r.blast() == null && h.relativeVec(r.position()).x < 12.5, "stopped by a mod at the block it meets, it ends there and does not burst: " + h.relativeVec(r.position()));
+                    h.assertTrue(h.getBlockState(held).is(Blocks.STONE) && h.getBlockState(new BlockPos(20, 3, 8)).is(Blocks.STONE), "and goes no further");
+                    RocketEntity gone = new RocketEntity(h.getLevel(), p, 16, 40, 0x19D3B0, 4);
+                    p.discard();
+                    h.assertTrue(gone.shooter() == null, "once its shooter has gone, its blast is nobody's");
+                } finally {
+                    STOP_AT.remove(h.absolutePos(held));
+                    h.setBlock(held, Blocks.AIR);
+                    h.setBlock(new BlockPos(20, 3, 8), Blocks.AIR);
+                }
             }).thenSucceed();
         });
     }

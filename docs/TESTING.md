@@ -1254,17 +1254,17 @@ Each fails with its rule taken out. Untested headless: the walk set on each play
 
 ## 2026-12-19: the Siege Launcher's blast (unreleased)
 
-Headless: 282 required GameTests in all; `BlastGameTests` (seven):
+Headless: 282 required GameTests in all when this section was written; `BlastGameTests` (seven, eight after the audit below):
 - the hit's fall from whole within a block to a quarter at the edge, and the throw's from 3.5 to 1 blocks; pigs whole at the burst, five eighths three blocks off and untouched past the edge, the shooter taking half of their share, each thrown away from the burst; dealt as the shooter's blast, an explosion to every rule that asks, with the blast's own death line; an armour stand standing where its shooter may not break blocks;
 - a pig on stone thrown by the blast coming to rest within half a block of the distance asked;
-- with the server's `blockDamage` switch off nothing broken or cracked; an armour stand broken where its shooter may break blocks;
-- a blast into obsidian cracking its nearest 128 blocks only, and a full store of block damage dropping its oldest for a new hit;
-- stone, cobblestone, planks and TNT broken and dropped (stone as cobblestone, merged into one stack, the TNT not set off), obsidian cracked by its share, a full chest cracked to its last crack and still full (the next hit that may break it does), bedrock and a stone past the edge standing;
+- a blast into obsidian cracking its nearest 128 blocks only, bedrock among them taking none of the 128; a full store of block damage dropping its oldest eighth for a new hit, and emptied when the server stops;
+- a crowd of more creatures than the most nearer the burst than a player, and the player hurt all the same;
+- with the server's `blockDamage` switch off nothing broken or cracked and a Range Target reading no Block damage; an armour stand broken where its shooter may break blocks; then stone, cobblestone, planks and TNT broken and dropped (stone as cobblestone, merged into one stack, the TNT not set off), a waterlogged slab broken leaving its water, a stone another mod refuses standing, obsidian cracked by its share, a full chest cracked to its last crack and still full (the next hit that may break it does), bedrock and a stone past the edge standing;
 - a blast with nobody behind it hurting a husk as a plain explosion, no pig and no player, and breaking or cracking nothing;
-- a blast stopped where it goes off doing nothing, and a block, a creature and a Range Target another mod takes out of it spared and unread while the ones beside them are not;
+- a blast stopped where it goes off doing nothing and heard by nothing, and a block, a creature and a Range Target another mod takes out of it spared and unread while the ones beside them are not; the blast heard as an explosion;
 - a rocket setting its blast off where it bursts, as its shooter's, breaking the stone it met, and a Range Target in reach reading the hit it deals there.
 
-Each fails with its rule taken out. The rocket tests of 13b1 use rockets with no blast, and the steering tests' shooters are in adventure mode. Not seen in a client; BSP-Core's real Fortify and Region Guard's real `other-explosion` are stood in for by a test's own explosion listener. Until WP-13d and WP-13e the blast shows only a ring of motes and makes no sound.
+Each fails with its rule taken out. The rocket tests of 13b1 use rockets with no blast or shooters in adventure mode, and the steering tests' shooters are in adventure mode. Untested headless: a player another player's blast spares where Region Guard's PvP says no (with no second region in the test, only the shooterless case is tried), the burst at the edge of running ground, spawn protection. Not seen in a client; BSP-Core's real Fortify and Region Guard's real `other-explosion` are stood in for by a test's own explosion listener. Until WP-13d and WP-13e the blast shows only a ring of motes and makes no sound.
 
 - [ ] Fire at a stone and planks hut: a hole of about the Blast radius (4 blocks at a Normal roll), every broken block dropped as items in a few stacks; a chest inside it stands, cracked, with everything still in it, and a pickaxe or a slug then breaks it at once.
 - [ ] An obsidian wall in the blast cracks; a second rocket within ten seconds cracks it further.
@@ -1278,3 +1278,37 @@ Each fails with its rule taken out. The rocket tests of 13b1 use rockets with no
 - [ ] Die to a blast: "<you> was blown up by <shooter>'s Siege Launcher". Log out with a rocket in flight: its blast hurts only hostile creatures and breaks nothing.
 - [ ] A Range Target near the blast reads the hit at its distance and the Block damage.
 - [ ] Fire into a big mob farm: the server does not stall.
+
+## 2026-12-19: the Siege Launcher's look (unreleased)
+
+Headless: 286 required GameTests in all; `LauncherLookGameTests` (four):
+- a model for each of the nine barrel shapes and warheads, each with the copy the shoulder layer draws for a player, every element inside a model's room and every tint one the item colours;
+- the model picked by the barrel and warhead fitted (an ordinary barrel, the Wide Bore, the Long Tube; Standard, Breacher, Frag);
+- the drum's pips, chamber caps and lights, and the rocket in the mouth following the rockets loaded (two in: two lit; none: the rocket dark, its gold too), the Frag's ember, the warhead's metal on the optic's tint, the strakes bright only while the trigger is held, and no other weapon working out these tints;
+- its fit on the shoulder and across the back known (upright across the back, mirrored on the left shoulder), its length under the dome the pistol's, the first-person transform bringing the saddle's underside to where the Mag Driver's sits in the right hand and a little further out in the left, and no element of any of the nine models on the crosshair in first person in either hand (the nearest at least two degrees off it, any part ahead of the eye counted); the overrides in the order that keeps a player's launcher out of the hand, rising within each group.
+
+Each fails with its rule taken out, but the first-person placement check works the placement out the generator's way, so it catches a model and fit that disagree, not a wrong sum. Not seen in a client: none of the looks below has been seen in game. The rocket and the blast are still drawn as a lance and a ring of motes until WP-13d2; the launcher's icon in a slot is its model (its icons come with WP-13f).
+
+- [ ] Hold a Siege Launcher in third person (F5): the tube over the right shoulder, clear of the head, the drum behind the shoulder on the outer side, the guide box by the head, the breech lamps on the outer side ahead of the drum, pointing where you look, up and down too; turn the head well to each side and watch how far the jacket and guide box go into the head. In the off hand (or as a left-handed player), over the left shoulder mirrored: the drum still outboard, nothing inside out.
+- [ ] First person: the tube from the right edge of the screen, the guide box's reticle facing you just right of the crosshair, the crosshair itself clear, with each barrel; in the off hand from the left edge, clear too; turn and look up and down, and walk, sprint-key and jump.
+- [ ] Guide a rocket out to 100 blocks: it stays drawn all the way.
+- [ ] Put it in another hotbar slot: it hangs upright across the back, its underside (saddle, grip, stock) on the back and its top away, muzzle up over the right shoulder, the exhaust just above the feet; nothing pokes through the body, the arms or the ground; crouch too.
+- [ ] Fire the four rockets one by one: one pip and one chamber goes dark each time, and the rocket in the mouth, its gold too, goes dark with the last; reload and they light again.
+- [ ] Keep the trigger held after a shot: the four strakes brighten, and dim again on letting go; another player sees them too.
+- [ ] Fit a Wide Bore, then a Long Tube: the tube is wider with a flared mouth, then longer; fit each warhead: the rocket in the mouth changes shape and takes the warhead's metal; change the Cell's metal: the rocket's body and the drum change colour.
+- [ ] Fit chips: the breech lamps on the jacket's outer side light in their colours.
+- [ ] Look at it in a slot, on the ground, in an item frame and under the Weapon Assembler's dome: whole, about the pistol's length.
+- [ ] Watch for the frame rate with several players holding launchers.
+
+## 2026-12-19: the Siege Launcher after its audit (unreleased)
+
+Headless: 288 required GameTests in all. Added or widened, each failing with its fix taken out:
+- `RocketGameTests`: a rocket another mod stops at a block ends there, unburst, and goes no further; a rocket is never saved; once its shooter has gone its blast is nobody's;
+- `BlastGameTests`: a crowd of more creatures than the most, all nearer the burst than a player, and the player hurt all the same; a waterlogged slab leaving its water, a refused break standing, a Range Target reading no Block damage with the switch off; the store dropping its oldest eighth and emptied when the server stops; the blast heard as an explosion;
+- `SteeringGameTests`: no sprint with the launcher in the off hand;
+- `LauncherLookGameTests`: the left hand's first-person place, both hands clear of the crosshair, the overrides rising within each group, the fit upright and mirrored on the left.
+
+Any shot a mod stops where it meets something (as BSP-Core does at frozen ground) ends there; one a mod lets pass goes on. Not seen in a client.
+
+- [ ] Fire a lance and a rocket at a structure BSP-Core holds frozen: each ends at it; the rocket does not burst.
+- [ ] Fire a rocket at a wall beside a sculk sensor: the sensor fires.

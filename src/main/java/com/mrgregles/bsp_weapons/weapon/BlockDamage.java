@@ -35,7 +35,7 @@ import java.util.Map;
  */
 public final class BlockDamage {
     public static final TagKey<Block> SHOT_PROOF = TagKey.create(Registries.BLOCK, new ResourceLocation(BspWeapons.MODID, "shot_proof"));
-    /** The most blocks with a running total at once; past it, totals that have run out are dropped, and if none has, the oldest is. */
+    /** The most blocks with a running total at once; past it, totals that have run out are dropped, and if none has, the oldest eighth. */
     public static final int MAX_TRACKED = 8192;
 
     public enum Outcome { NONE, DAMAGED, BROKEN }
@@ -135,7 +135,7 @@ public final class BlockDamage {
         Total total = TOTALS.get(key);
         if (total == null) {
             if (TOTALS.size() >= limit) TOTALS.values().removeIf(t -> expired(t, now));
-            if (TOTALS.size() >= limit) { // none has run out: the oldest eighth goes at once, so no one can fill the store to shut every other hit out, and the next hits find room
+            if (TOTALS.size() >= limit) { // none has run out: the oldest eighth goes at once, so the next hits find room
                 List<Map.Entry<Key, Total>> byAge = new ArrayList<>(TOTALS.entrySet());
                 byAge.sort(java.util.Comparator.comparingLong(e -> e.getValue().first));
                 int drop = Math.max(TOTALS.size() - limit + 1, limit / 8);
@@ -183,6 +183,16 @@ public final class BlockDamage {
     /** The block here is gone another way: its running total is dropped and its cracks taken away. */
     public static void gone(ServerLevel level, BlockPos pos) {
         if (TOTALS.remove(new Key(level.dimension(), pos.asLong())) != null) level.destroyBlockProgress(cracks(pos), pos, -1);
+    }
+
+    /** The server has stopped: no total outlives its world (in single player the next world opened would find them). */
+    public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+        TOTALS.clear();
+    }
+
+    /** For a test: how many totals are kept. */
+    public static int tracked() {
+        return TOTALS.size();
     }
 
     /** For a test: keep at most this many totals; 0 or less for {@link #MAX_TRACKED} again. */

@@ -34,6 +34,12 @@ public class ShoulderLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
             -0.77f, 0.64f, 0,   // its height
             -0.64f, -0.77f, 0)); // its length: up and to the carrier's right
 
+    /** Upright across the back (D544): its top away from the back, its length the same as {@link #SLUNG}'s. */
+    private static final Quaternionf SLUNG_UPRIGHT = new Quaternionf().setFromUnnormalized(new Matrix3f(
+            0.77f, -0.64f, 0,   // the weapon's width: down and to the carrier's left, along the back
+            0, 0, 1,            // its height, away from the back
+            -0.64f, -0.77f, 0)); // its length: up and to the carrier's right
+
     public ShoulderLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
         super(parent);
     }
@@ -50,7 +56,7 @@ public class ShoulderLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
                 pose.pushPose();
                 getParentModel().body.translateAndRotate(pose);
                 pose.translate(0, 6 * PIXEL, (2 + fit.depth() * ShoulderFit.VOXEL_PIXELS) * PIXEL); // the middle of the back, the weapon's near side on it
-                pose.mulPose(SLUNG);
+                pose.mulPose(fit.upright() ? SLUNG_UPRIGHT : SLUNG);
                 place(pose, fit, fit.middle());
                 draw(player, slung, pose, buffers, light);
                 pose.popPose();
@@ -78,8 +84,10 @@ public class ShoulderLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
         pose.mulPose(Axis.YP.rotation(flat ? 0 : model.head.yRot));
         pose.mulPose(Axis.XP.rotation(flat ? -Mth.HALF_PI : model.head.xRot));
         pose.mulPose(Axis.XP.rotationDegrees(180)); // the model's up is up, its muzzle forward
+        boolean mirrored = !right && fit.mirrorLeft();
+        if (mirrored) pose.scale(-1, 1, 1); // its outboard side stays outboard on the left shoulder
         place(pose, fit, fit.shoulder());
-        draw(player, held, pose, buffers, light);
+        draw(player, held, pose, mirrored ? unculled(buffers) : buffers, light);
         pose.popPose();
     }
 
@@ -92,6 +100,12 @@ public class ShoulderLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
         float k = ShoulderFit.VOXEL_PIXELS / fit.unit();
         pose.scale(k, k, k);
         pose.translate(-point[0] * PIXEL, -point[1] * PIXEL, -point[2] * PIXEL);
+    }
+
+    /** A mirrored model's faces wind the other way, so the item's culled sheets would show its insides: drawn without culling instead. */
+    private static MultiBufferSource unculled(MultiBufferSource buffers) {
+        return type -> buffers.getBuffer(type == net.minecraft.client.renderer.Sheets.translucentCullBlockSheet() || type == net.minecraft.client.renderer.Sheets.translucentItemSheet()
+                ? net.minecraft.client.renderer.RenderType.entityTranslucent(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS) : type);
     }
 
     private static void draw(AbstractClientPlayer player, ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light) {
