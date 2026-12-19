@@ -34,6 +34,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(ModEntities.LASER_BOLT.get(), LaserBoltRenderer::new);
             e.registerEntityRenderer(ModEntities.HEAVY_SLUG.get(), SlugRenderer::new);
             e.registerEntityRenderer(ModEntities.EMP_PULSE.get(), PulseRenderer::new);
+            e.registerEntityRenderer(ModEntities.BLAST_ROCKET.get(), LaserBoltRenderer::new); // drawn as a lance in its Core's colour until its own look is drawn
             e.registerEntityRenderer(ModEntities.TEST_DUMMY.get(), TestDummyRenderer::new);
             e.registerEntityRenderer(ModEntities.ARC_GRENADE.get(), ArcGrenadeRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_FABRICATOR_ENTITY.get(), WeaponFabricatorRenderer::new);

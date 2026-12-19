@@ -1215,3 +1215,20 @@ Until its rocket, blast, model and icons are built, the Siege Launcher, its Engr
 Headless: 268 required GameTests in all, none more (the change is a language line). Not seen in a client.
 
 - [ ] The Needle Coil's and the Long Tube's tooltips read "Shot speed" (+50 % and +25 %); no weapon's tooltip or PLAN card shows the figure.
+
+## 2026-12-19: the Siege Launcher fires its rocket (unreleased)
+
+Headless: 270 required GameTests in all; `RocketGameTests` (three) replaces the test that the launcher fired nothing:
+- four rockets from the drum at a block a tick with their blast's reach, Damage and Range, the shooter's and never alight; a fifth refused, and the reload begun only with Blast Rockets carried;
+- a rocket bursting where its Range of 12 ends (on its course though shoved on its way), at a target block's face (which is told of the hit), at a Range Target (which reads nothing) and at a husk (unhurt by its touch);
+- a lance, an arrow and a blow each setting a rocket off where it hangs, fire with nobody behind it not, and no blow in its first four ticks.
+
+Each fails with its rule taken out. Not seen in a client. Until WP-13c and WP-13d, a burst has no blast and the rocket is drawn as a lance in its Core's colour; it is not steered yet, and its holder's walk is not slowed yet.
+
+- [ ] With a Siege Launcher and Blast Rockets: right-click fires a rocket that flies straight and visibly slower than a slug, one every second and a half, four before a three-second reload; with no rockets carried the drum stays empty.
+- [ ] A rocket ends with a ring of motes on the first block or creature it meets, or in the air after its Range (160 blocks at Tier I); nothing is hurt or broken.
+- [ ] Shoot a rocket in flight with a Laser Pistol, hit it with an arrow, or strike it as it passes: it ends there. The shooter's own shots and blows set it off too, but a left-click just as it leaves the launcher does not.
+- [ ] Cast a fishing line at a rocket, or fire one through flowing water or past a bed set off in the Nether: it keeps its straight course.
+- [ ] Fire one at a Range Target: the target reads nothing and gives no signal.
+- [ ] Fired through lava, a rocket is not drawn burning and lights nothing where it lands.
+

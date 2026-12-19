@@ -401,11 +401,12 @@ public final class Firing {
         WeaponSpec spec = WeaponItem.specOf(stack);
         int colour = CoreItem.TIER_COLOURS[Math.max(1, Math.min(CoreItem.TIER_COLOURS.length, spec.coreTier())) - 1];
         com.mrgregles.bsp_weapons.parts.Pattern fired = com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern());
-        if (fired != null && fired.blast() != null) return Refusal.INVALID; // a class whose round bursts as a blast fires its rocket alone, and has none yet
+        boolean rocket = fired != null && fired.blast() != null; // a class whose round bursts as a blast fires a Blast Rocket (D520)
         boolean slug = fired != null && fired.kind() == com.mrgregles.bsp_weapons.parts.WeaponKind.PROJECTILE; // a projectile weapon fires a slug, any other the lance
         double damage = sheet.get(Stat.DAMAGE) * weaknessShare(shooter) * share, range = sheet.get(Stat.RANGE) * share;
         com.mrgregles.bsp_weapons.parts.Pattern.Pulse pulse = fired == null ? null : fired.pulse(); // a class whose shot is a ball that bursts (D377)
-        LaserBoltEntity bolt = pulse != null ? new PulseEntity(level, shooter, damage, range, colour, sheet.get(Stat.BURST), (int) Math.round(sheet.get(Stat.DISRUPTION) * 20)).drain(sheet.get(Stat.DRAIN) / 100.0)
+        LaserBoltEntity bolt = rocket ? new RocketEntity(level, shooter, damage, range, colour, sheet.get(Stat.BLAST_RADIUS))
+                : pulse != null ? new PulseEntity(level, shooter, damage, range, colour, sheet.get(Stat.BURST), (int) Math.round(sheet.get(Stat.DISRUPTION) * 20)).drain(sheet.get(Stat.DRAIN) / 100.0)
                 : slug ? new SlugEntity(level, shooter, damage, sheet.get(Stat.PIERCING), range, colour)
                 : new LaserBoltEntity(level, shooter, damage, sheet.get(Stat.PIERCING), range, colour);
         Vec3 look = shooter.getLookAngle();
@@ -418,7 +419,7 @@ public final class Firing {
         if (slug) bolt.through(throughOf(spec, fired), fired.passLoss()); // a class's slug may go on through what it hits (D323)
         if (slug) bolt.dealtAs(fired.damageType());
         if (pulse == null && WeaponEnergy.holdsEnergy(stack)) bolt.disrupt(cellDisruptTicks(spec)); // an EMP Cell on a weapon with no Disruption of its own (D385)
-        bolt.fly(look.scale(pulse != null && sheet.get(Stat.SHOT_SPEED) > 0 ? sheet.get(Stat.SHOT_SPEED) : slug ? WeaponsConfig.SLUG_SPEED.get() : WeaponsConfig.BOLT_SPEED.get()));
+        bolt.fly(look.scale((pulse != null || rocket) && sheet.get(Stat.SHOT_SPEED) > 0 ? sheet.get(Stat.SHOT_SPEED) : slug ? WeaponsConfig.SLUG_SPEED.get() : WeaponsConfig.BOLT_SPEED.get()));
         com.mrgregles.bsp_weapons.parts.Pattern pattern = com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern());
         int muzzles = pattern == null ? 1 : pattern.muzzles();
         if (muzzles > 1) { // the shots leave the stacked barrels in turn, the first from the top (D196): where the lance starts, nothing more

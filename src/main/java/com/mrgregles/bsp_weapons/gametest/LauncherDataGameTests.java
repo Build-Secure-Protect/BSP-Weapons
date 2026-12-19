@@ -254,17 +254,6 @@ public class LauncherDataGameTests {
     }
 
     @GameTest(template = EMPTY, batch = "launcher_data")
-    public void a_launcher_fires_nothing_until_its_rocket_exists(GameTestHelper h) {
-        ItemStack gun = ModItems.weapon(LAUNCHER).of(launcher(Rarity.NORMAL, "focused_barrel"));
-        gun.getOrCreateTag().putInt(com.mrgregles.bsp_weapons.weapon.Firing.CHARGE, 4);
-        var p = TestPlayers.mockServerPlayer(h);
-        var why = com.mrgregles.bsp_weapons.weapon.Firing.tryFire(h.getLevel(), p, gun);
-        h.assertTrue(why == com.mrgregles.bsp_weapons.weapon.Firing.Refusal.INVALID && com.mrgregles.bsp_weapons.weapon.Firing.charge(gun) == 4 && gun.getDamageValue() == 0, "it is refused and spends nothing: " + why + ", " + com.mrgregles.bsp_weapons.weapon.Firing.charge(gun));
-        h.assertTrue(h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class, p.getBoundingBox().inflate(16)).isEmpty(), "and nothing leaves it");
-        h.succeed();
-    }
-
-    @GameTest(template = EMPTY, batch = "launcher_data")
     public void a_launchers_plan_offers_only_a_cell_that_holds_rounds(GameTestHelper h) {
         var cells = com.mrgregles.bsp_weapons.assembler.Plan.typesFor(LAUNCHER, PartKind.CELL);
         h.assertTrue(cells.size() == 1 && cells.get(0).id().equals(id("magazine")), "the PLAN tab offers a launcher the Magazine alone: " + cells);

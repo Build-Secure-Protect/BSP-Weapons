@@ -25,6 +25,10 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<com.mrgregles.bsp_weapons.weapon.PulseEntity>> EMP_PULSE = ENTITIES.register("emp_pulse",
             () -> EntityType.Builder.<com.mrgregles.bsp_weapons.weapon.PulseEntity>of(com.mrgregles.bsp_weapons.weapon.PulseEntity::new, MobCategory.MISC).sized(0.4f, 0.4f).clientTrackingRange(16).updateInterval(1).build("emp_pulse"));
 
+    /** The Siege Launcher's Blast Rocket in flight (D520, D538): seen from as far as a slug. */
+    public static final RegistryObject<EntityType<com.mrgregles.bsp_weapons.weapon.RocketEntity>> BLAST_ROCKET = ENTITIES.register("blast_rocket",
+            () -> EntityType.Builder.<com.mrgregles.bsp_weapons.weapon.RocketEntity>of(com.mrgregles.bsp_weapons.weapon.RocketEntity::new, MobCategory.MISC).sized(0.3f, 0.3f).clientTrackingRange(16).updateInterval(1).build("blast_rocket"));
+
     /** A thrown Arc Grenade (WP-12b): small, seen from four chunks off so its warning carries (D456), its motion sent every other tick. */
     public static final RegistryObject<EntityType<com.mrgregles.bsp_weapons.weapon.ArcGrenadeEntity>> ARC_GRENADE = ENTITIES.register("arc_grenade",
             () -> EntityType.Builder.<com.mrgregles.bsp_weapons.weapon.ArcGrenadeEntity>of(com.mrgregles.bsp_weapons.weapon.ArcGrenadeEntity::new, MobCategory.MISC).sized(0.25f, 0.25f).clientTrackingRange(4).updateInterval(2).build("arc_grenade"));

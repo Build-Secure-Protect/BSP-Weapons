@@ -134,6 +134,7 @@ public class PulseEntity extends LaserBoltEntity implements net.minecraftforge.e
     @Override
     protected void onHitEntity(EntityHitResult hit) {
         if (hit.getEntity() instanceof ArcGrenadeEntity grenade) grenade.struckBy(this); // D458: set off where it lies, as well as the ball bursting
+        if (hit.getEntity() instanceof RocketEntity rocket) rocket.struckBy(this); // D547: a rocket in flight too
         Vec3 from = position();
         burstAt(hit.getEntity().getBoundingBox().inflate(0.3).clip(from, from.add(getDeltaMovement())).orElse(from));
     }

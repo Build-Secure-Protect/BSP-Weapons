@@ -133,6 +133,7 @@ public class RangeTargetBlockEntity extends BlockEntity {
 
     public void shot(Projectile projectile, BlockHitResult hit) {
         if (!(level instanceof ServerLevel sl)) return;
+        if (projectile instanceof com.mrgregles.bsp_weapons.weapon.RocketEntity) return; // a rocket's touch does nothing: what it does is its blast's
         Entity owner = projectile.getOwner();
         float amount = 0, block = 0;
         boolean critical = false, read = true;

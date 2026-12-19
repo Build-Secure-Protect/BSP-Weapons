@@ -202,7 +202,7 @@ public class ArcGrenadeEntity extends ThrowableItemProjectile {
     /** D458: it cannot be picked up, so a fishing hook does not catch it to reel it in; a shot or a blow still sets it off. */
     public static void onProjectileImpact(net.minecraftforge.event.entity.ProjectileImpactEvent event) {
         if (event.getProjectile() instanceof net.minecraft.world.entity.projectile.FishingHook
-                && event.getRayTraceResult() instanceof EntityHitResult hit && hit.getEntity() instanceof ArcGrenadeEntity) event.setCanceled(true);
+                && event.getRayTraceResult() instanceof EntityHitResult hit && (hit.getEntity() instanceof ArcGrenadeEntity || hit.getEntity() instanceof RocketEntity)) event.setCanceled(true);
     }
 
     /** Ticks since it left the hand, by the game's clock. */

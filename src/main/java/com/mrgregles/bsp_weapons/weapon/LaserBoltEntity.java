@@ -150,7 +150,7 @@ public class LaserBoltEntity extends Projectile {
         Vec3 move = getDeltaMovement();
         // a shot is never followed into ground the server is not running: looking for a hit there would load it
         if (level() instanceof ServerLevel sl && !sl.isPositionEntityTicking(net.minecraft.core.BlockPos.containing(position().add(move)))) {
-            discard();
+            leftRunningGround();
             return;
         }
         // a shot that goes through what it hits may meet several things in one step: each is looked for in turn, nearest first
@@ -158,7 +158,7 @@ public class LaserBoltEntity extends Projectile {
             HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
             if (hit.getType() == HitResult.Type.MISS) break;
             if (travelled + reach(hit) > range) { // what this step would meet lies past the Range: the shot ends short of it
-                discard();
+                ended();
                 return;
             }
             if (net.minecraftforge.event.ForgeEventFactory.onProjectileImpact(this, hit)) break;
@@ -171,7 +171,22 @@ public class LaserBoltEntity extends Projectile {
         travelled += move.length();
         if (level().isClientSide) trail(move);
         updateRotation(); // yaw = atan2(x, z), pitch = atan2(y, h): the convention the renderer and the spawn packet share
-        if (travelled >= range || tickCount > 20 * 10) discard();
+        if (travelled >= range || tickCount > maxTicks()) ended();
+    }
+
+    /** What the shot does when its next step would take it into ground the server is not running: it fades there. */
+    protected void leftRunningGround() {
+        discard();
+    }
+
+    /** What the shot does when it has gone its Range without meeting anything: it fades. */
+    protected void ended() {
+        discard();
+    }
+
+    /** The most ticks the shot flies, whatever its Range: ten seconds. */
+    protected int maxTicks() {
+        return 20 * 10;
     }
 
     /** How far along this step the hit lies: to the struck point of a block, to the near side of a creature's box. */
@@ -185,7 +200,8 @@ public class LaserBoltEntity extends Projectile {
 
     @Override
     protected boolean canHitEntity(Entity target) {
-        return super.canHitEntity(target) && !(target instanceof LaserBoltEntity) && target != getOwner() && !struck.contains(target);
+        // shots pass through each other, but a rocket in flight can be shot (D547)
+        return super.canHitEntity(target) && (!(target instanceof LaserBoltEntity) || target instanceof RocketEntity) && target != getOwner() && !struck.contains(target);
     }
 
     @Override
@@ -194,6 +210,11 @@ public class LaserBoltEntity extends Projectile {
         if (level().isClientSide) return;
         Entity target = hit.getEntity();
         Entity owner = getOwner();
+        if (target instanceof RocketEntity rocket) { // D547: a rocket in flight is set off by the shot, which ends there
+            rocket.struckBy(this);
+            discard();
+            return;
+        }
         if (target instanceof ArcGrenadeEntity grenade) { // D458: a grenade lying on the ground is set off by the shot, which ends there
             grenade.struckBy(this);
             discard();
