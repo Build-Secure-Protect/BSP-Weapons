@@ -1209,3 +1209,9 @@ Until its rocket, blast, model and icons are built, the Siege Launcher, its Engr
 - [ ] The PLAN tab with the Siege Launcher Engram opens and draws no weapon, without an error; its CELL row offers the Magazine alone, and its card shows Blast radius under Block damage.
 - [ ] JEI shows the new recipes; the other weapons' tooltips are unchanged and show no Blast radius.
 - [ ] A client and a server of this build connect (network protocol 9); an older client is turned away.
+
+## 2026-12-19: Shot speed (unreleased)
+
+Headless: 268 required GameTests in all, none more (the change is a language line). Not seen in a client.
+
+- [ ] The Needle Coil's and the Long Tube's tooltips read "Shot speed" (+50 % and +25 %); no weapon's tooltip or PLAN card shows the figure.

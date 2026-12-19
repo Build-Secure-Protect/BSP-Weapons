@@ -25,7 +25,7 @@ MATERIAL_NAMES = {
 STAT_NAMES = {
     "damage": "Damage", "piercing": "Armour piercing", "range": "Range", "fire_rate": "Fire rate", "charge_time": "Charge time", "capacity": "Capacity",
     "recharge": "Recharge", "spread": "Spread", "zoom": "Zoom", "heat_cap": "Heat capacity", "block_damage": "Block damage", "ricochets": "Ricochets",
-    "durability": "Durability", "disruption": "Disruption", "drain": "Drain", "burst": "Burst", "shot_speed": "Pulse speed",
+    "durability": "Durability", "disruption": "Disruption", "drain": "Drain", "burst": "Burst", "shot_speed": "Shot speed",
     "blast_radius": "Blast radius",
 }
 
