@@ -31,6 +31,12 @@ public class RocketEntity extends LaserBoltEntity {
     private boolean guided = true;
     /** The shooter's press of the trigger that fired it: a later press lets it go (D520). The server only. */
     private int press;
+    /** Who fired it: the blast is theirs only while they are still that one, alive and in this world. The server only. */
+    @Nullable
+    private LivingEntity firedBy;
+    /** What its blast did, or null before it burst. The server only. */
+    @Nullable
+    private Blast.Result blast;
     /** Where it burst, or null while it flies. The server only. */
     @Nullable
     private Vec3 burstAt;
@@ -43,6 +49,7 @@ public class RocketEntity extends LaserBoltEntity {
         super(ModEntities.BLAST_ROCKET.get(), level, shooter, damage, 0, range, colour);
         this.radius = Double.isNaN(radius) ? 0 : Math.max(0, Math.min(Pattern.Blast.MAX_RADIUS, radius));
         this.press = Steering.presses(shooter);
+        this.firedBy = shooter;
     }
 
     /** The blocks its blast reaches. */
@@ -151,13 +158,27 @@ public class RocketEntity extends LaserBoltEntity {
         if (!level().isClientSide && !isRemoved()) burst(position());
     }
 
-    /** It bursts here, once. The blast itself is its own task: until then a burst ends the rocket and does no more. */
+    /** Its shooter, if they are still the one who fired it, alive and in this world; otherwise null, and its blast is nobody's. */
+    @Nullable
+    public LivingEntity shooter() {
+        Entity owner = getOwner();
+        return owner != null && owner == firedBy && firedBy.isAlive() && !firedBy.isRemoved() && firedBy.level() == level() ? firedBy : null;
+    }
+
+    /** What its blast did, or null while it has not burst. */
+    @Nullable
+    public Blast.Result blast() {
+        return blast;
+    }
+
+    /** It bursts here, once, and its blast goes off as its shooter's (D522 to D528). */
     public void burst(Vec3 at) {
         if (level().isClientSide || isRemoved()) return;
         setPos(at.x, at.y, at.z);
         burstAt = at;
         level().broadcastEntityEvent(this, (byte) 3);
         discard();
+        if (level() instanceof net.minecraft.server.level.ServerLevel sl) blast = Blast.detonate(sl, at, radius, this, shooter(), damage(), blockDamage());
     }
 
     /** A rocket is never written to disk: one in ground that stops running is gone. */

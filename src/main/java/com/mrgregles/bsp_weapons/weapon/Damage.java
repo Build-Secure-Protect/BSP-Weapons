@@ -33,6 +33,9 @@ public final class Damage {
     /** An EMP's pulse and the shocks that follow it while their shooter is here (D389): armour counts against it whole. */
     public static final ResourceKey<DamageType> EMP = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "emp"));
 
+    /** The Siege Launcher's blast (D11, D523): armour counts against it whole, and Blast Protection softens it, as for any explosion. */
+    public static final ResourceKey<DamageType> BLAST = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "blast"));
+
     /** A shock whose shooter has gone: nobody's hit, with a death line that names nobody. */
     public static final ResourceKey<DamageType> EMP_SHOCK = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "emp_shock"));
 
@@ -79,6 +82,12 @@ public final class Damage {
     public static DamageSource named(Level level, ResourceLocation type, @Nullable Entity shot, @Nullable Entity shooter) {
         return level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(ResourceKey.create(Registries.DAMAGE_TYPE, type))
                 .map(holder -> new DamageSource(holder, shot, shooter)).orElse(null);
+    }
+
+    /** A blast's hit: its shooter's, by their rocket; a blast whose shooter is gone is the game's own explosion, its death line naming nobody. */
+    public static DamageSource blast(Level level, @Nullable Entity rocket, @Nullable Entity shooter) {
+        if (shooter == null) return level.damageSources().explosion(null, null);
+        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(BLAST), rocket, shooter);
     }
 
     public static DamageSource laser(Level level, @Nullable Entity bolt, @Nullable Entity shooter) {

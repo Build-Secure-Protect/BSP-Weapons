@@ -57,9 +57,9 @@ public class RocketGameTests {
         return p;
     }
 
-    /** A rocket of this test's, still, a block over the floor at a relative place, with a Range of {@code range}. */
+    /** A rocket of this test's at a relative place, with a Range of {@code range} and no blast: these tests are of the rocket's own rules, its blast's are BlastGameTests'. */
     private static RocketEntity rocket(GameTestHelper h, ServerPlayer by, Vec3 at, Vec3 velocity, double range) {
-        RocketEntity r = new RocketEntity(h.getLevel(), by, 16, range, 0x19D3B0, 4);
+        RocketEntity r = new RocketEntity(h.getLevel(), by, 16, range, 0x19D3B0, 0);
         Vec3 abs = h.absoluteVec(at);
         r.setPos(abs.x, abs.y, abs.z);
         r.fly(velocity);

@@ -1251,3 +1251,30 @@ Each fails with its rule taken out. Untested headless: the walk set on each play
 - [ ] Stand inside a tall mob or an armour stand and guide: the rocket goes on to what lies beyond, not back to the shooter.
 - [ ] Guide a rocket towards ground far off at the edge of the view distance: it flies on there; nothing stutters while it is guided.
 - [ ] In single player, the same: the walk and the steering behave as on a server.
+
+## 2026-12-19: the Siege Launcher's blast (unreleased)
+
+Headless: 282 required GameTests in all; `BlastGameTests` (seven):
+- the hit's fall from whole within a block to a quarter at the edge, and the throw's from 3.5 to 1 blocks; pigs whole at the burst, five eighths three blocks off and untouched past the edge, the shooter taking half of their share, each thrown away from the burst; dealt as the shooter's blast, an explosion to every rule that asks, with the blast's own death line; an armour stand standing where its shooter may not break blocks;
+- a pig on stone thrown by the blast coming to rest within half a block of the distance asked;
+- with the server's `blockDamage` switch off nothing broken or cracked; an armour stand broken where its shooter may break blocks;
+- a blast into obsidian cracking its nearest 128 blocks only, and a full store of block damage dropping its oldest for a new hit;
+- stone, cobblestone, planks and TNT broken and dropped (stone as cobblestone, merged into one stack, the TNT not set off), obsidian cracked by its share, a full chest cracked to its last crack and still full (the next hit that may break it does), bedrock and a stone past the edge standing;
+- a blast with nobody behind it hurting a husk as a plain explosion, no pig and no player, and breaking or cracking nothing;
+- a blast stopped where it goes off doing nothing, and a block, a creature and a Range Target another mod takes out of it spared and unread while the ones beside them are not;
+- a rocket setting its blast off where it bursts, as its shooter's, breaking the stone it met, and a Range Target in reach reading the hit it deals there.
+
+Each fails with its rule taken out. The rocket tests of 13b1 use rockets with no blast, and the steering tests' shooters are in adventure mode. Not seen in a client; BSP-Core's real Fortify and Region Guard's real `other-explosion` are stood in for by a test's own explosion listener. Until WP-13d and WP-13e the blast shows only a ring of motes and makes no sound.
+
+- [ ] Fire at a stone and planks hut: a hole of about the Blast radius (4 blocks at a Normal roll), every broken block dropped as items in a few stacks; a chest inside it stands, cracked, with everything still in it, and a pickaxe or a slug then breaks it at once.
+- [ ] An obsidian wall in the blast cracks; a second rocket within ten seconds cracks it further.
+- [ ] On a server with PvP on, stand within the blast of your own rocket: you take half of what a bystander would, and are thrown away from it about as far as a pig beside you (with PvP off you take nothing, as from any of your own shots).
+- [ ] An armour stand in the blast is broken where you may build, and stands in someone else's region.
+- [ ] Fire a rocket at a radius-8 roll into solid stone underground, then into an obsidian wall: the server keeps up, and the cracks of a block a slug cracked before vanish when the blast breaks it.
+- [ ] A friend in a region with PvP off is neither hurt nor thrown; a pig beside them is.
+- [ ] In a region with `other-explosion` denied, a rocket bursting inside does nothing at all; one bursting outside spares the region's blocks and creatures.
+- [ ] Near a fortified Shatter Totem, some blocks in the blast stand; the totem is never touched.
+- [ ] TNT in the blast drops as an item and is not lit.
+- [ ] Die to a blast: "<you> was blown up by <shooter>'s Siege Launcher". Log out with a rocket in flight: its blast hurts only hostile creatures and breaks nothing.
+- [ ] A Range Target near the blast reads the hit at its distance and the Block damage.
+- [ ] Fire into a big mob farm: the server does not stall.

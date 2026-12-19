@@ -156,6 +156,14 @@ public class RangeTargetBlockEntity extends BlockEntity {
         record(amount, critical, block, hit.getLocation(), hit.getDirection(), owner, held.isEmpty() ? projectile.getType().getDescription() : held.getHoverName(), read);
     }
 
+    /** A Siege Launcher's blast that reached it (D523): it reads what the blast deals here, on its face towards the burst. */
+    public void blasted(float amount, float block, Vec3 at, Direction face, @Nullable Entity shooter, @Nullable Entity rocket) {
+        if (!(level instanceof ServerLevel)) return;
+        ItemStack held = shooter instanceof LivingEntity living ? living.getMainHandItem() : ItemStack.EMPTY;
+        Component name = !held.isEmpty() ? held.getHoverName() : rocket != null ? rocket.getType().getDescription() : Component.empty();
+        record(Float.isFinite(amount) ? Math.max(0, amount) : 0, false, Float.isFinite(block) ? Math.max(0, block) : 0, at, face, shooter, name, true);
+    }
+
     public void swing(Player player) {
         if (level == null || level.isClientSide || player.isSpectator()) return;
         float strength = player.getAttackStrengthScale(0.5f);

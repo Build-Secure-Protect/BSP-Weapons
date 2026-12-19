@@ -54,9 +54,10 @@ public class SteeringGameTests {
         return gun;
     }
 
-    /** A test's player standing at a relative place, looking along +x, with the launcher in hand. */
+    /** A test's player standing at a relative place, looking along +x, with the launcher in hand; in adventure mode, so their rockets' blasts break nothing of the test's. */
     private static ServerPlayer shooter(GameTestHelper h, BlockPos at, ItemStack gun) {
         ServerPlayer p = TestPlayers.mockServerPlayer(h);
+        TestPlayers.setMode(p, net.minecraft.world.level.GameType.ADVENTURE);
         Vec3 pos = h.absoluteVec(Vec3.atBottomCenterOf(at));
         p.moveTo(pos.x, pos.y, pos.z, -90f, 0f);
         look(p, -90f);

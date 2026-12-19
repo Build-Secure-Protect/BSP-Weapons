@@ -48,7 +48,7 @@ def main():
         needed.add(f"slot.{MOD}.{kind}")
     for block in ("weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "range_target", "faraday_warden"):
         needed.add(f"block.{MOD}.{block}")
-    for key in ("laser", "laser.item", "laser.player", "slug", "slug.item", "slug.player", "rail", "rail.item", "rail.player", "emp", "emp.item", "emp.player", "emp_shock", "emp_shock.player"):
+    for key in ("laser", "laser.item", "laser.player", "slug", "slug.item", "slug.player", "rail", "rail.item", "rail.player", "emp", "emp.item", "emp.player", "emp_shock", "emp_shock.player", "blast", "blast.item", "blast.player"):
         needed.add(f"death.attack.{MOD}.{key}")
     for key in ("disrupted", "shocked"):
         needed.add(f"effect.{MOD}.{key}")

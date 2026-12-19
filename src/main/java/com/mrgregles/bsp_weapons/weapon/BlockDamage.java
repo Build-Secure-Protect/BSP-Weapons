@@ -19,7 +19,9 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.level.BlockEvent;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -33,8 +35,8 @@ import java.util.Map;
  */
 public final class BlockDamage {
     public static final TagKey<Block> SHOT_PROOF = TagKey.create(Registries.BLOCK, new ResourceLocation(BspWeapons.MODID, "shot_proof"));
-    /** The most blocks with a running total at once; past it, totals that have run out are dropped, and if none has, new blocks take no damage. */
-    public static final int MAX_TRACKED = 2048;
+    /** The most blocks with a running total at once; past it, totals that have run out are dropped, and if none has, the oldest is. */
+    public static final int MAX_TRACKED = 8192;
 
     public enum Outcome { NONE, DAMAGED, BROKEN }
 
@@ -50,6 +52,20 @@ public final class BlockDamage {
     }
 
     private static final Map<Key, Total> TOTALS = new HashMap<>();
+    /** The most kept at once: {@link #MAX_TRACKED}, smaller only in a test. */
+    private static int limit = MAX_TRACKED;
+    /** Set only by a test, which may not write the server's config file: weapons damage no blocks while it is. */
+    private static boolean offForTest;
+
+    /** Whether weapons damage blocks at all: the server's {@code blockDamage} switch. */
+    public static boolean enabled() {
+        return !offForTest && WeaponsConfig.BLOCK_DAMAGE.get();
+    }
+
+    /** For a test: weapons damage no blocks while {@code off}, without writing the server's config file. */
+    public static void switchOffForTest(boolean off) {
+        offForTest = off;
+    }
 
     private BlockDamage() {
     }
@@ -102,7 +118,15 @@ public final class BlockDamage {
 
     /** A hit of {@code amount} block damage on the block at {@code pos}, at game time {@code now}. */
     public static Outcome hit(ServerLevel level, BlockPos pos, double amount, @Nullable Entity shooter, long now) {
-        if (!WeaponsConfig.BLOCK_DAMAGE.get() || !(amount > 0) || Double.isInfinite(amount)) return Outcome.NONE;
+        return hit(level, pos, amount, shooter, now, true);
+    }
+
+    /**
+     * The same; a hit that may not break the block ({@code mayBreak} false: a blast on a block that holds things, D528) takes
+     * it no further than its last crack, so the next hit that may break it does.
+     */
+    public static Outcome hit(ServerLevel level, BlockPos pos, double amount, @Nullable Entity shooter, long now, boolean mayBreak) {
+        if (!enabled() || !(amount > 0) || Double.isInfinite(amount)) return Outcome.NONE;
         BlockState state = level.getBlockState(pos);
         if (proof(state, level, pos) || !allowed(level, pos, shooter)) return Outcome.NONE;
         amount *= miningShare(level, pos, state, (ServerPlayer) shooter);
@@ -110,8 +134,13 @@ public final class BlockDamage {
         Key key = new Key(level.dimension(), pos.asLong());
         Total total = TOTALS.get(key);
         if (total == null) {
-            if (TOTALS.size() >= MAX_TRACKED) TOTALS.values().removeIf(t -> expired(t, now));
-            if (TOTALS.size() >= MAX_TRACKED) return Outcome.NONE;
+            if (TOTALS.size() >= limit) TOTALS.values().removeIf(t -> expired(t, now));
+            if (TOTALS.size() >= limit) { // none has run out: the oldest eighth goes at once, so no one can fill the store to shut every other hit out, and the next hits find room
+                List<Map.Entry<Key, Total>> byAge = new ArrayList<>(TOTALS.entrySet());
+                byAge.sort(java.util.Comparator.comparingLong(e -> e.getValue().first));
+                int drop = Math.max(TOTALS.size() - limit + 1, limit / 8);
+                for (int i = 0; i < drop && i < byAge.size(); i++) TOTALS.remove(byAge.get(i).getKey());
+            }
             TOTALS.put(key, total = new Total());
             total.first = now;
             total.block = state.getBlock();
@@ -124,7 +153,12 @@ public final class BlockDamage {
         if (total.refused.contains(shooter.getUUID())) return Outcome.NONE;
         total.amount += amount;
         double needed = needed(state);
-        int cracks = -(Math.floorMod(pos.hashCode(), 1_000_000_000)) - 1; // a breaker's number no creature has
+        int cracks = cracks(pos);
+        if (!mayBreak && total.amount >= needed) { // as damaged as it can be, still standing
+            total.amount = Math.max(0, Math.nextDown(needed));
+            level.destroyBlockProgress(cracks, pos, 9);
+            return Outcome.DAMAGED;
+        }
         if (total.amount < needed) {
             level.destroyBlockProgress(cracks, pos, Math.max(0, Math.min(9, (int) (total.amount / needed * 10) - 1)));
             return Outcome.DAMAGED;
@@ -139,6 +173,21 @@ public final class BlockDamage {
         TOTALS.remove(key);
         level.destroyBlockProgress(cracks, pos, -1);
         return level.destroyBlock(pos, !state.requiresCorrectToolForDrops(), player) ? Outcome.BROKEN : Outcome.NONE;
+    }
+
+    /** The breaker's number the cracks on a block are shown under: one no creature has. */
+    private static int cracks(BlockPos pos) {
+        return -(Math.floorMod(pos.hashCode(), 1_000_000_000)) - 1;
+    }
+
+    /** The block here is gone another way: its running total is dropped and its cracks taken away. */
+    public static void gone(ServerLevel level, BlockPos pos) {
+        if (TOTALS.remove(new Key(level.dimension(), pos.asLong())) != null) level.destroyBlockProgress(cracks(pos), pos, -1);
+    }
+
+    /** For a test: keep at most this many totals; 0 or less for {@link #MAX_TRACKED} again. */
+    public static void limitForTest(int most) {
+        limit = most > 0 ? most : MAX_TRACKED;
     }
 
     /** For a test: forget the block here. */
