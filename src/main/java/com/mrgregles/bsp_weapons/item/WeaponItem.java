@@ -309,6 +309,15 @@ public class WeaponItem extends Item {
             com.mrgregles.bsp_weapons.registry.ModSounds.play(player, com.mrgregles.bsp_weapons.registry.ModSounds.WEAPON_CHARGE);
             return InteractionResultHolder.consume(stack);
         }
+        if (com.mrgregles.bsp_weapons.weapon.Steering.guides(stack)) { // the rocket fires on the press and is guided while the button is held (D520)
+            if (level instanceof ServerLevel) com.mrgregles.bsp_weapons.weapon.Steering.press(player); // a press lets go of every rocket an earlier one fired
+            if (level instanceof ServerLevel sl && Firing.tryFire(sl, player, stack) == Firing.Refusal.NONE) {
+                Sheet sheet = Firing.sheetOf(stack);
+                if (sheet != null) player.getCooldowns().addCooldown(this, Firing.waitTicks(stack, sheet));
+            }
+            player.startUsingItem(hand);
+            return InteractionResultHolder.consume(stack);
+        }
         if (automatic(stack)) { // the first shot now, the rest from the held button's ticks (D188)
             if (level instanceof ServerLevel sl) Firing.tryFire(sl, player, stack);
             player.startUsingItem(hand);
@@ -357,10 +366,10 @@ public class WeaponItem extends Item {
         return ticks <= 0 ? 0 : Math.min(1, holder.getTicksUsingItem() / (double) ticks);
     }
 
-    /** An automatic or charging weapon is "in use" while the button is down, like a drawn bow that never has to be let go. */
+    /** An automatic, charging or guiding weapon is "in use" while the button is down, like a drawn bow that never has to be let go. */
     @Override
     public int getUseDuration(ItemStack stack) {
-        return automatic(stack) || charges(stack) ? 72000 : 0;
+        return automatic(stack) || charges(stack) || com.mrgregles.bsp_weapons.weapon.Steering.guides(stack) ? 72000 : 0;
     }
 
     /**

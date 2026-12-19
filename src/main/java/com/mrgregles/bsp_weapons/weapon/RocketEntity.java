@@ -27,6 +27,10 @@ public class RocketEntity extends LaserBoltEntity {
     /** Its course: speed and way, kept through anything that would push it (D520); only steering changes it. */
     @Nullable
     private Vec3 course;
+    /** Whether its shooter still guides it: true from launch until the first tick they do not hold the trigger (D520). The server only. */
+    private boolean guided = true;
+    /** The shooter's press of the trigger that fired it: a later press lets it go (D520). The server only. */
+    private int press;
     /** Where it burst, or null while it flies. The server only. */
     @Nullable
     private Vec3 burstAt;
@@ -38,6 +42,7 @@ public class RocketEntity extends LaserBoltEntity {
     public RocketEntity(Level level, LivingEntity shooter, double damage, double range, int colour, double radius) {
         super(ModEntities.BLAST_ROCKET.get(), level, shooter, damage, 0, range, colour);
         this.radius = Double.isNaN(radius) ? 0 : Math.max(0, Math.min(Pattern.Blast.MAX_RADIUS, radius));
+        this.press = Steering.presses(shooter);
     }
 
     /** The blocks its blast reaches. */
@@ -63,10 +68,31 @@ public class RocketEntity extends LaserBoltEntity {
         return course;
     }
 
+    /** Whether its shooter still guides it; once let go it flies straight on for good (D520). */
+    public boolean guided() {
+        return guided;
+    }
+
     @Override
     public void tick() {
+        if (!level().isClientSide && course != null) steer();
         if (course != null) setDeltaMovement(course); // nothing pushes it off its course: a hook, a blast, water
         super.tick();
+    }
+
+    /**
+     * While its shooter holds the trigger, its course turns towards the point under their aim, at most 4° a tick (D520,
+     * D537). The first tick they do not, are gone, or have pressed the trigger again, it is let go and flies straight on for good.
+     */
+    private void steer() {
+        if (!guided) return;
+        if (!(getOwner() instanceof LivingEntity shooter) || shooter.isRemoved() || shooter.level() != level() || !Steering.holding(shooter) || Steering.presses(shooter) != press) {
+            guided = false;
+            return;
+        }
+        Vec3 aim = Steering.aimPoint(shooter, range(), this);
+        course = Steering.turn(course, aim.subtract(position()), Steering.MAX_TURN_DEGREES);
+        Steering.steered(shooter, level().getGameTime());
     }
 
     /** It flies until it has gone its Range at its speed (D554), and a little more to cover the last part of a step. */

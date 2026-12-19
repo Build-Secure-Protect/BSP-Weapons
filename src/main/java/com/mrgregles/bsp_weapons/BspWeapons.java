@@ -47,6 +47,7 @@ public class BspWeapons {
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStoppedEvent e) -> com.mrgregles.bsp_weapons.machine.EmpStops.clear());
         context.getModEventBus().addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(com.mrgregles.bsp_weapons.compat.RegionGuard::registerFlags));
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.Grounding::onPlayerTick);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.LauncherWalk::onPlayerTick);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.Grounding::onLogin);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.Grounding::onLogout);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.GrenadeThrow::onLogin);

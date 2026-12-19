@@ -60,6 +60,18 @@ public final class ClientSetup {
         });
         ScopeClient.CHARGE = () -> { var player = net.minecraft.client.Minecraft.getInstance().player; return player == null ? 0 : WeaponItem.chargeShare(player); };
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> { PlanTab.forget(); com.mrgregles.bsp_weapons.weapon.BackCarry.forget(); });
+        // the Siege Launcher's weight slows the walk (D536, D537) but does not narrow the view, as a slower walk otherwise does
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ComputeFovModifierEvent e) -> {
+            var speed = e.getPlayer().getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+            var weight = speed == null ? null : speed.getModifier(com.mrgregles.bsp_weapons.weapon.LauncherWalk.MODIFIER);
+            float walk = e.getPlayer().getAbilities().getWalkingSpeed();
+            if (weight == null || walk <= 0 || weight.getAmount() <= -1) return;
+            double with = speed.getValue(), without = with / (1 + weight.getAmount());
+            double share = (without / walk + 1) / (with / walk + 1); // the game's own factor, (speed / walk + 1) / 2, without the weight over with it
+            // the event's figure is the raw one eased towards 1 by the FOV Effects setting: only the weight's eased part is taken back out
+            double scale = net.minecraft.client.Minecraft.getInstance().options.fovEffectScale().get();
+            if (Double.isFinite(share) && share > 0) e.setNewFovModifier((float) (e.getNewFovModifier() + scale * e.getFovModifier() * (share - 1)));
+        });
         // the game slows a player who is using an item to a fifth, as with a drawn bow; firing a held weapon is not that
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.MovementInputUpdateEvent e) -> {
             if (e.getEntity().isUsingItem() && !e.getEntity().isPassenger() && e.getEntity().getUseItem().getItem() instanceof WeaponItem

@@ -1232,3 +1232,22 @@ Each fails with its rule taken out. Not seen in a client. Until WP-13c and WP-13
 - [ ] Fire one at a Range Target: the target reads nothing and gives no signal.
 - [ ] Fired through lava, a rocket is not drawn burning and lights nothing where it lands.
 
+
+## 2026-12-19: the Siege Launcher's rocket is guided, and its holder slowed (unreleased)
+
+Headless: 275 required GameTests in all; `SteeringGameTests` (five):
+- the turn itself (a way within 4° taken exactly; at right angles and straight back, 4° with the speed kept); a rocket fired with the trigger held and the aim turned at right angles to it turning a full 4° on its first tick, never more than 4° a tick, its speed kept, and bursting on the wall the aim was turned to;
+- a rocket let go flying straight on, its course unchanged after the let-go though the aim turns away and the trigger is pressed again, and bursting on the wall straight ahead;
+- the point under the aim: on a husk's side at eye height (not at its feet), on a stone's face, past a husk the shooter stands inside, or the end of the reach with nothing in it;
+- a quick let-go and second press between two of a rocket's ticks: the first rocket is let go and keeps its course, the second follows the aim;
+- the holder's speed: their own empty-handed or with anything else, seven tenths with the launcher in either hand, half while guiding a rocket, seven tenths again once let go, their own once it is put away; and no sprint with it (the class's no-sprint rule, tested before).
+
+Each fails with its rule taken out. Untested headless: the walk set on each player tick (the tests set it directly), the view, and ground not yet loaded under the aim. Not seen in a client. Until WP-13c and WP-13d the burst has no blast and the rocket is drawn as a lance.
+
+- [ ] Fire a Siege Launcher and keep the use button held: the rocket follows the crosshair round in a wide curve (nearly a right angle in a second) and hits the block or creature under it when it has room to turn; one aimed close beside it circles.
+- [ ] Let go while it flies, then look away and press again: it flies straight on and is not taken back.
+- [ ] Walk with the launcher in hand: slower than with a pistol, and sprinting does not start; with the launcher in the off hand the same. The view does not narrow as it does under Slowness, nor widen, at FOV Effects 100 %, 50 % and 0 %.
+- [ ] While guiding a rocket, walk: slower still (half the usual walk); once the rocket has burst or the button is let go, back to the launcher's walk. Watch for no rubber-banding at either change.
+- [ ] Stand inside a tall mob or an armour stand and guide: the rocket goes on to what lies beyond, not back to the shooter.
+- [ ] Guide a rocket towards ground far off at the edge of the view distance: it flies on there; nothing stutters while it is guided.
+- [ ] In single player, the same: the walk and the steering behave as on a server.
