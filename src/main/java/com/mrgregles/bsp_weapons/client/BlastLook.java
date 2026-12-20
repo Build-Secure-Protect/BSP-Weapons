@@ -65,10 +65,11 @@ public final class BlastLook {
             double reach = r * (0.6 + 0.45 * rand.nextDouble()), speed = reach * 0.04 / (1 - Math.pow(0.96, Math.max(1, cube.getLifetime())));
             cube.setParticleSpeed(d.x * speed, d.y * speed, d.z * speed);
         }
-        // the smoke, rolling up from about the middle of the blast and soon gone
+        // the smoke, rolling up from about the middle of the blast and soon gone; made as the cubes are, so it is seen as far as
+        // they are and only the share above thins it (the level's own way drops smoke past 32 blocks and thins it a second time)
         for (int i = 0; i < (8 + r * 2) * share; i++) {
             double ox = (rand.nextDouble() - 0.5) * r, oz = (rand.nextDouble() - 0.5) * r;
-            level.addParticle(ParticleTypes.LARGE_SMOKE, at.x + ox * 0.5, at.y, at.z + oz * 0.5, ox * 0.02, 0.05 + rand.nextDouble() * 0.05, oz * 0.02);
+            mc.particleEngine.createParticle(ParticleTypes.LARGE_SMOKE, at.x + ox * 0.5, at.y, at.z + oz * 0.5, ox * 0.02, 0.05 + rand.nextDouble() * 0.05, oz * 0.02);
         }
         // the debris: bits of the ground it went off over, thrown up and out
         double ground = groundBelow(level, at, r);

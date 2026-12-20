@@ -606,7 +606,7 @@ def main():
     curio_tags = OUT.parent.parent / "curios" / "tags" / "items"
     curio_tags.mkdir(parents=True, exist_ok=True)
     (curio_tags / "charm.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:grounding_charm"]}, indent=2) + "\n")
-    print("damage_type: 6 (+4 tags, +2 item tags); curios: 1 slot file, 1 tag")
+    print("damage_type: 6 (+4 tags, +4 item tags); curios: 1 slot file, 1 tag")
     # D26: blocks no shot ever breaks, whatever the regions say; a datapack can add to it. BSP-Core's are named as optional
     # entries, so the tag loads without that mod's blocks too
     proof = Path(__file__).resolve().parent.parent / "src/main/resources/data/bsp_weapons/tags/blocks"

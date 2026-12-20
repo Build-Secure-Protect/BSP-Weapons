@@ -154,6 +154,43 @@ public class LauncherLookGameTests {
     }
 
     @GameTest(template = EMPTY, batch = "launcher_look")
+    public void its_tints_are_worked_out_all_at_once_as_one_at_a_time_and_its_parts_have_places_of_their_own_under_the_dome(GameTestHelper h) {
+        // the client fills every tint of a stack at once, a launcher's drum and mouth from one reading of its rockets: the same colours
+        ItemStack gun = launcher("wide_bore", "frag_warhead", "copper", "iron");
+        for (int loaded : new int[]{0, 2, 4}) {
+            gun.getOrCreateTag().putInt(Firing.CHARGE, loaded);
+            int[] all = new int[WeaponItem.TINT_COUNT];
+            WeaponItem.colours(gun, all);
+            for (int i = 0; i < all.length; i++) h.assertTrue(all[i] == WeaponItem.colourOf(gun, i), "tint " + i + " with " + loaded + " loaded: " + Integer.toHexString(all[i]) + " against " + Integer.toHexString(WeaponItem.colourOf(gun, i)));
+        }
+        ItemStack pistol = ModItems.weapon(id("laser_pistol")).of(new WeaponSpec(id("laser_pistol"), 1, List.of(new PartSpec(PartKind.BARREL, id("focused_barrel"), id("iron"), Rarity.NORMAL),
+                new PartSpec(PartKind.CELL, id("energy_cell"), id("iron"), Rarity.NORMAL), new PartSpec(PartKind.GRIP, id("standard_grip"), id("iron"), Rarity.NORMAL),
+                new PartSpec(PartKind.OPTIC, id("iron_sight"), id("iron"), Rarity.NORMAL)), Rarity.NORMAL, List.of()));
+        int[] plain = new int[WeaponItem.TINT_COUNT];
+        WeaponItem.colours(pistol, plain);
+        for (int i = 0; i < plain.length; i++) h.assertTrue(plain[i] == WeaponItem.colourOf(pistol, i), "the pistol's tint " + i);
+        // under the dome and in the hologram its parts fly to places of its own, back to front, and stay under the dome spread out
+        java.util.Set<net.minecraft.world.phys.Vec3> places = new java.util.HashSet<>();
+        double voxel = AssemblerLook.voxel(LAUNCHER);
+        for (PartKind kind : PartKind.values()) {
+            if (kind != PartKind.CORE && !WeaponData.pattern(LAUNCHER).slots().contains(kind)) continue;
+            net.minecraft.world.phys.Vec3 at = AssemblerLook.place(LAUNCHER, kind);
+            h.assertTrue(places.add(at) && !at.equals(AssemblerLook.place(kind)), kind + " has a place of its own, not the pistol's: " + at);
+            h.assertTrue(Math.abs(at.z) <= AssemblerLook.LAUNCHER_LENGTH / 2 && Math.abs(at.y) <= 21 && Math.abs(at.x) <= 25, kind + " lies inside the launcher's box about its middle (49 by 42 by 183 voxels): " + at);
+            for (float spread : new float[]{0, 1}) {
+                double along = AssemblerLook.DOME.x + at.z * (1 + AssemblerLook.SPREAD * spread) * AssemblerLook.WEAPON_VOXEL * voxel;
+                double deep = AssemblerLook.DOME.z + at.y * (1 + AssemblerLook.SPREAD * spread) * AssemblerLook.WEAPON_VOXEL * voxel;
+                h.assertTrue(along > 1.5 && along < 14.5 && deep > 1.5 && deep < 9.5, "the launcher's " + kind + " at spread " + spread + " stays under the dome: " + along + ", " + deep);
+            }
+        }
+        java.util.function.Function<PartKind, Double> z = k -> AssemblerLook.place(LAUNCHER, k).z;
+        h.assertTrue(z.apply(PartKind.WARHEAD) > z.apply(PartKind.BARREL) && z.apply(PartKind.BARREL) > z.apply(PartKind.GRIP) && z.apply(PartKind.GRIP) > z.apply(PartKind.CORE)
+                && z.apply(PartKind.CORE) > z.apply(PartKind.STOCK) && z.apply(PartKind.CORE) > z.apply(PartKind.CELL), "from the mouth back: warhead, barrel, grip, Core, then the drum and the stock behind the shoulder");
+        h.assertTrue(AssemblerLook.place(LAUNCHER, PartKind.CELL).x < AssemblerLook.place(LAUNCHER, PartKind.STOCK).x, "the drum beside the tube, on its outer side");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "launcher_look")
     public void it_sits_on_the_shoulder_across_the_back_and_in_first_person_where_the_shoulder_is(GameTestHelper h) throws Exception {
         ShoulderFit.Fit fit = ShoulderFit.of(LAUNCHER);
         h.assertTrue(fit != null && fit.depth() > 0 && fit.depth() <= 32 && fit.upright() && fit.mirrorLeft(), "its fit on the body is known: upright across the back, mirrored on the left shoulder");

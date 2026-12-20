@@ -476,6 +476,9 @@ public class BlastGameTests {
                             "where it burst, a tenth of a block back off the face it met, with its reach and warhead: " + mine.get(0));
                     h.assertTrue(rockets.get(2).burstAt() != null, "the one with no blast did burst too");
                     h.assertTrue(rockets.get(1).blast() != null && rockets.get(1).blast().stopped(), "the stopped one did burst, and was stopped");
+                    var boom = com.mrgregles.bsp_weapons.registry.ModSounds.BLAST_BOOM;
+                    h.assertTrue(MachineSoundGameTests.heardNear(rockets.get(0).burstAt(), boom, 0.01) == 1 && MachineSoundGameTests.heardNear(rockets.get(1).burstAt(), boom, 0.01) == 0
+                            && MachineSoundGameTests.heardNear(rockets.get(2).burstAt(), boom, 0.01) == 0, "a boom where the blast went off, once; none for the stopped one or the one with no blast");
                 } finally {
                     com.mrgregles.bsp_weapons.network.BlastPacket.SENT = before;
                     rockets.forEach(r -> REBURST.remove(r.getUUID()));

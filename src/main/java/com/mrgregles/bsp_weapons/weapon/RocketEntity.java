@@ -148,6 +148,18 @@ public class RocketEntity extends LaserBoltEntity implements net.minecraftforge.
         burst(e.getBoundingBox().inflate(0.3).clip(from, from.add(getDeltaMovement())).orElse(from));
     }
 
+    /**
+     * A mod stopped it where it met something (a region keeping its paintings and item frames from the shooter, frozen ground):
+     * it bursts there all the same (D596), and its blast is asked of every mod again as any explosion is, so what the mod keeps
+     * stays kept. The mod may already have taken it out of the world, as Region Guard does: it bursts even so, once.
+     */
+    @Override
+    protected void stoppedByMod(net.minecraft.world.phys.HitResult hit) {
+        Vec3 from = position();
+        Vec3 at = hit instanceof EntityHitResult e ? e.getEntity().getBoundingBox().inflate(0.3).clip(from, from.add(getDeltaMovement())).orElse(from) : hit.getLocation();
+        burst(at, true);
+    }
+
     /** The block is told it was hit, as the game tells it of any projectile, then the rocket bursts at the point it met. */
     @Override
     protected void onHitBlock(BlockHitResult hit) {
@@ -251,7 +263,12 @@ public class RocketEntity extends LaserBoltEntity implements net.minecraftforge.
      * (D548). A blast stopped where it goes off, or none at all, shows only the ring of motes every shot ends with.
      */
     public void burst(Vec3 at) {
-        if (level().isClientSide || isRemoved() || burstAt != null) return; // once: not again from anything its own blast sets off
+        burst(at, false);
+    }
+
+    /** stopped: a mod stopped it and may have taken it out of the world already; it bursts all the same. */
+    private void burst(Vec3 at, boolean stopped) {
+        if (level().isClientSide || isRemoved() && !stopped || burstAt != null) return; // once: not again from anything its own blast sets off
         setPos(at.x, at.y, at.z);
         burstAt = at;
         if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
@@ -262,7 +279,11 @@ public class RocketEntity extends LaserBoltEntity implements net.minecraftforge.
                 com.mrgregles.bsp_weapons.network.BlastPacket.send(sl, seen, radius, warhead);
                 sl.playSound(null, at.x, at.y, at.z, com.mrgregles.bsp_weapons.registry.ModSounds.BLAST_BOOM.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1, 1); // the boom, heard to 96 blocks (D549)
             }
-            else level().broadcastEntityEvent(this, (byte) 3); // sent while it is still here to be told of
+            else if (!isRemoved()) level().broadcastEntityEvent(this, (byte) 3); // sent while it is still here to be told of
+            else { // a mod has already taken it away, so no client is told of it: its ring of motes is sent by place instead
+                int c = colour();
+                sl.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f), 1f), at.x, at.y, at.z, 12, 0.25, 0.25, 0.25, 0);
+            }
         }
         discard();
     }

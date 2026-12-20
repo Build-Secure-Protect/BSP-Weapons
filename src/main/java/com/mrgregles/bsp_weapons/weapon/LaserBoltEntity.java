@@ -152,6 +152,7 @@ public class LaserBoltEntity extends Projectile {
     @Override
     public void tick() {
         super.tick();
+        if (isRemoved()) return; // the game took it away (below the world): it does nothing more
         Vec3 move = getDeltaMovement();
         // a shot is never followed into ground the server is not running: looking for a hit there would load it
         if (level() instanceof ServerLevel sl && !sl.isPositionEntityTicking(net.minecraft.core.BlockPos.containing(position().add(move)))) {
@@ -168,9 +169,8 @@ public class LaserBoltEntity extends Projectile {
             }
             var result = net.minecraftforge.event.ForgeEventFactory.onProjectileImpactResult(this, hit);
             if (result == net.minecraftforge.event.entity.ProjectileImpactEvent.ImpactResult.SKIP_ENTITY) break; // it goes on past what a mod let it pass
-            if (result != net.minecraftforge.event.entity.ProjectileImpactEvent.ImpactResult.DEFAULT) { // a mod stopped it here: it ends where it is, doing nothing
-                level().broadcastEntityEvent(this, (byte) 3);
-                discard();
+            if (result != net.minecraftforge.event.entity.ProjectileImpactEvent.ImpactResult.DEFAULT) { // a mod stopped it here
+                stoppedByMod(hit);
                 return;
             }
             onHit(hit);
@@ -187,6 +187,12 @@ public class LaserBoltEntity extends Projectile {
 
     /** What the shot does when its next step would take it into ground the server is not running: it fades there. */
     protected void leftRunningGround() {
+        discard();
+    }
+
+    /** What the shot does when a mod stops it where it meets something: it ends there, doing nothing. */
+    protected void stoppedByMod(HitResult hit) {
+        level().broadcastEntityEvent(this, (byte) 3);
         discard();
     }
 

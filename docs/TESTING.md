@@ -1225,7 +1225,7 @@ Headless: 270 required GameTests in all; `RocketGameTests` (three) replaces the 
 
 Each fails with its rule taken out. Not seen in a client. Until WP-13c and WP-13d, a burst has no blast and the rocket is drawn as a lance in its Core's colour; it is not steered yet, and its holder's walk is not slowed yet.
 
-- [ ] With a Siege Launcher and Blast Rockets: right-click fires a rocket that flies straight and visibly slower than a slug, one every second and a half, four before a three-second reload; with no rockets carried the drum stays empty.
+- [ ] With a Siege Launcher and Blast Rockets: right-click fires a rocket that flies straight and visibly slower than a slug, one every second and a half, four before a reload of about three and a half seconds; with no rockets carried the drum stays empty.
 - [ ] A rocket ends with a ring of motes on the first block or creature it meets, or in the air after its Range (160 blocks at Tier I); nothing is hurt or broken.
 - [ ] Shoot a rocket in flight with a Laser Pistol, hit it with an arrow, or strike it as it passes: it ends there. The shooter's own shots and blows set it off too, but a left-click just as it leaves the launcher does not.
 - [ ] Cast a fishing line at a rocket, or fire one through flowing water or past a bed set off in the Nether: it keeps its straight course.
@@ -1342,7 +1342,7 @@ Headless: 293 required GameTests in all; `LauncherSoundGameTests` (three): the t
 - [ ] Fire: a deep thump, with the subtitle "Siege Launcher thumps"; a friend 40 blocks off hears it, one 60 off does not.
 - [ ] The rocket whistles as it flies, rising in pitch, and the whistle follows it as it turns; it stops as the rocket bursts; heard within about 32 blocks.
 - [ ] The burst booms ("Blast booms"), heard clearly at 60 blocks and faintly at 90.
-- [ ] Empty the drum with rockets carried: four click-and-clunks over the three-second reload; with only two rockets carried, two.
+- [ ] Empty the drum with rockets carried: four click-and-clunks over the reload (about three and a half seconds); with only two rockets carried, two.
 - [ ] Every one of these with subtitles on shows its line (the whistle's only for a rocket that first appears within 32 blocks, at its launch point).
 - [ ] With the Players volume at 0, fire many rockets: the game stays smooth (no whistle lingers).
 
@@ -1359,3 +1359,16 @@ Headless: 296 required GameTests in all; `LauncherTextsGameTests` (three): the A
 - [ ] PLAN tab with the Siege Launcher: the WARHEAD tab lists the three warheads with their pictures; BARREL shows the Wide Bore and Long Tube with theirs, beside the ordinary barrels that fit any class.
 - [ ] Hover a Siege Launcher: the line about its rocket, above its stats.
 - [ ] JEI, the Siege Launcher or its Engram, the information page: it reads whole and nothing on it is wrong in play.
+
+## 2026-12-20: an audit of the Siege Launcher line (unreleased)
+
+Headless: 297 required GameTests in all. Added: the launcher's whole sheet and its heat and wear a shot; the blast's damage being an explosion that also hurts a creature hit a moment before; a fired rocket carrying the launcher's Block damage to its blast (and its Range exactly); no boom for a blast stopped where it goes off or a rocket with no blast; a launcher's tints filled all at once matching them one at a time, and its parts' own places under the dome, back to front and inside it. Each fails with its rule taken out. Server rules no headless test covers: a block a datapack makes `shot_proof` inside the blast (only bedrock is tried), the fishing hook passing a rocket by, steering let go when the shooter dies, leaves or changes world, Blast Protection and knockback resistance shortening the throw, spectators left out of the blast, the half speed ending when the rocket bursts with the trigger still held.
+
+- [ ] A Siege Launcher on the left shoulder (off hand, or a left-handed player): shaded like the one on the right, faces away from the light darker, not flat and bright.
+- [ ] Assemble and take apart a Siege Launcher: its parts fly to and from places along the whole tube (warhead at the mouth, the drum and stock behind), not bunched in the middle; the same in the hologram.
+- [ ] A friend's blast 60 and 120 blocks away: smoke rolls up with the cubes; on Decreased particles about half of it, on Minimal a little.
+- [ ] Six or more Siege Launchers in view (a chest, a hotbar, other players): the frame rate holds and every drum shows its rockets.
+
+D596 (answered after the audit): a rocket a mod stops bursts there. Headless: 298 required GameTests in all; `RocketGameTests` stops a rocket at a block and at a creature, the stopping mod also taking it out of the world as Region Guard does: each bursts where it met the thing, the blast hurts what is near where nothing forbids it, and where a mod forbids explosions the blast is stopped too. Both fail without it. A rocket stopped and taken away whose blast is stopped shows its ring of motes, sent by place; not seen in a client.
+
+- [ ] With BSP-Region Guard, in a region where you may not build and PvP is on: hang a painting on a wall and a friend behind it; fire a rocket at the painting. It bursts at the painting and the friend is hurt through the wall; the painting and the wall stay.

@@ -90,8 +90,10 @@ public class RocketGameTests {
             try {
                 h.assertTrue(out.size() == 4 && Firing.charge(gun) == 0, "four rockets leave the drum and it is empty: " + out.size() + ", " + Firing.charge(gun));
                 RocketEntity r = out.get(0);
-                h.assertTrue(Math.abs(r.getDeltaMovement().length() - 1) < 1e-6 && Math.abs(r.radius() - 4) < 1e-6 && Math.abs(r.damage() - 16) < 1e-6 && r.range() > 150 && r.getOwner() == p && r.fireImmune(),
+                h.assertTrue(Math.abs(r.getDeltaMovement().length() - 1) < 1e-6 && Math.abs(r.radius() - 4) < 1e-6 && Math.abs(r.damage() - 16) < 1e-6 && Math.abs(r.range() - 192) < 1e-6 && r.getOwner() == p && r.fireImmune(),
                         "a block a tick, a blast of 4, Damage 16, its Range, its shooter's, never alight: " + r.getDeltaMovement().length() + ", " + r.radius() + ", " + r.damage() + ", " + r.range());
+                double sheetBlock = com.mrgregles.bsp_weapons.parts.SheetCalculator.compute(com.mrgregles.bsp_weapons.item.WeaponItem.specOf(gun)).get(com.mrgregles.bsp_weapons.parts.Stat.BLOCK_DAMAGE);
+                h.assertTrue(sheetBlock > 0 && Math.abs(r.blockDamage() - sheetBlock) < 1e-6, "it carries the launcher's Block damage to its blast: " + r.blockDamage() + " of " + sheetBlock);
             } finally {
                 out.forEach(RocketEntity::discard); // never left flying through the neighbouring tests, though a check fails
             }
@@ -173,18 +175,71 @@ public class RocketGameTests {
         });
     }
 
-    /** Where a mod stops a shot at a block, as BSP-Core's frozen ground does: the impact is refused with no damage. */
+    /** Where a mod stops a shot at a block, as BSP-Core's frozen ground does: the impact is refused with no damage, and the shot taken out of the world, as Region Guard does at a painting it keeps. */
     private static final java.util.Set<BlockPos> STOP_AT = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Things a mod stops a shot at, and places near which a mod forbids explosions. */
+    private static final java.util.Set<java.util.UUID> STOP_ENTITIES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.Set<Vec3> NO_EXPLOSION_NEAR = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     static {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.ProjectileImpactEvent e) -> {
-            if (e.getRayTraceResult() instanceof net.minecraft.world.phys.BlockHitResult b && STOP_AT.contains(b.getBlockPos()))
+            if (e.getRayTraceResult() instanceof net.minecraft.world.phys.BlockHitResult b && STOP_AT.contains(b.getBlockPos())) {
                 e.setImpactResult(net.minecraftforge.event.entity.ProjectileImpactEvent.ImpactResult.STOP_AT_CURRENT_NO_DAMAGE);
+                e.getProjectile().discard();
+            }
+            if (e.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult en && STOP_ENTITIES.contains(en.getEntity().getUUID())) { // as Region Guard at a painting it keeps
+                e.setImpactResult(net.minecraftforge.event.entity.ProjectileImpactEvent.ImpactResult.STOP_AT_CURRENT_NO_DAMAGE);
+                e.getProjectile().discard();
+            }
+        });
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.level.ExplosionEvent.Start e) -> {
+            for (Vec3 at : NO_EXPLOSION_NEAR) if (e.getExplosion().getPosition().distanceTo(at) < 1.5) e.setCanceled(true); // as a region forbidding such blasts
         });
     }
 
     @GameTest(template = EMPTY, batch = "launcher_rocket", timeoutTicks = 100)
-    public void a_rocket_a_mod_stops_ends_there_unburst_and_one_is_nobodys_once_its_shooter_is_gone(GameTestHelper h) {
+    public void a_rocket_a_mod_stops_at_a_thing_bursts_there_and_its_blast_is_asked_of_every_mod_again(GameTestHelper h) {
+        TestGround.whenRunning(h, () -> {
+            ServerPlayer p = shooter(h, new BlockPos(1, 2, 1));
+            // a pig a mod keeps the rocket from, as Region Guard keeps a painting: the rocket bursts at it, and the blast, asked again, hurts it
+            net.minecraft.world.entity.animal.Pig kept = h.spawn(net.minecraft.world.entity.EntityType.PIG, new Vec3(12.5, 3, 4.5));
+            kept.setNoAi(true);
+            kept.setNoGravity(true);
+            STOP_ENTITIES.add(kept.getUUID());
+            // and a block where a mod stops it and forbids explosions near it: it bursts, and that mod stops the blast
+            BlockPos wall = new BlockPos(12, 3, 12);
+            h.setBlock(wall, Blocks.STONE);
+            STOP_AT.add(h.absolutePos(wall));
+            NO_EXPLOSION_NEAR.add(h.absoluteVec(new Vec3(12, 3.5, 12.5)));
+            List<RocketEntity> rockets = new java.util.ArrayList<>();
+            for (double z : new double[]{4.5, 12.5}) {
+                RocketEntity r = new RocketEntity(h.getLevel(), p, 4, 40, 0x19D3B0, 3);
+                Vec3 from = h.absoluteVec(new Vec3(4.5, 3.4, z));
+                r.setPos(from.x, from.y, from.z);
+                r.fly(new Vec3(1, 0, 0));
+                h.getLevel().addFreshEntity(r);
+                rockets.add(r);
+            }
+            h.startSequence().thenWaitUntil(() -> h.assertTrue(rockets.stream().allMatch(RocketEntity::isRemoved), "both rockets have ended")).thenExecute(() -> {
+                try {
+                    RocketEntity atPig = rockets.get(0), atWall = rockets.get(1);
+                    h.assertTrue(atPig.burstAt() != null && atPig.blast() != null && !atPig.blast().stopped() && h.relativeVec(atPig.burstAt()).x < 12.5 && h.relativeVec(atPig.burstAt()).x > 11,
+                            "stopped at a thing and taken away, it bursts where it met it: " + atPig.burstAt());
+                    h.assertTrue(kept.getHealth() < kept.getMaxHealth(), "and its blast, asked again and allowed, hurts what is near");
+                    h.assertTrue(atWall.burstAt() != null && atWall.blast() != null && atWall.blast().stopped(), "where a mod forbids explosions, the stopped rocket's blast is stopped too");
+                } finally {
+                    STOP_ENTITIES.remove(kept.getUUID());
+                    STOP_AT.remove(h.absolutePos(wall));
+                    NO_EXPLOSION_NEAR.clear();
+                    kept.discard();
+                    h.setBlock(wall, Blocks.AIR);
+                }
+            }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "launcher_rocket", timeoutTicks = 100)
+    public void a_rocket_a_mod_stops_bursts_there_and_one_is_nobodys_once_its_shooter_is_gone(GameTestHelper h) {
         TestGround.whenRunning(h, () -> {
             ServerPlayer p = shooter(h, new BlockPos(1, 2, 1));
             BlockPos held = new BlockPos(12, 3, 8);
@@ -200,8 +255,9 @@ public class RocketGameTests {
             h.assertTrue(r.shooter() == p, "its shooter's while they are here");
             h.startSequence().thenWaitUntil(() -> h.assertTrue(r.isRemoved(), "the rocket has ended")).thenExecute(() -> {
                 try {
-                    h.assertTrue(r.burstAt() == null && r.blast() == null && h.relativeVec(r.position()).x < 12.5, "stopped by a mod at the block it meets, it ends there and does not burst: " + h.relativeVec(r.position()));
-                    h.assertTrue(h.getBlockState(held).is(Blocks.STONE) && h.getBlockState(new BlockPos(20, 3, 8)).is(Blocks.STONE), "and goes no further");
+                    Vec3 at = r.burstAt() == null ? null : h.relativeVec(r.burstAt());
+                    h.assertTrue(at != null && r.blast() != null && Math.abs(at.x - 12) < 1e-3 && Math.abs(at.z - 8.5) < 1e-3, "stopped by a mod where it meets a block, and taken out of the world by it, it bursts there all the same (D596): " + at);
+                    h.assertTrue(h.getBlockState(new BlockPos(20, 3, 8)).is(Blocks.STONE), "and goes no further");
                     RocketEntity gone = new RocketEntity(h.getLevel(), p, 16, 40, 0x19D3B0, 4);
                     p.discard();
                     h.assertTrue(gone.shooter() == null, "once its shooter has gone, its blast is nobody's");

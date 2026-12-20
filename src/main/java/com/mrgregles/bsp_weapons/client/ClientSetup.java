@@ -88,7 +88,7 @@ public final class ClientSetup {
     }
 
     private static boolean charged;
-    private static final int TINT_STACKS = 4;
+    private static final int TINT_STACKS = 16; // a full hotbar, an offhand and a few carriers' weapons in one frame
     private static final Object[] tintTags = new Object[TINT_STACKS];
     private static final net.minecraft.world.item.Item[] tintItems = new net.minecraft.world.item.Item[TINT_STACKS];
     private static final long[] tintTicks = new long[TINT_STACKS];
@@ -110,7 +110,7 @@ public final class ClientSetup {
             at = tintNext;
             tintNext = (tintNext + 1) % TINT_STACKS;
             tintItems[at] = stack.getItem(); tintTags[at] = tag; tintTicks[at] = now;
-            for (int i = 0; i < tints[at].length; i++) tints[at][i] = WeaponItem.colourOf(stack, i);
+            WeaponItem.colours(stack, tints[at]);
         }
         tintLast = at;
         return tint >= 0 && tint < tints[at].length ? tints[at][tint] : 0xFFFFFF;

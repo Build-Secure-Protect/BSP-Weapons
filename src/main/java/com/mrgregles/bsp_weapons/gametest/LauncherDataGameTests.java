@@ -75,6 +75,13 @@ public class LauncherDataGameTests {
         h.assertTrue(id("blast_rocket").equals(p.round()) && p.shoulder() && p.noSprint() && p.roundsOnly() && near(p.damageCap(), 40), "it loads Blast Rockets, rides the shoulder, is not sprinted with, takes a rounds cell, Damage to 40");
         h.assertTrue(p.blast() != null && p.blast().radius().equals(List.of(4.0, 5.0, 6.0, 8.0)) && near(p.base().get(Stat.RANGE), 160) && near(p.base().get(Stat.SHOT_SPEED), 1), "its blast: 4, 5, 6 and 8 blocks by the roll; its rocket a block a tick for 160 blocks at Tier I");
         h.assertTrue(Need.ofTag("forge:ingots/steel", 8).equals(p.signature()), "its Engram is written with eight steel: " + p.signature());
+        Sheet b = p.base();
+        h.assertTrue(near(b.get(Stat.DAMAGE), 16) && b.get(Stat.PIERCING) == 0 && near(b.get(Stat.FIRE_RATE), 0.67) && b.get(Stat.CHARGE_TIME) == 0 && b.get(Stat.CAPACITY) == 4 && near(b.get(Stat.RECHARGE), 60)
+                && near(b.get(Stat.SPREAD), 0.5) && b.get(Stat.ZOOM) == 1 && b.get(Stat.HEAT_CAP) == 100 && near(b.get(Stat.BLOCK_DAMAGE), 20) && b.get(Stat.RICOCHETS) == 0 && b.get(Stat.DURABILITY) == 300 && near(b.get(Stat.BLAST_RADIUS), 4),
+                "the sheet as decided (D521, D523): a shot every second and a half, four to a drum, three seconds' Recharge before the Magazine: " + b);
+        h.assertTrue(p.shotHeat() == 20 && p.shotWear() == 3 && near(p.damageGrowth(), 0.4), "20 heat and three points a shot, two fifths of the usual growth");
+        var blast = h.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(com.mrgregles.bsp_weapons.weapon.Damage.BLAST);
+        h.assertTrue(blast.is(net.minecraft.tags.DamageTypeTags.IS_EXPLOSION) && blast.is(net.minecraft.tags.DamageTypeTags.BYPASSES_COOLDOWN), "the blast is an explosion to armour and enchantments, and hurts a creature hit a moment before");
         h.assertTrue(ModItems.weapon(LAUNCHER) != null && EngramItem.patternOf(new ItemStack(ModItems.ENGRAMS.get(5).get())) == p, "it is an item, and so is its Engram");
         h.assertTrue(ModItems.BLAST_ROCKET.get().getMaxStackSize(new ItemStack(ModItems.BLAST_ROCKET.get())) == 16, "Blast Rockets stack to sixteen");
         // every other class keeps its Optic, takes any Cell and has no blast

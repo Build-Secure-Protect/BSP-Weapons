@@ -244,6 +244,30 @@ public class WeaponItem extends Item {
         return ((int) (((c >> 16) & 255) * BURNT_SHARE) << 16) | ((int) (((c >> 8) & 255) * BURNT_SHARE) << 8) | (int) ((c & 255) * BURNT_SHARE);
     }
 
+    /**
+     * Every tint of a weapon at once, into {@code out} (as long as {@link #TINT_COUNT}): a launcher's drum and mouth are worked
+     * from one reading of its rockets and its two metals, not one sheet a tint, so a frame with many launchers in view stays cheap.
+     */
+    public static void colours(ItemStack stack, int[] out) {
+        for (int i = 0; i < out.length && i < CHAMBER_TINT; i++) out[i] = colourOf(stack, i);
+        boolean launcher = launcher(stack) && specOf(stack) != null;
+        int loaded = launcher ? Firing.charge(stack) : 0, shape = launcher ? warheadShape(stack) : 0;
+        for (int i = CHAMBER_TINT; i < out.length; i++) {
+            out[i] = i > LOAD_GOLD_TINT || !launcher ? colourOf(stack, i) : launcherColour(i, loaded, out[1], out[3], shape);
+        }
+    }
+
+    /** A launcher's drum and mouth tints from the rockets loaded, the Cell's and the Warhead's colours and the warhead's shape. */
+    private static int launcherColour(int tint, int loaded, int cell, int head, int shape) {
+        if (tint < CHAMBER_LIGHT_TINT) return tint - CHAMBER_TINT < loaded ? head : LAMP_DARK;
+        if (tint < LOAD_HEAD_TINT) return tint - CHAMBER_LIGHT_TINT < loaded ? LAUNCHER_TEAL : LAMP_DARK;
+        if (loaded <= 0) return LAMP_DARK; // the drum is empty: a dark mouth
+        if (tint == LOAD_HEAD_TINT) return head;
+        if (tint == LOAD_BODY_TINT) return cell;
+        if (tint == LOAD_GOLD_TINT) return LAUNCHER_GOLD;
+        return shape == 2 ? EMBER : LAUNCHER_TEAL; // the Frag's ring is an ember; the Standard's tip teal
+    }
+
     /** The tint for an index: a slot's material colour, the core's tier colour for 4 (breathing red while locked), the glows for 5 (red while hot: D66), a breech lamp's chip colour from 6, the stock's material colour for 15. */
     public static int colourOf(ItemStack stack, int tint) {
         WeaponSpec spec = specOf(stack);
@@ -269,14 +293,7 @@ public class WeaponItem extends Item {
         if (tint == STRAKE_TINT) return GUIDING_OF.test(stack) ? STRAKE_LIT : STRAKE_DIM;
         if (tint >= CHAMBER_TINT && tint <= LOAD_GOLD_TINT) {
             if (!launcher(stack)) return 0xFFFFFF; // no other weapon's model asks for these
-            int loaded = Firing.charge(stack);
-            if (tint < CHAMBER_LIGHT_TINT) return tint - CHAMBER_TINT < loaded ? colourOf(stack, 3) : LAMP_DARK;
-            if (tint < LOAD_HEAD_TINT) return tint - CHAMBER_LIGHT_TINT < loaded ? LAUNCHER_TEAL : LAMP_DARK;
-            if (loaded <= 0) return LAMP_DARK; // the drum is empty: a dark mouth
-            if (tint == LOAD_HEAD_TINT) return colourOf(stack, 3);
-            if (tint == LOAD_BODY_TINT) return colourOf(stack, 1);
-            if (tint == LOAD_GOLD_TINT) return LAUNCHER_GOLD;
-            return warheadShape(stack) == 2 ? EMBER : LAUNCHER_TEAL; // the Frag's ring is an ember; the Standard's tip teal
+            return launcherColour(tint, Firing.charge(stack), colourOf(stack, 1), colourOf(stack, 3), warheadShape(stack));
         }
         if (tint >= NODE_TINT && tint < NODE_TINT + NODES) {
             int c = nodeColour(tint - NODE_TINT, CHARGE_OF.applyAsDouble(stack));

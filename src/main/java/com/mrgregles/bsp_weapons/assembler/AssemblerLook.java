@@ -122,6 +122,19 @@ public final class AssemblerLook {
                 case STOCK -> new Vec3(0, 0, -33.5);
             };
         }
+        if (LAUNCHER.equals(pattern)) {
+            // measured from the middle of the box that holds all nine of its models (the generator's bounds: x -33 to 16, y -14 to
+            // 27, z -46 to 136): the drum and the stock block side by side behind the shoulder, the Core in its cradle on top, the
+            // grip under the tube, the barrel along the tube's front half and the warhead in its mouth
+            return switch (kind) {
+                case CORE -> new Vec3(4, 15.5, -44.5);
+                case BARREL -> new Vec3(4, 2, 18);
+                case CELL -> new Vec3(-14, 0, -68);
+                case GRIP -> new Vec3(4, -15, -17);
+                case OPTIC, WARHEAD -> new Vec3(4, 2, 56.5);
+                case STOCK -> new Vec3(4, -14.5, -68);
+            };
+        }
         if (!RIFLE.equals(pattern)) return place(kind);
         return switch (kind) {
             case CORE -> new Vec3(0, 6, -4.5);
