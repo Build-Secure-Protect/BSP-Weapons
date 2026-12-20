@@ -1312,3 +1312,14 @@ Any shot a mod stops where it meets something (as BSP-Core does at frozen ground
 
 - [ ] Fire a lance and a rocket at a structure BSP-Core holds frozen: each ends at it; the rocket does not burst.
 - [ ] Fire a rocket at a wall beside a sculk sensor: the sensor fires.
+
+## 2026-12-20: the Blast Rocket in flight and the guide beam (unreleased)
+
+Headless: 289 required GameTests in all; `RocketGameTests` adds one: a fired rocket carrying its launcher's look (the Cell's metal, the Warhead's metal, which warhead), its blast's reach, its Range and its shooter to a client through its spawn data, and its three flight models tinted for body and warhead; it fails without the look given at firing, and without the shooter in the spawn data. `SteeringGameTests`' let-go test also checks that the rocket tells its shooter's client it is guided, and then that it is not. The model, the ember and smoke, and the beam are drawn by the client only and are not seen headless. Until WP-13d2b the blast shows only a ring of motes.
+
+- [ ] Fire a rocket: a finned rocket nearly a block long flies out, its body in the Cell's metal, its warhead in the Warhead's and of its shape; an ember glows at its tail (never ahead of its nose) and it leaves ember sparks and grey smoke.
+- [ ] Guide it in a curve: it turns along its course, nose first, and its trail curves with it.
+- [ ] While guiding, a thin teal beam runs from beside your eye to what you aim at, with a dot there; let go and it is gone. A second player beside you sees the rocket but no beam and no dot.
+- [ ] Fire, let go, press again while the first rocket still flies: no beam for that rocket.
+- [ ] Watch a rocket fly out to 100 blocks: drawn all the way; its trail shows within 32 blocks of you, not beyond.
+- [ ] Fire, then double-tap the use button quickly: the beam goes when the server lets the rocket go, and the second rocket's beam shows only while it is guided.

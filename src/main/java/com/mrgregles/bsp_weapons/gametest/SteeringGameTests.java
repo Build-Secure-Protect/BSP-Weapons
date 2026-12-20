@@ -145,7 +145,7 @@ public class SteeringGameTests {
             Map<Integer, Vec3> courses = new TreeMap<>();
             int[] letGo = {-1};
             h.runAfterDelay(3, () -> {
-                h.assertTrue(r.guided() && !r.isRemoved(), "guided while the trigger is held");
+                h.assertTrue(r.guided() && r.guidedSeen() && !r.isRemoved(), "guided while the trigger is held, and its shooter's client told so");
                 p.releaseUsingItem(); // let go, then look away to the right
                 look(p, 0f);
                 letGo[0] = r.tickCount;
@@ -162,7 +162,7 @@ public class SteeringGameTests {
                 Vec3 kept = courses.get(letGo[0]);
                 for (Map.Entry<Integer, Vec3> e : courses.entrySet())
                     h.assertTrue(e.getValue().equals(kept), "let go, its course never changes, though the trigger is pressed again: " + e.getValue() + " at tick " + e.getKey() + ", not " + kept);
-                h.assertTrue(!r.guided(), "and it is no longer guided");
+                h.assertTrue(!r.guided() && !r.guidedSeen(), "and it is no longer guided, and its shooter's client is told so");
                 Vec3 at = r.burstAt() == null ? null : h.relativeVec(r.burstAt());
                 h.assertTrue(at != null && Math.abs(at.x - 23) < 0.01 && Math.abs(at.z - 12.5) < 0.2, "it bursts on the wall straight ahead: " + at);
                 p.stopUsingItem();

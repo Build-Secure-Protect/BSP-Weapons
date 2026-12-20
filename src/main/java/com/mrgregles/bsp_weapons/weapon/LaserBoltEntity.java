@@ -140,6 +140,11 @@ public class LaserBoltEntity extends Projectile {
         return range;
     }
 
+    /** Sets the Range a client draws it to, from its spawn data. */
+    protected void range(double range) {
+        this.range = range;
+    }
+
     public double travelled() {
         return travelled;
     }

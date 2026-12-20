@@ -20,7 +20,9 @@ import javax.annotation.Nullable;
  * where it is, as its shooter's. Like every shot of this mod it never catches fire (D514). It hurts nothing by its touch: what
  * it does is its blast's, which {@link #burst} sets off.
  */
-public class RocketEntity extends LaserBoltEntity {
+public class RocketEntity extends LaserBoltEntity implements net.minecraftforge.entity.IEntityAdditionalSpawnData {
+    /** Whether its shooter still guides it, as the server says: its shooter's client draws the guide beam from it (D546). */
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> GUIDED = net.minecraft.network.syncher.SynchedEntityData.defineId(RocketEntity.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
     /** The ticks after launch during which it cannot be struck, so its shooter's own blow does not set it off at the muzzle. */
     public static final int UNSTRUCK_TICKS = 4;
     private double radius;
@@ -34,6 +36,10 @@ public class RocketEntity extends LaserBoltEntity {
     /** Who fired it: the blast is theirs only while they are still that one, alive and in this world. The server only. */
     @Nullable
     private LivingEntity firedBy;
+    /** Its look (D545): the Cell's metal on its body, the Warhead's on its warhead, and which warhead (0 Standard, 1 Breacher, 2 Frag). Sent to clients as it appears. */
+    private int bodyColour = 0x8C949F, headColour = 0x8C949F, warhead;
+    /** Its shooter's entity id as a client knows it, or -1: whose guide beam it is (D546). */
+    private int shooterId = -1;
     /** What its blast did, or null before it burst. The server only. */
     @Nullable
     private Blast.Result blast;
@@ -80,6 +86,17 @@ public class RocketEntity extends LaserBoltEntity {
         return guided;
     }
 
+    /** Whether its shooter still guides it, as a client is told. */
+    public boolean guidedSeen() {
+        return entityData.get(GUIDED);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(GUIDED, true);
+    }
+
     @Override
     public void tick() {
         if (!level().isClientSide && course != null) steer();
@@ -95,6 +112,7 @@ public class RocketEntity extends LaserBoltEntity {
         if (!guided) return;
         if (!(getOwner() instanceof LivingEntity shooter) || shooter.isRemoved() || shooter.level() != level() || !Steering.holding(shooter) || Steering.presses(shooter) != press) {
             guided = false;
+            entityData.set(GUIDED, false);
             return;
         }
         Vec3 aim = Steering.aimPoint(shooter, range(), this);
@@ -156,6 +174,63 @@ public class RocketEntity extends LaserBoltEntity {
     /** Set off by a shot of this mod's that met it: the same as a blow. */
     public void struckBy(@Nullable Entity shot) {
         if (!level().isClientSide && !isRemoved()) burst(position());
+    }
+
+    /** Gives it the look of the launcher that fired it: its Cell's metal, its Warhead's metal and which warhead. */
+    public RocketEntity look(int body, int head, int warheadShape) {
+        this.bodyColour = body;
+        this.headColour = head;
+        this.warhead = Math.max(0, Math.min(2, warheadShape));
+        return this;
+    }
+
+    public int bodyColour() {
+        return bodyColour;
+    }
+
+    public int headColour() {
+        return headColour;
+    }
+
+    public int warhead() {
+        return warhead;
+    }
+
+    /** The id of the one who fired it, as sent to a client; -1 for none. */
+    public int shooterId() {
+        return shooterId;
+    }
+
+    @Override
+    public void writeSpawnData(net.minecraft.network.FriendlyByteBuf buf) {
+        buf.writeInt(bodyColour);
+        buf.writeInt(headColour);
+        buf.writeByte(warhead);
+        buf.writeFloat((float) radius);
+        buf.writeFloat((float) range());
+        Entity owner = getOwner();
+        buf.writeInt(owner == null ? -1 : owner.getId());
+    }
+
+    @Override
+    public void readSpawnData(net.minecraft.network.FriendlyByteBuf buf) {
+        bodyColour = buf.readInt() & 0xFFFFFF;
+        headColour = buf.readInt() & 0xFFFFFF;
+        warhead = Math.max(0, Math.min(2, buf.readByte()));
+        float r = buf.readFloat(), reach = buf.readFloat();
+        radius = Float.isFinite(r) ? Math.max(0, Math.min(Pattern.Blast.MAX_RADIUS, r)) : 0;
+        if (Float.isFinite(reach) && reach > 0) range(Math.min(1000, reach));
+        shooterId = buf.readInt();
+    }
+
+    /** The ember at its tail and its trail of smoke (D545); the client only. */
+    @Override
+    protected void trail(Vec3 move) {
+        if (move.lengthSqr() < 1e-9) return;
+        Vec3 dir = move.normalize(), tail = new Vec3(xo, yo, zo).subtract(dir.scale(0.45)); // behind where it was drawn as the tick began
+        level().addAlwaysVisibleParticle(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1f, 0.54f, 0.24f), 1.2f), tail.x, tail.y, tail.z, 0, 0, 0);
+        level().addParticle(tickCount % 2 == 0 ? net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE : net.minecraft.core.particles.ParticleTypes.SMOKE,
+                tail.x - dir.x * 0.2, tail.y - dir.y * 0.2, tail.z - dir.z * 0.2, -dir.x * 0.02, 0.01, -dir.z * 0.02);
     }
 
     /** Its shooter, if they are still the one who fired it, alive and in this world; otherwise null, and its blast is nobody's. */

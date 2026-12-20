@@ -414,6 +414,11 @@ public final class Firing {
         if (spread > 0) {
             look = look.add((level.random.nextDouble() - 0.5) * spread, (level.random.nextDouble() - 0.5) * spread, (level.random.nextDouble() - 0.5) * spread).normalize();
         }
+        if (bolt instanceof RocketEntity r) { // its look: the Cell's metal, the Warhead's, its warhead (D545)
+            com.mrgregles.bsp_weapons.parts.PartSpec cell = spec.part(com.mrgregles.bsp_weapons.parts.PartKind.CELL), head = spec.part(com.mrgregles.bsp_weapons.parts.PartKind.WARHEAD);
+            com.mrgregles.bsp_weapons.parts.WeaponMaterial cm = cell == null ? null : com.mrgregles.bsp_weapons.data.WeaponData.material(cell.material()), hm = head == null ? null : com.mrgregles.bsp_weapons.data.WeaponData.material(head.material());
+            r.look(cm == null ? 0x8C949F : cm.colour(), hm == null ? 0x8C949F : hm.colour(), WeaponItem.warheadShape(stack));
+        }
         bolt.push(pushOf(spec, fired) * share);
         if (slug) bolt.blockDamage(sheet.get(Stat.BLOCK_DAMAGE) * share); // every projectile weapon damages blocks (D13); an energy weapon's lance does not
         if (slug) bolt.through(throughOf(spec, fired), fired.passLoss()); // a class's slug may go on through what it hits (D323)

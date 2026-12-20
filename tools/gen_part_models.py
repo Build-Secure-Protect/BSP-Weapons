@@ -962,6 +962,26 @@ def siege_launcher(bar, war):
     return shifted
 
 
+def flight_rocket(war):
+    """The Blast Rocket in flight (D545), the page's rocket: a finned body in the Cell's metal (tint 0), its warhead in the
+    Warhead's (tint 1), gold bands, an ember at its tail. Two voxels a pixel in the world: about four fifths of a block long."""
+    w = Part(f"rocket_flight_{war}")
+    tube_ring(w, 0, 0, -12, 6, 3, -1, "rk_body")
+    tube_ring(w, 0, 0, -6, -6, 3.2, -1, GOLD)
+    tube_ring(w, 0, 0, 4, 4, 3.2, -1, GOLD)
+    launcher_warhead(w, 0, 0, 13, 3, war, head="rk_head", light="rk_teal", ember="ember")
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        w.fill(min(0, dx * 5), min(0, dy * 5), -13, max(-1, dx * 5), max(-1, dy * 5), -8, DARK)  # the fins
+    tube_ring(w, 0, 0, -14, -14, 2.2, -1, "ember")
+    return w
+
+
+ROLE_TEXTURE["rk_body"] = "part_metal"
+TINT["rk_body"] = 0
+ROLE_TEXTURE["rk_head"] = "part_metal"
+TINT["rk_head"] = 1
+ROLE_TEXTURE["rk_teal"] = "part_teal"
+LIT.add("rk_teal")
 ROLE_TEXTURE["ember"] = "part_ember"
 LIT.add("ember")
 ROLE_TEXTURE["reticle"] = "part_reticle"
@@ -1386,6 +1406,11 @@ def main():
                     "upright": True, "mirror_left": True}
     print(f"siege_launcher: {length} voxels long, bounds {b}, shoulder at {shoulder}, middle at {middle}, first person at {first}, left {first_left}")
     (ASSETS / "shoulder_weapons.json").write_text(json.dumps({"mag_driver": driver_fit, "arc_disruptor": arc_fit, "siege_launcher": launcher_fit}, indent=1) + "\n")
+    # the rocket in flight, one model a warhead, drawn by code (client/RocketRenderer), its two metals tinted there
+    for war in range(3):
+        data, n = model(flight_rocket(war))
+        (models_dir / f"rocket_flight_{war}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
+    print(f"rocket_flight: three, {n} cubes the last")
 
 
 if __name__ == "__main__":

@@ -213,4 +213,41 @@ public class RocketGameTests {
             }).thenSucceed();
         });
     }
+
+    @GameTest(template = EMPTY, batch = "launcher_rocket", timeoutTicks = 100)
+    public void a_rocket_carries_its_launchers_look_and_its_shooter_to_the_client(GameTestHelper h) throws Exception {
+        ServerLevel level = h.getLevel();
+        ServerPlayer p = shooter(h, new BlockPos(2, 2, 12));
+        ResourceLocation iron = id("iron"), copper = id("copper");
+        ItemStack gun = ModItems.weapon(LAUNCHER).of(new WeaponSpec(LAUNCHER, 1, List.of(new PartSpec(PartKind.BARREL, id("focused_barrel"), iron, Rarity.NORMAL),
+                new PartSpec(PartKind.CELL, id("magazine"), iron, Rarity.NORMAL), new PartSpec(PartKind.GRIP, id("standard_grip"), iron, Rarity.NORMAL),
+                new PartSpec(PartKind.WARHEAD, id("frag_warhead"), copper, Rarity.NORMAL), new PartSpec(PartKind.STOCK, id("skeleton_stock"), iron, Rarity.NORMAL)), Rarity.NORMAL, List.of()));
+        gun.getOrCreateTag().putInt(Firing.CHARGE, 4);
+        h.assertTrue(Firing.tryFire(level, p, gun) == Firing.Refusal.NONE, "it fires");
+        List<RocketEntity> out = rockets(h, p);
+        try {
+            h.assertTrue(out.size() == 1, "one rocket");
+            RocketEntity r = out.get(0);
+            int ironColour = com.mrgregles.bsp_weapons.data.WeaponData.material(iron).colour(), copperColour = com.mrgregles.bsp_weapons.data.WeaponData.material(copper).colour();
+            h.assertTrue(r.bodyColour() == ironColour && r.headColour() == copperColour && r.warhead() == 2, "its body in the Cell's metal, its warhead in the Warhead's, the Frag");
+            // what a client is sent as it appears, read back into a rocket as a client makes one
+            net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            r.writeSpawnData(buf);
+            RocketEntity seen = new RocketEntity(com.mrgregles.bsp_weapons.registry.ModEntities.BLAST_ROCKET.get(), level);
+            seen.readSpawnData(buf);
+            h.assertTrue(seen.bodyColour() == ironColour && seen.headColour() == copperColour && seen.warhead() == 2 && Math.abs(seen.radius() - r.radius()) < 1e-4
+                    && Math.abs(seen.range() - r.range()) < 1e-3 && seen.shooterId() == p.getId(), "a client learns its look, its blast's reach, its Range and its shooter");
+            seen.discard();
+        } finally {
+            out.forEach(RocketEntity::discard);
+        }
+        for (int war = 0; war < 3; war++) {
+            var in = RocketGameTests.class.getResourceAsStream("/assets/" + BspWeapons.MODID + "/models/item/rocket_flight_" + war + ".json");
+            h.assertTrue(in != null, "the rocket's model in flight for warhead " + war);
+            String model = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            in.close();
+            h.assertTrue(model.contains("\"tintindex\":0") && model.contains("\"tintindex\":1"), "its body and its warhead tinted");
+        }
+        h.succeed();
+    }
 }

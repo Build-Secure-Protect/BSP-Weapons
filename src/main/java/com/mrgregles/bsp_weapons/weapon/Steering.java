@@ -25,7 +25,7 @@ import java.util.WeakHashMap;
 /**
  * The Siege Launcher's guided rocket (D520, D537): while its shooter holds the trigger, the rocket's course turns towards
  * the point under their aim, at most {@link #MAX_TURN_DEGREES} a tick, its speed kept; once they let go it flies straight
- * on for good. The server only.
+ * on for good. The steering and its books are the server's; {@link #guides} and {@link #aimPoint} also serve the client's guide beam.
  */
 public final class Steering {
     /** The most a guided rocket's course turns in a tick (D520). */
@@ -104,7 +104,7 @@ public final class Steering {
         AABB box = new AABB(eye, stop).inflate(1);
         // the crosshair's own pick: the point on the creature's box the look meets, not where it stands
         EntityHitResult creature = ProjectileUtil.getEntityHitResult(shooter, eye, stop, box,
-                e -> e != steered && e.isPickable() && !e.isSpectator() && !(e instanceof RocketEntity r && r.getOwner() == shooter) && !e.isPassengerOfSameVehicle(shooter)
+                e -> e != steered && e.isPickable() && !e.isSpectator() && !(e instanceof RocketEntity r && (r.getOwner() == shooter || r.shooterId() == shooter.getId())) && !e.isPassengerOfSameVehicle(shooter)
                         && !e.getBoundingBox().inflate(e.getPickRadius()).contains(eye), // one the shooter stands inside would turn the rocket back on them
                 eye.distanceToSqr(stop));
         return creature != null ? creature.getLocation() : stop;
