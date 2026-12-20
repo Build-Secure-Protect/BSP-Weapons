@@ -7,6 +7,9 @@
   "mixins": [
     "BoundTickingBlockEntityMixin"
   ],
+  "client": [
+    "ItemInHandLayerMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

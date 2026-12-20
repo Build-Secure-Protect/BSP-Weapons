@@ -168,13 +168,13 @@ public class WeaponItem extends Item {
         return p != null && p.shoulder() && shoulder(stack) && com.mrgregles.bsp_weapons.weapon.ShoulderFit.of(item.pattern) != null;
     }
 
-    /** A shoulder weapon in the main hand is steadied with both arms, as a crossbow is held (D339); the client only. */
+    /** As others see a player hold a weapon (WP-14d, R6): one arm raised to aim for the pistol, both for the rifle, the Lance and the Arc Disruptor, the hand on a shoulder weapon's grip; the client only. */
     @Override
     public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
         consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
             @Override
             public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(net.minecraft.world.entity.LivingEntity holder, InteractionHand hand, ItemStack stack) {
-                return hand == InteractionHand.MAIN_HAND && onShoulder(stack) ? net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD : null;
+                return com.mrgregles.bsp_weapons.client.ThirdPersonMotion.poseFor(holder, stack); // raised to aim, or the hand on a shoulder weapon's grip (D602, R6)
             }
 
             /** First person: the game's own placement with way A's moves (WP-14b): the kick, the reload dip, the overheat tremble, the sway, the barrel aimed at the crosshair. */
@@ -219,6 +219,17 @@ public class WeaponItem extends Item {
         WeaponSpec spec = specOf(stack);
         PartSpec warhead = spec == null ? null : spec.part(PartKind.WARHEAD);
         return warhead == null ? 0 : Math.max(0, LAUNCHER_WARHEADS.indexOf(warhead.type().getPath()));
+    }
+
+    /** How a holder carries this weapon as others see it (WP-14d, D602, R6): none (not a player, not a weapon, or a shoulder class with no build to draw on the shoulder), one arm raised, both arms raised, or the hand on a shoulder weapon's grip. */
+    public static final int POSE_NONE = 0, POSE_ONE_ARM = 1, POSE_TWO_ARMS = 2, POSE_GRIP = 3;
+
+    public static int heldPose(@Nullable net.minecraft.world.entity.LivingEntity holder, ItemStack stack) {
+        if (!(holder instanceof Player) || !(stack.getItem() instanceof WeaponItem weapon)) return POSE_NONE;
+        if (onShoulder(stack)) return POSE_GRIP;
+        com.mrgregles.bsp_weapons.parts.Pattern pattern = WeaponData.pattern(weapon.pattern);
+        if (pattern != null && pattern.shoulder()) return POSE_NONE;
+        return com.mrgregles.bsp_weapons.weapon.MotionCurves.twoArms(weapon.pattern.getPath()) ? POSE_TWO_ARMS : POSE_ONE_ARM;
     }
 
     /** Which of the launcher's bodies its renderer draws (client/LauncherRenderer): its barrel's shape (0 any ordinary, 1 the Wide Bore, 2 the Long Tube) times three, and its warhead's; 0 for any other weapon. */
@@ -420,7 +431,7 @@ public class WeaponItem extends Item {
                 if (sheet != null) player.getCooldowns().addCooldown(this, Firing.waitTicks(stack, sheet)); // the wait the server will hold the next shot to
             }
         }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return InteractionResultHolder.consume(stack); // on both sides: a shot is no punch, so the arm does not swing over its kick (WP-14d)
     }
 
     /** A reload that has run its time is settled in the holder's hand, so the next press finds the magazine loaded on both sides. */

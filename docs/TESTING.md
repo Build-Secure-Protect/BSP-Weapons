@@ -1408,3 +1408,20 @@ Headless: 314 required GameTests in all; `MotionFigureGameTests` (seven): each c
 - [ ] Look at a launcher in the hotbar, on the ground, in an item frame and across a player's back: the drum shows turned as far as its rockets spent, a full one as before; its icon is otherwise unchanged.
 - [ ] Hold a launcher in each hand, fire one: only its drum turns. Switch between two launchers with different rockets left: the drum is simply there, without a snap.
 - [ ] Put the launcher on the Weapon Assembler and the Weapon Enhancer: it shows whole, drum included.
+
+## 2026-12-20: a weapon as others see it (WP-14d, unreleased)
+
+Headless: 320 required GameTests in all; `MotionThirdPersonGameTests` (six): one arm for the pistol, both for the rifle, the Lance and the Arc Disruptor, only for a player, and none for a Mag Driver or Siege Launcher with no build; a raised arm pointing where the head looks at any pitch and turn, the holding arm a touch inward and the steadying one well inward, lifted and pushed back by a shot and lowered by a reload; every held class's own third-person display, with the quarter turn at the wrist, lying along the raised arm in either hand, muzzle along it and top up, rolling inward as it reloads; three fifths of the kick and the dip seen, the roll whole; a shoulder weapon pushed back and lifted about where it rests; the hand on a shoulder weapon's grip, pitched and turned with the head; the weapon laid along an arm only while that arm is still where the pose raised it this frame. Each fails with its rule taken out. Nothing of it is drawn headless: the arm poses, the in-hand turn (a client mixin), each hand's kick kept apart, the shot without a swing and the shoulder kick are untested in game.
+
+- [ ] Watch another player (or yourself in third person, F5) hold the Laser Pistol: one arm raised straight out where they look, the pistol along it, muzzle ahead, top up; look up and down: the arm follows.
+- [ ] The same with the rifle, the Lance and the Arc Disruptor: both arms raised, the other hand reaching in to the weapon; the weapon sits in the hand, not floating off it.
+- [ ] Fire each: the arms jolt up and back a little with each shot, the rifle on automatic shot after shot; the heavy weapons' kicks settle more slowly.
+- [ ] Reload each with rounds carried: the arms lower and the weapon rolls its top inward, then rises as the reload ends.
+- [ ] Hold the Mag Driver and the Siege Launcher, in the main hand and in the off hand: the weapon on that shoulder, the hand on its side reaching forward and down to its grip, turning with the head; the other arm free. Fire: the weapon jolts back and its muzzle lifts on the shoulder; reload: it dips.
+- [ ] Hold a pistol in each hand: both arms raised, each with its own pistol; fire them in turn: each arm kicks only with its own shots.
+- [ ] Fire the pistol, the Arc Disruptor and the Mag Driver, in first person and as others see you: no punching swing with the shot, only the kick.
+- [ ] Hold a rifle in the off hand and eat or drink with the main hand: the rifle's arm hangs as the game has it and the rifle points as before, not at the ground; swim or crawl holding a pistol: the weapon is not turned across the arm.
+- [ ] In first person with the main hand empty and a rifle in the off hand: your bare arm is drawn as always, not twisted, and does not kick.
+- [ ] A zombie or skeleton holding a weapon, and an armour stand: as before (only players aim).
+- [ ] Swing at something while aiming: the game's own swing still plays; crouch, swim and ride: nothing breaks.
+- [ ] Set `weaponMotion = false`: your own first-person kick and sway stop; others' kicks still show.

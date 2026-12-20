@@ -136,7 +136,7 @@ public final class LauncherRenderer extends BlockEntityWithoutLevelRenderer {
         Turn t = TURNS.computeIfAbsent(((long) who << 1) | hand, k -> new Turn(rest));
         if (rest != t.to) {
             WeaponMotion.Moves moves = WeaponMotion.of(who); // what the server said this player's weapons just did
-            double sinceShot = moves != null && moves.hand == hand ? now - moves.fireAt : Double.NaN;
+            double sinceShot = moves != null ? 20 * WeaponMotion.sinceShot(moves, hand, false, now) : Double.NaN; // in ticks
             double sinceReloadEnd = moves != null && moves.reloadAt >= 0 ? now - (moves.reloadAt + moves.reloadTicks) : Double.NaN;
             if (MotionCurves.drumSnaps(t.to, rest, now - t.touched, sinceShot, sinceReloadEnd)) { // one chamber on with a shot, or back as a reload ends
                 t.from = t.shown(now, pace);

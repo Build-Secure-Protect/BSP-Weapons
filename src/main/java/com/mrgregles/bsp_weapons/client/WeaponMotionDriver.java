@@ -40,6 +40,7 @@ public final class WeaponMotionDriver {
     /** Once a frame: the distance to the first block under the crosshair, out to the farthest the aim reaches, eased by the frame's own length. */
     public static void onRenderTick(TickEvent.RenderTickEvent e) {
         if (e.phase != TickEvent.Phase.START) return;
+        ThirdPersonMotion.newFrame(); // the arms raised this frame, for the in-hand turn
         Minecraft mc = Minecraft.getInstance();
         long frame = System.nanoTime();
         double dt = lastFrame == 0 ? 0 : Math.min(1, (frame - lastFrame) / 1e9);
@@ -92,9 +93,9 @@ public final class WeaponMotionDriver {
         double[] about = MotionCurves.turnsAbout(shoulder), pivot = about == null ? null : MotionCurves.placed(left, translation, rotation, scale, about);
         WeaponMotion.Moves moves = WeaponMotion.of(player.getId());
         int thisHand = hand == InteractionHand.MAIN_HAND ? MotionPacket.MAIN : MotionPacket.OFF;
-        boolean kicked = moves != null && moves.hand == thisHand && motion; // the shot before may still be settling: the kick is the larger of the two
+        boolean kicked = moves != null && motion; // this hand's own shots; the shot before may still be settling: the kick is the larger of the two
         boolean reloading = moves != null && moves.reloadAt >= 0 && Firing.reloading(stack, tick); // the held weapon itself is reloading
-        MotionCurves.Moves m = MotionCurves.moves(figures, shoulder, kicked, kicked ? (now - moves.fireAt) / 20.0 : Double.NaN, kicked ? (now - moves.fireBefore) / 20.0 : Double.NaN,
+        MotionCurves.Moves m = MotionCurves.moves(figures, shoulder, kicked, kicked ? WeaponMotion.sinceShot(moves, thisHand, false, now) : Double.NaN, kicked ? WeaponMotion.sinceShot(moves, thisHand, true, now) : Double.NaN,
                 reloading ? (now - moves.reloadAt) / 20.0 : Double.NaN, reloading ? moves.reloadTicks / 20.0 : 0, Firing.locked(stack, tick), now / 20.0, motion);
         for (MotionCurves.Step step : MotionCurves.steps(aim, m, side, pivot)) {
             switch (step.kind()) {

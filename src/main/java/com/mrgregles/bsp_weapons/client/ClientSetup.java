@@ -28,6 +28,7 @@ public final class ClientSetup {
         modBus.addListener(ArcRenderer::registerModels);
         modBus.addListener(ArcRenderer::modelsBaked);
         modBus.addListener(LauncherRenderer::registerModels);
+        ThirdPersonMotion.init(); // the arm poses, made while the mod loads
         modBus.addListener(GrenadeItemRenderer::registerModels);
         modBus.addListener(RocketRenderer::registerModels);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(RocketRenderer::onRenderLevel);

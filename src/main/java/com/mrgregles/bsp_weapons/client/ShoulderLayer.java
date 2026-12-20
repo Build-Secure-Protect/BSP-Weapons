@@ -84,6 +84,7 @@ public class ShoulderLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
         pose.mulPose(Axis.YP.rotation(flat ? 0 : model.head.yRot));
         pose.mulPose(Axis.XP.rotation(flat ? -Mth.HALF_PI : model.head.xRot));
         pose.mulPose(Axis.XP.rotationDegrees(180)); // the model's up is up, its muzzle forward
+        ThirdPersonMotion.onShoulder(pose, player, hand == 0); // its kick and reload dip as others see them, about where it rests (WP-14d)
         boolean mirrored = !right && fit.mirrorLeft();
         if (mirrored) { // its outboard side stays outboard on the left shoulder. Not PoseStack.scale: for a mirror the game works the
             // normals' scale from the cube root of a negative number, which its quick root gets wrong, and every face is lit full

@@ -254,4 +254,63 @@ public final class MotionCurves {
         }
         return p;
     }
+
+    // ---- as others see it (WP-14d, D602, R6) ----
+
+    /** How much of a move others see, as on the confirmed page: the muzzle's rise and dip and the push back at three fifths, the roll whole. */
+    public static final double SEEN_SHARE = 0.6;
+    /** A shoulder weapon's hand on its grip: the arm forward and down this far, in degrees, rising with this share of the weapon's lift. */
+    public static final double GRIP_ARM = -50, GRIP_ARM_LIFT = 0.3;
+    /** A raised arm's turn in from the look, in radians: the holding arm a touch inward, the steadying arm well inward to the weapon, as the game draws a bow. */
+    public static final double HOLD_ARM_OUT = 0.1, STEADY_ARM_IN = 0.5;
+    private static final java.util.Set<String> TWO_ARMS = java.util.Set.of("pulse_repeater_rifle", "longshot_lance", "arc_disruptor");
+
+    /** What others see of a weapon's moves: the muzzle's lift in degrees (the rise less the dip), the push back in blocks, the roll in degrees. */
+    public record Seen(double lift, double back, double roll) {
+        public static final Seen NONE = new Seen(0, 0, 0);
+    }
+
+    public static Seen seen(Moves m) {
+        return new Seen(SEEN_SHARE * (m.rise() - m.dip()), SEEN_SHARE * m.back(), m.roll());
+    }
+
+    /** Whether a held class is raised with both arms (D602): the rifle, the Lance and the Arc Disruptor; the pistol with one. */
+    public static boolean twoArms(String classPath) {
+        return TWO_ARMS.contains(classPath);
+    }
+
+    /**
+     * A raised arm holding or steadying a held weapon (R6): {xRot, yRot} in radians as a model part takes them, and how far back
+     * it is pushed in pixels. It points where the head looks, lifted by the weapon's lift; the holding arm a touch inward, the
+     * steadying one well inward. {@code side} is 1 for the right arm, -1 for the left.
+     */
+    public static double[] aimedArm(boolean holding, int side, double headX, double headY, Seen s) {
+        return new double[]{-Math.PI / 2 + headX - Math.toRadians(s.lift()), headY + side * (holding ? -HOLD_ARM_OUT : STEADY_ARM_IN), s.back() * 16};
+    }
+
+    /** The arm whose hand is on a shoulder weapon's grip (R6): {xRot, yRot} in radians, pitched and turned with the head as the weapon is. */
+    public static double[] gripArm(double headX, double headY, Seen s) {
+        return new double[]{Math.toRadians(GRIP_ARM - GRIP_ARM_LIFT * s.lift()) + headX, headY};
+    }
+
+    /** How far, in radians, an arm may have been moved after the poses (a swing, crouching) and still count as raised. */
+    public static final double STILL_RAISED = 1;
+
+    /** Whether an arm raised this frame ({@code raisedNow}) to ({@code setX}, {@code setY}) is still about there at ({@code x}, {@code y}), so the weapon in its hand is laid along it. */
+    public static boolean stillRaised(boolean raisedNow, double setX, double setY, double x, double y) {
+        return raisedNow && Math.abs(x - setX) <= STILL_RAISED && Math.abs(y - setY) <= STILL_RAISED;
+    }
+
+    /**
+     * The turns at the hand that lay a held weapon along its raised arm, the game's own hold being for an arm that hangs: a
+     * quarter turn back at the wrist, then its roll inward about the barrel. Applied after the game has placed the item at the hand.
+     */
+    public static java.util.List<Step> wrist(int side, Seen s) {
+        return java.util.List.of(new Step(Step.ABOUT_X, -90, 0, 0), new Step(Step.ABOUT_Y, -side * s.roll(), 0, 0));
+    }
+
+    /** A shoulder weapon's kick as others see it, about the point on the shoulder it rests on: pushed back along it and its muzzle lifted. */
+    public static java.util.List<Step> onShoulder(Seen s) {
+        return java.util.List.of(new Step(Step.MOVE, 0, 0, -s.back()), new Step(Step.ABOUT_X, -s.lift(), 0, 0));
+    }
 }

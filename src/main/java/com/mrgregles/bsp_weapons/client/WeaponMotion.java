@@ -15,9 +15,10 @@ import java.util.Map;
  * is held in memory; an entry no move has touched for a minute is dropped.
  */
 public final class WeaponMotion {
-    /** One entity's moves: the game time each began, to the frame (the last two shots; a reload or lock -1 for none), how long a reload or lock lasts, and the hand of the last move. */
+    /** One entity's moves: the game time each began, to the frame (each hand's last two shots; a reload or lock -1 for none), how long a reload or lock lasts, and the hand of the last move. */
     public static final class Moves {
-        public double fireAt = -1e9, fireBefore = -1e9, reloadAt = -1, lockAt = -1;
+        public final double[] fireAt = {-1e9, -1e9}, fireBefore = {-1e9, -1e9};
+        public double reloadAt = -1, lockAt = -1;
         public long touched;
         public int reloadTicks, lockTicks, hand = MotionPacket.NONE;
     }
@@ -45,8 +46,19 @@ public final class WeaponMotion {
         switch (p.move()) {
             case MotionPacket.RELOAD -> { m.reloadAt = at; m.reloadTicks = p.ticks(); }
             case MotionPacket.LOCK -> { m.lockAt = at; m.lockTicks = p.ticks(); }
-            default -> { m.fireBefore = m.fireAt; m.fireAt = at; }
+            default -> {
+                if (p.hand() == MotionPacket.MAIN || p.hand() == MotionPacket.OFF) { // each hand's shots its own, so two pistols kick apart
+                    m.fireBefore[p.hand()] = m.fireAt[p.hand()];
+                    m.fireAt[p.hand()] = at;
+                }
+            }
         }
+    }
+
+    /** Seconds since a hand's last shot (or the one before), {@code now} in game ticks; NaN for a hand that is no hand. */
+    public static double sinceShot(Moves m, int hand, boolean before, double now) {
+        if (hand != MotionPacket.MAIN && hand != MotionPacket.OFF) return Double.NaN;
+        return (now - (before ? m.fireBefore[hand] : m.fireAt[hand])) / 20.0;
     }
 
     /** An entity's moves in the world shown now, or null for none. */
