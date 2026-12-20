@@ -20,7 +20,7 @@ MOD = "bsp_weapons"
 FONT_JAR = os.path.expanduser("~/.gradle/caches/forge_gradle/minecraft_repo/versions/1.20.1/client-extra.jar")
 
 # (lang key, sample arguments, the box's width in px, how many rows the screen gives it)
-# the Rail (WeaponAssemblerScreen, 300 wide): title 150, keys w - 8, tabs 34, slot labels 40, one status or odds line of 160
+# the Rail (WeaponAssemblerScreen, 300 wide): title 150, keys w - 8, tabs 34, slot labels 40 (the optic's slot, which also reads WARHEAD, 44), one status or odds line of 160
 # the Board (WeaponEnhancerScreen): title 140, keys w - 8, slot labels 36, one status line of 286, name 124
 # the Catalogue (WeaponFabricatorScreen): title 123, tabs 36, slot labels 46, MAKE 34, price 68, need names 84, odds 162, status 162 x 2
 BOXES = [
@@ -36,7 +36,7 @@ BOXES = [
     ("gui.assembler.plan.shown", ("25", "48", "86"), 160, 1), ("gui.assembler.plan.weapon_note", (), 640, 1), ("gui.assembler.plan.core_note", (), 640, 1), ("gui.assembler.plan.roll_note", (), 640, 1),
     ("gui.assembler.plan.fabricator_needs", (), 200, 1), ("gui.assembler.plan.not_complete", (), 200, 1), ("gui.assembler.plan.nothing_spent", (), 260, 1), ("gui.assembler.plan.from_build", (), 56, 1),
     ("gui.assembler.odds", ("70", "25", "5", "0"), 160, 1), ("gui.assembler.no_catalyst", (), 160, 1),
-    ("slot.engram", (), 40, 1), ("slot.core", (), 40, 1), ("slot.barrel", (), 40, 1), ("slot.cell", (), 40, 1), ("slot.grip", (), 40, 1), ("slot.optic", (), 40, 1), ("slot.stock", (), 40, 1), ("slot.roll", (), 40, 1), ("slot.weapon", (), 36, 1), ("slot.part", (), 40, 1),
+    ("slot.engram", (), 40, 1), ("slot.core", (), 40, 1), ("slot.barrel", (), 40, 1), ("slot.cell", (), 40, 1), ("slot.grip", (), 40, 1), ("slot.optic", (), 40, 1), ("slot.stock", (), 40, 1), ("slot.roll", (), 40, 1), ("slot.weapon", (), 36, 1), ("slot.part", (), 40, 1), ("slot.warhead", (), 44, 1),
     ("gui.enhancer.title", (), 140, 1), ("gui.enhancer.fit", (), 30, 1), ("gui.enhancer.swap", (), 30, 1), ("gui.enhancer.remove", (), 44, 1), ("gui.enhancer.upgrade", (), 46, 1), ("gui.enhancer.repair", (), 40, 1),
     ("slot.chip_in", (), 36, 1), ("slot.repair", (), 36, 1),
     ("gui.enhancer.fit_cost", ("SWAP", "400"), 286, 1), ("gui.enhancer.upgrade_cost", ("UPGRADE", "2,000"), 286, 1), ("gui.enhancer.chosen", ("4", "Extended Cell Chip"), 286, 1), ("gui.enhancer.idle", (), 286, 1),

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Siege Launcher Icons</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Nine items still without an icon, three options each, every one a turning voxel model in the BSP dark-board look. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5; margin: 0;
+    padding: 18px max(16px, env(safe-area-inset-left, 0px)) 40px max(16px, env(safe-area-inset-right, 0px)); }
+  header, main { max-width: 1240px; margin: 0 auto 16px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0 0 6px; color: var(--gold); }
+  header p { margin: 0 0 10px; color: var(--muted); max-width: 90ch; }
+  .switches { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-family: var(--pixel); font-size: 19px; color: var(--muted); }
+  .switches button { font-family: var(--pixel); font-size: 19px; background: var(--slot); color: var(--text); border: 1px solid var(--dim); padding: 2px 10px; cursor: pointer; }
+  .switches button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+  .row { display: grid; grid-template-columns: 200px repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; align-items: stretch; }
+  .label { background: var(--panel); border: 1px solid var(--dim); padding: 10px 12px; }
+  .label h2 { font-family: var(--pixel); font-weight: 400; font-size: 26px; line-height: 1; margin: 0 0 6px; color: var(--violet); }
+  .label p { margin: 0; color: var(--muted); font-size: 13px; }
+  .opt { background: var(--panel); border: 1px solid var(--dim); display: flex; flex-direction: column; min-width: 0; }
+  .opt canvas { width: 100%; aspect-ratio: 1 / 1; background: var(--slot); display: block; border-bottom: 1px solid var(--dim); }
+  .opt .slotview { display: flex; gap: 8px; align-items: center; padding: 6px 10px 0; }
+  .opt .slotview canvas { width: 36px; height: 36px; aspect-ratio: auto; border: 1px solid var(--dim); }
+  .opt .slotview span { font-family: var(--pixel); color: var(--muted); font-size: 16px; }
+  .opt h3 { font-family: var(--pixel); font-weight: 400; font-size: 22px; line-height: 1; margin: 6px 10px 2px; color: var(--teal); }
+  .opt p { margin: 0 10px 10px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 760px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Siege Launcher: the last icons (13f)</h1>
+  <p>Nine items still show no picture: the launcher's two barrels and three warheads, the Blast Rocket, the Rocket Casing, the Blast Powder and the launcher's Engram. Each has three options, A, B and C, drawn as voxel models turning as the game turns an icon, with a small view at slot size beside each name. The metal switch tints whatever a part is made of; fixed colours (gold, dark, teal, ember) never change. Pick per row, and say if you want one option with another's detail.</p>
+  <div class="switches">METAL
+    <button data-metal="0" aria-pressed="true">IRON</button><button data-metal="1" aria-pressed="false">COPPER</button><button data-metal="2" aria-pressed="false">STEEL</button><button data-metal="3" aria-pressed="false">NETHERITE</button>
+    <button data-spin aria-pressed="true">TURNING</button>
+  </div>
+</header>
+<main id="rows"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = window.THREE;
+  var METALS = [0xB8B8B8, 0xC47A4A, 0x8C949F, 0x4A3F44];
+  var GOLD = 0xD9B23A, DARK = 0x14181E, GUN = 0x2E343D, TEAL = 0x19D3B0, EMBER = 0xFF8A3C, RED = 0xFF6B5C, LIGHT = 0x5A6270, POWDER = 0x3B3F46, SPARK = 0xFFD23A, GLASS = 0x8AE8DC, REDSTONE = 0xB0241B;
+  var state = { metal: 0, spin: !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) };
+
+  function Vox() { this.c = {}; }
+  Vox.prototype.fill = function (x0, y0, z0, x1, y1, z1, r) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) this.c[x + ',' + y + ',' + z] = r; return this; };
+  Vox.prototype.cut = function (x0, y0, z0, x1, y1, z1) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) delete this.c[x + ',' + y + ',' + z]; return this; };
+  // a ring (or a disc with r0 < 0) about the z axis at (xc, yc), from z0 to z1
+  function ring(v, xc, yc, z0, z1, r1, r0, role) {
+    for (var x = Math.floor(xc - r1 - 1); x <= Math.ceil(xc + r1); x++) for (var y = Math.floor(yc - r1 - 1); y <= Math.ceil(yc + r1); y++) {
+      var d = Math.hypot(x + 0.5 - xc, y + 0.5 - yc);
+      if (d > r1 || d <= r0) continue;
+      if (role === null) v.cut(x, y, z0, x, y, z1); else v.fill(x, y, z0, x, y, z1, role);
+    }
+    return v;
+  }
+  function ball(v, xc, yc, zc, r, role, groove) {
+    for (var x = Math.floor(xc - r - 1); x <= xc + r; x++) for (var y = Math.floor(yc - r - 1); y <= yc + r; y++) for (var z = Math.floor(zc - r - 1); z <= zc + r; z++) {
+      var d = Math.hypot(x + 0.5 - xc, y + 0.5 - yc, z + 0.5 - zc);
+      if (d <= r) v.fill(x, y, z, x, y, z, groove && d > r - 1 && groove(x, y, z) ? DARK : role);
+    }
+    return v;
+  }
+  var M = 'm'; // the part's metal
+
+  // ---- the parts ----
+  var ITEMS = [
+    { name: 'Wide Bore', what: 'The launcher\'s barrel: half a block more radius, a tenth less Damage.', opts: [
+      ['Flared Bell', 'A short fat tube widening to a bell mouth, gold lip, four strakes.', function () { var v = new Vox(); ring(v, 0, 0, 0, 12, 6, 4.5, M); for (var z = 13; z <= 17; z++) ring(v, 0, 0, z, z, 6 + (z - 12) * 0.6, 4.5, M); ring(v, 0, 0, 18, 18, 9.4, 7, GOLD); ring(v, 0, 0, 2, 3, 6.8, 4.5, GOLD); [[0, 6], [0, -7], [6, 0], [-7, 0]].forEach(function (p) { v.fill(p[0], p[1], 5, p[0], p[1], 11, TEAL); }); return v; }],
+      ['Twin Collar', 'A thick tube held by two heavy collars, vent slots between them.', function () { var v = new Vox(); ring(v, 0, 0, 0, 18, 6, 4.5, M); ring(v, 0, 0, 2, 4, 7.4, 5, GUN); ring(v, 0, 0, 14, 16, 7.4, 5, GUN); ring(v, 0, 0, 3, 3, 7.6, 7, GOLD); ring(v, 0, 0, 15, 15, 7.6, 7, GOLD); for (var z = 7; z <= 11; z += 2) { v.cut(-6, -1, z, -5, 0, z); v.cut(5, -1, z, 6, 0, z); v.fill(-4, -1, z, -4, 0, z, DARK); v.fill(4, -1, z, 4, 0, z, DARK); } ring(v, 0, 0, 18, 18, 5.5, 4.5, TEAL); return v; }],
+      ['Muzzle Brake', 'A wide tube ending in a slotted brake cap, the slots lit.', function () { var v = new Vox(); ring(v, 0, 0, 0, 11, 6, 4.5, M); ring(v, 0, 0, 12, 18, 7, 4.5, GUN); for (var z = 13; z <= 17; z += 2) { v.cut(-8, -2, z, 8, 1, z); v.fill(-7, -2, z, -7, 1, z, EMBER); v.fill(6, -2, z, 6, 1, z, EMBER); } ring(v, 0, 0, 0, 1, 6.8, 4.5, GOLD); ring(v, 0, 0, 18, 18, 7.4, 4.5, GOLD); return v; }]
+    ] },
+    { name: 'Long Tube', what: 'The launcher\'s barrel: a quarter faster and further, a quarter less radius.', opts: [
+      ['Banded Rail', 'A slim tube a third longer, gold bands every few voxels, a teal sight line.', function () { var v = new Vox(); ring(v, 0, 0, 0, 26, 4, 2.5, M); for (var z = 2; z <= 24; z += 6) ring(v, 0, 0, z, z, 4.8, 2.5, GOLD); v.fill(0, 4, 3, 0, 4, 23, TEAL); ring(v, 0, 0, 26, 26, 4.6, 2.5, GOLD); return v; }],
+      ['Finned Tube', 'A long tube wrapped in cooling fins along its middle.', function () { var v = new Vox(); ring(v, 0, 0, 0, 26, 4, 2.5, M); for (var z = 6; z <= 20; z += 2) ring(v, 0, 0, z, z, 6, 4, GUN); ring(v, 0, 0, 0, 1, 4.8, 2.5, GOLD); ring(v, 0, 0, 25, 26, 4.8, 2.5, GOLD); return v; }],
+      ['Telescope', 'Three nested segments, each a little narrower, gold joints, the tip lit.', function () { var v = new Vox(); ring(v, 0, 0, 0, 9, 4.6, 2.5, M); ring(v, 0, 0, 10, 18, 4, 2.5, M); ring(v, 0, 0, 19, 26, 3.4, 2.2, M); ring(v, 0, 0, 9, 10, 5.2, 4, GOLD); ring(v, 0, 0, 18, 19, 4.6, 3.4, GOLD); ring(v, 0, 0, 26, 26, 3.4, 2.4, TEAL); return v; }]
+    ] },
+    { name: 'Standard Warhead', what: 'The plain warhead: no change to the sheet.', opts: [
+      ['Round Nose', 'As on the launcher: a rounded nose on a gold collar, a teal tip.', function () { var v = new Vox(); for (var i = 0; i <= 9; i++) ring(v, 0, 0, 12 - i, 12 - i, 5 * Math.sqrt(Math.min(1, i / 9 * 1.15)) + 0.01, -1, M); ring(v, 0, 0, 2, 2, 5.01, -1, GOLD); ring(v, 0, 0, 0, 1, 4.2, -1, GUN); ring(v, 0, 0, 12, 12, 1.8, -1, TEAL); return v; }],
+      ['Fuse Ring', 'A rounded nose with a ring of fuse lights round its middle.', function () { var v = new Vox(); for (var i = 0; i <= 9; i++) ring(v, 0, 0, 12 - i, 12 - i, 5 * Math.sqrt(Math.min(1, i / 9 * 1.15)) + 0.01, -1, M); ring(v, 0, 0, 6, 6, 5.3, 4.2, TEAL); ring(v, 0, 0, 2, 2, 5.01, -1, GOLD); ring(v, 0, 0, 0, 1, 4.2, -1, GUN); return v; }],
+      ['Stub Fins', 'A rounded nose with four short fins behind the collar.', function () { var v = new Vox(); for (var i = 0; i <= 9; i++) ring(v, 0, 0, 12 - i, 12 - i, 5 * Math.sqrt(Math.min(1, i / 9 * 1.15)) + 0.01, -1, M); ring(v, 0, 0, 2, 2, 5.01, -1, GOLD); ring(v, 0, 0, 0, 1, 4.2, -1, GUN); v.fill(-7, 0, 0, 7, 0, 2, DARK).fill(0, -7, 0, 0, 7, 2, DARK); ring(v, 0, 0, 12, 12, 1.2, -1, TEAL); return v; }]
+    ] },
+    { name: 'Breacher Warhead', what: 'Half again the Block damage, 15 % less Damage.', opts: [
+      ['Fluted Spike', 'As on the launcher: a long fluted spike, a gold point.', function () { var v = new Vox(); for (var i = 0; i <= 13; i++) { var r = Math.max(0.7, 5 * i / 13); ring(v, 0, 0, 14 - i, 14 - i, r + 0.01, -1, M); if (i % 3 === 1) ring(v, 0, 0, 14 - i, 14 - i, r + 0.01, r - 1.2, DARK); } ring(v, 0, 0, 0, 0, 5.01, -1, GOLD); ring(v, 0, 0, 14, 14, 0.8, -1, GOLD); return v; }],
+      ['Drill Bit', 'A spiral flute winding to a point, like a drill.', function () { var v = new Vox(); for (var i = 0; i <= 13; i++) { var r = Math.max(0.7, 5 * i / 13), a = i * 0.7; ring(v, 0, 0, 14 - i, 14 - i, r + 0.01, -1, M); var gx = Math.round(Math.cos(a) * (r - 0.5) - 0.5), gy = Math.round(Math.sin(a) * (r - 0.5) - 0.5); v.fill(gx, gy, 14 - i, gx, gy, 14 - i, DARK); } ring(v, 0, 0, 0, 0, 5.01, -1, GOLD); return v; }],
+      ['Chisel', 'A flat, broad chisel edge, a gold strip along it.', function () { var v = new Vox(); for (var i = 0; i <= 11; i++) { var h = Math.max(1, Math.round(5 * (1 - i / 12))); v.fill(-4, -h, i, 3, h - 1, i, M); } v.fill(-4, 0, 11, 3, 0, 12, GOLD); ring(v, 0, 0, 0, 0, 5.01, -1, GOLD); return v; }]
+    ] },
+    { name: 'Frag Warhead', what: '30 % more Damage to players and mobs, half the Block damage.', opts: [
+      ['Grooved Ball', 'As on the launcher: a ball scored into segments, an ember ring.', function () { var v = new Vox(); ball(v, 0, 0, 6, 5.5, M, function (x, y, z) { return z % 2 === 0 || x === 0; }); ring(v, 0, 0, 3, 3, 5.6, 4.6, EMBER); ring(v, 0, 0, 0, 0, 4, -1, GOLD); return v; }],
+      ['Studded Shell', 'A ball set with rows of studs, a gold band.', function () { var v = new Vox(); ball(v, 0, 0, 6, 5.5, M); for (var a = 0; a < 8; a++) { var x = Math.round(Math.cos(a * Math.PI / 4) * 5.8 - 0.5), y = Math.round(Math.sin(a * Math.PI / 4) * 5.8 - 0.5); v.fill(x, y, 4, x, y, 4, DARK).fill(x, y, 8, x, y, 8, DARK); } ring(v, 0, 0, 6, 6, 5.7, 4.8, GOLD); ring(v, 0, 0, 0, 0, 4, -1, GOLD); return v; }],
+      ['Cluster', 'A small core ringed by pellets on wires, the pellets glowing ember.', function () { var v = new Vox(); ball(v, 0, 0, 6, 3.5, M); for (var a = 0; a < 6; a++) { var x = Math.round(Math.cos(a * Math.PI / 3) * 5.5), y = Math.round(Math.sin(a * Math.PI / 3) * 5.5); ball(v, x, y, 6, 1.4, EMBER); } ring(v, 0, 0, 0, 1, 3, -1, GOLD); return v; }]
+    ] },
+    { name: 'Blast Rocket', what: 'The round: four to a drum, made at the Fabricator.', opts: [
+      ['Upright Round', 'The flight rocket standing on its fins: grey body, gold bands, a red tip.', function () { var v = new Vox(); ring(v, 0, 0, -10, 6, 3, -1, LIGHT); ring(v, 0, 0, -5, -5, 3.2, -1, GOLD); ring(v, 0, 0, 3, 3, 3.2, -1, GOLD); for (var i = 0; i <= 5; i++) ring(v, 0, 0, 12 - i, 12 - i, 3 * Math.sqrt(Math.min(1, i / 5)) + 0.01, -1, RED); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { v.fill(Math.min(0, d[0] * 5), Math.min(0, d[1] * 5), -11, Math.max(-1, d[0] * 5), Math.max(-1, d[1] * 5), -7, DARK); }); return v; }],
+      ['Hazard Round', 'The rocket with a hazard stripe and a teal fuse window.', function () { var v = new Vox(); ring(v, 0, 0, -10, 6, 3, -1, LIGHT); for (var z = -4; z <= 0; z++) ring(v, 0, 0, z, z, 3.1, 2, z % 2 ? GOLD : DARK); v.fill(-1, 3, 2, 0, 3, 4, TEAL); for (var i = 0; i <= 5; i++) ring(v, 0, 0, 12 - i, 12 - i, 3 * Math.sqrt(Math.min(1, i / 5)) + 0.01, -1, RED); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { v.fill(Math.min(0, d[0] * 5), Math.min(0, d[1] * 5), -11, Math.max(-1, d[0] * 5), Math.max(-1, d[1] * 5), -7, DARK); }); return v; }],
+      ['Strapped Pair', 'Two rockets side by side in a gold strap.', function () { var v = new Vox(); [-3.5, 3.5].forEach(function (xc) { ring(v, xc, 0, -9, 6, 2.6, -1, LIGHT); for (var i = 0; i <= 4; i++) ring(v, xc, 0, 11 - i, 11 - i, 2.6 * Math.sqrt(i / 4) + 0.01, -1, RED); ring(v, xc, 0, -10, -10, 1.6, -1, EMBER); }); v.fill(-7, -3, -4, 6, 2, -3, GOLD).fill(-7, -3, 2, 6, 2, 3, GOLD); return v; }]
+    ] },
+    { name: 'Rocket Casing', what: 'Four steel round a copper ingot, a redstone below: two casings.', opts: [
+      ['Open Shell', 'An empty finned shell, open at the top, its dark inside showing.', function () { var v = new Vox(); ring(v, 0, 0, -10, 8, 3.4, 2, LIGHT); ring(v, 0, 0, -10, -10, 3.4, -1, LIGHT); ring(v, 0, 0, -4, -4, 3.6, 2, 0xC47A4A); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { v.fill(Math.min(0, d[0] * 5), Math.min(0, d[1] * 5), -11, Math.max(-1, d[0] * 5), Math.max(-1, d[1] * 5), -6, DARK); }); return v; }],
+      ['Copper Fuse', 'A steel shell with a copper band and a redstone fuse at its base.', function () { var v = new Vox(); ring(v, 0, 0, -9, 8, 3.4, 2, LIGHT); ring(v, 0, 0, -10, -10, 3.4, -1, LIGHT); ring(v, 0, 0, 0, 1, 3.6, 2, 0xC47A4A); ring(v, 0, 0, -12, -11, 1.2, -1, REDSTONE); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { v.fill(Math.min(0, d[0] * 5), Math.min(0, d[1] * 5), -10, Math.max(-1, d[0] * 5), Math.max(-1, d[1] * 5), -6, DARK); }); return v; }],
+      ['Riveted Body', 'A plated shell with rivets, a copper collar at its mouth.', function () { var v = new Vox(); ring(v, 0, 0, -10, 8, 3.4, 2, LIGHT); ring(v, 0, 0, -10, -10, 3.4, -1, LIGHT); for (var z = -8; z <= 6; z += 4) [[3, 0], [-4, 0], [0, 3], [0, -4]].forEach(function (p) { v.fill(p[0], p[1], z, p[0], p[1], z, GUN); }); ring(v, 0, 0, 7, 8, 3.8, 2, 0xC47A4A); return v; }]
+    ] },
+    { name: 'Blast Powder', what: 'One Charged Magnatite ingot and two gunpowder: two of it.', opts: [
+      ['Heap', 'A small grey heap flecked with charged gold sparks.', function () { var v = new Vox(); for (var y = 0; y < 5; y++) ring(v, 0, 0, y, y, 5 - y + 0.2, -1, POWDER); [[2, 0, 1], [-2, 1, 2], [0, -2, 3], [1, 2, 1], [-1, -1, 4], [3, -1, 0]].forEach(function (p) { v.fill(p[0], p[1], p[2], p[0], p[1], p[2], SPARK); }); return v; }],
+      ['Sealed Vial', 'A short glass vial of the powder, a gold cap, sparks inside.', function () { var v = new Vox(); ring(v, 0, 0, 0, 9, 3, 2, GLASS); ring(v, 0, 0, 0, 0, 3, -1, GLASS); ring(v, 0, 0, 1, 6, 2, -1, POWDER); v.fill(0, 0, 3, 0, 0, 3, SPARK).fill(-1, 1, 5, -1, 1, 5, SPARK); ring(v, 0, 0, 10, 11, 3.2, -1, GOLD); return v; }],
+      ['Pouch', 'A tied cloth pouch, its mouth spilling grey and gold.', function () { var v = new Vox(); ball(v, 0, 0, 3, 4.2, 0x5A4A3A); ring(v, 0, 0, 7, 8, 1.6, -1, 0x5A4A3A); ring(v, 0, 0, 6, 6, 2.2, 1.2, GOLD); v.fill(-1, -1, 9, 1, 1, 9, POWDER).fill(0, 0, 10, 0, 0, 10, SPARK); return v; }]
+    ] },
+    { name: 'Siege Launcher Engram', what: 'The Data Chip every class has; its glyph tells the class.', opts: [
+      ['Tube Glyph', 'The chip with a tube and a gold blast dot at its mouth.', function () { return chip(function (v) { v.fill(2, 2, 3, 4, 2, 4, TEAL).fill(5, 2, 2, 5, 2, 5, GOLD); }); }],
+      ['Rocket Glyph', 'The chip with a small rocket shape, finned, pointing out.', function () { return chip(function (v) { v.fill(3, 2, 2, 4, 2, 5, TEAL).fill(2, 2, 2, 2, 2, 2, TEAL).fill(5, 2, 2, 5, 2, 2, TEAL).fill(3, 2, 6, 4, 2, 6, GOLD); }); }],
+      ['Blast Ring', 'The chip with a ring round a gold dot, the blast seen from above.', function () { return chip(function (v) { v.fill(2, 2, 2, 5, 2, 5, TEAL).fill(3, 2, 3, 4, 2, 4, DARK).fill(3, 2, 3, 3, 2, 3, GOLD).fill(4, 2, 4, 4, 2, 4, GOLD); }); }]
+    ] }
+  ];
+  // the Data Chip of every Engram (tools/gen_part_models.py, engram())
+  function chip(glyph) { var v = new Vox(); v.fill(0, 0, 0, 7, 1, 9, GUN).cut(0, 0, 0, 0, 1, 0).fill(1, 1, 1, 6, 1, 8, LIGHT); [1, 3, 5].forEach(function (x) { v.fill(x, 0, 9, x, 1, 9, GOLD).fill(x, 1, 8, x, 1, 8, GOLD); }); v.fill(2, 2, 2, 5, 2, 5, DARK).fill(2, 1, 6, 5, 1, 6, GOLD); glyph(v); return v; }
+
+  // ---- drawing: one renderer, its picture copied into every view ----
+  var renderer = new T.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
+  var SIZE = 240;
+  renderer.setSize(SIZE, SIZE, false);
+  var scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 1, 1000);
+  scene.add(new T.AmbientLight(0xFFFFFF, 0.55));
+  var sun = new T.DirectionalLight(0xFFFFFF, 0.8); sun.position.set(30, 50, 40); scene.add(sun);
+  var box = new T.BoxGeometry(1, 1, 1);
+  function colour(role) { return role === M ? METALS[state.metal] : role; }
+  function lit(role) { return role === TEAL || role === EMBER || role === SPARK || role === RED && false; }
+  function build(v) {
+    var g = new T.Group(), keys = Object.keys(v.c), min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9];
+    keys.forEach(function (k) { var p = k.split(',').map(Number); for (var i = 0; i < 3; i++) { min[i] = Math.min(min[i], p[i]); max[i] = Math.max(max[i], p[i] + 1); } });
+    var byRole = {};
+    keys.forEach(function (k) { (byRole[v.c[k]] = byRole[v.c[k]] || []).push(k); });
+    Object.keys(byRole).forEach(function (role) {
+      var r = role === M ? M : Number(role), list = byRole[role];
+      var mat = lit(r) ? new T.MeshBasicMaterial({ color: colour(r) }) : new T.MeshLambertMaterial({ color: colour(r), transparent: r === GLASS, opacity: r === GLASS ? 0.55 : 1 });
+      var mesh = new T.InstancedMesh(box, mat, list.length), m = new T.Matrix4();
+      list.forEach(function (k, i) { var p = k.split(',').map(Number); m.makeTranslation(p[0] + 0.5 - (min[0] + max[0]) / 2, p[1] + 0.5 - (min[1] + max[1]) / 2, p[2] + 0.5 - (min[2] + max[2]) / 2); mesh.setMatrixAt(i, m); });
+      g.add(mesh);
+    });
+    g.userData.extent = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2]);
+    return g;
+  }
+  var views = [];
+  var rows = document.getElementById('rows');
+  ITEMS.forEach(function (item) {
+    var row = document.createElement('section'); row.className = 'row';
+    row.innerHTML = '<div class="label"><h2>' + item.name + '</h2><p>' + item.what + '</p></div>';
+    item.opts.forEach(function (opt, n) {
+      var card = document.createElement('div'); card.className = 'opt';
+      var big = document.createElement('canvas'); big.width = SIZE; big.height = SIZE;
+      var small = document.createElement('canvas'); small.width = 36; small.height = 36;
+      card.appendChild(big);
+      var sv = document.createElement('div'); sv.className = 'slotview'; sv.appendChild(small);
+      var label = document.createElement('span'); label.textContent = 'in a slot'; sv.appendChild(label); card.appendChild(sv);
+      var h = document.createElement('h3'); h.textContent = 'ABC'[n] + '  ' + opt[0]; card.appendChild(h);
+      var p = document.createElement('p'); p.textContent = opt[1]; card.appendChild(p);
+      row.appendChild(card);
+      views.push({ make: opt[2], model: null, big: big.getContext('2d'), small: small.getContext('2d') });
+    });
+    rows.appendChild(row);
+  });
+  function rebuild() { views.forEach(function (w) { w.model = build(w.make()); }); }
+  rebuild();
+  document.querySelectorAll('[data-metal]').forEach(function (b) { b.addEventListener('click', function () { state.metal = Number(b.dataset.metal); document.querySelectorAll('[data-metal]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); }); rebuild(); }); });
+  var spinBtn = document.querySelector('[data-spin]');
+  spinBtn.setAttribute('aria-pressed', String(state.spin));
+  spinBtn.addEventListener('click', function () { state.spin = !state.spin; spinBtn.setAttribute('aria-pressed', String(state.spin)); });
+  var angle = 0.8;
+  function frame() {
+    if (state.spin) angle += 0.01;
+    views.forEach(function (w) {
+      var g = w.model; scene.add(g);
+      g.rotation.set(-0.5, angle, 0);
+      var d = g.userData.extent * 2.9; camera.position.set(0, 0, d); camera.lookAt(0, 0, 0);
+      renderer.render(scene, camera);
+      w.big.clearRect(0, 0, SIZE, SIZE); w.big.drawImage(renderer.domElement, 0, 0);
+      w.small.imageSmoothingEnabled = false; w.small.clearRect(0, 0, 36, 36); w.small.drawImage(renderer.domElement, 0, 0, 36, 36);
+      scene.remove(g);
+    });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

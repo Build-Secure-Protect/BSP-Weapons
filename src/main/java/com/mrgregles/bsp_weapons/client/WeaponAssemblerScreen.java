@@ -76,7 +76,6 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         title = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".assembler.title"), 150);
         tabBuild = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".assembler.build"), 34);
         tabPlan = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".assembler.plan"), 34);
-        for (int i = 0; i < Assembly.SLOTS; i++) slotLabels[i] = slotLabel(i);
         for (int i = 0; i < BARS.length; i++) statNames[i] = Component.translatable("stat." + BspWeapons.MODID + "." + BARS[i].id()).getString();
         first = true;
         menu.hideSlots(planOpen);
@@ -108,6 +107,8 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         }
         if (!changed) return;
         first = false;
+        com.mrgregles.bsp_weapons.parts.Pattern bench = Assembly.benchPattern(items); // the optic's slot reads WARHEAD for a class that takes one
+        for (int i = 0; i < Assembly.SLOTS; i++) slotLabels[i] = slotLabel(i, bench);
         WeaponSpec out = WeaponItem.specOf(items.getStackInSlot(Assembly.OUTPUT));
         WeaponSpec spec = out != null ? out : Assembly.preview(items);
         sheetFromOutput = out != null;
@@ -210,17 +211,18 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         }
     }
 
-    private String slotLabel(int slot) {
+    private String slotLabel(int slot, @javax.annotation.Nullable com.mrgregles.bsp_weapons.parts.Pattern bench) {
         String key;
         if (slot == Assembly.ENGRAM) key = "engram";
         else if (slot == Assembly.CORE) key = "core";
         else if (slot == Assembly.ROLL) key = "roll";
         else if (slot == Assembly.OUTPUT) key = "weapon";
         else {
-            PartKind k = Assembly.kindOf(slot);
+            PartKind k = Assembly.labelOf(slot, bench);
             key = k == null ? "part" : k.id();
         }
-        return Text.cut(font, Component.translatable("slot." + BspWeapons.MODID + "." + key), 40);
+        // the optic's slot stands alone under the title line, so its name has a little more room: WARHEAD is 42 px
+        return Text.cut(font, Component.translatable("slot." + BspWeapons.MODID + "." + key), slot == Assembly.slotFor(PartKind.OPTIC) ? 44 : 40);
     }
 
     private boolean hovered(int mouseX, int mouseY, int rx, int ry, int w, int h) {

@@ -87,7 +87,7 @@ def main():
     for tail in re.findall(r'words\("([a-z_]+)"', (SRC / "client/PlanTab.java").read_text()):
         needed.add(f"gui.{MOD}.assembler.plan.{tail}")
     # the machines' information pages are built as "jei." + MODID + ".info." + the machine's item name
-    for machine in ("weapon_assembler", "weapon_enhancer", "weapon_fabricator", "test_dummy", "range_target", "mag_driver", "arc_disruptor", "faraday_warden", "grounding_charm", "arc_grenade"):
+    for machine in ("weapon_assembler", "weapon_enhancer", "weapon_fabricator", "test_dummy", "range_target", "mag_driver", "arc_disruptor", "siege_launcher", "faraday_warden", "grounding_charm", "arc_grenade"):
         needed.add(f"jei.{MOD}.info.{machine}")
     for item in ("damping_ring_1", "damping_ring_2", "damping_ring_3", "grounding_charm", "arc_grenade", "arc_grenade_engram"):
         needed.add(f"item.{MOD}.{item}")

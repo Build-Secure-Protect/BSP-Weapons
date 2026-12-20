@@ -280,7 +280,113 @@ def parts():
     for z in (2, 4, 6):
         o.fill(-1, 1, z, 0, 1, z, DARK)
     out.append(o)
+    return out + launcher_parts()
+
+
+# ---- the Siege Launcher's items (D582 to D591): option A of each row of tools/preview/launcher_icons_concepts.html, confirmed as
+# drawn on tools/preview/launcher_icons_refined.html. The parts are round about the z axis, forward +z, as on the page.
+COPPER, POWDER, SPARK = "copper", "powder", "spark"
+TEXTURES["part_copper"] = (0xC47A4A, (1.0, 0.86, 0.72))
+TEXTURES["part_powder"] = (0x3B3F46, (1.0, 0.86, 0.72))
+TEXTURES["part_spark"] = (0xFFD23A, (1.0, 0.85, 1.0))
+ROLE_TEXTURE[COPPER] = "part_copper"
+ROLE_TEXTURE[POWDER] = "part_powder"
+ROLE_TEXTURE[SPARK] = "part_spark"
+
+
+def ball(p, xc, yc, zc, r, role, groove=None):
+    """A ball of voxels whose middles lie within r of (xc, yc, zc); groove(x, y, z) marks the outer shell's voxels to draw dark."""
+    for x in range(math.floor(xc - r - 1), math.floor(xc + r) + 1):
+        for y in range(math.floor(yc - r - 1), math.floor(yc + r) + 1):
+            for z in range(math.floor(zc - r - 1), math.floor(zc + r) + 1):
+                d = math.hypot(x + 0.5 - xc, y + 0.5 - yc, z + 0.5 - zc)
+                if d <= r:
+                    p.fill(x, y, z, x, y, z, DARK if groove and d > r - 1 and groove(x, y, z) else role)
+    return p
+
+
+def four_fins(p, z0, z1):
+    """The rocket's four dark fins, a cross five voxels out from the axis."""
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        p.fill(min(0, dx * 5), min(0, dy * 5), z0, max(-1, dx * 5), max(-1, dy * 5), z1, DARK)
+    return p
+
+
+def launcher_parts():
+    out = []
+    # D582, the Wide Bore's Flared Bell: a short fat tube widening to a gold-lipped bell, a gold collar, four strakes
+    b = Part("wide_bore")
+    tube_ring(b, 0, 0, 0, 12, 6, 4.5, MAT)
+    for z in range(13, 18):
+        tube_ring(b, 0, 0, z, z, 6 + (z - 12) * 0.6, 4.5, MAT)
+    tube_ring(b, 0, 0, 18, 18, 9.4, 7, GOLD)
+    tube_ring(b, 0, 0, 2, 3, 6.8, 4.5, GOLD)
+    for x, y in ((0, 6), (0, -7), (6, 0), (-7, 0)):
+        b.fill(x, y, 5, x, y, 11, TEAL)
+    out.append(b)
+    # D583, the Long Tube's Banded Rail: a slim longer tube, gold bands, a teal sight line
+    t = Part("long_tube")
+    tube_ring(t, 0, 0, 0, 26, 4, 2.5, MAT)
+    for z in range(2, 25, 6):
+        tube_ring(t, 0, 0, z, z, 4.8, 2.5, GOLD)
+    t.fill(0, 4, 3, 0, 4, 23, TEAL)
+    tube_ring(t, 0, 0, 26, 26, 4.6, 2.5, GOLD)
+    out.append(t)
+    # D584, the Standard Warhead's Round Nose: as on the launcher, a rounded nose on a gold collar, a teal tip
+    s = Part("standard_warhead")
+    for i in range(10):
+        tube_ring(s, 0, 0, 12 - i, 12 - i, 5 * math.sqrt(min(1, i / 9 * 1.15)) + 0.01, -1, MAT)
+    tube_ring(s, 0, 0, 2, 2, 5.01, -1, GOLD)
+    tube_ring(s, 0, 0, 0, 1, 4.2, -1, GUNMETAL)
+    tube_ring(s, 0, 0, 12, 12, 1.8, -1, TEAL)
+    out.append(s)
+    # D585, the Breacher Warhead's Fluted Spike: as on the launcher, a long fluted spike, a gold point
+    k = Part("breacher_warhead")
+    for i in range(14):
+        r = max(0.7, 5 * i / 13)
+        tube_ring(k, 0, 0, 14 - i, 14 - i, r + 0.01, -1, MAT)
+        if i % 3 == 1:
+            tube_ring(k, 0, 0, 14 - i, 14 - i, r + 0.01, r - 1.2, DARK)
+    tube_ring(k, 0, 0, 0, 0, 5.01, -1, GOLD)
+    tube_ring(k, 0, 0, 14, 14, 0.8, -1, GOLD)
+    out.append(k)
+    # D586, the Frag Warhead's Grooved Ball: as on the launcher, a ball scored into segments, an ember ring
+    f = Part("frag_warhead")
+    ball(f, 0, 0, 6, 5.5, MAT, lambda x, y, z: z % 2 == 0 or x == 0)
+    tube_ring(f, 0, 0, 3, 3, 5.6, 4.6, "ember")
+    tube_ring(f, 0, 0, 0, 0, 4, -1, GOLD)
+    out.append(f)
     return out
+
+
+def blast_rocket():
+    """D587, the Upright Round: the flight rocket standing on its fins, a grey body, gold bands, a red tip."""
+    p = Part("blast_rocket")
+    tube_ring(p, 0, 0, -10, 6, 3, -1, LIGHT)
+    tube_ring(p, 0, 0, -5, -5, 3.2, -1, GOLD)
+    tube_ring(p, 0, 0, 3, 3, 3.2, -1, GOLD)
+    for i in range(6):
+        tube_ring(p, 0, 0, 12 - i, 12 - i, 3 * math.sqrt(min(1, i / 5)) + 0.01, -1, RED)
+    return four_fins(p, -11, -7)
+
+
+def rocket_casing():
+    """D588, the Open Shell: an empty finned shell, open at the top, its dark inside showing, a copper band."""
+    p = Part("rocket_casing")
+    tube_ring(p, 0, 0, -10, 8, 3.4, 2, LIGHT)
+    tube_ring(p, 0, 0, -10, -10, 3.4, -1, LIGHT)
+    tube_ring(p, 0, 0, -4, -4, 3.6, 2, COPPER)
+    return four_fins(p, -11, -6)
+
+
+def blast_powder():
+    """D589, the Heap: a small grey heap flecked with charged gold sparks."""
+    p = Part("blast_powder")
+    for y in range(5):
+        tube_ring(p, 0, 0, y, y, 5 - y + 0.2, -1, POWDER)
+    for x, y, z in ((2, 0, 1), (-2, 1, 2), (0, -2, 3), (1, 2, 1), (-1, -1, 4), (3, -1, 0)):
+        p.fill(x, y, z, x, y, z, SPARK)
+    return p
 
 
 def damping_ring(tier):
@@ -338,7 +444,7 @@ def disc_y(p, y0, y1, r, role, r0=0.0):
     return p
 
 
-def engram(name="laser_pistol_engram", twin=False, prongs=False, hammer=False, cage=False, throw=False):
+def engram(name="laser_pistol_engram", twin=False, prongs=False, hammer=False, cage=False, throw=False, tube=False):
     """D61: the Data Chip. A gunmetal cartridge, gold contacts along one end, a notch, a teal glyph window; the rifle's glyph is
     two bars, the Longshot Lance's two prongs running the other way with a node between them (D252)."""
     p = Part(name).fill(0, 0, 0, 7, 1, 9, GUNMETAL).cut(0, 0, 0, 0, 1, 0).fill(1, 1, 1, 6, 1, 8, LIGHT)
@@ -350,6 +456,8 @@ def engram(name="laser_pistol_engram", twin=False, prongs=False, hammer=False, c
     elif cage:  # the Arc Disruptor's (D439): a cage round a dot
         p.fill(2, 2, 2, 5, 2, 5, TEAL).fill(3, 2, 3, 4, 2, 4, DARK).fill(3, 2, 3, 3, 2, 3, GOLD)
     elif hammer:  # the Mag Driver's: a beam with a hammer head
+        p.fill(2, 2, 3, 4, 2, 4, TEAL).fill(5, 2, 2, 5, 2, 5, GOLD)
+    elif tube:  # the Siege Launcher's (D590, D591), as confirmed: a tube with a gold blast dot at its mouth
         p.fill(2, 2, 3, 4, 2, 4, TEAL).fill(5, 2, 2, 5, 2, 5, GOLD)
     elif prongs:
         p.fill(2, 2, 2, 2, 2, 5, TEAL).fill(5, 2, 2, 5, 2, 5, TEAL).fill(3, 2, 3, 4, 2, 3, GOLD)
@@ -999,6 +1107,7 @@ for _role, _tint, _tex in (("load_head", TINT_LOAD_HEAD, "part_metal"), ("load_b
     ROLE_TEXTURE[_role] = _tex
     TINT[_role] = _tint
 LIT.add("load_light")
+LIT.add(SPARK)  # the Blast Powder's charged sparks glow, as the Frag Warhead's ember ring does
 
 
 def frame():
@@ -1047,6 +1156,10 @@ SEATS["mag_driver"] = dict(SEATS["longshot_lance"])
 # the PLAN tab draws an Arc Disruptor as its own whole model too (D443): its seats and frame, the rifle's, are never drawn
 SEATS["arc_disruptor"] = dict(SEATS["pulse_repeater_rifle"])
 OWN_SEATS = {"longshot_rails": (0, 0, 15), "snap_rails": (0, 0, 15), "breach_head": (0, 0, 15), "skewer_head": (0, 0, 15), "long_scope": (-5, 5, -14)}  # its widest stage against the rail's side strip
+# the Siege Launcher is drawn whole too (its own model): on the Lance's frame as the Mag Driver's are, its two barrels begin at the
+# rail's end, and a warhead sits where the Lance's optic does, in the optic's place as in the Assembler
+SEATS["siege_launcher"] = dict(SEATS["longshot_lance"], WARHEAD=SEATS["longshot_lance"]["OPTIC"])
+OWN_SEATS.update({"wide_bore": (0, 0, 15), "long_tube": (0, 0, 15)})
 
 
 def bounds(part):
@@ -1208,7 +1321,7 @@ def main():
     for emitter_part in (arc_emitter("flood_cage", 1), arc_emitter("needle_coil", 2)):
         all_parts.append(emitter_part)
         by_name[emitter_part.name] = emitter_part
-    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), engram("mag_driver_engram", hammer=True), engram("arc_disruptor_engram", cage=True), engram("arc_grenade_engram", throw=True), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram(), test_dummy(), damping_ring(1), damping_ring(2), damping_ring(3)]:
+    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), engram("mag_driver_engram", hammer=True), engram("arc_disruptor_engram", cage=True), engram("arc_grenade_engram", throw=True), engram("siege_launcher_engram", tube=True), blast_rocket(), rocket_casing(), blast_powder(), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram(), test_dummy(), damping_ring(1), damping_ring(2), damping_ring(3)]:
         data, n = model(part)
         (models_dir / f"{part.name}.json").write_text(json.dumps(data, indent=2) + "\n")
         print(f"{part.name}: {len(part.cubes)} voxels -> {n} cubes, gui scale {data['display']['gui']['scale'][0]}")
@@ -1240,7 +1353,9 @@ def main():
     driver_frame.name = "frame_mag_driver"
     emp_frame = rifle_frame()
     emp_frame.name = "frame_arc_disruptor"
-    frames = {"laser_pistol": pistol_frame, "pulse_repeater_rifle": rifle_frame(), "longshot_lance": lance_frame(), "mag_driver": driver_frame, "arc_disruptor": emp_frame}
+    siege_frame = lance_frame()
+    siege_frame.name = "frame_siege_launcher"
+    frames = {"laser_pistol": pistol_frame, "pulse_repeater_rifle": rifle_frame(), "longshot_lance": lance_frame(), "mag_driver": driver_frame, "arc_disruptor": emp_frame, "siege_launcher": siege_frame}
     for f in frames.values():
         data, n = model(f)
         (models_dir / f"{f.name}.json").write_text(json.dumps(data, indent=2) + "\n")

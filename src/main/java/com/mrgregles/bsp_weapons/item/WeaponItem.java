@@ -321,6 +321,7 @@ public class WeaponItem extends Item {
         int cellTicks = shownClass == null || shownClass.pulse() != null || !com.mrgregles.bsp_weapons.weapon.WeaponEnergy.holdsEnergy(stack) ? 0 : Firing.cellDisruptTicks(spec); // an EMP Cell on a weapon that throws no pulse (D385)
         if (cellTicks > 0) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".cell_disrupt", PartItem.seconds(cellTicks / 20.0)).withStyle(ChatFormatting.GRAY));
         if (shownClass != null && shownClass.pulse() != null) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".pulse").withStyle(ChatFormatting.GRAY));
+        if (shownClass != null && shownClass.blast() != null) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".rocket").withStyle(ChatFormatting.GRAY));
         for (Stat s : SHOWN_WHEN_SET) { // the stats only some weapons have: listed where they are more than nothing
             if (sheet.get(s) > 0) lines.add(Component.translatable("stat." + BspWeapons.MODID + "." + s.id()).withStyle(ChatFormatting.GRAY).append(Component.literal(" " + number(s, sheet.get(s))).withStyle(ChatFormatting.AQUA)));
         }

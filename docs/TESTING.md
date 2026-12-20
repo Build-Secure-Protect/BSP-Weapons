@@ -1345,3 +1345,17 @@ Headless: 293 required GameTests in all; `LauncherSoundGameTests` (three): the t
 - [ ] Empty the drum with rockets carried: four click-and-clunks over the three-second reload; with only two rockets carried, two.
 - [ ] Every one of these with subtitles on shows its line (the whistle's only for a rocket that first appears within 32 blocks, at its launch point).
 - [ ] With the Players volume at 0, fire many rockets: the game stays smooth (no whistle lingers).
+
+## 2026-12-20: the Siege Launcher's icons, WARHEAD slot and texts (unreleased)
+
+Headless: 296 required GameTests in all; `LauncherTextsGameTests` (three): the Assembler's optic slot named WARHEAD for the launcher's class and OPTIC for any other or none, the class on the bench taken from the Engram or else from the weapon in the output; the launcher's tooltip line, and none on a weapon with no blast; the five parts' icons tinted by their metal and the rocket, casing, powder and Engram in fixed colours. The checks that every item has a model and every part a shape on the PLAN tab now hold for the launcher's nine items, its five parts and its frame, with nothing left waiting for a look. Each fails with its rule taken out. The icons themselves are the confirmed page's voxels, compared one by one when they were made; how they look is below.
+
+- [ ] In the creative tab and JEI: the Wide Bore, Long Tube, Standard, Breacher and Frag Warheads, Blast Rocket, Rocket Casing, Blast Powder and Siege Launcher Engram each show their picture, none the purple and black cube.
+- [ ] A Wide Bore or warhead of copper, iron, steel and netherite: the tube or head takes the metal's colour; the gold, teal and ember stay as they are.
+- [ ] Each of the nine fills its slot about as much as the other parts and rounds do; none is cut off or tiny.
+- [ ] Each in the hand (first and third person) and dropped on the ground looks as on the confirmed page (the rocket, casing and heap lie along their length, as drawn there) and is not huge.
+- [ ] The Blast Powder's sparks and the Frag Warhead's ember ring glow in the dark.
+- [ ] Weapon Assembler, BUILD tab: with no Engram the slot above the rail reads OPTIC; put a Siege Launcher Engram in and it reads WARHEAD, the whole word; take it out and it reads OPTIC again. A finished Siege Launcher in the output with no Engram: WARHEAD.
+- [ ] PLAN tab with the Siege Launcher: the WARHEAD tab lists the three warheads with their pictures; BARREL shows the Wide Bore and Long Tube with theirs, beside the ordinary barrels that fit any class.
+- [ ] Hover a Siege Launcher: the line about its rocket, above its stats.
+- [ ] JEI, the Siege Launcher or its Engram, the information page: it reads whole and nothing on it is wrong in play.

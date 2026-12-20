@@ -59,6 +59,25 @@ public final class Assembly {
         return PartKind.values()[slot - FIRST_PART + 1];
     }
 
+    /**
+     * The kind a slot is named for, given the class of the weapon on the bench: the optic's slot is the WARHEAD slot for a
+     * class that takes a warhead, and every other slot is named as {@link #kindOf} says. Null for a slot that holds no part.
+     */
+    @Nullable
+    public static PartKind labelOf(int slot, @Nullable Pattern pattern) {
+        PartKind kind = kindOf(slot);
+        return kind == PartKind.OPTIC && pattern != null && pattern.slots().contains(PartKind.WARHEAD) ? PartKind.WARHEAD : kind;
+    }
+
+    /** The class on the bench: the Engram's, or with no Engram the class of the weapon in the output slot. */
+    @Nullable
+    public static Pattern benchPattern(IItemHandlerModifiable inv) {
+        Pattern pattern = EngramItem.patternOf(inv.getStackInSlot(ENGRAM));
+        if (pattern != null) return pattern;
+        WeaponSpec out = WeaponItem.specOf(inv.getStackInSlot(OUTPUT));
+        return out == null ? null : WeaponData.pattern(out.pattern());
+    }
+
     /** What the inputs would make, whether or not it is complete: null only without an engram that names a known pattern. */
     @Nullable
     public static WeaponSpec preview(IItemHandlerModifiable inv) {
