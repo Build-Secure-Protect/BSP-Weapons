@@ -152,7 +152,7 @@ public class MotionGameTests {
         h.assertTrue(read.equals(new MotionPacket(42, MotionPacket.OFF, MotionPacket.LOCK, 30)), "it reads back as written: " + read);
         h.assertTrue(wild.hand() == MotionPacket.NONE && wild.move() == MotionPacket.FIRE && wild.ticks() == 0 && new MotionPacket(1, 0, 1, 1 << 30).ticks() == MotionPacket.MOST_TICKS,
                 "a hand, move or length out of bounds is brought within them: " + wild);
-        h.assertTrue(WeaponsNetwork.PROTOCOL.equals("11"), "the protocol is 11: a client without the moves cannot join");
+        h.assertTrue(Integer.parseInt(WeaponsNetwork.PROTOCOL) >= 11, "the protocol is 11 or later: a client without the moves cannot join");
         h.succeed();
     }
 }

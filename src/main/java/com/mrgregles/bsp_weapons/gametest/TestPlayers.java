@@ -24,11 +24,14 @@ public final class TestPlayers {
     }
 
     public static ServerPlayer mockServerPlayer(GameTestHelper h) {
+        return mockServerPlayer(h, new GameProfile(UUID.randomUUID(), "wp_test_" + (++counter)));
+    }
+
+    /** The same, as the player with this profile: another entity for a player who has left and come back. */
+    public static ServerPlayer mockServerPlayer(GameTestHelper h, GameProfile profile) {
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection); // registers and activates the handler, which gives the connection its channel
-        String name = "wp_test_" + (++counter);
-        UUID uuid = UUID.randomUUID();
-        ServerPlayer player = new ServerPlayer(h.getLevel().getServer(), h.getLevel(), new GameProfile(uuid, name));
+        ServerPlayer player = new ServerPlayer(h.getLevel().getServer(), h.getLevel(), profile);
         player.connection = new ServerGamePacketListenerImpl(h.getLevel().getServer(), connection, player);
         return player;
     }

@@ -36,6 +36,9 @@ public final class ClientSetup {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, RocketWhistle::onJoin);
         com.mrgregles.bsp_weapons.network.BlastPacket.SHOWN = BlastLook::show;
         com.mrgregles.bsp_weapons.network.MotionPacket.SHOWN = WeaponMotion::seen; // a weapon's moves, for the motion (WP-14)
+        com.mrgregles.bsp_weapons.network.HitPacket.SHOWN = HitShow::marked; // the hit marker and the sparks (D599)
+        com.mrgregles.bsp_weapons.network.StrikePacket.SHOWN = HitShow::struck;
+        modBus.addListener(HitShow::register);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(WeaponMotionDriver::onRenderTick); // the aim's distance, once a frame
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.level.LevelEvent.Unload e) -> { if (e.getLevel().isClientSide()) WeaponMotion.forget(); });
         modBus.addListener(GrenadeItemRenderer::modelsBaked);
@@ -69,7 +72,7 @@ public final class ClientSetup {
             charged = full;
         });
         ScopeClient.CHARGE = () -> { var player = net.minecraft.client.Minecraft.getInstance().player; return player == null ? 0 : WeaponItem.chargeShare(player); };
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> { PlanTab.forget(); com.mrgregles.bsp_weapons.weapon.BackCarry.forget(); BlastLook.forget(); WeaponMotion.forget(); });
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> { PlanTab.forget(); com.mrgregles.bsp_weapons.weapon.BackCarry.forget(); BlastLook.forget(); WeaponMotion.forget(); HitShow.forget(); });
         // the Siege Launcher's weight slows the walk (D536, D537) but does not narrow the view, as a slower walk otherwise does
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ComputeFovModifierEvent e) -> {
             var speed = e.getPlayer().getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);

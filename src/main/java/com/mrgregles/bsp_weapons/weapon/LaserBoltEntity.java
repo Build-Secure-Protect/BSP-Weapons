@@ -32,6 +32,9 @@ public class LaserBoltEntity extends Projectile {
     private double damage = 4, piercing = 0, range = 24, travelled, push, blockDamage, passLoss;
     private int through, passed, disruptTicks;
     private final java.util.List<Entity> struck = new java.util.ArrayList<>();
+    /** The shooter as they were when they fired it: one who has died and come back, or left and rejoined, is another entity and is shown no marker (D482). */
+    @javax.annotation.Nullable
+    private Entity firedBy;
     @javax.annotation.Nullable
     private net.minecraft.resources.ResourceLocation dealtAs;
 
@@ -47,6 +50,7 @@ public class LaserBoltEntity extends Projectile {
     protected LaserBoltEntity(EntityType<? extends LaserBoltEntity> type, Level level, LivingEntity shooter, double damage, double piercing, double range, int colour) {
         this(type, level);
         setOwner(shooter);
+        firedBy = shooter;
         this.damage = damage;
         this.piercing = piercing;
         this.range = range;
@@ -192,7 +196,7 @@ public class LaserBoltEntity extends Projectile {
 
     /** What the shot does when a mod stops it where it meets something: it ends there, doing nothing. */
     protected void stoppedByMod(HitResult hit) {
-        level().broadcastEntityEvent(this, (byte) 3);
+        strikeAt(hit instanceof EntityHitResult e ? HitLook.struckAt(e.getEntity(), position(), getDeltaMovement()) : hit.getLocation());
         discard();
     }
 
@@ -237,6 +241,7 @@ public class LaserBoltEntity extends Projectile {
             discard();
             return;
         }
+        Vec3 at = HitLook.struckAt(target, position(), getDeltaMovement());
         if (target instanceof LivingEntity living) {
             if (target instanceof Player) {
                 // a player is hurt only by a shooter who is still here and allowed to, where either of them stands
@@ -247,7 +252,7 @@ public class LaserBoltEntity extends Projectile {
                 }
             }
             if (through > 0 && passed >= through) { // it has hurt all it may: the next living thing stops it, unhurt
-                level().broadcastEntityEvent(this, (byte) 3);
+                strikeAt(at);
                 discard();
                 return;
             }
@@ -255,6 +260,7 @@ public class LaserBoltEntity extends Projectile {
             float amount = Damage.amountFor(living, damage, piercing);
             if (living instanceof com.mrgregles.bsp_weapons.dummy.TestDummyEntity dummy) dummy.expectUnarmoured(damage); // it shows the shot before armour beside what got through
             boolean hurt = living.hurt(source, amount); // armour takes no wear from a laser (hurtArmor is not reachable from here); noted in the audit
+            if (hurt && owner != null && owner == firedBy) com.mrgregles.bsp_weapons.network.HitPacket.mark(owner, java.util.List.of(living), colour()); // the shooter's marker (D599)
             if (hurt && disruptTicks > 0) Disruption.apply(living, owner, disruptTicks, false);
             if (hurt && push > 0 && living.isAlive()) { // a target that took nothing is not thrown either (D363)
                 // the Knockback chip (D74): thrown back along the shot; vanilla's 0.4 of a hit is about a block, so a block of push is another 0.4
@@ -270,11 +276,11 @@ public class LaserBoltEntity extends Projectile {
                 passed++;
                 struck.add(living);
                 damage *= 1 - passLoss;
-                level().broadcastEntityEvent(this, (byte) 3);
+                strikeAt(at);
                 return;
             }
         }
-        level().broadcastEntityEvent(this, (byte) 3);
+        strikeAt(at);
         discard();
     }
 
@@ -283,9 +289,20 @@ public class LaserBoltEntity extends Projectile {
         super.onHitBlock(hit);
         if (!level().isClientSide) {
             if (blockDamage > 0 && level() instanceof ServerLevel sl) BlockDamage.hit(sl, hit.getBlockPos(), blockDamage, getOwner());
-            level().broadcastEntityEvent(this, (byte) 3); // the shot stops at the block whether or not it broke (D220)
+            strikeAt(hit.getLocation()); // the shot stops at the block whether or not it broke (D220)
             discard();
         }
+    }
+
+    /** Whether it throws sparks where it strikes (D599): a lance and a slug do; a ball bursts instead (a rocket never comes here: it bursts on every hit). */
+    protected boolean sparks() {
+        return true;
+    }
+
+    /** The ring of motes every shot ends with (D64), and the sparks off the point it struck, sent to the players near (D599). */
+    private void strikeAt(Vec3 at) {
+        level().broadcastEntityEvent(this, (byte) 3);
+        if (sparks() && level() instanceof ServerLevel sl) com.mrgregles.bsp_weapons.network.StrikePacket.send(sl, at, getDeltaMovement(), colour(), getOwner());
     }
 
     /** What a hit is dealt as. */

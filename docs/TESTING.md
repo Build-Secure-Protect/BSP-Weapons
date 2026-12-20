@@ -1425,3 +1425,18 @@ Headless: 320 required GameTests in all; `MotionThirdPersonGameTests` (six): one
 - [ ] A zombie or skeleton holding a weapon, and an armour stand: as before (only players aim).
 - [ ] Swing at something while aiming: the game's own swing still plays; crouch, swim and ride: nothing breaks.
 - [ ] Set `weaponMotion = false`: your own first-person kick and sway stop; others' kicks still show.
+
+## 2026-12-20: a hit at both ends (WP-14e, unreleased)
+
+Headless: 324 required GameTests in all; `HitMarkGameTests` (four): the marker's fade (full at the hit, gone at three tenths of a second), its ticks clear of the crosshair, eight sparks (four at decreased particles, one at minimal) that come to rest their reach away within their third of a second, always flying back off the face; the two messages read back whole and kept within bounds, protocol 12; a shooter marked once for a hit on any number of others, never for a hit on themselves alone, nor for a shooter who is no player, a machine's stand-in player or one lying dead; the sparks sent on their own to a shooter beyond 32 blocks, never to a machine's player; and in flight: a lance, an Arc Disruptor's ball and a Siege Launcher's rocket that land each mark their shooter once in their own colour (the rocket's blast once for the two it hurt), while a lance on a wall, a pig's lance, a hit refused by an invulnerable target, shots a mod stopped and the lance of a shooter who has died and come back mark nobody; a lance sparks on the target's own side where it went in, on the wall's face and where a mod stopped it, and the ball (stopped by a mod too) and the rocket throw no sparks. Each fails with its rule taken out. Nothing of it is drawn headless: the marker and the sparks are untested in game.
+
+- [ ] Shoot a zombie with the Laser Pistol: four short ticks flash round the crosshair in the shot's colour and fade quickly; eight sparks of that colour fly back off the zombie where the lance went in. Shoot a block: sparks, no marker.
+- [ ] Change the Core's tier: the marker and the sparks change colour with the shot.
+- [ ] The rifle on automatic: the marker flashes with each hit; a Longshot Lance slug passing through two zombies: sparks at each, the marker for each hit.
+- [ ] The Arc Disruptor's ball bursting on a crowd, and the Siege Launcher's blast: one marker, no sparks (the burst and the blast are their look).
+- [ ] Look through the scope and hit: the marker shows in the scope's view, its ticks evenly round the aim dot; hit something more than 32 blocks off: you still see the sparks there.
+- [ ] Shoot a player where PvP is off, or a player in creative: no marker.
+- [ ] Watch another player shoot: you see the sparks where their shots strike (within 32 blocks), never their marker.
+- [ ] Sparks on a floor shot at a shallow angle, and on a wall: they fly back out of the face, none into it, in the shot's own colour.
+- [ ] F5 to third person, F1 to hide the interface: no marker. Particles decreased and minimal: fewer sparks.
+- [ ] Set `weaponMotion = false`: the marker and the sparks still show.

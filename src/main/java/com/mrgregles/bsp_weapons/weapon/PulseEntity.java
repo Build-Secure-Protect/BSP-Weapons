@@ -82,12 +82,18 @@ public class PulseEntity extends LaserBoltEntity implements net.minecraftforge.e
     private void burstAt(Vec3 at) {
         if (level() instanceof ServerLevel sl) {
             LivingEntity shooter = shooter(); // gone (died, left, another world): the burst is nobody's (D482)
-            EmpBurst.detonate(sl, at, burst, shooter, damage(), disruptTicks, drain);
+            com.mrgregles.bsp_weapons.network.HitPacket.mark(shooter, EmpBurst.detonate(sl, at, burst, shooter, damage(), disruptTicks, drain), colour()); // the shooter's marker (D599)
             if (actsOnMachines()) com.mrgregles.bsp_weapons.machine.EmpMachines.burst(sl, at, burst, shooter); // the machines in it stop and lose their energy (D398)
             level().playSound(null, at.x, at.y, at.z, com.mrgregles.bsp_weapons.registry.ModSounds.EMP_BURST.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 2f, 1f); // D481: as the grenade's
             level().broadcastEntityEvent(this, (byte) 3);
             discard();
         }
+    }
+
+    /** A ball bursts where it meets something, which is its look there: no sparks. */
+    @Override
+    protected boolean sparks() {
+        return false;
     }
 
     /** In flight: arcs jumping off the ball. The client only. */

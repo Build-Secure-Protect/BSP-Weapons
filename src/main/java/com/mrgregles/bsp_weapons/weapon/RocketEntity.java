@@ -273,6 +273,7 @@ public class RocketEntity extends LaserBoltEntity implements net.minecraftforge.
         burstAt = at;
         if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
             blast = Blast.detonate(sl, at, radius, this, shooter(), damage(), blockDamage());
+            com.mrgregles.bsp_weapons.network.HitPacket.mark(shooter(), blast.hurt(), colour()); // the shooter's marker (D599)
             // its look a little back along its course, off the face of whatever it met, so the onlookers' ground is found in front of it
             Vec3 seen = course == null || course.lengthSqr() < 1e-9 ? at : at.subtract(course.normalize().scale(0.1));
             if (radius > 0 && !blast.stopped()) {
