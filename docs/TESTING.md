@@ -1372,3 +1372,9 @@ Headless: 297 required GameTests in all. Added: the launcher's whole sheet and i
 D596 (answered after the audit): a rocket a mod stops bursts there. Headless: 298 required GameTests in all; `RocketGameTests` stops a rocket at a block and at a creature, the stopping mod also taking it out of the world as Region Guard does: each bursts where it met the thing, the blast hurts what is near where nothing forbids it, and where a mod forbids explosions the blast is stopped too. Both fail without it. A rocket stopped and taken away whose blast is stopped shows its ring of motes, sent by place; not seen in a client.
 
 - [ ] With BSP-Region Guard, in a region where you may not build and PvP is on: hang a painting on a wall and a friend behind it; fire a rocket at the painting. It bursts at the painting and the friend is hurt through the wall; the painting and the wall stay.
+
+## 2026-12-20: a weapon's moves told to clients (WP-14a, unreleased)
+
+Headless: 302 required GameTests in all; `MotionGameTests` (four): a shot told once to its holder and those who see them, with the hand that holds it (main, off, or neither), and a refused shot told to nobody; a reload told once as it begins, with its length (the weapon's Recharge), and none with no rounds carried; an overheat lock told after its shot, with its length; the packet bringing a hand, move or length out of bounds within them, and the protocol 11. Each fails with its rule taken out. Who receives a move (the holder and the players tracking them) is not seen headless: the tests note what is sent, not to whom. Nothing is drawn from the moves yet (14b), so there is nothing new to see in a client.
+
+- [ ] A client and a server of this build connect (network protocol 11); a client of the build before is turned away.

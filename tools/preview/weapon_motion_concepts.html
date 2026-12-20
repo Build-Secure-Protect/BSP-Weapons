@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weapon Motion</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* WP-14: three ways the agreed moves (D599 to D604) could feel, on the real Laser Pistol and Pulse Repeater Rifle. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 15px; line-height: 1.5; margin: 0;
+    padding: 18px max(16px, env(safe-area-inset-left, 0px)) 40px max(16px, env(safe-area-inset-right, 0px)); }
+  header, main { max-width: 1240px; margin: 0 auto 16px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 42px; line-height: 1; margin: 0 0 6px; color: var(--gold); }
+  header p { margin: 0 0 12px; color: var(--muted); max-width: 92ch; }
+  .switches { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-family: var(--pixel); font-size: 20px; color: var(--muted); }
+  .switches span { margin-left: 8px; }
+  button { font-family: var(--pixel); font-size: 20px; background: var(--slot); color: var(--text); border: 1px solid var(--dim); padding: 4px 12px; min-height: 44px; cursor: pointer; }
+  button[aria-pressed="true"] { border-color: var(--teal); color: var(--teal); }
+  button.act { color: var(--gold); }
+  button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .opt { background: var(--panel); border: 1px solid var(--dim); display: flex; flex-direction: column; }
+  .opt h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 10px 12px 4px; color: var(--teal); }
+  .fp { width: 100%; aspect-ratio: 4 / 3; display: block; background: var(--slot); border-top: 1px solid var(--dim); border-bottom: 1px solid var(--dim); }
+  .row { display: flex; gap: 10px; padding: 10px 12px; align-items: flex-start; }
+  .tp { width: 42%; aspect-ratio: 1 / 1; background: var(--slot); border: 1px solid var(--dim); flex: none; }
+  .opt ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; }
+  .opt li b { color: var(--text); font-weight: 600; }
+  .note { color: var(--muted); font-size: 13px; }
+  @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Weapon motion: three ways (WP-14)</h1>
+  <p>The moves you agreed (D599 to D604), on the real Laser Pistol and Pulse Repeater Rifle: a kick on each shot, a dip and turn while it reloads, the glow pulsing red while overheated, a slow sway at rest, a hit marker at the crosshair and a spark where the shot struck. Each column is one way of doing them; the small view beside it is how another player sees you hold it. The demo loops three shots, a reload and an overheat; the buttons play one move in every column at once. MOTION OFF is the setting that turns the sway and the kick off (D604).</p>
+  <div class="switches">
+    <button data-weapon="pistol" aria-pressed="true">PISTOL</button><button data-weapon="rifle" aria-pressed="false">RIFLE</button>
+    <span>PLAY</span><button class="act" data-move="fire">FIRE</button><button class="act" data-move="reload">RELOAD</button><button class="act" data-move="heat">OVERHEAT</button>
+    <span>&nbsp;</span><button id="demo" aria-pressed="true">DEMO LOOP</button><button id="still" aria-pressed="false">MOTION OFF</button>
+  </div>
+</header>
+<main class="cols" id="cols"></main>
+<main><p class="note">Every look here is drawn by the mod's own model code once picked: the whole model moves (D600), no part is remodelled. Pick one column, or say which parts of each to keep.</p></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = window.THREE;
+  // the Laser Pistol and the Pulse Repeater Rifle (Compact Stock) as tools/gen_part_models.py builds them: boxes x0,y0,z0,x1,y1,z1,role
+  var ROLES = ["gunmetal", "gold", "dark", "weapon_teal", "core_glow", "mat_barrel", "mat_cell", "mat_grip", "mat_optic", "mat_stock"];
+  var PISTOL = [-3,0,13,2,0,14,1,-3,0,23,2,0,23,1,-3,1,-9,-3,2,11,1,-3,1,13,-3,5,14,1,-3,1,16,2,4,16,5,-3,1,18,2,4,18,5,-3,1,23,-3,5,23,1,-3,4,-4,2,4,-4,1,-3,4,1,2,4,1,1,-3,5,-4,-3,7,-4,1,-3,5,1,-3,7,1,1,-2,-10,-14,1,-10,-10,2,-2,-9,-14,1,-9,-12,7,-2,-9,-11,1,-9,-11,2,-2,-8,-13,1,-7,-9,7,-2,-6,-12,1,-5,-10,7,-2,-6,-9,1,-6,-3,2,-2,-5,-9,1,-1,-9,7,-2,-5,-8,1,-4,-8,7,-2,-5,-7,1,-5,-3,6,-2,-4,-11,1,-3,-10,7,-2,-4,-7,1,-4,-7,7,-2,-4,-6,-2,-3,-4,3,-2,-4,-3,1,-2,-3,6,-2,-3,-8,1,-3,-8,2,-2,-3,-7,-2,-3,-7,3,-2,-2,-10,1,-1,-10,7,-2,-2,-8,1,-1,-6,7,-2,-2,-5,-2,-2,-4,3,-2,-2,-2,-2,-1,-1,2,-2,-1,-5,1,-1,-4,6,-2,-1,-3,1,-1,-3,1,-2,0,-12,1,5,-10,0,-2,0,-9,1,2,12,0,-2,1,15,1,4,15,5,-2,1,17,1,4,17,5,-2,1,19,1,4,22,5,-2,1,24,1,4,24,5,-2,3,-9,-2,3,-9,0,-2,3,-7,-2,3,-5,0,-2,3,-3,-2,4,-1,0,-2,3,1,-2,3,3,0,-2,3,5,-2,3,7,0,-2,3,9,-2,3,11,0,-2,4,0,1,4,0,0,-2,5,-3,1,6,0,4,-2,5,13,2,5,14,1,-2,5,23,2,5,23,1,-2,7,-3,1,7,-3,0,-2,7,-2,-2,7,0,0,-2,9,-7,-2,9,-7,1,-1,-4,-6,0,-3,-4,6,-1,-3,-7,0,-3,-7,6,-1,-2,-5,0,-2,-4,6,-1,-2,-1,1,-1,-1,2,-1,2,25,0,3,25,3,-1,4,-9,0,7,-6,2,-1,4,-3,1,4,-1,0,-1,5,15,0,5,21,2,-1,6,-12,0,6,-11,1,-1,7,-2,0,7,-1,4,-1,7,0,1,7,0,0,-1,8,-10,0,10,-4,8,-1,8,-3,0,9,-3,3,-1,11,-9,0,11,-9,1,1,-4,-6,1,-3,-4,3,1,-3,-7,1,-3,-7,3,1,-2,-5,1,-2,-4,3,1,-2,-2,1,-1,-2,2,1,3,-9,1,3,-9,0,1,3,-7,1,3,-5,0,1,3,-3,1,3,-1,0,1,3,1,1,3,3,0,1,3,5,1,3,7,0,1,3,9,1,3,11,0,1,7,-2,1,7,-1,0,1,9,-7,1,9,-7,1,2,1,-9,2,2,11,1,2,1,13,2,4,14,1,2,1,23,2,4,23,1,2,5,-4,2,7,-4,1,2,5,1,2,7,1,1];
+  var RIFLE = [-3,-8,2,2,-8,7,2,-3,-7,1,2,-2,2,6,-3,-7,3,2,-7,8,6,-3,-6,3,-3,-3,3,3,-3,-6,4,-3,-6,6,3,-3,-6,7,2,-1,7,6,-3,-6,8,2,-2,8,6,-3,-5,4,-3,-4,5,1,-3,-5,6,-3,-3,6,3,-3,-3,4,-3,-3,5,3,-3,-2,3,2,-1,6,6,-3,-1,2,2,-1,2,6,-3,0,-17,2,0,-16,1,-3,1,-17,-3,5,-16,1,-3,1,-11,-3,2,13,1,-3,4,-5,2,4,-5,1,-3,4,0,2,4,0,1,-3,5,-5,-3,7,-5,1,-3,5,0,-3,7,0,1,-2,-10,-17,1,-10,-13,2,-2,-9,-17,1,-9,-15,7,-2,-9,-14,1,-9,-14,2,-2,-8,-16,1,-7,-12,7,-2,-6,-15,1,-5,-13,7,-2,-6,-12,1,-6,-12,2,-2,-6,3,1,-3,6,6,-2,-5,-12,1,-1,-12,7,-2,-5,-11,1,-4,-11,7,-2,-4,-14,1,-3,-13,7,-2,-4,-10,1,-4,-10,7,-2,-3,-11,1,-3,-11,2,-2,-2,-23,1,3,-22,2,-2,-2,-13,1,-1,-13,7,-2,-2,-11,1,-1,-9,7,-2,-2,-7,1,-1,-7,2,-2,-2,-6,-2,-1,-4,2,-2,-2,15,1,-2,16,1,-2,-2,23,1,-2,24,1,-2,-2,31,1,-2,32,1,-2,-1,15,-2,6,16,1,-2,-1,23,-2,6,24,1,-2,-1,31,-2,6,32,1,-2,0,-15,1,5,-13,0,-2,0,-12,1,2,14,0,-2,1,-17,1,4,-16,9,-2,3,-12,-2,3,-11,0,-2,3,-9,-2,3,-7,0,-2,3,-5,-2,3,-3,0,-2,3,-1,-2,4,-1,0,-2,3,0,-2,3,1,0,-2,3,3,-2,3,5,0,-2,3,7,-2,3,9,0,-2,3,11,-2,3,13,0,-2,4,-23,1,4,-22,1,-2,4,-4,1,4,-2,0,-2,5,-23,1,5,-22,2,-2,5,-17,2,5,-16,1,-2,5,-4,1,6,-1,4,-2,6,-10,1,6,-10,8,-2,7,-10,-2,9,-10,8,-2,7,-4,1,7,-4,0,-2,7,-3,-2,7,-1,0,-1,-7,18,0,-7,22,0,-1,-6,19,0,-3,21,2,-1,-2,-6,0,-1,-6,1,-1,-2,-4,1,-1,-4,2,-1,-1,-21,0,4,-21,9,-1,-1,15,0,1,32,5,-1,0,33,0,0,33,3,-1,2,-20,0,4,-18,9,-1,2,15,0,2,16,2,-1,2,23,0,2,24,2,-1,2,31,0,2,32,2,-1,3,15,0,5,32,5,-1,4,-11,0,5,-9,2,-1,4,-1,1,4,-1,0,-1,4,33,0,4,33,3,-1,6,-15,0,6,-14,1,-1,6,10,0,7,10,8,-1,6,15,1,6,16,1,-1,6,23,1,6,24,1,-1,6,31,1,6,32,1,-1,7,-3,0,7,-2,4,-1,7,-1,1,7,-1,0,-1,8,10,0,8,10,1,-1,9,-10,1,9,-10,8,1,-2,-6,1,-1,-5,2,1,-1,15,1,5,16,1,1,-1,23,1,5,24,1,1,-1,31,1,5,32,1,1,3,-12,1,3,-11,0,1,3,-9,1,3,-7,0,1,3,-5,1,3,-3,0,1,3,-1,1,3,1,0,1,3,3,1,3,5,0,1,3,7,1,3,9,0,1,3,11,1,3,13,0,1,7,-10,1,8,-10,8,1,7,-3,1,7,-2,0,2,-6,3,2,-3,3,3,2,-6,4,2,-6,6,3,2,-5,4,2,-4,5,1,2,-5,6,2,-3,6,3,2,-3,4,2,-3,5,3,2,1,-17,2,4,-16,1,2,1,-11,2,2,13,1,2,5,-5,2,7,-5,1,2,5,0,2,7,0,1];
+
+  var COLOURS = { gunmetal: 0x2E343D, gold: 0xD9B23A, dark: 0x14181E, weapon_teal: 0x19D3B0, core_glow: 0x4DA3FF, mat_barrel: 0xB8B8B8, mat_cell: 0xA9AEB6, mat_grip: 0xB8B8B8, mat_optic: 0xC2C2C2, mat_stock: 0xB0B0B0 };
+  var LIT = { weapon_teal: true, core_glow: true };
+  var TEAL = new T.Color(0x19D3B0), HOT = new T.Color(0xFF6B5C);
+  var D2R = Math.PI / 180;
+
+  // ---- the three ways: each gives the weapon's pose for the moves under way, and draws its hit marker and spark ----
+  function ease(a, d) { return Math.max(0, Math.min(1, a / d)); }
+  var OPTS = [
+    { name: 'A  Crisp', moves: [['Kick', 'a short sharp jolt back and up, back in a sixth of a second'], ['Reload', 'dips the muzzle and rolls it inward, then comes back'], ['Overheat', 'the glow pulses red, the weapon trembles'], ['Sway', 'a small figure-eight at rest'], ['Hit', 'four short ticks round the crosshair; eight sparks fly from the hit']],
+      pose: function (p, s) {
+        if (s.fire >= 0) { var a = s.fire, f = a < 0.03 ? a / 0.03 : Math.max(0, 1 - (a - 0.03) / 0.12); p.pz += 2.2 * f * s.kick; p.rx += 6 * f * s.kick; }
+        if (s.reload >= 0) { var e = Math.sin(Math.PI * ease(s.reload, 1.2)); p.rx -= 25 * e; p.rz += 15 * e; p.py -= 2 * e; }
+        if (s.heat >= 0) { p.hot = 0.55 + 0.45 * Math.sin(s.t * 12); p.px += 0.15 * Math.sin(s.t * 60) * s.kick; }
+        var w = 2 * Math.PI * s.t / 2.6; p.ry += 0.45 * Math.sin(w) * s.sway; p.rx += 0.3 * Math.sin(2 * w) * s.sway;
+      },
+      marker: function (g, cx, cy, a, k) { g.lineWidth = 2 * k; g.beginPath(); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (d) { g.moveTo(cx + d[0] * 5 * k, cy + d[1] * 5 * k); g.lineTo(cx + d[0] * 10 * k, cy + d[1] * 10 * k); }); g.stroke(); },
+      sparks: 8, flash: false, puffs: false },
+    { name: 'B  Heavy', moves: [['Kick', 'a big shove back and up that springs and settles over half a second'], ['Reload', 'rolls on its side to show the cell, a jolt as it clicks home, back'], ['Overheat', 'the glow burns red, heat puffs rise from the muzzle'], ['Sway', 'a slow breathing rise and fall'], ['Hit', 'a ring closes on the crosshair; a flash and twelve sparks at the hit']],
+      pose: function (p, s) {
+        if (s.fire >= 0) { var a = s.fire, f = a < 0.04 ? a / 0.04 : Math.exp(-(a - 0.04) * 9) * Math.cos((a - 0.04) * 22); p.pz += 3.6 * f * s.kick; p.rx += 10 * f * s.kick; }
+        if (s.reload >= 0) { var u = ease(s.reload, 1.2), e = Math.sin(Math.PI * u); p.rz -= 50 * e; p.ry += 15 * e; p.py += 2 * e; if (u > 0.55 && u < 0.66) p.py -= 0.8 * Math.sin((u - 0.55) / 0.11 * Math.PI); }
+        if (s.heat >= 0) { var h = ease(s.heat, 0.2) * (1 - ease(s.heat - 1.3, 0.2)); p.hot = h; p.puffs = true; }
+        p.py += 0.45 * Math.sin(2 * Math.PI * s.t / 4) * s.sway; p.rx += 0.2 * Math.sin(2 * Math.PI * s.t / 4 + 1) * s.sway;
+      },
+      marker: function (g, cx, cy, a, k) { g.lineWidth = 2 * k; g.beginPath(); g.arc(cx, cy, (14 - 10 * a) * k, 0, Math.PI * 2); g.stroke(); },
+      sparks: 12, flash: true, puffs: true },
+    { name: 'C  Snappy', moves: [['Kick', 'a quick snap back with a little punch in size'], ['Reload', 'drops out of view and comes back up, as a swap'], ['Overheat', 'the glow blinks red four times a second, steam from the muzzle'], ['Sway', 'a lazy drift side to side'], ['Hit', 'an X that springs out and fades; a star of four streaks at the hit']],
+      pose: function (p, s) {
+        if (s.fire >= 0) { var a = s.fire, f = a < 0.02 ? a / 0.02 : Math.max(0, 1 - (a - 0.02) / 0.08); p.pz += 1.6 * f * s.kick; p.s += 0.05 * f * s.kick; p.rx += 4 * f * s.kick; }
+        if (s.reload >= 0) { var u = ease(s.reload, 1.2), d = u < 0.35 ? u / 0.35 : u > 0.65 ? (1 - u) / 0.35 : 1; d = d * d * (3 - 2 * d); p.py -= 16 * d; p.rx -= 30 * d; }
+        if (s.heat >= 0) { p.hot = Math.floor(s.t * 8) % 2 ? 1 : 0.15; p.puffs = true; }
+        p.px += 0.6 * Math.sin(2 * Math.PI * s.t / 3) * s.sway; p.ry += 0.6 * Math.sin(2 * Math.PI * s.t / 3 + 0.5) * s.sway;
+      },
+      marker: function (g, cx, cy, a, k) { var r = (6 + 7 * a) * k; g.lineWidth = 2 * k; g.beginPath(); g.moveTo(cx - r, cy - r); g.lineTo(cx - r * 0.45, cy - r * 0.45); g.moveTo(cx + r, cy - r); g.lineTo(cx + r * 0.45, cy - r * 0.45); g.moveTo(cx - r, cy + r); g.lineTo(cx - r * 0.45, cy + r * 0.45); g.moveTo(cx + r, cy + r); g.lineTo(cx + r * 0.45, cy + r * 0.45); g.stroke(); },
+      sparks: 4, streaks: true, flash: false, puffs: true }
+  ];
+
+  // ---- models ----
+  var unit = new T.BoxGeometry(1, 1, 1);
+  function build(list) {
+    var g = new T.Group(), by = {}, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (var i = 0; i < list.length; i += 7) {
+      var r = ROLES[list[i + 6]];
+      (by[r] = by[r] || []).push(list.slice(i, i + 6));
+      for (var k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], list[i + k]); hi[k] = Math.max(hi[k], list[i + 3 + k] + 1); }
+    }
+    g.userData.mats = {};
+    Object.keys(by).forEach(function (r) {
+      var mat = LIT[r] ? new T.MeshBasicMaterial({ color: COLOURS[r] }) : new T.MeshLambertMaterial({ color: COLOURS[r] });
+      var mesh = new T.InstancedMesh(unit, mat, by[r].length), m = new T.Matrix4();
+      by[r].forEach(function (b, j) {
+        m.makeScale(b[3] - b[0] + 1, b[4] - b[1] + 1, b[5] - b[2] + 1);
+        m.setPosition((b[0] + b[3] + 1) / 2 - (lo[0] + hi[0]) / 2, (b[1] + b[4] + 1) / 2 - (lo[1] + hi[1]) / 2, (b[2] + b[5] + 1) / 2 - (lo[2] + hi[2]) / 2);
+        mesh.setMatrixAt(j, m);
+      });
+      g.add(mesh);
+      g.userData.mats[r] = mat;
+    });
+    g.userData.length = hi[2] - lo[2];
+    g.userData.muzzle = new T.Vector3(0, 2.5 - (lo[1] + hi[1]) / 2, hi[2] - (lo[2] + hi[2]) / 2);
+    return g;
+  }
+  var MODELS = { pistol: build(PISTOL), rifle: build(RIFLE) };
+
+  // ---- first person: the weapon low on the right, a stone block down range with the crosshair on it ----
+  var FW = 480, FH = 360;
+  var fpR = new T.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+  fpR.setSize(FW, FH, false);
+  fpR.setClearColor(0x161C24);
+  var fp = new T.Scene();
+  fp.add(new T.AmbientLight(0xFFFFFF, 0.6));
+  var sun = new T.DirectionalLight(0xFFFFFF, 0.7); sun.position.set(30, 60, 40); fp.add(sun);
+  var cam = new T.PerspectiveCamera(70, FW / FH, 0.5, 2000);
+  var floor = new T.Mesh(new T.BoxGeometry(600, 2, 900), new T.MeshLambertMaterial({ color: 0x3E5A2E })); floor.position.set(0, -42, -300); fp.add(floor);
+  var stone = new T.Mesh(new T.BoxGeometry(64, 64, 64), new T.MeshLambertMaterial({ color: 0x7A7F86 })); stone.position.set(0, -10, -330); fp.add(stone);
+  var HIT = new T.Vector3(0, 0, -298);
+  var holder = new T.Group(); fp.add(holder);
+  var sparkMesh = new T.InstancedMesh(unit, new T.MeshBasicMaterial({ color: 0x19D3B0 }), 16); fp.add(sparkMesh);
+  var puffMesh = new T.InstancedMesh(unit, new T.MeshLambertMaterial({ color: 0x9AA3B5, transparent: true, opacity: 0.45 }), 10); fp.add(puffMesh);
+  var bolt = new T.Mesh(unit, new T.MeshBasicMaterial({ color: 0x7CFFE6 })); fp.add(bolt);
+  var flash = new T.Mesh(new T.SphereGeometry(1, 12, 8), new T.MeshBasicMaterial({ color: 0xE8FFFB, transparent: true })); fp.add(flash);
+
+  // ---- third person: a player holding it up to aim, seen from the side ----
+  var TW = 240;
+  var tpR = new T.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+  tpR.setSize(TW, TW, false);
+  tpR.setClearColor(0x161C24);
+  var tp = new T.Scene();
+  tp.add(new T.AmbientLight(0xFFFFFF, 0.65));
+  var sun2 = new T.DirectionalLight(0xFFFFFF, 0.6); sun2.position.set(20, 40, 30); tp.add(sun2);
+  var tcam = new T.PerspectiveCamera(40, 1, 1, 500);
+  tcam.position.set(46, 26, 34); tcam.lookAt(2, 16, 0);
+  function box(w, h, d, c, x, y, z) { var m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshLambertMaterial({ color: c })); m.position.set(x, y, z); return m; }
+  var man = new T.Group(); tp.add(man);
+  man.add(box(8, 8, 8, 0xC9A27E, 0, 28, 0)); man.add(box(8.2, 2.5, 8.2, 0x4A3526, 0, 31, 0)); man.add(box(2, 1, 0.3, 0x2A2F3A, -2, 28, 4.1)); man.add(box(2, 1, 0.3, 0x2A2F3A, 2, 28, 4.1));
+  man.add(box(8, 12, 4, 0x2E6E8E, 0, 18, 0)); man.add(box(4, 12, 4, 0x2B2F6B, -2, 6, 0)); man.add(box(4, 12, 4, 0x2B2F6B, 2, 6, 0));
+  function arm(x) { var pivot = new T.Group(); pivot.position.set(x, 22, 0); var a = box(4, 12, 4, 0x2E6E8E, 0, -4, 0); var hand = box(4.02, 3, 4.02, 0xC9A27E, 0, -8.5, 0); pivot.add(a); pivot.add(hand); man.add(pivot); return pivot; }
+  var rightArm = arm(-6), leftArm = arm(6);
+  var tpHolder = new T.Group(); tp.add(tpHolder);
+  var floor2 = box(80, 1, 80, 0x3E5A2E, 0, -0.5, 0); tp.add(floor2);
+
+  // ---- state: the moves under way, by the clock ----
+  var state = { weapon: 'pistol', demo: true, still: false, fire: -9, reload: -9, heat: -9, t0: performance.now() / 1000 };
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) { state.demo = false; }
+  function now() { return performance.now() / 1000; }
+  function play(m) { var t = now(); if (m === 'fire') state.fire = t; if (m === 'reload') { state.reload = t; } if (m === 'heat') state.heat = t; }
+  var DEMO = [[0.2, 'fire'], [0.65, 'fire'], [1.1, 'fire'], [2.0, 'reload'], [3.8, 'heat'], [4.2, 'fire']], PERIOD = 6.4, lastCycle = -1, done = {};
+
+  // ---- the page ----
+  var cols = document.getElementById('cols'), views = [];
+  OPTS.forEach(function (o, n) {
+    var d = document.createElement('section'); d.className = 'opt';
+    d.innerHTML = '<h2></h2><canvas class="fp" width="' + FW + '" height="' + FH + '"></canvas><div class="row"><canvas class="tp" width="' + TW + '" height="' + TW + '"></canvas><ul></ul></div>';
+    d.querySelector('h2').textContent = o.name;
+    var ul = d.querySelector('ul');
+    o.moves.forEach(function (m) { var li = document.createElement('li'); var b = document.createElement('b'); b.textContent = m[0] + ': '; li.appendChild(b); li.appendChild(document.createTextNode(m[1])); ul.appendChild(li); });
+    cols.appendChild(d);
+    views.push({ o: o, fp: d.querySelector('.fp').getContext('2d'), tp: d.querySelector('.tp').getContext('2d') });
+  });
+  document.querySelectorAll('[data-weapon]').forEach(function (b) { b.addEventListener('click', function () { state.weapon = b.dataset.weapon; document.querySelectorAll('[data-weapon]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); }); });
+  document.querySelectorAll('[data-move]').forEach(function (b) { b.addEventListener('click', function () { play(b.dataset.move); }); });
+  var demoBtn = document.getElementById('demo'), stillBtn = document.getElementById('still');
+  demoBtn.setAttribute('aria-pressed', String(state.demo));
+  demoBtn.addEventListener('click', function () { state.demo = !state.demo; demoBtn.setAttribute('aria-pressed', String(state.demo)); });
+  stillBtn.addEventListener('click', function () { state.still = !state.still; stillBtn.setAttribute('aria-pressed', String(state.still)); });
+
+  var m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), sc = new T.Vector3();
+  function hash(i, k) { var x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); }
+
+  function frame() {
+    var t = now();
+    if (state.demo) {
+      var c = Math.floor((t - state.t0) / PERIOD), ph = (t - state.t0) - c * PERIOD;
+      if (c !== lastCycle) { lastCycle = c; done = {}; }
+      DEMO.forEach(function (e, i) { if (!done[i] && ph >= e[0]) { done[i] = true; play(e[1]); } });
+    }
+    var s = { t: t, fire: t - state.fire < 0.6 ? t - state.fire : -1, reload: t - state.reload < 1.2 ? t - state.reload : -1, heat: t - state.heat < 1.5 ? t - state.heat : -1,
+      kick: state.still ? 0 : 1, sway: state.still || reduce ? 0 : 1 };
+    var model = MODELS[state.weapon], rifle = state.weapon === 'rifle';
+    holder.children.slice().forEach(function (ch) { holder.remove(ch); });
+    holder.add(model);
+    views.forEach(function (w) {
+      var p = { px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0, s: 1, hot: 0, puffs: false };
+      w.o.pose(p, s);
+      // the glow by the heat
+      var col = TEAL.clone().lerp(HOT, p.hot);
+      model.userData.mats.weapon_teal.color.copy(col);
+      // first person: low on the right, the muzzle a little in towards the crosshair
+      var k = rifle ? 0.5 : 0.62;
+      holder.position.set(15 + p.px * k, -12 + p.py * k, -25 + p.pz * k);
+      holder.rotation.set((p.rx + 3) * D2R, Math.PI - 24 * D2R + p.ry * D2R, p.rz * D2R, 'YXZ');
+      holder.scale.setScalar(k * p.s);
+      holder.updateMatrixWorld(true);
+      var muzzle = model.userData.muzzle.clone().applyMatrix4(model.matrixWorld);
+      // the shot: a bolt for a few hundredths, then the spark at the hit
+      var fa = s.fire;
+      bolt.visible = fa >= 0 && fa < 0.06;
+      if (bolt.visible) { var mid = muzzle.clone().add(HIT).multiplyScalar(0.5), len = muzzle.distanceTo(HIT); bolt.position.copy(mid); bolt.lookAt(HIT); bolt.scale.set(0.35, 0.35, len); }
+      flash.visible = !!w.o.flash && fa >= 0.06 && fa < 0.16;
+      if (flash.visible) { flash.position.copy(HIT); flash.scale.setScalar(4 + 30 * (fa - 0.06)); flash.material.opacity = 1 - (fa - 0.06) / 0.1; }
+      var sa = fa - 0.06;
+      for (var i = 0; i < 16; i++) {
+        if (i < w.o.sparks && sa >= 0 && sa < 0.35) {
+          var dir = new T.Vector3(hash(i, 1) - 0.5, hash(i, 2) - 0.3, hash(i, 3) * 0.8).normalize();
+          if (w.o.streaks) dir.set(Math.cos(i * Math.PI / 2 + 0.6), Math.sin(i * Math.PI / 2 + 0.6), 0.2).normalize();
+          var dist = (w.o.streaks ? 14 : 22) * Math.sqrt(sa / 0.35);
+          v.copy(HIT).addScaledVector(dir, dist);
+          q.setFromUnitVectors(new T.Vector3(0, 0, 1), dir);
+          var sz = (1 - sa / 0.35) * 1.6;
+          sc.set(sz, sz, w.o.streaks ? sz * 6 : sz);
+          m4.compose(v, q, sc);
+        } else m4.makeScale(0, 0, 0);
+        sparkMesh.setMatrixAt(i, m4);
+      }
+      sparkMesh.instanceMatrix.needsUpdate = true;
+      // heat puffs rising from the muzzle
+      for (var j = 0; j < 10; j++) {
+        if (p.puffs && s.heat >= 0) {
+          var age = ((s.heat + j * 0.15) % 1.5) / 1.5;
+          v.copy(muzzle).add(new T.Vector3((hash(j, 5) - 0.5) * 2, age * 14, -age * 2));
+          var z = 0.6 + age * 1.8;
+          m4.compose(v, q.identity(), sc.set(z, z, z));
+        } else m4.makeScale(0, 0, 0);
+        puffMesh.setMatrixAt(j, m4);
+      }
+      puffMesh.instanceMatrix.needsUpdate = true;
+      cam.position.set(0, 0, 0); cam.lookAt(0, 0, -1);
+      fpR.render(fp, cam);
+      w.fp.drawImage(fpR.domElement, 0, 0);
+      // the crosshair, and the hit marker over it
+      var g = w.fp, cx = FW / 2, cy = FH / 2;
+      g.strokeStyle = 'rgba(230,235,242,0.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx - 7, cy); g.lineTo(cx + 7, cy); g.moveTo(cx, cy - 7); g.lineTo(cx, cy + 7); g.stroke();
+      var ma = fa - 0.08;
+      if (ma >= 0 && ma < 0.3) { g.globalAlpha = 1 - ma / 0.3; g.strokeStyle = '#19D3B0'; w.o.marker(g, cx, cy, ma / 0.3, 1.2); g.globalAlpha = 1; }
+      // third person: the arms up to aim, the weapon in the right hand, the kick and the reload on the arm
+      tp.add(model);
+      var up = -90 * D2R + (p.rx * 0.6) * D2R;
+      rightArm.rotation.set(up, 0, 0); leftArm.rotation.set(rifle ? up : 0, rifle ? -0.55 : 0, 0);
+      rightArm.updateMatrixWorld(true);
+      var hand = new T.Vector3(0, -9, 0).applyMatrix4(rightArm.matrixWorld);
+      model.position.copy(hand).add(new T.Vector3(0, 2, (rifle ? 2 : 3) - p.pz * 0.12));
+      model.rotation.set(p.rx * D2R * 0.6, p.ry * D2R, p.rz * D2R);
+      model.scale.setScalar(rifle ? 0.36 : 0.4);
+      tpR.render(tp, tcam);
+      w.tp.drawImage(tpR.domElement, 0, 0);
+      tp.remove(model);
+      model.position.set(0, 0, 0); model.rotation.set(0, 0, 0); model.scale.setScalar(1);
+      holder.add(model);
+    });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

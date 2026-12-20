@@ -295,7 +295,11 @@ public final class Firing {
         }
         if (charge(stack) <= 0) {
             boolean hasRounds = !(holder instanceof net.minecraft.world.entity.player.Player player) || roundsCarried(player, stack) > 0;
-            if (hasRounds) t.putLong(RELOAD_UNTIL, now + Math.max(1, (long) Math.round(sheet.get(Stat.RECHARGE))));
+            if (hasRounds) {
+                long reload = Math.max(1, Math.round(sheet.get(Stat.RECHARGE)));
+                t.putLong(RELOAD_UNTIL, now + reload);
+                com.mrgregles.bsp_weapons.network.MotionPacket.send(holder, stack, com.mrgregles.bsp_weapons.network.MotionPacket.RELOAD, reload); // the reload move lasts the reload (D608)
+            }
             return Refusal.EMPTY;
         }
         return Refusal.NONE;
@@ -434,6 +438,7 @@ public final class Firing {
         }
         level.addFreshEntity(bolt);
         kick(shooter, fired, share);
+        com.mrgregles.bsp_weapons.network.MotionPacket.send(shooter, stack, com.mrgregles.bsp_weapons.network.MotionPacket.FIRE, 0); // the kick, in hand and as others see it (D605)
         com.mrgregles.bsp_weapons.registry.ModSounds.play(shooter, rocket ? com.mrgregles.bsp_weapons.registry.ModSounds.LAUNCHER_FIRE : com.mrgregles.bsp_weapons.registry.ModSounds.WEAPON_FIRE); // the launcher's thump (D549)
         // a shot on the tick it was first allowed carries what its wait was rounded up by; a later one starts afresh
         int waited = waitTicks(stack, sheet);
@@ -446,7 +451,9 @@ public final class Firing {
         double cap = Math.max(1, sheet.get(Stat.HEAT_CAP));
         if (heat >= cap) {
             double shot = shotHeat(spec);
-            t.putLong(LOCKED_UNTIL, now + overheatLock(stack, heat, shot, cap));
+            long lock = overheatLock(stack, heat, shot, cap);
+            t.putLong(LOCKED_UNTIL, now + lock);
+            com.mrgregles.bsp_weapons.network.MotionPacket.send(shooter, stack, com.mrgregles.bsp_weapons.network.MotionPacket.LOCK, lock); // the red pulse lasts the lock (D608)
             heat = overheatOf(stack) == null ? cap : Math.min(heat, cap + shot); // a class with its own overheat keeps what went over, to be cooled off before it fires again
             wear(stack, shooter, overheatWear(stack));
             com.mrgregles.bsp_weapons.registry.ModSounds.play(shooter, com.mrgregles.bsp_weapons.registry.ModSounds.WEAPON_OVERHEAT);
