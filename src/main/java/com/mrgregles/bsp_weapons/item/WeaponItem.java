@@ -103,9 +103,17 @@ public class WeaponItem extends Item {
         return new com.mrgregles.bsp_weapons.weapon.WeaponEnergy(stack);
     }
 
-    /** Writes a new spec onto an existing weapon, keeping its charge, heat and everything else in the tag (the enhancer's way of changing a weapon). */
+    /**
+     * Writes a new spec onto an existing weapon, keeping its charge, heat and everything else in the tag (the enhancer's way of
+     * changing a weapon). A change that alters its durability (a higher Core, a chip) keeps the share of its working life it
+     * has used, rounded up, as a weapon built from worn parts does (D622): no change to a weapon ever mends it. One that leaves
+     * the durability as it was leaves the damage as it was.
+     */
     public static void setSpec(ItemStack stack, WeaponSpec spec) {
+        int damage = stack.getDamageValue(), before = stack.getMaxDamage();
         stack.getOrCreateTag().put(WeaponSpec.TAG, spec.toTag());
+        int after = stack.getMaxDamage();
+        if (damage > 0 && after != before) stack.setDamageValue(com.mrgregles.bsp_weapons.assembler.Assembly.rescaled(damage, before, after));
     }
 
     /** The weapon's spec, or null for a stack that is not a weapon or has no spec. */

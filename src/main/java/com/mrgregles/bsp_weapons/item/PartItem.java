@@ -29,7 +29,9 @@ import java.util.Map;
  * on one line and the part's own changes to the sheet under it (D50). Nothing but the ids is kept on the item.
  */
 public class PartItem extends Item {
-    public static final String MATERIAL = "Material", RARITY = "Rarity";
+    public static final String MATERIAL = "Material", RARITY = "Rarity", WEAR = "Wear", USED = "Used";
+    /** A part's wear is the share of a weapon's working life used up, in ten-thousandths: 0 whole, this much worn out (D622). */
+    public static final int WEAR_SCALE = 10000;
     public static final int UNKNOWN_COLOUR = 0x9AA3B5;
     private final PartKind kind;
     private final ResourceLocation typeId;
@@ -55,6 +57,33 @@ public class PartItem extends Item {
         t.putString(MATERIAL, material.toString());
         t.putString(RARITY, rarity.id());
         return stack;
+    }
+
+    /** A part of this type made of the material, with its roll, carrying a weapon's wear (D622); a whole part carries no tag for it, so it stacks with new ones. */
+    public ItemStack of(ResourceLocation material, Rarity rarity, int wear) {
+        ItemStack stack = of(material, rarity);
+        int w = Math.max(0, Math.min(WEAR_SCALE, wear));
+        if (w > 0) stack.getOrCreateTag().putInt(WEAR, w);
+        return stack;
+    }
+
+    /** A part as it comes out of a weapon taken apart: its wear (D622) and the mark that it was in one, so a weapon built from it leaves the Assembler with no charge (D625). */
+    public ItemStack takenOut(ResourceLocation material, Rarity rarity, int wear) {
+        ItemStack stack = of(material, rarity, wear);
+        stack.getOrCreateTag().putBoolean(USED, true);
+        return stack;
+    }
+
+    /** Whether a part came out of a weapon taken apart. */
+    public static boolean usedOf(ItemStack stack) {
+        CompoundTag t = stack.getTag();
+        return t != null && t.getBoolean(USED);
+    }
+
+    /** The wear a part carries, from 0 (whole) to {@link #WEAR_SCALE} (worn out); anything else in the tag is brought into that range. */
+    public static int wearOf(ItemStack stack) {
+        CompoundTag t = stack.getTag();
+        return t == null ? 0 : Math.max(0, Math.min(WEAR_SCALE, t.getInt(WEAR)));
     }
 
     public static ResourceLocation materialOf(ItemStack stack) {

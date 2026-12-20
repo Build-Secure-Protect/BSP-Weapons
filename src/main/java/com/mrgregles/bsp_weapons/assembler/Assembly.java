@@ -113,7 +113,7 @@ public final class Assembly {
         return null;
     }
 
-    /** Makes the weapon: the core and one of each part are used, the catalyst (if any) is used for the roll, the engram stays. */
+    /** Makes the weapon: the core and one of each part are used, the catalyst (if any) is used for the roll, the engram stays. It is as worn as its most worn part (D622), and empty if any part came out of a weapon (D625). */
     @Nullable
     public static String assemble(IItemHandlerModifiable inv, RandomSource random) {
         String why = cannotAssemble(inv);
@@ -124,12 +124,21 @@ public final class Assembly {
         WeaponSpec made = new WeaponSpec(spec.pattern(), spec.coreTier(), spec.parts(), roll, spec.augments());
         WeaponItem item = ModItems.weapon(made.pattern());
         if (item == null) return "No weapon item exists for that engram yet.";
+        int wear = 0;
+        boolean used = false;
+        for (PartSpec p : made.parts()) {
+            wear = Math.max(wear, PartItem.wearOf(inv.getStackInSlot(slotFor(p.kind()))));
+            used |= PartItem.usedOf(inv.getStackInSlot(slotFor(p.kind())));
+        }
         inv.getStackInSlot(CORE).shrink(1);
         for (PartSpec p : made.parts()) inv.getStackInSlot(slotFor(p.kind())).shrink(1);
         if (catalyst != null) inv.getStackInSlot(ROLL).shrink(1);
         ItemStack weapon = item.of(made);
         // a weapon that loads rounds leaves empty, whatever the config says of a charge (D263): its rounds are items, made and carried
         if (!com.mrgregles.bsp_weapons.weapon.WeaponEnergy.holdsEnergy(weapon)) weapon.getOrCreateTag().putInt(com.mrgregles.bsp_weapons.weapon.Firing.CHARGE, 0);
+        if (wear > 0) weapon.setDamageValue(damageFor(wear, weapon.getMaxDamage()));
+        // a weapon's stored energy is lost when it is taken apart (D625): one built again from its parts leaves empty, whatever assembledFull says
+        if (used && com.mrgregles.bsp_weapons.weapon.WeaponEnergy.holdsEnergy(weapon)) com.mrgregles.bsp_weapons.weapon.WeaponEnergy.setStored(weapon, 0);
         inv.setStackInSlot(OUTPUT, weapon);
         return null;
     }
@@ -161,18 +170,23 @@ public final class Assembly {
         return null;
     }
 
-    /** Takes the weapon apart at game time {@code now}: the catalyst is used, the core and parts come back with their own rolls, the weapon's roll is lost (D53). The machine gives back the rounds that were loaded ({@link #loadedRounds}). */
+    /**
+     * Takes the weapon apart at game time {@code now}: the catalyst is used, the core and parts come back with their own rolls,
+     * each part carrying the weapon's wear (D622), and the weapon's roll and stored energy are lost (D53, D625). The machine
+     * gives back the rounds that were loaded ({@link #loadedRounds}) and the chips that were fitted ({@link #fittedChips}, D623).
+     */
     @Nullable
     public static String takeApart(IItemHandlerModifiable inv, long now) {
         com.mrgregles.bsp_weapons.weapon.Firing.settleClock(inv.getStackInSlot(OUTPUT), now); // a stamp from a clock far ahead is brought back, as a shot would
         String why = cannotTakeApart(inv, now);
         if (why != null) return why;
         WeaponSpec spec = WeaponItem.specOf(inv.getStackInSlot(OUTPUT));
+        int wear = wearOf(inv.getStackInSlot(OUTPUT));
         inv.getStackInSlot(ROLL).shrink(1);
         inv.setStackInSlot(CORE, ModItems.WEAPON_CORE.get().of(spec.coreTier()));
         for (PartSpec p : spec.parts()) {
             PartItem part = ModItems.part(p.type());
-            if (part != null) inv.setStackInSlot(slotFor(p.kind()), part.of(p.material(), p.rarity()));
+            if (part != null) inv.setStackInSlot(slotFor(p.kind()), part.takenOut(p.material(), p.rarity(), wear));
         }
         inv.setStackInSlot(OUTPUT, ItemStack.EMPTY);
         return null;
@@ -183,6 +197,51 @@ public final class Assembly {
         if (WeaponItem.specOf(weapon) == null || com.mrgregles.bsp_weapons.weapon.WeaponEnergy.holdsEnergy(weapon)) return ItemStack.EMPTY;
         int rounds = com.mrgregles.bsp_weapons.weapon.Firing.charge(weapon);
         return rounds <= 0 ? ItemStack.EMPTY : new ItemStack(com.mrgregles.bsp_weapons.weapon.Firing.roundOf(weapon), rounds);
+    }
+
+    /** The chips fitted in a weapon, each as the chip item it was, with its own roll and points left (D623); a chip with no points left is gone, as it is from a weapon. */
+    public static List<ItemStack> fittedChips(ItemStack weapon) {
+        WeaponSpec spec = WeaponItem.specOf(weapon);
+        List<ItemStack> chips = new ArrayList<>();
+        if (spec != null) for (com.mrgregles.bsp_weapons.parts.FittedChip c : spec.augments()) if (!c.burntOut()) {
+            // no more points than the augment's own data gives a chip, whatever the weapon's tag claims
+            com.mrgregles.bsp_weapons.parts.Augment a = WeaponData.augment(c.augment());
+            chips.add(ModItems.AUGMENT_CHIP.get().of(c.augment(), c.rarity(), a == null ? c.durability() : Math.min(c.durability(), a.durability())));
+        }
+        return chips;
+    }
+
+    /**
+     * How worn a weapon is, as a part carries it (D622): the share of its working life used, in {@link PartItem#WEAR_SCALE}ths,
+     * rounded up. A weapon stops firing a point short of its durability, so its working life is one less than that, and a
+     * weapon that no longer fires is worn out (one of a single point, which never fires, has no life to wear). Rounding up, and {@link #damageFor} rounding up again, taking a weapon apart
+     * and building it again never mends it, whatever its new roll makes its durability.
+     */
+    public static int wearOf(ItemStack weapon) {
+        int max = weapon.getMaxDamage();
+        if (max <= 0) return 0;
+        long life = max - 1L;
+        if (life <= 0) return 0; // a weapon of one point never fires, used or not: it has no working life to wear
+        long damage = Math.max(0, Math.min(life, weapon.getDamageValue()));
+        return (int) ((damage * PartItem.WEAR_SCALE + life - 1) / life);
+    }
+
+    /** The damage a weapon of durability {@code max} is built with from parts this worn ({@link #wearOf}): never more than leaves it unable to fire. */
+    public static int damageFor(int wear, int max) {
+        if (max <= 0) return 0;
+        long life = max - 1L, w = Math.max(0, Math.min(PartItem.WEAR_SCALE, wear));
+        return (int) Math.min(life, (w * life + PartItem.WEAR_SCALE - 1) / PartItem.WEAR_SCALE);
+    }
+
+    /**
+     * The damage of a weapon whose durability goes from {@code from} to {@code to}: the same share of its working life used,
+     * rounded up, so a change never mends it, and a weapon worn out stays worn out. A weapon that had no durability, or has
+     * none now, keeps the damage it had.
+     */
+    public static int rescaled(int damage, int from, int to) {
+        if (from <= 1 || to <= 0 || damage <= 0) return damage;
+        long was = from - 1L, now = to - 1L, d = Math.min(was, damage);
+        return (int) Math.min(now, (d * now + was - 1) / was);
     }
 
     /** Whether the weapon the engram in the machine names has a slot of this kind; with no engram, or one of an unknown weapon, none. */

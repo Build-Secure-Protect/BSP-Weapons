@@ -1495,3 +1495,25 @@ Each fails with its rule taken out. Untested headless: the screen's status line 
 - [ ] A hopper or pipe against the machine takes nothing out of the WEAPON slot and puts nothing in.
 - [ ] With a barrel left in its slot, or no catalyst, put a weapon in: the status line says why TAKE APART is grey.
 - [ ] A weapon that overheated on another server (InventorySync) and was never fired here: in the WEAPON slot it is held back no longer than its own lock, then the key lights.
+
+## 2026-12-20: taking apart a used weapon, what comes back (WP-15b, unreleased)
+
+Headless: 337 required GameTests in all; seven more in `TakeApartGameTests`:
+- each part comes back carrying the weapon's wear, rounded up, and the Core carries none;
+- a weapon built again from them is as worn or more, round after round with a fresh roll each time, never mended;
+- a weapon that no longer fires gives worn-out parts, and one built from them does not fire;
+- a whole weapon gives parts with no wear, which stack with whole parts out of another weapon, not with ones made at the Fabricator, and one built from them is whole; a part's wear out of range is brought back into it;
+- a weapon built from parts of different wear is as worn as the most worn;
+- a pistol built from unused parts leaves full; drained, taken apart and built again, it leaves empty, and one part out of a weapon is enough;
+- the machine drops each fitted chip on top of it with its own roll and points, and nothing else from an energy weapon; a spent chip does not come back, and none comes back with more points than its augment's data gives;
+- enchantments are lost, on the parts and on a weapon built from them;
+- a weapon's wear is its share of life used, rounded up, at every point of a pistol's durability, and a weapon built from it is as worn;
+- the Enhancer's UPGRADE keeps a weapon's share of wear as the durability rises, and cycling Cores (take apart, build with a Tier I Core, upgrade with the Tier V one) three times over never mends it; a lower durability keeps the share too, and a whole weapon stays whole.
+
+Each fails with its rule taken out. Untested headless: nothing shows a part's wear yet (its tooltip line comes with WP-15e).
+
+- [ ] Fire a weapon until it is about half worn and take it apart: build it again from the same parts; its durability bar stands where it stood, or a sliver lower.
+- [ ] Take apart a weapon with two chips fitted: both drop out on top of the machine, with the points they had.
+- [ ] Take apart a charged energy weapon and build it again: it leaves empty and needs charging.
+- [ ] Take apart two unused weapons of the same parts: their parts stack with each other, not with ones made at the Fabricator.
+- [ ] Upgrade a half-worn weapon's Core at the Enhancer: its durability bar stays at half, the number of points left rises.

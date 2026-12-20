@@ -93,6 +93,8 @@ public class WeaponAssemblerBlockEntity extends BlockEntity implements MenuProvi
             ItemStack rounds = Assembly.loadedRounds(before);
             // in stacks of the round's own size, and whatever the game's rule for block drops says: these are the player's items
             while (!rounds.isEmpty()) net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY() + 1, worldPosition.getZ(), rounds.split(rounds.getMaxStackSize()));
+            // the chips that were fitted, each as it was (D623)
+            for (ItemStack chip : Assembly.fittedChips(before)) net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY() + 1, worldPosition.getZ(), chip);
         }
         worked = action == Assembly.OP_ASSEMBLE ? items.getStackInSlot(Assembly.OUTPUT).copy() : before;
         workingUntil = level.getGameTime() + WORKING_TICKS;
