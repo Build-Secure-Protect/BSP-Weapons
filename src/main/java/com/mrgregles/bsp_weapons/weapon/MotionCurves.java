@@ -4,9 +4,28 @@ package com.mrgregles.bsp_weapons.weapon;
  * Way A's moves as numbers (D605, D608): how far the kick, the reload dip, the overheat pulse and the idle sway have gone at a time
  * after each began, and the small turn that aims a held barrel at the point under the crosshair (R10). Plain maths with no client
  * class in it, so the first-person driver and the tests read the same figures. Times are in seconds; pace stretches every move
- * (1 is the pistol's; the figures by class are 14c's).
+ * (1 is the pistol's), and each class has its own kick and pace ({@link #figures}).
  */
 public final class MotionCurves {
+    /** A class's own figures (D606, R9): how much larger its kick is than the pistol's, and how much slower every move of it plays. */
+    public record Figures(double kick, double pace) {
+    }
+
+    /** The pistol's: the Lance and the Arc Disruptor kick as it does, and a class with no figures of its own moves as it does. */
+    public static final Figures PISTOL = new Figures(1, 1);
+    private static final java.util.Map<String, Figures> FIGURES = java.util.Map.of(
+            "laser_pistol", PISTOL,
+            "pulse_repeater_rifle", new Figures(1.2, 1.2),
+            "arc_disruptor", new Figures(1, 1.3),
+            "longshot_lance", new Figures(1, 1.4),
+            "mag_driver", new Figures(2, 2.6),
+            "siege_launcher", new Figures(2, 3));
+
+    /** A weapon class's figures by its id's path: a fifth more kick on the rifle and twice on the Mag Driver and the launcher; the rifle 1.2 times the pistol's time, the Arc Disruptor 1.3, the Lance 1.4, the Mag Driver 2.6, the launcher 3. */
+    public static Figures figures(String classPath) {
+        return FIGURES.getOrDefault(classPath, PISTOL);
+    }
+
     /** The kick: how far back along the barrel, in blocks, and how far the muzzle rises, in degrees, at its height. */
     public static final double KICK_BACK = 5 * 0.3 / 16, KICK_RISE = 2.5;
     /** The kick's rise and fall, in seconds at the pistol's pace. */
@@ -121,5 +140,118 @@ public final class MotionCurves {
         double[] b = rotY(rotX(bore, pitch), yaw), dir = rotY(rotX(new double[]{0, 0, -1}, pitch), yaw);
         double k = (-d - hand[2] - b[2]) / dir[2];
         return new double[]{hand[0] + b[0] + dir[0] * k, hand[1] + b[1] + dir[1] * k};
+    }
+
+    /** The launcher's drum (D607): a quarter turn, in degrees, and how long its snap takes, in seconds at the pistol's pace. */
+    public static final double DRUM_STEP = 90, DRUM_SNAP = 0.08;
+    /** The launcher's drum holds this many rockets, one chamber each. */
+    public static final int DRUM_CHAMBERS = 4;
+
+    /**
+     * Where the launcher's drum rests, in degrees about its axis: a quarter turn for each rocket spent of its magazine, so a full
+     * one rests as modelled and the next loaded chamber always stands at the same place.
+     */
+    public static double drumRest(int loaded, int capacity) {
+        int spent = Math.max(0, capacity - Math.max(0, loaded));
+        return DRUM_STEP * (spent % DRUM_CHAMBERS);
+    }
+
+    /** How far the drum's snap has gone, 0 to 1, at {@code t} seconds after it began: quickly, eased at both ends. */
+    public static double drumSnap(double t, double pace) {
+        if (!(t >= 0)) return 0;
+        double length = DRUM_SNAP * Math.max(pace, 0.01);
+        return smooth(t / length);
+    }
+
+    /** How recent, in ticks, a shot or a reload's end must be for a change of the drum's rest to snap; and how lately it must have been drawn. */
+    public static final double DRUM_CAUSE = 10, DRUM_FRESH = 2;
+
+    /**
+     * Whether a drum whose rest moves from {@code from} to {@code to} snaps round (D607) or is simply there: it snaps only by one
+     * chamber, only when a shot of that hand ({@code sinceShot} ticks ago) or a reload's end ({@code sinceReloadEnd} ticks from
+     * now, either way) has just been seen, and only when it was drawn a moment ago ({@code sinceDrawn} ticks), so another launcher
+     * taken in hand, or one that fired while out of view, never plays a snap it did not make. NaN for none seen.
+     */
+    public static boolean drumSnaps(double from, double to, double sinceDrawn, double sinceShot, double sinceReloadEnd) {
+        if (!(Math.abs(Math.abs(turnBetween(from, to)) - DRUM_STEP) < 1e-6) || !(sinceDrawn >= 0 && sinceDrawn <= DRUM_FRESH)) return false;
+        return (sinceShot >= 0 && sinceShot <= DRUM_CAUSE) || Math.abs(sinceReloadEnd) <= DRUM_CAUSE;
+    }
+
+    /** The point of its model, in its sixteen units, a weapon turns about for its moves: a shoulder weapon's own middle; null for a held one, which turns about the hand. */
+    @javax.annotation.Nullable
+    public static double[] turnsAbout(boolean shoulder) {
+        return shoulder ? new double[]{8, 8, 8} : null;
+    }
+
+    /** The turn from one angle to another the short way round, in degrees between -180 and 180 (half a turn counts forward). */
+    public static double turnBetween(double from, double to) {
+        double d = ((to - from) % 360 + 360) % 360;
+        return d > 180 ? d - 360 : d;
+    }
+
+    /** One step of a pose, applied as a pose stack applies it: a move (x, y, z in blocks) or a turn about x, y or z (x in degrees). */
+    public record Step(int kind, double x, double y, double z) {
+        public static final int MOVE = 0, ABOUT_X = 1, ABOUT_Y = 2, ABOUT_Z = 3;
+    }
+
+    /** How far each of a weapon's moves has gone this frame: blocks back along the barrel and down, degrees of rise, dip, roll and sway, blocks of tremble. */
+    public record Moves(double back, double rise, double dip, double roll, double drop, double tremble, double swayYaw, double swayPitch) {
+        public static final Moves NONE = new Moves(0, 0, 0, 0, 0, 0, 0, 0);
+    }
+
+    /**
+     * A shoulder weapon rolls this share of a held one's while it reloads (D610): its long body leans a little inward as it dips.
+     * The page's half would bring the launcher's guide box within 1.4 degrees of the crosshair; a fifth keeps it two degrees off,
+     * 13d1's rule.
+     */
+    public static final double SHOULDER_ROLL = 0.2;
+
+    /**
+     * A class's moves this frame (D605, D606, R4, R5, R9): the kick from the larger of its last two shots ({@code sinceShot} and
+     * {@code sinceShotBefore} seconds ago) when {@code kickOn}; the reload's dip, roll and drop {@code sinceReload} seconds into
+     * one of {@code reloadLength} (NaN for none); the tremble while {@code locked}; the sway at {@code time} when {@code swayOn}.
+     */
+    public static Moves moves(Figures f, boolean shoulder, boolean kickOn, double sinceShot, double sinceShotBefore, double sinceReload, double reloadLength,
+                              boolean locked, double time, boolean swayOn) {
+        double k = kickOn ? Math.max(kick(sinceShot, f.pace()), kick(sinceShotBefore, f.pace())) * f.kick() : 0;
+        double e = Double.isNaN(sinceReload) ? 0 : reload(sinceReload, reloadLength, f.pace());
+        double tremble = locked ? 0.15 * 0.3 / 16 * Math.sin(time * 60 / Math.max(f.pace(), 0.01)) : 0; // part of the overheat, which always shows
+        double[] sway = swayOn ? sway(time, f.pace()) : new double[]{0, 0};
+        return new Moves(KICK_BACK * k, KICK_RISE * k, RELOAD_DIP * e, RELOAD_ROLL * e * (shoulder ? SHOULDER_ROLL : 1), RELOAD_DROP * e, tremble, sway[0], sway[1]);
+    }
+
+    /**
+     * The steps after the game's own placement in the hand (R10, D605): the turn that aims the bore ({@code aim}, {yaw, pitch}),
+     * then the tremble, the drop and the push back along the barrel, then the sway, the rise less the dip and the roll, turned
+     * about {@code pivot} from the hand (a shoulder weapon's own middle; null for the hand itself). {@code side} is 1 for the
+     * right hand, -1 for the left.
+     */
+    public static java.util.List<Step> steps(double[] aim, Moves m, int side, @javax.annotation.Nullable double[] pivot) {
+        java.util.List<Step> out = new java.util.ArrayList<>(9);
+        out.add(new Step(Step.ABOUT_Y, aim[0], 0, 0));
+        out.add(new Step(Step.ABOUT_X, aim[1], 0, 0));
+        out.add(new Step(Step.MOVE, m.tremble(), -m.drop(), m.back()));
+        if (pivot != null) out.add(new Step(Step.MOVE, pivot[0], pivot[1], pivot[2]));
+        out.add(new Step(Step.ABOUT_Y, side * m.swayYaw(), 0, 0));
+        out.add(new Step(Step.ABOUT_X, m.rise() - m.dip() + m.swayPitch(), 0, 0));
+        out.add(new Step(Step.ABOUT_Z, side * m.roll(), 0, 0));
+        if (pivot != null) out.add(new Step(Step.MOVE, -pivot[0], -pivot[1], -pivot[2]));
+        return out;
+    }
+
+    /** A point from the hand as the steps place it: the last step first, as a pose stack places a model's points. */
+    public static double[] through(java.util.List<Step> steps, double[] point) {
+        double[] p = point.clone();
+        for (int i = steps.size() - 1; i >= 0; i--) {
+            Step s = steps.get(i);
+            double a = Math.toRadians(s.x());
+            p = switch (s.kind()) {
+                case Step.ABOUT_X -> rotX(p, a);
+                case Step.ABOUT_Y -> rotY(p, a);
+                case Step.ABOUT_Z -> rotZ(p, a);
+                default -> new double[]{p[0] + s.x(), p[1] + s.y(), p[2] + s.z()};
+            };
+        }
+        return p;
     }
 }

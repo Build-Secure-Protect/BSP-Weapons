@@ -183,10 +183,10 @@ public class WeaponItem extends Item {
                 return com.mrgregles.bsp_weapons.client.WeaponMotionDriver.apply(pose, player, arm, stack, partial, equip, swing);
             }
 
-            /** Asked only for a weapon whose item model says it is drawn by code: the Arc Disruptor, whose ball turns (D403). */
+            /** Asked only for a weapon whose item model says it is drawn by code: the Arc Disruptor, whose ball turns (D403), and the Siege Launcher, whose drum turns (D607). */
             @Override
             public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                return com.mrgregles.bsp_weapons.client.ArcRenderer.instance();
+                return pattern.getPath().equals("siege_launcher") ? com.mrgregles.bsp_weapons.client.LauncherRenderer.instance() : com.mrgregles.bsp_weapons.client.ArcRenderer.instance();
             }
         });
     }
@@ -221,7 +221,7 @@ public class WeaponItem extends Item {
         return warhead == null ? 0 : Math.max(0, LAUNCHER_WARHEADS.indexOf(warhead.type().getPath()));
     }
 
-    /** Which of the launcher's models is drawn (the item's "launcher" property): its barrel's shape (0 any ordinary, 1 the Wide Bore, 2 the Long Tube) times three, and its warhead's; 0 for any other weapon. */
+    /** Which of the launcher's bodies its renderer draws (client/LauncherRenderer): its barrel's shape (0 any ordinary, 1 the Wide Bore, 2 the Long Tube) times three, and its warhead's; 0 for any other weapon. */
     public static int launcherShape(ItemStack stack) {
         if (!launcher(stack)) return 0;
         WeaponSpec spec = specOf(stack);
@@ -274,11 +274,22 @@ public class WeaponItem extends Item {
         return shape == 2 ? EMBER : LAUNCHER_TEAL; // the Frag's ring is an ember; the Standard's tip teal
     }
 
-    /** The glows while an overheat locks the weapon (D605): pulsing between their teal and red, {@code seconds} by any clock. */
+    /** The glows while an overheat locks the weapon (D605): pulsing between their teal and red, {@code seconds} by any clock, at the pistol's pace. */
     public static int glowWhileLocked(double seconds) {
-        double p = com.mrgregles.bsp_weapons.weapon.MotionCurves.lockPulse(seconds, 1);
+        return glowWhileLocked(seconds, 1);
+    }
+
+    /** The same at a class's pace (R9): a heavier weapon's glow pulses more slowly. */
+    public static int glowWhileLocked(double seconds, double pace) {
+        double p = com.mrgregles.bsp_weapons.weapon.MotionCurves.lockPulse(seconds, pace);
         int r = (int) Math.round(0x19 + (0xFF - 0x19) * p), g = (int) Math.round(0xD3 + (0x6B - 0xD3) * p), b = (int) Math.round(0xB0 + (0x5C - 0xB0) * p);
         return (r << 16) | (g << 8) | b;
+    }
+
+    /** A weapon's glows while an overheat locks it, {@code seconds} by any clock: pulsing at its class's pace (R9). */
+    public static int lockedGlow(ItemStack stack, double seconds) {
+        WeaponSpec spec = specOf(stack);
+        return glowWhileLocked(seconds, spec == null ? 1 : com.mrgregles.bsp_weapons.weapon.MotionCurves.figures(spec.pattern().getPath()).pace());
     }
 
     /** The tint for an index: a slot's material colour, the core's tier colour for 4 (breathing red while locked), the glows for 5 (red while hot: D66), a breech lamp's chip colour from 6, the stock's material colour for 15. */
@@ -287,7 +298,7 @@ public class WeaponItem extends Item {
         if (spec == null) return PartItem.UNKNOWN_COLOUR;
         long now = clientTime();
         if (tint == 5) {
-            if (Firing.locked(stack, now)) return glowWhileLocked(System.currentTimeMillis() / 1000.0); // the overheat pulse lasts the lock (D605, D608)
+            if (Firing.locked(stack, now)) return lockedGlow(stack, System.currentTimeMillis() / 1000.0); // the overheat pulse lasts the lock (D605, D608)
             Sheet sheet = Firing.sheetOf(stack);
             double share = sheet == null ? 0 : Firing.heat(stack, now) / Math.max(1, sheet.get(Stat.HEAT_CAP));
             boolean flash = share > 0.75 && (System.currentTimeMillis() / 120) % 2 == 0;

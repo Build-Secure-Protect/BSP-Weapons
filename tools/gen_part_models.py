@@ -986,8 +986,34 @@ def launcher_warhead(w, xc, yc, z_tip, r, kind, head="mat_optic", light="weapon_
         tube_ring(w, xc, yc, z_tip - length + 2, z_tip - length + 2, r + 0.01, r - 1, ember)
 
 
-def siege_launcher(bar, war):
-    """bar: 0 any ordinary barrel, 1 the Wide Bore, 2 the Long Tube; war: 0 Standard, 1 Breacher, 2 Frag."""
+def launcher_drum(w, dx, dy, dr, pips=True):
+    """The launcher's drum of four about (dx, dy): its body, gold ends, a dark band, chamber k's cap and light, a pip a rocket on
+    the outer face, the teal hub behind. A piece of its own (D607): it turns a quarter round with each shot. The pips stand off
+    its face and stay on the body as a gauge (D609): turned half round they would sink into the tube."""
+    tube_ring(w, dx, dy, -36, -10, dr, -1, "mat_cell")
+    tube_ring(w, dx, dy, -37, -37, dr + 1, -1, GOLD)
+    tube_ring(w, dx, dy, -9, -9, dr + 1, -1, GOLD)
+    tube_ring(w, dx, dy, -23, -23, dr + 0.6, dr - 1, DARK)
+    for k in range(4):
+        ka = math.pi / 4 + k * math.pi / 2
+        cx, cy = dx + math.cos(ka) * 4, dy + math.sin(ka) * 4
+        tube_ring(w, cx, cy, -9, -8, 2.4, -1, f"chamber{k}")
+        tube_ring(w, cx, cy, -7, -7, 1.2, -1, f"chamber_light{k}")
+        px = math.floor(dx - dr - 1)
+        if pips:
+            w.fill(px, dy - 4 + k * 2, -30, px, dy - 4 + k * 2, -27, f"round{k}")
+    tube_ring(w, dx, dy, -38, -38, 1.5, -1, "weapon_teal")
+
+
+def launcher_drum_axis(bar):
+    """Where the drum turns about, in the launcher's voxels as siege_launcher() returns them (after its shift of four): x, y."""
+    R = 10 + [(0, 0), (2, -10), (-1, 26)][bar][0]
+    return (-R - 8 - 4, R - 1 - 2)
+
+
+def siege_launcher(bar, war, piece="all"):
+    """bar: 0 any ordinary barrel, 1 the Wide Bore, 2 the Long Tube; war: 0 Standard, 1 Breacher, 2 Frag. piece: "all" the whole
+    launcher (frames and icons); "body" all but the drum, and nothing where the drum turns; "drum" the drum alone (D607)."""
     w = Part("siege_launcher")
     grow, longer = [(0, 0), (2, -10), (-1, 26)][bar]
     R = 10 + grow
@@ -1021,18 +1047,9 @@ def siege_launcher(bar, war):
         w.fill(min(0, fx), min(yc, fy), z0 + 1, max(0, fx), max(yc, fy), z0 + 2, GUNMETAL)
     # the drum of four: chamber k's cap and light show its rocket, a pip each on the outer face
     dx, dy, dr = -R - 8, yc - 2, 7.5
-    tube_ring(w, dx, dy, -36, -10, dr, -1, "mat_cell")
-    tube_ring(w, dx, dy, -37, -37, dr + 1, -1, GOLD)
-    tube_ring(w, dx, dy, -9, -9, dr + 1, -1, GOLD)
-    tube_ring(w, dx, dy, -23, -23, dr + 0.6, dr - 1, DARK)
-    for k in range(4):
-        ka = math.pi / 4 + k * math.pi / 2
-        cx, cy = dx + math.cos(ka) * 4, dy + math.sin(ka) * 4
-        tube_ring(w, cx, cy, -9, -8, 2.4, -1, f"chamber{k}")
-        tube_ring(w, cx, cy, -7, -7, 1.2, -1, f"chamber_light{k}")
-        px = math.floor(dx - dr - 1)
-        w.fill(px, dy - 4 + k * 2, -30, px, dy - 4 + k * 2, -27, f"round{k}")
-    tube_ring(w, dx, dy, -38, -38, 1.5, -1, "weapon_teal")
+    launcher_drum(w, dx, dy, dr)
+    drum = Part("siege_launcher_drum")
+    launcher_drum(drum, dx, dy, dr, pips=False)
     w.fill(js_round(dx) + 4, dy - 2, -34, -R + 1, dy + 2, -12, GUNMETAL)
     # the guide box by the eye; its screen faces back with a reticle
     gx = R + 2
@@ -1065,8 +1082,11 @@ def siege_launcher(bar, war):
         row, col = i // 3, i % 3
         y, z = yc + 3 - row * 3, -2 + col * 4
         w.fill(lx, y, z, lx, y, z + 1, f"lamp{i}")
-    shifted = Part("siege_launcher")
-    shifted.cubes = {(x - 4, y, z): role for (x, y, z), role in w.cubes.items()}
+    shifted = Part("siege_launcher" if piece != "drum" else "siege_launcher_drum")
+    if piece == "drum":
+        shifted.cubes = {(x - 4, y, z): role for (x, y, z), role in drum.cubes.items()}
+    else:  # the body leaves out every voxel the drum fills, the bracket's end in it among them, so nothing stays where the drum turns
+        shifted.cubes = {(x - 4, y, z): role for (x, y, z), role in w.cubes.items() if piece == "all" or (x, y, z) not in drum.cubes}
     return shifted
 
 
@@ -1513,18 +1533,28 @@ def main():
     first_left = [round(-16 * (-0.49 + 0.56) + turned[0], 2), first[1], first[2]]
     display["firstperson_righthand"] = dict(display["firstperson_righthand"], translation=first)
     display["firstperson_lefthand"] = dict(display["firstperson_lefthand"], translation=first_left)
-    def launcher_name(shape):
-        return "siege_launcher" if shape == 0 else f"siege_launcher_{shape}"
-    overrides = [{"predicate": {"bsp_weapons:launcher": n}, "model": f"bsp_weapons:item/{launcher_name(n)}"} for n in range(1, 9)]
-    overrides += [{"predicate": {"bsp_weapons:launcher": n, "bsp_weapons:shouldered": 1}, "model": f"bsp_weapons:item/{launcher_name(n)}_shouldered"} for n in range(9)]
+    # the item's own model says it is drawn by code (client/LauncherRenderer, D607): that draws the body for the barrel and warhead
+    # fitted, then the drum, a model of its own, turned about its axis a quarter for each rocket spent. All are placed by the
+    # envelope, so they line up. A player's launcher is drawn by the shoulder layer: its shouldered model draws nothing in a
+    # third-person hand
     nothing = {hand: dict(display[hand], scale=[0, 0, 0]) for hand in ("thirdperson_righthand", "thirdperson_lefthand")}
-    for n, sh in enumerate(shapes):
-        data, cubes = model(sh, display, LAUNCHER_UNIT, envelope, hide_covered=True)
-        if n == 0:
-            data["overrides"] = overrides
-        (models_dir / f"{launcher_name(n)}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
-        (models_dir / f"{launcher_name(n)}_shouldered.json").write_text(json.dumps({"parent": f"bsp_weapons:item/{launcher_name(n)}", "display": nothing}, indent=2) + "\n")
-        print(f"siege_launcher {LAUNCHER_BARRELS[n // 3] or 'standard barrel'}, {LAUNCHER_WARHEADS[n % 3]}: {len(sh.cubes)} voxels -> {cubes} cubes")
+    (models_dir / "siege_launcher.json").write_text(json.dumps({"parent": "builtin/entity", "gui_light": "side", "textures": {"particle": "bsp_weapons:item/part_metal"}, "display": display,
+        "overrides": [{"predicate": {"bsp_weapons:shouldered": 1}, "model": "bsp_weapons:item/siege_launcher_shouldered"}]}, indent=2) + "\n")
+    (models_dir / "siege_launcher_shouldered.json").write_text(json.dumps({"parent": "bsp_weapons:item/siege_launcher", "display": nothing}, indent=2) + "\n")
+    for n in range(9):
+        body = siege_launcher(n // 3, n % 3, "body")
+        data, cubes = model(body, display, LAUNCHER_UNIT, envelope, hide_covered=True)
+        (models_dir / f"siege_launcher_body_{n}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
+        print(f"siege_launcher {LAUNCHER_BARRELS[n // 3] or 'standard barrel'}, {LAUNCHER_WARHEADS[n % 3]}: {len(body.cubes)} voxels -> {cubes} cubes, and the drum")
+    measured = envelope.boxes()
+    off = [8 - LAUNCHER_UNIT * (min(bx[i] for bx in measured) + max(bx[i + 3] for bx in measured) + 1) / 2 for i in range(3)]
+    drum_axes = []
+    for bar in range(3):
+        data, cubes = model(siege_launcher(bar, 0, "drum"), display, LAUNCHER_UNIT, envelope, hide_covered=True)
+        (models_dir / f"siege_launcher_drum_b{bar}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
+        ax = launcher_drum_axis(bar)
+        drum_axes.append([round(ax[0] * LAUNCHER_UNIT + off[0], 4), round(ax[1] * LAUNCHER_UNIT + off[1], 4)])
+    print(f"siege_launcher: three drums, {cubes} cubes the last, turning about {drum_axes}")
     # across the back as the page lays it (D544): upright, its underside (saddle, grip, stock) on the back and its top away, the
     # muzzle up over the right shoulder; the middle is on the tube's axis 27 voxels along (the page's 32, five back, so the
     # exhaust ends just above the soles on a player's own body); the depth runs from there down to the underside. On the left
@@ -1545,7 +1575,8 @@ def main():
         "mag_driver": bore_point(mag_driver(0), DRIVER_UNIT, mag_driver(2)),
         "siege_launcher": bore_point(siege_launcher(0, 0), LAUNCHER_UNIT, envelope),
     }
-    (ASSETS / "first_person.json").write_text(json.dumps({"bores": bores}, indent=1) + "\n")
+    # and where the launcher's drum turns about, a barrel shape each (D607), in the model's own units: x, y; it turns about z
+    (ASSETS / "first_person.json").write_text(json.dumps({"bores": bores, "launcher_drums": drum_axes}, indent=1) + "\n")
     print("first_person.json: " + ", ".join(f"{k} {v}" for k, v in bores.items()))
     # the rocket in flight, one model a warhead, drawn by code (client/RocketRenderer), its two metals tinted there
     for war in range(3):

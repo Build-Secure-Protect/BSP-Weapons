@@ -1393,3 +1393,18 @@ Headless: 306 required GameTests in all; `MotionCurveGameTests` (four): the kick
 - [ ] Stand still: a slow, small sway. Swing at something: the game's own swing still plays. Switch weapons: the usual lowering and raising.
 - [ ] Set `weaponMotion = false` in the client config: no sway, no kick; the reload dip and the overheat still show.
 - [ ] Hold a weapon in the off hand, or play left-handed: the same moves, mirrored.
+
+## 2026-12-20: each weapon moves with its own weight (WP-14c, unreleased)
+
+Headless: 314 required GameTests in all; `MotionFigureGameTests` (seven): each class's kick and pace, and a class with none moves as the pistol; the kick a fifth larger on the rifle and twice on the Mag Driver and the launcher, none with the setting off; every move of the launcher three times as slow (kick, reload ease, sway, tremble, the red pulse, the drum's snap); a shoulder weapon dipping as far as a held one about its own middle and rolling a fifth as far, a held one turning about the hand; the drum resting a quarter turn a rocket spent, the next rocket always at the same place, snapping the short way round, and only for a shot or a reload's end just seen on a launcher drawn a moment before; each weapon's own locked glow at its class's pace; a shoulder weapon turning about its model's middle. `LauncherLookGameTests`: the launcher drawn by code from nine bodies and three drums, the pips on the body; the drum turning about its own ring's middle and sharing no room with the body at any quarter turn; and the two-degree crosshair clearance now checked on body and drum (turned in eighths) through the kick, the full reload and both, with the sway and the tremble at their furthest, in either hand. Each fails with its rule taken out. Nothing of how it looks in a client runs headless: the renderer, the snap's timing on screen and the drawing on the shoulder are untested in game.
+
+- [ ] Fire the pistol, then the rifle: the rifle kicks a little harder and settles a little slower.
+- [ ] Fire the Mag Driver and the Siege Launcher: a heavy shove back, about twice the pistol's, settling slowly (the launcher's takes almost half a second).
+- [ ] Reload each weapon with rounds carried: the Lance and the Arc Disruptor ease in more slowly than the pistol; the Mag Driver and the Siege Launcher dip their muzzles well down, turning about their middle (the tube's back rising behind you), leaning in only a little, and never cross the middle of the view.
+- [ ] Overheat the rifle and then the Mag Driver: the heavier weapon's glow pulses and trembles more slowly.
+- [ ] Stand still with each: the heavy weapons sway more slowly.
+- [ ] Fire the Siege Launcher: with each shot its drum snaps a quarter turn round, the loaded chambers' caps moving on and a dark one coming round; the four pips beside it go out one a shot and do not turn.
+- [ ] Watch another player fire a launcher on their shoulder (or yourself in third person, F5): the drum snaps round there too.
+- [ ] Look at a launcher in the hotbar, on the ground, in an item frame and across a player's back: the drum shows turned as far as its rockets spent, a full one as before; its icon is otherwise unchanged.
+- [ ] Hold a launcher in each hand, fire one: only its drum turns. Switch between two launchers with different rockets left: the drum is simply there, without a snap.
+- [ ] Put the launcher on the Weapon Assembler and the Weapon Enhancer: it shows whole, drum included.

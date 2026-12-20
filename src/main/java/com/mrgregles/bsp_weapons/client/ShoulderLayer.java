@@ -47,8 +47,8 @@ public class ShoulderLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float limbSwing, float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
         boolean mainRight = player.getMainArm() == HumanoidArm.RIGHT;
-        onShoulder(pose, buffers, light, player, player.getMainHandItem(), mainRight);
-        onShoulder(pose, buffers, light, player, player.getOffhandItem(), !mainRight); // in the other hand, on the other shoulder (D366)
+        onShoulder(pose, buffers, light, player, player.getMainHandItem(), mainRight, 0);
+        onShoulder(pose, buffers, light, player, player.getOffhandItem(), !mainRight, 1); // in the other hand, on the other shoulder (D366)
         ItemStack slung = BackCarry.seenOn(player.getId());
         if (!slung.isEmpty()) {
             ShoulderFit.Fit fit = fit(slung);
@@ -68,7 +68,7 @@ public class ShoulderLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
      * On the top of a shoulder, pointing where the carrier looks (D365): the body's own lean and turn are taken off again, since
      * the head's pitch is not measured from it, then the head's turn and pitch are put on about the shoulder.
      */
-    private void onShoulder(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, ItemStack held, boolean right) {
+    private void onShoulder(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, ItemStack held, boolean right, int hand) {
         if (!WeaponItem.onShoulder(held)) return;
         ShoulderFit.Fit fit = fit(held);
         if (fit == null) return;
@@ -91,7 +91,12 @@ public class ShoulderLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
             pose.last().normal().scale(-1, 1, 1);
         }
         place(pose, fit, fit.shoulder());
-        draw(player, held, pose, mirrored ? unculled(buffers) : buffers, light);
+        LauncherRenderer.drawingFor(player.getId(), hand); // a launcher's drum snaps round on the shoulder as its shots leave (D607)
+        try {
+            draw(player, held, pose, mirrored ? unculled(buffers) : buffers, light);
+        } finally {
+            LauncherRenderer.drawingFor(-1, 0);
+        }
         pose.popPose();
     }
 

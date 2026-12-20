@@ -59,5 +59,6 @@ public final class WeaponMotion {
     public static void forget() {
         MOVES.clear();
         prunedAt = 0;
+        LauncherRenderer.forget(); // the drums' snaps, kept by entity too
     }
 }

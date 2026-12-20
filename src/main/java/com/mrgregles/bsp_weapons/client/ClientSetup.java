@@ -27,6 +27,7 @@ public final class ClientSetup {
         modBus.addListener(WeaponPreview::registerModels);
         modBus.addListener(ArcRenderer::registerModels);
         modBus.addListener(ArcRenderer::modelsBaked);
+        modBus.addListener(LauncherRenderer::registerModels);
         modBus.addListener(GrenadeItemRenderer::registerModels);
         modBus.addListener(RocketRenderer::registerModels);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(RocketRenderer::onRenderLevel);
@@ -130,7 +131,6 @@ public final class ClientSetup {
                 net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "chips"), (stack, level, entity, seed) -> WeaponItem.lampCount(stack));
                 net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "stock"), (stack, level, entity, seed) -> WeaponItem.stockShape(stack));
                 net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "emitter"), (stack, level, entity, seed) -> WeaponItem.emitterShape(stack));
-                net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "launcher"), (stack, level, entity, seed) -> WeaponItem.launcherShape(stack));
                 // a shoulder weapon held by a player is drawn by the shoulder layer, not in the hand (D366): only one the layer does draw
                 net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "shouldered"), (stack, level, entity, seed) -> entity instanceof net.minecraft.world.entity.player.Player && WeaponItem.onShoulder(stack) ? 1 : 0);
             }

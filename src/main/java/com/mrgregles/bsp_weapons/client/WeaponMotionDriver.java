@@ -23,15 +23,14 @@ import net.minecraftforge.event.TickEvent;
  * Way A's moves on a weapon held in first person (WP-14b, D605, D608): the game's own placement in the hand (its swing, equip and
  * riptide spin), then the turn that makes the weapon's own bore line meet the point under the crosshair (R10), the kick back along
  * the barrel with a small rise, the reload's dip and roll while the held weapon reloads, the tremble while an overheat locks it,
- * and the idle sway. The moves come from what the server told this client ({@link WeaponMotion}), each checked against the held
+ * and the idle sway, each at its class's size and pace (D606, R9: {@link MotionCurves#figures}). A held weapon turns about the
+ * hand; a shoulder weapon about its own middle, its reload rolling a fifth as far (WP-14c). The moves come from what the server told this client ({@link WeaponMotion}), each checked against the held
  * weapon itself, so a reload begun on another weapon is never shown on this one. The sway and the kick follow the client setting
  * (D604); the reload and the overheat always show.
  */
 public final class WeaponMotionDriver {
     /** How quickly the aim follows a change of distance under the crosshair: most of the way in about a third of a second. */
     private static final double AIM_EASE_SECONDS = 0.12;
-    /** A shoulder weapon dips and rolls this share of a held one's while it reloads, so its long body stays clear of the eye (its own figures are to come). */
-    private static final double SHOULDER_RELOAD = 0.2;
     private static double aimDistance = MotionCurves.AIM_DEFAULT;
     private static long lastFrame;
 
@@ -79,38 +78,32 @@ public final class WeaponMotionDriver {
         if (mc.level == null || !(stack.getItem() instanceof WeaponItem weapon)) return true;
         long tick = mc.level.getGameTime();
         double now = tick + partial;
-        boolean motion = WeaponsClientConfig.WEAPON_MOTION.get();
+        boolean motion = WeaponsClientConfig.WEAPON_MOTION.get(), shoulder = WeaponItem.onShoulder(stack), left = side < 0;
+        MotionCurves.Figures figures = MotionCurves.figures(weapon.pattern().getPath()); // the class's kick and pace (D606, R9)
         // the turn that makes the weapon's own bore line meet the point under the crosshair, from its first-person display
-        double[] bore = FirstPersonFit.bore(weapon.pattern());
+        ItemTransform t = mc.getItemRenderer().getModel(stack, mc.level, player, 0).getTransforms().getTransform(left ? ItemDisplayContext.FIRST_PERSON_LEFT_HAND : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND);
+        double[] translation = {t.translation.x(), t.translation.y(), t.translation.z()}, rotation = {t.rotation.x(), t.rotation.y(), t.rotation.z()}, scale = {t.scale.x(), t.scale.y(), t.scale.z()};
+        double[] aim = {0, 0}, bore = FirstPersonFit.bore(weapon.pattern());
         if (bore != null) {
-            boolean left = side < 0;
-            ItemTransform t = mc.getItemRenderer().getModel(stack, mc.level, player, 0).getTransforms().getTransform(left ? ItemDisplayContext.FIRST_PERSON_LEFT_HAND : ItemDisplayContext.FIRST_PERSON_RIGHT_HAND);
-            double[] at = MotionCurves.placed(left, new double[]{t.translation.x(), t.translation.y(), t.translation.z()}, new double[]{t.rotation.x(), t.rotation.y(), t.rotation.z()},
-                    new double[]{t.scale.x(), t.scale.y(), t.scale.z()}, bore);
-            double[] turn = MotionCurves.aimAt(new double[]{side * MotionCurves.HAND_X, MotionCurves.HAND_Y, MotionCurves.HAND_Z}, at, WeaponItem.onShoulder(stack) ? Math.max(aimDistance, MotionCurves.SHOULDER_AIM_NEAREST) : aimDistance);
-            pose.mulPose(Axis.YP.rotationDegrees((float) turn[0]));
-            pose.mulPose(Axis.XP.rotationDegrees((float) turn[1]));
+            double[] at = MotionCurves.placed(left, translation, rotation, scale, bore);
+            aim = MotionCurves.aimAt(new double[]{side * MotionCurves.HAND_X, MotionCurves.HAND_Y, MotionCurves.HAND_Z}, at, shoulder ? Math.max(aimDistance, MotionCurves.SHOULDER_AIM_NEAREST) : aimDistance);
         }
+        // a shoulder weapon turns about its own middle, as on the confirmed page; a held one about the hand
+        double[] about = MotionCurves.turnsAbout(shoulder), pivot = about == null ? null : MotionCurves.placed(left, translation, rotation, scale, about);
         WeaponMotion.Moves moves = WeaponMotion.of(player.getId());
         int thisHand = hand == InteractionHand.MAIN_HAND ? MotionPacket.MAIN : MotionPacket.OFF;
-        double back = 0, rise = 0, dip = 0, roll = 0, drop = 0, tremble = 0;
-        if (moves != null && moves.hand == thisHand && motion) { // the shot before is still settling: the kick is the larger of the two
-            double k = Math.max(MotionCurves.kick((now - moves.fireAt) / 20.0, 1), MotionCurves.kick((now - moves.fireBefore) / 20.0, 1));
-            back = MotionCurves.KICK_BACK * k;
-            rise = MotionCurves.KICK_RISE * k;
+        boolean kicked = moves != null && moves.hand == thisHand && motion; // the shot before may still be settling: the kick is the larger of the two
+        boolean reloading = moves != null && moves.reloadAt >= 0 && Firing.reloading(stack, tick); // the held weapon itself is reloading
+        MotionCurves.Moves m = MotionCurves.moves(figures, shoulder, kicked, kicked ? (now - moves.fireAt) / 20.0 : Double.NaN, kicked ? (now - moves.fireBefore) / 20.0 : Double.NaN,
+                reloading ? (now - moves.reloadAt) / 20.0 : Double.NaN, reloading ? moves.reloadTicks / 20.0 : 0, Firing.locked(stack, tick), now / 20.0, motion);
+        for (MotionCurves.Step step : MotionCurves.steps(aim, m, side, pivot)) {
+            switch (step.kind()) {
+                case MotionCurves.Step.ABOUT_X -> pose.mulPose(Axis.XP.rotationDegrees((float) step.x()));
+                case MotionCurves.Step.ABOUT_Y -> pose.mulPose(Axis.YP.rotationDegrees((float) step.x()));
+                case MotionCurves.Step.ABOUT_Z -> pose.mulPose(Axis.ZP.rotationDegrees((float) step.x()));
+                default -> pose.translate((float) step.x(), (float) step.y(), (float) step.z());
+            }
         }
-        if (moves != null && moves.reloadAt >= 0 && Firing.reloading(stack, tick)) { // the held weapon itself is reloading
-            double e = MotionCurves.reload((now - moves.reloadAt) / 20.0, moves.reloadTicks / 20.0, 1) * (WeaponItem.onShoulder(stack) ? SHOULDER_RELOAD : 1);
-            dip = MotionCurves.RELOAD_DIP * e;
-            roll = MotionCurves.RELOAD_ROLL * e;
-            drop = MotionCurves.RELOAD_DROP * e;
-        }
-        if (Firing.locked(stack, tick)) tremble = 0.15 * 0.3 / 16 * Math.sin(now / 20.0 * 60); // part of the overheat, which always shows
-        double[] sway = motion ? MotionCurves.sway(now / 20.0, 1) : new double[]{0, 0};
-        pose.translate(tremble, -drop, back);
-        pose.mulPose(Axis.YP.rotationDegrees((float) (side * sway[0])));
-        pose.mulPose(Axis.XP.rotationDegrees((float) (rise - dip + sway[1])));
-        pose.mulPose(Axis.ZP.rotationDegrees((float) (side * roll)));
         return true;
     }
 }

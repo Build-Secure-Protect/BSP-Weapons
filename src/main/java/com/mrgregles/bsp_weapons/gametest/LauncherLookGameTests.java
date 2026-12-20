@@ -14,6 +14,7 @@ import com.mrgregles.bsp_weapons.parts.Rarity;
 import com.mrgregles.bsp_weapons.parts.WeaponSpec;
 import com.mrgregles.bsp_weapons.registry.ModItems;
 import com.mrgregles.bsp_weapons.weapon.Firing;
+import com.mrgregles.bsp_weapons.weapon.MotionCurves;
 import com.mrgregles.bsp_weapons.weapon.ShoulderFit;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -29,8 +30,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * WP-13d1, the Siege Launcher's look (D532 to D544): a model for each barrel shape and warhead, one the shoulder layer draws for
- * a player, the drum's pips and chambers and the rocket in the mouth following the rockets loaded, the strakes following the
+ * WP-13d1, the Siege Launcher's look (D532 to D544): a body for each barrel shape and warhead and a drum for each barrel, drawn by
+ * code so the drum turns (WP-14c, D607), the shoulder layer drawing it for a player, the drum's pips and chambers and the rocket in the mouth following the rockets loaded, the strakes following the
  * held trigger, the warhead's metal on the optic's tint, and the model placed on the shoulder, across the back and in first person.
  * What it looks like in a client is TESTING's.
  */
@@ -45,7 +46,7 @@ public class LauncherLookGameTests {
     }
 
     /** A launcher with the barrel, warhead, cell metal and warhead metal given. */
-    private static ItemStack launcher(String barrel, String warhead, String cellMetal, String warheadMetal) {
+    static ItemStack launcher(String barrel, String warhead, String cellMetal, String warheadMetal) {
         ResourceLocation iron = id("iron");
         return ModItems.weapon(LAUNCHER).of(new WeaponSpec(LAUNCHER, 1, List.of(new PartSpec(PartKind.BARREL, id(barrel), iron, Rarity.NORMAL),
                 new PartSpec(PartKind.CELL, id("magazine"), id(cellMetal), Rarity.NORMAL), new PartSpec(PartKind.GRIP, id("standard_grip"), iron, Rarity.NORMAL),
@@ -60,41 +61,28 @@ public class LauncherLookGameTests {
         }
     }
 
-    private static String name(int shape) {
-        return shape == 0 ? "siege_launcher" : "siege_launcher_" + shape;
+    private static String body(int shape) {
+        return "siege_launcher_body_" + shape;
+    }
+
+    private static String drum(int barrel) {
+        return "siege_launcher_drum_b" + barrel;
     }
 
     @GameTest(template = EMPTY, batch = "launcher_look")
-    public void a_model_for_each_barrel_and_warhead_and_one_the_shoulder_draws_for_a_player(GameTestHelper h) throws Exception {
-        JsonObject base = json("models/item/siege_launcher.json");
-        h.assertTrue(base != null && base.has("overrides"), "the launcher's own model, with its overrides");
-        Set<String> picks = new HashSet<>();
-        boolean shoulderedSeen = false;
-        int lastPlain = 0, lastShouldered = -1;
-        for (JsonElement e : base.getAsJsonArray("overrides")) {
-            JsonObject o = e.getAsJsonObject(), p = o.getAsJsonObject("predicate");
-            int shape = p.get("bsp_weapons:launcher").getAsInt();
-            boolean shouldered = p.has("bsp_weapons:shouldered");
-            String model = o.get("model").getAsString();
-            // the last match wins: every shouldered entry after every plain one, or a player's launcher would be drawn in the hand too
-            h.assertTrue(shouldered || !shoulderedSeen, "the plain entries first, then the shouldered: " + model);
-            shoulderedSeen |= shouldered;
-            // each predicate is "at least", so within each group the shapes rise, or a lower one listed later would win
-            h.assertTrue(shouldered ? shape > lastShouldered : shape > lastPlain, "the shapes rise within each group: " + model);
-            if (shouldered) lastShouldered = shape;
-            else lastPlain = shape;
-            h.assertTrue(model.equals("bsp_weapons:item/" + name(shape) + (shouldered ? "_shouldered" : "")), "each override picks its own model: " + model);
-            picks.add(shape + (shouldered ? "s" : ""));
-        }
-        Set<String> wanted = new HashSet<>();
-        for (int n = 1; n < 9; n++) wanted.add(String.valueOf(n));
-        for (int n = 0; n < 9; n++) wanted.add(n + "s");
-        h.assertTrue(picks.equals(wanted), "a model for each of nine shapes, and its shouldered one: " + picks);
-        for (int n = 0; n < 9; n++) {
-            JsonObject m = json("models/item/" + name(n) + ".json"), s = json("models/item/" + name(n) + "_shouldered.json");
-            h.assertTrue(m != null && s != null, "shape " + n + " has both models");
-            h.assertTrue(s.get("parent").getAsString().equals("bsp_weapons:item/" + name(n)) && s.getAsJsonObject("display").getAsJsonObject("thirdperson_righthand").getAsJsonArray("scale").get(0).getAsFloat() == 0,
-                    "the shouldered one is the same model drawing nothing in a third-person hand, where the shoulder layer draws it");
+    public void it_is_drawn_by_code_from_a_body_for_each_barrel_and_warhead_and_a_drum_for_each_barrel(GameTestHelper h) throws Exception {
+        JsonObject base = json("models/item/siege_launcher.json"), shouldered = json("models/item/siege_launcher_shouldered.json");
+        h.assertTrue(base != null && base.get("parent").getAsString().equals("builtin/entity") && base.has("display"), "the launcher's own model says it is drawn by code (D607), with its display");
+        JsonArray overrides = base.getAsJsonArray("overrides");
+        h.assertTrue(overrides.size() == 1 && overrides.get(0).getAsJsonObject().getAsJsonObject("predicate").get("bsp_weapons:shouldered").getAsInt() == 1
+                && overrides.get(0).getAsJsonObject().get("model").getAsString().equals("bsp_weapons:item/siege_launcher_shouldered"), "one override: a player's launcher, drawn by the shoulder layer");
+        h.assertTrue(shouldered.get("parent").getAsString().equals("bsp_weapons:item/siege_launcher") && shouldered.getAsJsonObject("display").getAsJsonObject("thirdperson_righthand").getAsJsonArray("scale").get(0).getAsFloat() == 0,
+                "the shouldered one draws nothing in a third-person hand, where the shoulder layer draws it");
+        for (int n = 1; n < 9; n++) h.assertTrue(json("models/item/siege_launcher_" + n + ".json") == null, "no whole model a shape is left over: " + n);
+        for (int n = 0; n < 9 + 3; n++) {
+            String name = n < 9 ? body(n) : drum(n - 9);
+            JsonObject m = json("models/item/" + name + ".json");
+            h.assertTrue(m != null && !m.getAsJsonArray("elements").isEmpty(), name + " is among the mod's files");
             for (JsonElement el : m.getAsJsonArray("elements")) {
                 JsonObject element = el.getAsJsonObject();
                 for (String end : new String[]{"from", "to"}) for (JsonElement c : element.getAsJsonArray(end)) h.assertTrue(c.getAsFloat() >= -16 && c.getAsFloat() <= 32, "inside a model's room: " + c);
@@ -102,6 +90,106 @@ public class LauncherLookGameTests {
                     JsonObject f = face.getValue().getAsJsonObject();
                     if (f.has("tintindex")) h.assertTrue(f.get("tintindex").getAsInt() >= 0 && f.get("tintindex").getAsInt() < WeaponItem.TINT_COUNT, "every tint is one the item colours: " + f.get("tintindex"));
                 }
+            }
+        }
+        // the drum carries its chambers and their lights; the pips stay on the body as a gauge (D609)
+        Set<Integer> drumTints = tints(json("models/item/" + drum(0) + ".json")), bodyTints = tints(json("models/item/" + body(0) + ".json"));
+        for (int k = 0; k < WeaponItem.DRUM; k++) {
+            h.assertTrue(drumTints.contains(WeaponItem.CHAMBER_TINT + k) && drumTints.contains(WeaponItem.CHAMBER_LIGHT_TINT + k) && !bodyTints.contains(WeaponItem.CHAMBER_TINT + k), "chamber " + k + " turns with the drum");
+            h.assertTrue(bodyTints.contains(WeaponItem.ROUND_TINT + k) && !drumTints.contains(WeaponItem.ROUND_TINT + k), "pip " + k + " stays on the body");
+        }
+        h.succeed();
+    }
+
+    private static Set<Integer> tints(JsonObject model) {
+        Set<Integer> out = new HashSet<>();
+        for (JsonElement el : model.getAsJsonArray("elements")) for (var face : el.getAsJsonObject().getAsJsonObject("faces").entrySet()) {
+            JsonObject f = face.getValue().getAsJsonObject();
+            if (f.has("tintindex")) out.add(f.get("tintindex").getAsInt());
+        }
+        return out;
+    }
+
+    /** Every element's eight corners in a model, the drum's turned {@code degrees} about {@code axis} (null for none). */
+    private static double[][][] cornersOf(JsonObject model, double[] axis, double degrees) {
+        JsonArray elements = model.getAsJsonArray("elements");
+        double[][][] out = new double[elements.size()][][];
+        for (int i = 0; i < out.length; i++) out[i] = corners(elements.get(i).getAsJsonObject(), axis, degrees);
+        return out;
+    }
+
+    /** An element's eight corners in the model's units, the drum's turned {@code degrees} about its axis. */
+    private static double[][] corners(JsonObject element, double[] axis, double degrees) {
+        JsonArray from = element.getAsJsonArray("from"), to = element.getAsJsonArray("to");
+        double[][] out = new double[8][];
+        double a = Math.toRadians(degrees), c = Math.cos(a), s = Math.sin(a);
+        for (int k = 0; k < 8; k++) {
+            double x = ((k & 1) == 0 ? from : to).get(0).getAsDouble(), y = ((k & 2) == 0 ? from : to).get(1).getAsDouble(), z = ((k & 4) == 0 ? from : to).get(2).getAsDouble();
+            if (degrees != 0) {
+                double dx = x - axis[0], dy = y - axis[1];
+                x = axis[0] + dx * c - dy * s;
+                y = axis[1] + dx * s + dy * c;
+            }
+            out[k] = new double[]{x, y, z};
+        }
+        return out;
+    }
+
+    @GameTest(template = EMPTY, batch = "launcher_look")
+    public void the_drum_turns_about_its_own_axis_and_never_meets_the_body_where_it_rests(GameTestHelper h) throws Exception {
+        for (int bar = 0; bar < 3; bar++) {
+            double[] axis = com.mrgregles.bsp_weapons.weapon.FirstPersonFit.launcherDrum(bar);
+            h.assertTrue(axis != null, "barrel shape " + bar + " has its drum's axis");
+            JsonObject d = json("models/item/" + drum(bar) + ".json");
+            // the axis is the middle of the drum's gold end ring, its rearmost layer
+            double rear = Double.MAX_VALUE;
+            for (JsonElement el : d.getAsJsonArray("elements")) rear = Math.min(rear, el.getAsJsonObject().getAsJsonArray("from").get(2).getAsDouble());
+            double[] lo = {Double.MAX_VALUE, Double.MAX_VALUE}, hi = {-Double.MAX_VALUE, -Double.MAX_VALUE};
+            double ring = Double.MAX_VALUE;
+            for (JsonElement el : d.getAsJsonArray("elements")) {
+                double z = el.getAsJsonObject().getAsJsonArray("from").get(2).getAsDouble();
+                if (z > rear + 1e-6) ring = Math.min(ring, z);
+            }
+            for (JsonElement el : d.getAsJsonArray("elements")) {
+                JsonObject e = el.getAsJsonObject();
+                if (Math.abs(e.getAsJsonArray("from").get(2).getAsDouble() - ring) > 1e-6) continue;
+                for (String end : new String[]{"from", "to"}) for (int i = 0; i < 2; i++) {
+                    double v = e.getAsJsonArray(end).get(i).getAsDouble();
+                    lo[i] = Math.min(lo[i], v);
+                    hi[i] = Math.max(hi[i], v);
+                }
+            }
+            h.assertTrue(Math.abs((lo[0] + hi[0]) / 2 - axis[0]) < 1e-3 && Math.abs((lo[1] + hi[1]) / 2 - axis[1]) < 1e-3, "barrel " + bar + ": the drum turns about its ring's middle: " + java.util.Arrays.toString(axis));
+            for (int war = 0; war < 3; war++) {
+                JsonObject b = json("models/item/" + body(bar * 3 + war) + ".json");
+                double unit = ShoulderFit.of(LAUNCHER).unit();
+                for (int quarter = 0; quarter < 4; quarter++) { // a quarter turn keeps every box square to the axes: the test is exact
+                    for (JsonElement de : d.getAsJsonArray("elements")) {
+                        double[] dlo = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE}, dhi = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+                        for (double[] p : corners(de.getAsJsonObject(), axis, quarter * 90)) for (int i = 0; i < 3; i++) { dlo[i] = Math.min(dlo[i], p[i]); dhi[i] = Math.max(dhi[i], p[i]); }
+                        for (JsonElement be : b.getAsJsonArray("elements")) {
+                            JsonArray f = be.getAsJsonObject().getAsJsonArray("from"), t = be.getAsJsonObject().getAsJsonArray("to");
+                            double overlap = Double.MAX_VALUE;
+                            for (int i = 0; i < 3; i++) overlap = Math.min(overlap, Math.min(dhi[i], t.get(i).getAsDouble()) - Math.max(dlo[i], f.get(i).getAsDouble()));
+                            h.assertTrue(overlap <= 1e-4, "barrel " + bar + ", warhead " + war + ": at a quarter turn (" + quarter * 90 + "°) the drum and the body share no room");
+                        }
+                    }
+                }
+                // between two rests a turned square's corner may graze its neighbour for a moment: each drum box swept right round
+                // its axis, against each body box beside it along the length, never reaches in more than about a voxel
+                double deepest = 0;
+                for (JsonElement de : d.getAsJsonArray("elements")) {
+                    double far = 0;
+                    for (double[] p : corners(de.getAsJsonObject(), axis, 0)) far = Math.max(far, Math.hypot(p[0] - axis[0], p[1] - axis[1]));
+                    JsonArray df = de.getAsJsonObject().getAsJsonArray("from"), dt = de.getAsJsonObject().getAsJsonArray("to");
+                    for (JsonElement be : b.getAsJsonArray("elements")) {
+                        JsonArray f = be.getAsJsonObject().getAsJsonArray("from"), t = be.getAsJsonObject().getAsJsonArray("to");
+                        if (t.get(2).getAsDouble() <= df.get(2).getAsDouble() + 1e-6 || f.get(2).getAsDouble() >= dt.get(2).getAsDouble() - 1e-6) continue;
+                        double cx = Math.max(f.get(0).getAsDouble(), Math.min(t.get(0).getAsDouble(), axis[0])), cy = Math.max(f.get(1).getAsDouble(), Math.min(t.get(1).getAsDouble(), axis[1]));
+                        deepest = Math.max(deepest, far - Math.hypot(cx - axis[0], cy - axis[1]));
+                    }
+                }
+                h.assertTrue(deepest <= 1.1 * unit, "barrel " + bar + ", warhead " + war + ": as it snaps round it grazes the body by about a voxel at most: " + deepest);
             }
         }
         h.succeed();
@@ -210,42 +298,65 @@ public class LauncherLookGameTests {
         JsonArray tl = json("models/item/siege_launcher.json").getAsJsonObject("display").getAsJsonObject("firstperson_lefthand").getAsJsonArray("translation");
         double leftX = -0.56 - tl.get(0).getAsFloat() / 16 - k * q[0] / 16;
         h.assertTrue(Math.abs(leftX + 0.49) < 0.01, "in the left hand by the left shoulder, further out: " + leftX);
-        // nothing of any of the nine models lies on the crosshair in first person, in either hand, whatever the barrel: every
-        // element placed as the game places it, any part of it ahead of the eye counted
-        // and with the turn that aims its bore at the crosshair's point (WP-14b), at the nearest a shoulder weapon aims and the farthest
+        // nothing of the launcher lies on the crosshair in first person, in either hand, whatever the barrel and warhead: every
+        // element of its body and of its drum (at rest and turned on its way round, D607) placed as the game places it, any part of
+        // it ahead of the eye counted; with the turn that aims its bore at the crosshair's point (WP-14b) at the nearest a shoulder
+        // weapon aims and the farthest; and so aimed, through its moves at its own figures (WP-14c): at the kick's height, through
+        // the reload's full dip and roll about its own middle, both at once, with the sway (and, but for the reload, the tremble) at its furthest
         double[] bore = com.mrgregles.bsp_weapons.weapon.FirstPersonFit.bore(LAUNCHER);
-        for (int n = 0; n < 9; n++) for (int hand = 0; hand < 2; hand++) for (double aimed : new double[]{Double.NaN, com.mrgregles.bsp_weapons.weapon.MotionCurves.SHOULDER_AIM_NEAREST, com.mrgregles.bsp_weapons.weapon.MotionCurves.AIM_FARTHEST}) {
+        MotionCurves.Figures figures = MotionCurves.figures("siege_launcher");
+        MotionCurves.Moves kick = MotionCurves.moves(figures, true, true, MotionCurves.KICK_UP * figures.pace(), Double.NaN, Double.NaN, 0, false, 0, false);
+        MotionCurves.Moves reload = MotionCurves.moves(figures, true, false, Double.NaN, Double.NaN, 1.75, 3.5, false, 0, false);
+        h.assertTrue(kick.back() > 0 && reload.dip() == MotionCurves.RELOAD_DIP && reload.roll() > 0, "the kick at its height and the reload at its deepest: " + kick + ", " + reload);
+        java.util.List<MotionCurves.Moves> poses = new java.util.ArrayList<>(List.of(MotionCurves.Moves.NONE, kick));
+        // the overheat's tremble goes with rest and the kick (the shot that locks it), never with a reload: a locked weapon
+        // refuses the trigger before a reload can begin, and a reloading one fires no shot that could lock it
+        double tremble = 0.15 * 0.3 / 16;
+        for (double[] sway : new double[][]{{0, 0}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}}) {
+            double sy = sway[0] * MotionCurves.SWAY_YAW, sp = sway[1] * MotionCurves.SWAY_PITCH;
+            for (double tr : new double[]{-tremble, tremble}) {
+                poses.add(new MotionCurves.Moves(0, 0, 0, 0, 0, tr, sy, sp));
+                poses.add(new MotionCurves.Moves(kick.back(), kick.rise(), 0, 0, 0, tr, sy, sp));
+            }
+            poses.add(new MotionCurves.Moves(0, 0, reload.dip(), reload.roll(), reload.drop(), 0, sy, sp));
+            poses.add(new MotionCurves.Moves(kick.back(), kick.rise(), reload.dip(), reload.roll(), reload.drop(), 0, sy, sp));
+        }
+        JsonObject displays = json("models/item/siege_launcher.json").getAsJsonObject("display");
+        double[][][][] bodies = new double[9][][][], drums = new double[3 * 8][][][];
+        for (int n = 0; n < 9; n++) bodies[n] = cornersOf(json("models/item/" + body(n) + ".json"), null, 0);
+        for (int bar = 0; bar < 3; bar++) for (int turn = 0; turn < 8; turn++) drums[bar * 8 + turn] = cornersOf(json("models/item/" + drum(bar) + ".json"), com.mrgregles.bsp_weapons.weapon.FirstPersonFit.launcherDrum(bar), turn * 45);
+        double nearestOfAll = 180;
+        for (int n = 0; n < 9; n++) for (int hand = 0; hand < 2; hand++) for (double aimed : new double[]{Double.NaN, MotionCurves.SHOULDER_AIM_NEAREST, MotionCurves.AIM_FARTHEST}) for (MotionCurves.Moves moved : poses) {
+            if (Double.isNaN(aimed) && moved != MotionCurves.Moves.NONE) continue; // unaimed (no bore read) it is only ever checked at rest, as WP-14b did
             boolean left = hand == 1;
-            JsonObject m = json("models/item/" + name(n) + ".json");
-            JsonObject d = m.getAsJsonObject("display").getAsJsonObject(left ? "firstperson_lefthand" : "firstperson_righthand");
+            int side = left ? -1 : 1;
+            JsonObject d = displays.getAsJsonObject(left ? "firstperson_lefthand" : "firstperson_righthand");
             JsonArray dt = d.getAsJsonArray("translation");
             float s = d.getAsJsonArray("scale").get(0).getAsFloat();
-            double baseX = left ? -0.56 : 0.56, tx = (left ? -1 : 1) * dt.get(0).getAsFloat() / 16;
-            double[] anchor = {baseX, -0.52, -0.72}, turn = {0, 0};
-            if (!Double.isNaN(aimed)) {
-                double[] boreAt = com.mrgregles.bsp_weapons.weapon.MotionCurves.placed(left, new double[]{dt.get(0).getAsDouble() / 16, dt.get(1).getAsDouble() / 16, dt.get(2).getAsDouble() / 16},
-                        new double[]{0, 180, 0}, new double[]{s, s, s}, bore);
-                turn = com.mrgregles.bsp_weapons.weapon.MotionCurves.aimAt(anchor, boreAt, aimed);
-            }
+            double[] tr = {dt.get(0).getAsDouble() / 16, dt.get(1).getAsDouble() / 16, dt.get(2).getAsDouble() / 16}, rot = {0, 180, 0}, sc = {s, s, s};
+            double[] anchor = {side * MotionCurves.HAND_X, MotionCurves.HAND_Y, MotionCurves.HAND_Z}, aim = {0, 0};
+            if (!Double.isNaN(aimed)) aim = MotionCurves.aimAt(anchor, MotionCurves.placed(left, tr, rot, sc, bore), aimed);
+            List<MotionCurves.Step> steps = MotionCurves.steps(aim, moved, side, MotionCurves.placed(left, tr, rot, sc, new double[]{8, 8, 8}));
+            String where = "shape " + n + (left ? ", left hand" : "") + (Double.isNaN(aimed) ? "" : ", aimed at " + aimed) + ", " + moved;
             double nearest = 180;
-            for (JsonElement el : m.getAsJsonArray("elements")) {
-                JsonArray from = el.getAsJsonObject().getAsJsonArray("from"), to = el.getAsJsonObject().getAsJsonArray("to");
-                double[] lo = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE}, hi = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
-                for (int c = 0; c < 8; c++) {
-                    double mx = ((c & 1) == 0 ? from : to).get(0).getAsDouble(), my = ((c & 2) == 0 ? from : to).get(1).getAsDouble(), mz = ((c & 4) == 0 ? from : to).get(2).getAsDouble();
-                    // the game's place, the model's translation, half a turn about y, the scale, about the model's middle
-                    double[] p = {baseX + tx - s * (mx - 8) / 16, -0.52 + dt.get(1).getAsFloat() / 16 + s * (my - 8) / 16, -0.72 + dt.get(2).getAsFloat() / 16 - s * (mz - 8) / 16};
-                    double[] tq = com.mrgregles.bsp_weapons.weapon.MotionCurves.turned(new double[]{p[0] - anchor[0], p[1] - anchor[1], p[2] - anchor[2]}, turn);
-                    p = new double[]{anchor[0] + tq[0], anchor[1] + tq[1], anchor[2] + tq[2]};
-                    for (int i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]); }
+            for (int part = 0; part < 1 + 8; part++) {
+                double[][][] elements = part == 0 ? bodies[n] : drums[(n / 3) * 8 + part - 1];
+                for (double[][] element : elements) {
+                    double[] lo = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE}, hi = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+                    for (double[] corner : element) {
+                        double[] w = MotionCurves.through(steps, MotionCurves.placed(left, tr, rot, sc, corner));
+                        for (int i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], anchor[i] + w[i]); hi[i] = Math.max(hi[i], anchor[i] + w[i]); }
+                    }
+                    if (lo[2] >= 0) continue; // wholly behind the eye; a box reaching past it counts for its part ahead
+                    h.assertTrue(!(lo[0] <= 0 && hi[0] >= 0 && lo[1] <= 0 && hi[1] >= 0), where + ": nothing on the crosshair");
+                    double cx = Math.max(lo[0], Math.min(hi[0], 0)), cy = Math.max(lo[1], Math.min(hi[1], 0));
+                    nearest = Math.min(nearest, Math.toDegrees(Math.atan2(Math.hypot(cx, cy), -lo[2])));
                 }
-                if (lo[2] >= 0) continue; // wholly behind the eye; a box reaching past it counts for its part ahead
-                h.assertTrue(!(lo[0] <= 0 && hi[0] >= 0 && lo[1] <= 0 && hi[1] >= 0), "shape " + n + (left ? ", left hand" : "") + (Double.isNaN(aimed) ? "" : ", aimed at " + aimed) + ": nothing on the crosshair");
-                double cx = Math.max(lo[0], Math.min(hi[0], 0)), cy = Math.max(lo[1], Math.min(hi[1], 0));
-                nearest = Math.min(nearest, Math.toDegrees(Math.atan2(Math.hypot(cx, cy), -lo[2])));
             }
-            h.assertTrue(nearest >= 2, "shape " + n + (left ? ", left hand" : "") + (Double.isNaN(aimed) ? "" : ", aimed at " + aimed) + ": the nearest of it at least two degrees off the crosshair: " + nearest);
+            h.assertTrue(nearest >= 2, where + ": the nearest of it at least two degrees off the crosshair: " + nearest);
+            nearestOfAll = Math.min(nearestOfAll, nearest);
         }
+        h.assertTrue(nearestOfAll < 3, "the check reaches the launcher at all (its nearest " + nearestOfAll + " degrees)");
         h.succeed();
     }
 }
