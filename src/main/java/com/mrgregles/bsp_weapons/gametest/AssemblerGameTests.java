@@ -46,7 +46,7 @@ public class AssemblerGameTests {
     }
 
     /** A handler filled for a Tetrium pistol on a Tier II core, with the engram and (optionally) a catalyst. */
-    private static ItemStackHandler filled(String catalyst) {
+    static ItemStackHandler filled(String catalyst) {
         ItemStackHandler inv = new ItemStackHandler(Assembly.SLOTS);
         inv.setStackInSlot(Assembly.ENGRAM, new ItemStack(ModItems.ENGRAMS.get(0).get()));
         inv.setStackInSlot(Assembly.CORE, ModItems.WEAPON_CORE.get().of(2));
@@ -143,9 +143,9 @@ public class AssemblerGameTests {
         WeaponSpec made = WeaponItem.specOf(inv.getStackInSlot(Assembly.OUTPUT));
         h.assertTrue(made.roll() == Rarity.EPIC || made.roll() == Rarity.S, "Illyrium rolls Epic or S: " + made.roll());
         // one catalyst is left from the pair: it pays for taking apart
-        String why = Assembly.cannotTakeApart(inv);
+        String why = Assembly.cannotTakeApart(inv, h.getLevel().getGameTime());
         h.assertTrue(why == null, "ready to take apart: " + why);
-        h.assertTrue(Assembly.takeApart(inv) == null, "taken apart");
+        h.assertTrue(Assembly.takeApart(inv, h.getLevel().getGameTime()) == null, "taken apart");
         h.assertTrue(inv.getStackInSlot(Assembly.OUTPUT).isEmpty(), "the weapon is gone");
         h.assertTrue(inv.getStackInSlot(Assembly.ROLL).isEmpty(), "the catalyst was spent");
         h.assertTrue(CoreItem.tierOf(inv.getStackInSlot(Assembly.CORE)) == 2 && inv.getStackInSlot(Assembly.CORE).getItem() instanceof CoreItem, "the Tier II core is back");
@@ -155,12 +155,12 @@ public class AssemblerGameTests {
         // and without a catalyst, nothing happens
         ItemStackHandler again = filled(null);
         Assembly.assemble(again, RandomSource.create(5));
-        h.assertTrue(Assembly.cannotTakeApart(again) != null && Assembly.cannotTakeApart(again).contains("catalyst"), "taking apart asks for a catalyst (D53)");
-        h.assertTrue(Assembly.takeApart(again) != null && !again.getStackInSlot(Assembly.OUTPUT).isEmpty(), "the weapon stays");
+        h.assertTrue(Assembly.cannotTakeApart(again, h.getLevel().getGameTime()) != null && Assembly.cannotTakeApart(again, h.getLevel().getGameTime()).contains("catalyst"), "taking apart asks for a catalyst (D53)");
+        h.assertTrue(Assembly.takeApart(again, h.getLevel().getGameTime()) != null && !again.getStackInSlot(Assembly.OUTPUT).isEmpty(), "the weapon stays");
         // nor while a slot it needs is occupied
         again.setStackInSlot(Assembly.ROLL, new ItemStack(ModItems.CATALYST_ITEMS.get(0).get()));
         again.setStackInSlot(Assembly.CORE, ModItems.WEAPON_CORE.get().of(1));
-        h.assertTrue(Assembly.cannotTakeApart(again).contains("core slot"), "a full core slot blocks it");
+        h.assertTrue(Assembly.cannotTakeApart(again, h.getLevel().getGameTime()).contains("core slot"), "a full core slot blocks it");
         h.succeed();
     }
 
@@ -195,7 +195,7 @@ public class AssemblerGameTests {
     }
 
     @GameTest(template = EMPTY, batch = "assembler")
-    public void audit_take_apart_refuses_a_weapon_the_server_would_not_make_and_the_output_slot_takes_nothing(GameTestHelper h) {
+    public void audit_take_apart_refuses_a_weapon_the_server_would_not_make_and_the_output_slot_takes_a_weapon(GameTestHelper h) {
         ItemStackHandler inv = filled("lapis_catalyst");
         Assembly.assemble(inv, RandomSource.create(7));
         // a forged weapon: a Tier V core and an unknown material, in the output slot
@@ -203,15 +203,15 @@ public class AssemblerGameTests {
         inv.setStackInSlot(Assembly.OUTPUT, ModItems.weapon(id("laser_pistol")).of(forged));
         inv.setStackInSlot(Assembly.CORE, ItemStack.EMPTY);
         for (PartKind k : List.of(PartKind.BARREL, PartKind.CELL, PartKind.GRIP, PartKind.OPTIC)) inv.setStackInSlot(Assembly.slotFor(k), ItemStack.EMPTY);
-        String why = Assembly.cannotTakeApart(inv);
+        String why = Assembly.cannotTakeApart(inv, h.getLevel().getGameTime());
         h.assertTrue(why != null && why.contains("not one this server would make"), "a forged weapon is refused: " + why);
-        h.assertTrue(Assembly.takeApart(inv) != null && inv.getStackInSlot(Assembly.CORE).isEmpty(), "and nothing comes out of it");
-        // the output slot of the menu takes no weapon from a player
+        h.assertTrue(Assembly.takeApart(inv, h.getLevel().getGameTime()) != null && inv.getStackInSlot(Assembly.CORE).isEmpty(), "and nothing comes out of it");
+        // the output slot of the menu takes a weapon from a player, to take it apart (D620); see TakeApartGameTests
         BlockPos at = new BlockPos(3, 2, 12);
         WeaponAssemblerBlock.placeMachine(h.getLevel(), h.absolutePos(at), Direction.SOUTH);
         WeaponAssemblerBlockEntity be = (WeaponAssemblerBlockEntity) h.getBlockEntity(at);
         var menu = new com.mrgregles.bsp_weapons.assembler.WeaponAssemblerMenu(1, TestPlayers.mockServerPlayer(h).getInventory(), be);
-        h.assertTrue(!menu.slots.get(Assembly.OUTPUT).mayPlace(inv.getStackInSlot(Assembly.OUTPUT)), "the WEAPON slot refuses a weapon put in by hand");
+        h.assertTrue(menu.slots.get(Assembly.OUTPUT).mayPlace(inv.getStackInSlot(Assembly.OUTPUT)) && !menu.slots.get(Assembly.OUTPUT).mayPlace(ModItems.WEAPON_CORE.get().of(1)), "the WEAPON slot takes a weapon put in by hand, and nothing else");
         h.assertTrue(menu.slots.get(Assembly.CORE).mayPlace(ModItems.WEAPON_CORE.get().of(1)) && !menu.slots.get(Assembly.CORE).mayPlace(new ItemStack(ModItems.ENERGY_ROUND.get())), "the CORE slot takes cores only");
         h.getLevel().destroyBlock(h.absolutePos(at), false);
         h.succeed();
@@ -231,7 +231,7 @@ public class AssemblerGameTests {
         ItemStackHandler made = filled("illyrium_catalyst");
         Assembly.assemble(made, RandomSource.create(4));
         for (int i = 0; i < Assembly.SLOTS; i++) apart.items().setStackInSlot(i, made.getStackInSlot(i).copy());
-        h.assertTrue(Assembly.cannotTakeApart(apart.items()) == null && !apart.working(), "the second is ready to take apart: " + Assembly.cannotTakeApart(apart.items()));
+        h.assertTrue(Assembly.cannotTakeApart(apart.items(), h.getLevel().getGameTime()) == null && !apart.working(), "the second is ready to take apart: " + Assembly.cannotTakeApart(apart.items(), h.getLevel().getGameTime()));
 
         var menu = new com.mrgregles.bsp_weapons.assembler.WeaponAssemblerMenu(1, TestPlayers.mockServerPlayer(h).getInventory(), be);
         h.assertTrue(!menu.stopped() && slot(menu) == 0 && Assembly.cannotAssemble(be.items()) == null, "running, and ready to assemble");

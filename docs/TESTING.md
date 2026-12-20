@@ -1473,3 +1473,25 @@ Each fails with its rule taken out. Untested headless (client only):
 - [ ] Sleep and glide with a rifle: it is simply held, the arms not raised.
 - [ ] Open the scope and hit at once: the marker is centred on the crosshair, then on the aim dot.
 - [ ] An item display entity showing a launcher as held in a hand: its drum does not follow yours.
+
+## 2026-12-20: taking apart a used weapon, the slot (WP-15a, unreleased)
+
+Headless: 330 required GameTests in all; `TakeApartGameTests` (four), and the Assembler's audit test turned round:
+- the WEAPON slot takes a weapon put in by hand or shift-clicked, nothing else, one at a time;
+- no item handler on any side of the machine;
+- a weapon put in by hand is taken apart by the machine;
+- held back while overheat-locked or reloading, and taken apart once it settles;
+- a lock stamped by a clock far ahead holds it back no longer than its own lock;
+- a used weapon (heat, a last shot, wear) with nothing pending is taken apart;
+- the machine refuses a locked weapon by the world's clock, its arms still, and takes apart one whose lock ended a tick ago;
+- a weapon put in with a lock stamped by a clock far ahead has it brought back to its own length as it goes in.
+
+Each fails with its rule taken out. Untested headless: the screen's status line and the key lighting as the weapon settles.
+
+- [ ] Put a used weapon from your inventory in the Assembler's WEAPON slot, by hand and by shift-click: it goes in; a Core or a part does not go there.
+- [ ] With a catalyst in the roll slot, TAKE APART: the arms work, the Core and parts come back, loaded rounds drop out; the roll is lost.
+- [ ] Fire a weapon until it overheats and put it in at once: the status line says it is locked from overheating and TAKE APART stays grey; as it cools the key lights by itself.
+- [ ] Empty a magazine weapon with rounds carried so it starts reloading, put it in: the status line says it is reloading, until the reload ends.
+- [ ] A hopper or pipe against the machine takes nothing out of the WEAPON slot and puts nothing in.
+- [ ] With a barrel left in its slot, or no catalyst, put a weapon in: the status line says why TAKE APART is grey.
+- [ ] A weapon that overheated on another server (InventorySync) and was never fired here: in the WEAPON slot it is held back no longer than its own lock, then the key lights.

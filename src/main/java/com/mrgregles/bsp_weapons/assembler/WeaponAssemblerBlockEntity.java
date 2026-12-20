@@ -39,6 +39,9 @@ public class WeaponAssemblerBlockEntity extends BlockEntity implements MenuProvi
     private final ItemStackHandler items = new ItemStackHandler(Assembly.SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
+            // a weapon put in carrying stamps from a clock far ahead (another world's) is brought back at once, as a shot would,
+            // so the screen and TAKE APART agree on how long it is held back (D621)
+            if (slot == Assembly.OUTPUT && level != null && !level.isClientSide) com.mrgregles.bsp_weapons.weapon.Firing.settleClock(getStackInSlot(slot), level.getGameTime());
             setChanged();
             if (slot != Assembly.ROLL) sync(); // the dome and the hologram show the slots; the catalyst is nobody's business
         }
@@ -84,7 +87,7 @@ public class WeaponAssemblerBlockEntity extends BlockEntity implements MenuProvi
         if (com.mrgregles.bsp_weapons.machine.EmpStops.stopped(level, worldPosition)) return Assembly.STOPPED; // an EMP's stop holds the arms (D511)
         if (working()) return Assembly.BUSY;
         ItemStack before = items.getStackInSlot(Assembly.OUTPUT).copy();
-        String why = action == Assembly.OP_ASSEMBLE ? Assembly.assemble(items, random) : Assembly.takeApart(items);
+        String why = action == Assembly.OP_ASSEMBLE ? Assembly.assemble(items, random) : Assembly.takeApart(items, level == null ? 0 : level.getGameTime());
         if (why != null || level == null) return why;
         if (action == Assembly.OP_TAKE_APART) {
             ItemStack rounds = Assembly.loadedRounds(before);

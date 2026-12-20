@@ -33,6 +33,8 @@ public final class Assembly {
     public static final int OP_ASSEMBLE = 0, OP_TAKE_APART = 1;
     /** What a click gets while the arms are still at work on the last operation. */
     public static final String BUSY = "The arms are at work.";
+    /** Why a weapon is not taken apart while it is overheat-locked or reloading (D621): once it settles it is. */
+    public static final String LOCKED = "It is locked from overheating: take it apart once it cools.", RELOADING = "It is reloading: take it apart once the reload ends.";
     /** Why nothing is done while an EMP has the machine stopped (D511). */
     public static final String STOPPED = "Stopped by an EMP.";
     public static final int ENGRAM = 0, CORE = 1, FIRST_PART = 2, ROLL = 6, OUTPUT = 7, STOCK = 8, SLOTS = 9;
@@ -132,12 +134,14 @@ public final class Assembly {
         return null;
     }
 
-    /** Why the weapon in the output cannot be taken apart right now, or null. */
+    /** Why the weapon in the output cannot be taken apart at game time {@code now}, or null. */
     @Nullable
-    public static String cannotTakeApart(IItemHandlerModifiable inv) {
+    public static String cannotTakeApart(IItemHandlerModifiable inv, long now) {
         WeaponSpec spec = WeaponItem.specOf(inv.getStackInSlot(OUTPUT));
         if (spec == null) return "Put a weapon in the output slot to take it apart.";
         if (!Validation.isValid(spec) || ModItems.weapon(spec.pattern()) != inv.getStackInSlot(OUTPUT).getItem()) return "That weapon is not one this server would make.";
+        String settling = settling(inv.getStackInSlot(OUTPUT), now);
+        if (settling != null) return settling;
         for (PartSpec p : spec.parts()) if (ModItems.part(p.type()) == null) return "No part item exists for '" + p.type() + "'.";
         if (CatalystItem.catalystOf(inv.getStackInSlot(ROLL)) == null) return "Taking apart costs a catalyst: put one in the roll slot.";
         if (!inv.getStackInSlot(CORE).isEmpty()) return "Empty the core slot first.";
@@ -145,10 +149,23 @@ public final class Assembly {
         return null;
     }
 
-    /** Takes the weapon apart: the catalyst is used, the core and parts come back with their own rolls, the weapon's roll is lost (D53). The machine gives back the rounds that were loaded ({@link #loadedRounds}). */
+    /**
+     * Why a weapon is held back from being taken apart at game time {@code now}: overheat-locked or reloading (D621), or null.
+     * A weapon from a world whose clock ran far ahead says so only for as long as its own lock or a reload could last
+     * ({@code Firing.settleClock}), as it would when fired.
+     */
     @Nullable
-    public static String takeApart(IItemHandlerModifiable inv) {
-        String why = cannotTakeApart(inv);
+    public static String settling(ItemStack weapon, long now) {
+        if (com.mrgregles.bsp_weapons.weapon.Firing.locked(weapon, now)) return LOCKED;
+        if (com.mrgregles.bsp_weapons.weapon.Firing.reloading(weapon, now)) return RELOADING;
+        return null;
+    }
+
+    /** Takes the weapon apart at game time {@code now}: the catalyst is used, the core and parts come back with their own rolls, the weapon's roll is lost (D53). The machine gives back the rounds that were loaded ({@link #loadedRounds}). */
+    @Nullable
+    public static String takeApart(IItemHandlerModifiable inv, long now) {
+        com.mrgregles.bsp_weapons.weapon.Firing.settleClock(inv.getStackInSlot(OUTPUT), now); // a stamp from a clock far ahead is brought back, as a shot would
+        String why = cannotTakeApart(inv, now);
         if (why != null) return why;
         WeaponSpec spec = WeaponItem.specOf(inv.getStackInSlot(OUTPUT));
         inv.getStackInSlot(ROLL).shrink(1);
@@ -179,7 +196,7 @@ public final class Assembly {
         return takes(inv, PartKind.STOCK) || !inv.getStackInSlot(STOCK).isEmpty();
     }
 
-    /** Whether a stack may go in a slot (the menu's rule and the hopper's, later). */
+    /** Whether a stack may go in a slot by hand, the menu's rule. No hopper or pipe reaches any slot (D620): a weapon in the output is put there by a player or made there. */
     public static boolean fits(int slot, ItemStack stack) {
         if (slot == ENGRAM) return stack.getItem() instanceof EngramItem;
         if (slot == CORE) return stack.getItem() instanceof CoreItem;

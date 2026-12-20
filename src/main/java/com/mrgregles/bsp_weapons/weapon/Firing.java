@@ -147,6 +147,11 @@ public final class Firing {
         return t == null ? 0 : Math.max(0, Math.min(20 * 60, t.getLong(RELOAD_FOR))) / 20.0;
     }
 
+    /** Brings a weapon's stamps from a clock far ahead back within their own windows at {@code now}, as a shot does: a lock lasts at most its own length from now, a reload a minute. */
+    public static void settleClock(ItemStack stack, long now) {
+        if (stack.getItem() instanceof com.mrgregles.bsp_weapons.item.WeaponItem && stack.getTag() != null) normalise(stack, stack.getTag(), now);
+    }
+
     public static boolean locked(ItemStack stack, long now) {
         CompoundTag t = stack.getTag();
         return t != null && t.getLong(LOCKED_UNTIL) > now;

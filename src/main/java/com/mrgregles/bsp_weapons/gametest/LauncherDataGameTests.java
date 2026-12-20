@@ -211,7 +211,7 @@ public class LauncherDataGameTests {
         WeaponSpec spec = WeaponItem.specOf(made);
         h.assertTrue(made.is(ModItems.weapon(LAUNCHER)) && spec != null && spec.part(PartKind.WARHEAD) != null && spec.part(PartKind.WARHEAD).type().equals(id("breacher_warhead")) && inv.getStackInSlot(opticSlot).isEmpty(), "a Siege Launcher with its Breacher warhead; the slot is used");
         for (var c : ModItems.CATALYST_ITEMS) if (c.getId().getPath().equals("lapis_catalyst")) inv.setStackInSlot(Assembly.ROLL, new ItemStack(c.get()));
-        h.assertTrue(Assembly.takeApart(inv) == null, "it is taken apart: " + Assembly.cannotTakeApart(inv));
+        h.assertTrue(Assembly.takeApart(inv, h.getLevel().getGameTime()) == null, "it is taken apart: " + Assembly.cannotTakeApart(inv, h.getLevel().getGameTime()));
         PartSpec back = PartItem.specOf(inv.getStackInSlot(opticSlot));
         h.assertTrue(back != null && back.kind() == PartKind.WARHEAD && back.type().equals(id("breacher_warhead")), "the warhead comes back to the optic's slot");
         h.succeed();

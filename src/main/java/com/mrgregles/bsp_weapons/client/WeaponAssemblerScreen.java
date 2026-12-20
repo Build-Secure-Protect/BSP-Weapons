@@ -89,15 +89,20 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
     }
 
     private boolean wasBusy, wasStopped, planOpen;
+    private String wasSettling;
     private PlanTab plan;
     private static final int TAB_Y = 4, TAB_W = 40, TAB_H = 12;
 
     /** Recomputes the sheet, the status line, the odds and the bar strings when a slot's item, count or tag object changes. */
     private void refresh() {
         boolean busy = menu.blockEntity().working(), stopped = menu.stopped();
-        boolean changed = first || busy != wasBusy || stopped != wasStopped;
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        long now = level == null ? 0 : level.getGameTime();
+        String settling = Assembly.settling(items.getStackInSlot(Assembly.OUTPUT), now); // the weapon in the output cools or reloads: the key lights as it settles
+        boolean changed = first || busy != wasBusy || stopped != wasStopped || !java.util.Objects.equals(settling, wasSettling);
         wasBusy = busy;
         wasStopped = stopped;
+        wasSettling = settling;
         for (int i = 0; i < Assembly.SLOTS; i++) {
             ItemStack s = items.getStackInSlot(i);
             if (s.getItem() != lastItems[i] || s.getCount() != lastCounts[i] || s.getTag() != lastTags[i]) {
@@ -123,7 +128,9 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
             odds = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".assembler.odds", pct(c, Rarity.NORMAL, total), pct(c, Rarity.RARE, total), pct(c, Rarity.EPIC, total), pct(c, Rarity.S, total)), STATUS_W);
         }
         canAssemble = status.isEmpty() && !sheetFromOutput && items.getStackInSlot(Assembly.OUTPUT).isEmpty();
-        canTake = Assembly.cannotTakeApart(items) == null;
+        String whyNotTake = Assembly.cannotTakeApart(items, now);
+        canTake = whyNotTake == null;
+        if (out != null && whyNotTake != null) status = Text.cut(font, whyNotTake, STATUS_W); // why a weapon in the output is not taken apart: it settles (D621), or a slot or the catalyst
         if (busy) { // the arms are at work on the last operation: both keys wait
             status = Text.cut(font, Assembly.BUSY, STATUS_W);
             canAssemble = false;

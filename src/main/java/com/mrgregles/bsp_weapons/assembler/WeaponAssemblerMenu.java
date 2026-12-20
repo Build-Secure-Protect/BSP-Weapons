@@ -43,7 +43,7 @@ public class WeaponAssemblerMenu extends AbstractContainerMenu {
             addSlot(new SlotItemHandler(items, i, SLOT_XY[i][0] + 1, SLOT_XY[i][1] + 1) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return slot != Assembly.OUTPUT && Assembly.fits(slot, stack) && (slot != Assembly.STOCK || Assembly.takes(items, PartKind.STOCK));
+                    return Assembly.fits(slot, stack) && (slot != Assembly.STOCK || Assembly.takes(items, PartKind.STOCK)); // the output takes a player's weapon, to take it apart (D620)
                 }
 
                 @Override
