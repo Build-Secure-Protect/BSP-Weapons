@@ -82,7 +82,7 @@ public class PulseGameTests {
         for (double bad : new double[]{0, 601, Double.NaN}) h.assertTrue(throwsOn(() -> new Pattern.Overheat(bad, 200, 15)), "a cooling of " + bad + " is refused");
         h.assertTrue(throwsOn(() -> new Pattern.Overheat(80, 0, 15)) && throwsOn(() -> new Pattern.Overheat(80, Pattern.Overheat.MAX_LOCK_TICKS + 1, 15)) && throwsOn(() -> new Pattern.Overheat(80, 200, -1)), "a lock or a wear out of bounds is refused");
 
-        h.assertTrue(WeaponsNetwork.PROTOCOL.equals("9"), "the packet changed, so the protocol did");
+        h.assertTrue(WeaponsNetwork.PROTOCOL.equals("10"), "the packet changed, so the protocol did");
         Map<ResourceLocation, Pattern> patterns = new HashMap<>(WeaponData.patterns());
         patterns.put(emp.id(), emp);
         WeaponDataPacket current = WeaponDataPacket.current();

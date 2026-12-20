@@ -52,6 +52,8 @@ public class BlastGameTests {
     private static final Set<UUID> SPARE_ENTITIES = ConcurrentHashMap.newKeySet();
     /** Blocks another mod refuses the breaking of; and the explosions heard as game events. */
     private static final Set<BlockPos> REFUSE_BREAK = ConcurrentHashMap.newKeySet(), HEARD = ConcurrentHashMap.newKeySet();
+    /** Rockets whose own blast, as another mod might, sets them off again while it goes off. */
+    private static final Set<UUID> REBURST = ConcurrentHashMap.newKeySet();
 
     static {
         MinecraftForge.EVENT_BUS.addListener((ExplosionEvent.Start e) -> {
@@ -64,6 +66,7 @@ public class BlastGameTests {
             if (e.getVanillaEvent() == net.minecraft.world.level.gameevent.GameEvent.EXPLODE) HEARD.add(BlockPos.containing(e.getEventPosition()));
         });
         MinecraftForge.EVENT_BUS.addListener((ExplosionEvent.Detonate e) -> {
+            if (e.getExplosion().getExploder() instanceof RocketEntity r && REBURST.remove(r.getUUID())) r.burst(r.position()); // once, so a rocket that did burst twice is counted, not looped on
             e.getAffectedBlocks().removeIf(SPARE_BLOCKS::contains);
             e.getAffectedEntities().removeIf(x -> SPARE_ENTITIES.contains(x.getUUID()));
         });
@@ -433,6 +436,54 @@ public class BlastGameTests {
                     items(h).forEach(Entity::discard);
                 }
             }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "launcher_blast", timeoutTicks = 200)
+    public void a_blast_that_goes_off_is_shown_where_it_burst_and_one_stopped_or_none_is_not(GameTestHelper h) {
+        // what the look carries, kept within its bounds whatever is sent
+        com.mrgregles.bsp_weapons.network.BlastPacket wild = new com.mrgregles.bsp_weapons.network.BlastPacket(new Vec3(1.5, 2.5, 3.5), 99f, 7);
+        net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        wild.encode(buf);
+        com.mrgregles.bsp_weapons.network.BlastPacket read = com.mrgregles.bsp_weapons.network.BlastPacket.decode(buf);
+        h.assertTrue(read.at().equals(new Vec3(1.5, 2.5, 3.5)) && read.radius() == 8f && read.warhead() == 2, "its place whole, its reach and warhead within their bounds: " + read);
+        h.assertTrue(new com.mrgregles.bsp_weapons.network.BlastPacket(Vec3.ZERO, Float.NaN, -3).radius() == 0, "a reach that is no number is none");
+        TestGround.whenRunning(h, () -> {
+            ServerLevel level = h.getLevel();
+            BlockPos a = new BlockPos(14, 6, 6), b = new BlockPos(14, 6, 18), c = new BlockPos(14, 6, 12);
+            for (BlockPos w : List.of(a, b, c)) h.setBlock(w, Blocks.STONE);
+            STOP_AT.add(h.absolutePos(b)); // where b's rocket bursts, such blasts are forbidden
+            ServerPlayer p = player(h, new Vec3(2.5, 2, 22.5), GameType.ADVENTURE); // breaks nothing of the test's
+            List<com.mrgregles.bsp_weapons.network.BlastPacket> sent = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+            var before = com.mrgregles.bsp_weapons.network.BlastPacket.SENT;
+            com.mrgregles.bsp_weapons.network.BlastPacket.SENT = x -> { sent.add(x); before.accept(x); };
+            List<RocketEntity> rockets = new java.util.ArrayList<>();
+            for (BlockPos w : List.of(a, b, c)) {
+                RocketEntity r = new RocketEntity(level, p, 16, 40, 0x19D3B0, w == c ? 0 : 4).look(0xFFFFFF, 0xFFFFFF, 2);
+                Vec3 from = h.absoluteVec(new Vec3(8.5, 6.5, w.getZ() + 0.5));
+                r.setPos(from.x, from.y, from.z);
+                r.fly(new Vec3(1, 0, 0));
+                level.addFreshEntity(r);
+                rockets.add(r);
+            }
+            REBURST.add(rockets.get(0).getUUID()); // the first, as its blast goes off, is set off again: it bursts once all the same
+            h.startSequence().thenWaitUntil(() -> h.assertTrue(rockets.stream().allMatch(RocketEntity::isRemoved), "the three rockets have burst")).thenExecute(guarded(() -> {
+                try {
+                    AABB here = new AABB(h.absolutePos(BlockPos.ZERO), h.absolutePos(new BlockPos(24, 10, 24)));
+                    List<com.mrgregles.bsp_weapons.network.BlastPacket> mine = sent.stream().filter(x -> here.contains(x.at())).toList();
+                    h.assertTrue(mine.size() == 1, "one blast's look is sent, once, not the stopped one's or the one with no blast: " + mine.size());
+                    h.assertTrue(mine.get(0).at().distanceTo(rockets.get(0).burstAt()) < 0.11 && mine.get(0).at().x < rockets.get(0).burstAt().x && mine.get(0).radius() == 4f && mine.get(0).warhead() == 2,
+                            "where it burst, a tenth of a block back off the face it met, with its reach and warhead: " + mine.get(0));
+                    h.assertTrue(rockets.get(2).burstAt() != null, "the one with no blast did burst too");
+                    h.assertTrue(rockets.get(1).blast() != null && rockets.get(1).blast().stopped(), "the stopped one did burst, and was stopped");
+                } finally {
+                    com.mrgregles.bsp_weapons.network.BlastPacket.SENT = before;
+                    rockets.forEach(r -> REBURST.remove(r.getUUID()));
+                    STOP_AT.remove(h.absolutePos(b));
+                    p.discard();
+                    for (BlockPos w : List.of(a, b, c)) h.setBlock(w, Blocks.AIR);
+                }
+            })).thenSucceed();
         });
     }
 }

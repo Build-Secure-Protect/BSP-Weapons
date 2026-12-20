@@ -30,6 +30,8 @@ public final class ClientSetup {
         modBus.addListener(GrenadeItemRenderer::registerModels);
         modBus.addListener(RocketRenderer::registerModels);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(RocketRenderer::onRenderLevel);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(BlastLook::onRenderLevel);
+        com.mrgregles.bsp_weapons.network.BlastPacket.SHOWN = BlastLook::show;
         modBus.addListener(GrenadeItemRenderer::modelsBaked);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(GrenadeArc::onRenderLevel);
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
@@ -61,7 +63,7 @@ public final class ClientSetup {
             charged = full;
         });
         ScopeClient.CHARGE = () -> { var player = net.minecraft.client.Minecraft.getInstance().player; return player == null ? 0 : WeaponItem.chargeShare(player); };
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> { PlanTab.forget(); com.mrgregles.bsp_weapons.weapon.BackCarry.forget(); });
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> { PlanTab.forget(); com.mrgregles.bsp_weapons.weapon.BackCarry.forget(); BlastLook.forget(); });
         // the Siege Launcher's weight slows the walk (D536, D537) but does not narrow the view, as a slower walk otherwise does
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ComputeFovModifierEvent e) -> {
             var speed = e.getPlayer().getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);

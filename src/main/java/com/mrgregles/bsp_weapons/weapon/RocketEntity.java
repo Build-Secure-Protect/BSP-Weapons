@@ -246,14 +246,22 @@ public class RocketEntity extends LaserBoltEntity implements net.minecraftforge.
         return blast;
     }
 
-    /** It bursts here, once, and its blast goes off as its shooter's (D522 to D528). */
+    /**
+     * It bursts here, once, and its blast goes off as its shooter's (D522 to D528); the players near are sent the blast's look
+     * (D548). A blast stopped where it goes off, or none at all, shows only the ring of motes every shot ends with.
+     */
     public void burst(Vec3 at) {
-        if (level().isClientSide || isRemoved()) return;
+        if (level().isClientSide || isRemoved() || burstAt != null) return; // once: not again from anything its own blast sets off
         setPos(at.x, at.y, at.z);
         burstAt = at;
-        level().broadcastEntityEvent(this, (byte) 3);
+        if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
+            blast = Blast.detonate(sl, at, radius, this, shooter(), damage(), blockDamage());
+            // its look a little back along its course, off the face of whatever it met, so the onlookers' ground is found in front of it
+            Vec3 seen = course == null || course.lengthSqr() < 1e-9 ? at : at.subtract(course.normalize().scale(0.1));
+            if (radius > 0 && !blast.stopped()) com.mrgregles.bsp_weapons.network.BlastPacket.send(sl, seen, radius, warhead);
+            else level().broadcastEntityEvent(this, (byte) 3); // sent while it is still here to be told of
+        }
         discard();
-        if (level() instanceof net.minecraft.server.level.ServerLevel sl) blast = Blast.detonate(sl, at, radius, this, shooter(), damage(), blockDamage());
     }
 
     /** Drawn as far as it can fly while its shooter guides it: the game would stop drawing so small a thing at nineteen blocks. */

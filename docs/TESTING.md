@@ -1323,3 +1323,14 @@ Headless: 289 required GameTests in all; `RocketGameTests` adds one: a fired roc
 - [ ] Fire, let go, press again while the first rocket still flies: no beam for that rocket.
 - [ ] Watch a rocket fly out to 100 blocks: drawn all the way; its trail shows within 32 blocks of you, not beyond.
 - [ ] Fire, then double-tap the use button quickly: the beam goes when the server lets the rocket go, and the second rocket's beam shows only while it is guided.
+
+## 2026-12-20: the Siege Launcher's blast, seen (unreleased)
+
+Headless: 290 required GameTests in all; `BlastGameTests` adds one: the look's packet keeping its reach and warhead within bounds, and of three rockets (one whose blast goes off, one whose blast is stopped where it goes off, one with no blast) only the first sending its look, once though its blast sets it off again, a tenth of a block back off the face it met, with its reach and warhead; `PulseGameTests` expects protocol 10. It fails without the look sent, with it sent for a stopped blast, without the bounds, and without the once. Only the hook is tried: the packet's delivery to players within 128 blocks needs a client. Everything the look draws is the client's and is not seen headless.
+
+- [ ] Fire at a wall from each side (north, south, east, west): a flash and gold and white cubes burst out about as far as the Blast radius, smoke rolls up, bits of the ground fly up and out, and a gold ring on the ground in front of the wall at the radius fades in about a second and a half; broken blocks pop out as items. With Particles on Decreased, about half as much; on Minimal, a tenth, and the flash.
+- [ ] Watch a friend's blast from 60 blocks and from 120 (with a view distance of 8 chunks or more): you see it; from 140 you do not. Beyond your view distance its ring may hang in the air.
+- [ ] Fire with a Frag (more sparks) and a Breacher (more debris), and at an S roll (a ring of 8).
+- [ ] A blast over a drop: the ring lies on the ground below, or at the burst's height if there is no ground within its radius.
+- [ ] Fire into a region that forbids mod explosions: only a small ring of motes.
+- [ ] A client on protocol 9 (an older build) cannot join a server on 10, nor the other way round.
