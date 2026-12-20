@@ -49,6 +49,20 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
         public boolean isItemValid(int slot, ItemStack stack) {
             return Enhancing.fits(slot, stack);
         }
+
+        /** One Book at a time in BOOK (R2); the weapon's slot holds one weapon. */
+        @Override
+        public int getSlotLimit(int slot) {
+            return slot == Enhancing.BOOK || slot == Enhancing.WEAPON ? 1 : super.getSlotLimit(slot);
+        }
+
+        /** A machine saved before the BOOK slot existed has four slots in its tag: it is read into the five of today. */
+        @Override
+        public void deserializeNBT(CompoundTag nbt) {
+            CompoundTag sized = nbt.copy();
+            sized.putInt("Size", Enhancing.SLOTS);
+            super.deserializeNBT(sized);
+        }
     };
     private final MachineEnergy energy = new MachineEnergy(WeaponsConfig.ENHANCER_CAPACITY.get(), WeaponsConfig.ENHANCER_MAX_RECEIVE.get());
     private LazyOptional<MachineEnergy> energyCap = LazyOptional.of(() -> energy);
@@ -85,14 +99,20 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
 
     /** Runs an operation by its packet number on this machine; a success starts the look, with the item that went in and the item that came out. */
     public Enhancing.Report run(int action, int socket) {
+        return run(action, socket, null);
+    }
+
+    /** Runs an operation by its packet number on this machine; EXTRACT takes the enchantment named {@code enchantment}, and waits while the ring is at work (R3). */
+    public Enhancing.Report run(int action, int socket, @Nullable net.minecraft.resources.ResourceLocation enchantment) {
         if (com.mrgregles.bsp_weapons.machine.EmpStops.stopped(level, worldPosition)) return Enhancing.Report.refused(Enhancing.refusal("stopped")); // an EMP's stop holds it (D513)
+        if (action == Enhancing.OP_EXTRACT && working()) return Enhancing.Report.refused(Enhancing.refusal("busy"));
         ItemStack in = switch (action) {
             case Enhancing.FIT, Enhancing.SWAP -> items.getStackInSlot(Enhancing.CHIP_IN).copyWithCount(1);
             case Enhancing.OP_UPGRADE -> items.getStackInSlot(Enhancing.CORE).copyWithCount(1);
             case Enhancing.OP_REPAIR -> items.getStackInSlot(Enhancing.REPAIR).copyWithCount(1);
             default -> ItemStack.EMPTY;
         };
-        Enhancing.Report report = Enhancing.run(action, items, energy, socket);
+        Enhancing.Report report = Enhancing.run(action, items, energy, socket, enchantment);
         if (!report.ok()) return report;
         flownIn = in;
         flownOut = switch (action) {

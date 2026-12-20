@@ -319,7 +319,7 @@ public class EnhancerGameTests {
         com.mrgregles.bsp_weapons.machine.EmpStops.stop(h.getLevel(), h.absolutePos(lower), 100);
         h.assertTrue(menu.stopped(), "the menu knows it is stopped");
         int energy = be.energy().getEnergyStored();
-        for (int op : new int[] {Enhancing.FIT, Enhancing.SWAP, Enhancing.REMOVE, Enhancing.OP_UPGRADE, Enhancing.OP_REPAIR}) {
+        for (int op : new int[] {Enhancing.FIT, Enhancing.SWAP, Enhancing.REMOVE, Enhancing.OP_UPGRADE, Enhancing.OP_REPAIR, Enhancing.OP_EXTRACT}) {
             Enhancing.Report report = be.run(op, 0);
             h.assertTrue(!report.ok() && report.message() != null && key(report.message()).equals("enhance." + BspWeapons.MODID + ".stopped"), "stopped, key " + op + " is refused as stopped: " + (report.message() == null ? null : key(report.message())));
         }

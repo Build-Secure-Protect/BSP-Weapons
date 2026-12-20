@@ -39,7 +39,9 @@ import java.util.Locale;
  * wired to the frame, each a Shard Key with its points, a click choosing one; CHIP IN, REPAIR and CORE under the rail;
  * the charge as a gauge beside the title; the weapon's name, Core line and chips on the right over the sheet as bars
  * (teal the parts' share, gold the Core and roll's, violet the chips', a red mark where a chip costs); FIT (SWAP when a
- * full socket is chosen and a chip waits), REMOVE, UPGRADE and REPAIR, each lit when its check passes; one status line. The
+ * full socket is chosen and a chip waits), REMOVE, UPGRADE, REPAIR and EXTRACT, each lit when its check passes; one status line;
+ * BOOK right of CORE, wired up in violet while a Book is in, and the weapon's enchantments as rows left of the inventory,
+ * a click choosing one, a curse red with a lock and never chosen (D634, D635 R1 to R3). The
  * machine's part of the screen is 148 rows over the player's inventory; 300 x 232 (D123). Text is worked out when a slot or the
  * charge changes, not every frame.
  */
@@ -50,13 +52,19 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
     private static final int SOCKET_Y = 22, RAIL_Y = 60, RAIL_X0 = 24, RAIL_X1 = 162, KEY_H = 14, STATUS_Y = 139, STATUS_W = 286;
     private static final int FIT_X = 8, FIT_W = 38, REMOVE_X = 50, REMOVE_W = 52, KEYS_Y = 108, UPGRADE_X = 8, UPGRADE_W = 54, REPAIR_X = 66, REPAIR_W = 48, KEYS2_Y = 124;
     private static final int RIGHT_X = 170, RIGHT_W = 124, BARS_Y = 100, BAR_ROW = 6, GAUGE_X = 170, GAUGE_Y = 5, GAUGE_W = 124, GAUGE_H = 7;
-    private static final String[] SLOT_KEYS = {"weapon", "chip_in", "core", "repair"};
+    private static final int EXTRACT_X = 106, EXTRACT_W = 56, ROWS_X = 6, ROWS_Y = 160, ROW_W = 60, ROW_H = 11, ROW_STEP = 12, ROWS = 4, ROWS_HEAD_Y = 151;
+    private static final String[] SLOT_KEYS = {"weapon", "chip_in", "core", "repair", "book"};
     private final ItemStackHandler items;
     private final Object[] lastTags = new Object[Enhancing.SLOTS];
     private final int[] lastCounts = new int[Enhancing.SLOTS];
     private final net.minecraft.world.item.Item[] lastItems = new net.minecraft.world.item.Item[Enhancing.SLOTS];
     private int lastEnergy = -1, lastChosen = -2;
     private boolean first = true;
+    private String extractLabel = "", enchantmentsHead = "";
+    private final List<EnchRow> enchRows = new ArrayList<>();
+    @javax.annotation.Nullable
+    private net.minecraft.resources.ResourceLocation chosenEnch, lastChosenEnch;
+    private boolean curseRefused, lastCurseRefused, canExtract, lastWorking;
     private String title = "", fitLabel = "", swapLabel = "", removeLabel = "", upgradeLabel = "", repairLabel = "", feText = "", nameText = "", coreText = "", chipsText = "", status = "";
     private final String[] slotLabels = new String[Enhancing.SLOTS], statNames = new String[BARS.length], barText = new String[BARS.length];
     private final int[] barParts = new int[BARS.length], barCore = new int[BARS.length], barFinal = new int[BARS.length];
@@ -66,6 +74,10 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
     private WeaponSpec spec;
 
     private record ChipRow(ItemStack icon, String name, String points, String rarity, int colour, int dura, int max) {
+    }
+
+    /** An enchantment on the weapon, as its row shows it. */
+    private record EnchRow(net.minecraft.resources.ResourceLocation id, String name, boolean curse) {
     }
 
     public WeaponEnhancerScreen(WeaponEnhancerMenu menu, Inventory inventory, Component title) {
@@ -86,6 +98,8 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
         removeLabel = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".enhancer.remove"), REMOVE_W - 8);
         upgradeLabel = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".enhancer.upgrade"), UPGRADE_W - 8);
         repairLabel = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".enhancer.repair"), REPAIR_W - 8);
+        extractLabel = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".enhancer.extract"), EXTRACT_W - 8);
+        enchantmentsHead = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".enhancer.enchantments"), ROW_W * 2);
         for (int i = 0; i < Enhancing.SLOTS; i++) slotLabels[i] = Text.cut(font, Component.translatable("slot." + BspWeapons.MODID + "." + SLOT_KEYS[i]), 36);
         for (int i = 0; i < BARS.length; i++) statNames[i] = Component.translatable("stat." + BspWeapons.MODID + "." + BARS[i].id()).getString();
         first = true;
@@ -100,11 +114,14 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
             if (s.getItem() != lastItems[i] || s.getCount() != lastCounts[i] || s.getTag() != lastTags[i]) {
                 changed = true;
                 lastItems[i] = s.getItem(); lastCounts[i] = s.getCount(); lastTags[i] = s.getTag();
+                if (!first) curseRefused = false; // a slot changed: the refusal was about what was there
             }
         }
         int stored = menu.energyStored(), capacity = Math.max(1, menu.energyCapacity());
         boolean stopped = menu.stopped();
         if (stored != lastEnergy || chosen != lastChosen || stopped != lastStopped) { changed = true; lastEnergy = stored; lastChosen = chosen; lastStopped = stopped; }
+        boolean working = menu.blockEntity().working();
+        if (working != lastWorking || !java.util.Objects.equals(chosenEnch, lastChosenEnch) || curseRefused != lastCurseRefused) { changed = true; lastWorking = working; lastChosenEnch = chosenEnch; lastCurseRefused = curseRefused; }
         if (!changed) return;
         first = false;
         feText = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".enhancer.fe", String.format(Locale.ROOT, "%,d", stored), String.format(Locale.ROOT, "%,d", capacity)), GAUGE_W);
@@ -113,6 +130,13 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
         spec = WeaponItem.specOf(gun);
         loaded = spec != null;
         chipRows.clear();
+        enchRows.clear();
+        for (var e : Enhancing.enchantments(items).entrySet()) {
+            net.minecraft.resources.ResourceLocation id = net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS.getKey(e.getKey());
+            if (id != null) enchRows.add(new EnchRow(id, Text.cut(font, e.getKey().getFullname(e.getValue()), (ROW_W - 11) * 2), e.getKey().isCurse()));
+        }
+        enchRows.sort(java.util.Comparator.comparing(EnchRow::curse)); // curses last, so the four rows always reach what can be taken
+        if (chosenEnch != null && enchRows.stream().noneMatch(row -> row.id().equals(chosenEnch) && !row.curse())) { chosenEnch = null; lastChosenEnch = null; } // taken off, or the weapon changed
         if (!loaded) {
             sockets = 0; chosen = -1; lastChosen = -1;
             nameText = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".enhancer.no_weapon"), RIGHT_W);
@@ -156,6 +180,9 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
         canUpgrade = upgradeWhy == null;
         canRepair = repairWhy == null;
         boolean coreWaiting = items.getStackInSlot(Enhancing.CORE).getItem() instanceof CoreItem, ingotWaiting = !items.getStackInSlot(Enhancing.REPAIR).isEmpty();
+        ItemStack book = items.getStackInSlot(Enhancing.BOOK);
+        Component extractWhy = working ? Enhancing.refusal("busy") : Enhancing.cannotExtract(items, energy, chosenEnch);
+        canExtract = extractWhy == null;
         Component line;
         if (!loaded) { line = Component.translatable("enhance." + BspWeapons.MODID + ".no_weapon"); statusBad = false; }
         else if (chipWaiting) {
@@ -164,19 +191,40 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
         } else if (chosen >= 0) {
             if (removeWhy != null) { line = removeWhy; statusBad = true; }
             else { line = Component.translatable("gui." + BspWeapons.MODID + ".enhancer.chosen", chosen + 1, chipRows.get(chosen).name()); statusBad = false; }
-        } else if (coreWaiting) {
+        } else if (curseRefused) { line = Enhancing.refusal("curse"); statusBad = true; }
+        else if (chosenEnch != null || book.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) { line = extractLine(book, extractWhy, working); }
+        else if (coreWaiting) {
             if (upgradeWhy != null) { line = upgradeWhy; statusBad = true; }
             else { line = Component.translatable("gui." + BspWeapons.MODID + ".enhancer.upgrade_cost", upgradeLabel, String.format(Locale.ROOT, "%,d", Enhancing.upgradeCost())); statusBad = false; }
         } else if (ingotWaiting) {
             if (repairWhy != null) { line = repairWhy; statusBad = true; }
             else { line = Component.translatable("gui." + BspWeapons.MODID + ".enhancer.upgrade_cost", repairLabel, String.format(Locale.ROOT, "%,d", Enhancing.repairCost())); statusBad = false; }
-        } else { line = Component.translatable("gui." + BspWeapons.MODID + ".enhancer.idle"); statusBad = false; }
+        } else if (!book.isEmpty()) { line = extractLine(book, extractWhy, working); } // a plain Book waiting, nothing chosen yet
+        else { line = Component.translatable("gui." + BspWeapons.MODID + ".enhancer.idle"); statusBad = false; }
         if (stopped) { // an EMP holds it (D513): every key waits
-            canFit = canRemove = canUpgrade = canRepair = false;
+            canFit = canRemove = canUpgrade = canRepair = canExtract = false;
             line = Component.translatable("enhance." + BspWeapons.MODID + ".stopped");
             statusBad = true;
         }
         status = Text.cut(font, line, STATUS_W);
+    }
+
+    /** The status line for EXTRACT (R3): the work under way, a filled book to take out, then what is chosen and what it costs. Sets whether it is a refusal. */
+    private Component extractLine(ItemStack book, @javax.annotation.Nullable Component why, boolean working) {
+        statusBad = false;
+        if (book.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) {
+            Component name = Component.literal("?");
+            for (var e : net.minecraft.world.item.enchantment.EnchantmentHelper.deserializeEnchantments(net.minecraft.world.item.EnchantedBookItem.getEnchantments(book)).entrySet()) { name = e.getKey().getFullname(e.getValue()); break; }
+            boolean taking = working && menu.blockEntity().lastOperation() == Enhancing.OP_EXTRACT;
+            return taking ? Component.translatable("gui." + BspWeapons.MODID + ".enhancer.extracting", name) : Component.translatable("gui." + BspWeapons.MODID + ".enhancer.extracted", name);
+        }
+        if (enchRows.isEmpty()) return Component.translatable("gui." + BspWeapons.MODID + ".enhancer.no_enchantments");
+        if (enchRows.stream().allMatch(EnchRow::curse)) return Component.translatable("gui." + BspWeapons.MODID + ".enhancer.only_curses");
+        if (chosenEnch == null) return Component.translatable("gui." + BspWeapons.MODID + ".enhancer.choose_enchantment");
+        String name = enchRows.stream().filter(row -> row.id().equals(chosenEnch)).map(EnchRow::name).findFirst().orElse("?");
+        if (book.isEmpty()) return Component.translatable("gui." + BspWeapons.MODID + ".enhancer.enchantment_chosen", name);
+        if (why != null) { statusBad = true; return why; }
+        return Component.translatable("gui." + BspWeapons.MODID + ".enhancer.extract_cost", name, String.format(Locale.ROOT, "%,d", Enhancing.fitCost()));
     }
 
     private static int barWidth() {
@@ -244,7 +292,7 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
             g.fill(sx, sy, sx + 18, sy + 18, SLOT);
             frame(g, sx, sy, 18, 18, filled ? DIM : EMPTY);
             g.drawString(font, slotLabels[i], sx, sy + 19, filled ? MUTED : FAINT, false);
-            if (i == Enhancing.CORE || i == Enhancing.REPAIR) g.fill(sx + 9, y + RAIL_Y + 4, sx + 10, sy, filled ? (i == Enhancing.CORE ? GOLD : MUTED) : FAINT);
+            if (i == Enhancing.CORE || i == Enhancing.REPAIR || i == Enhancing.BOOK) g.fill(sx + 9, y + RAIL_Y + 4, sx + 10, sy, filled ? (i == Enhancing.CORE ? GOLD : i == Enhancing.BOOK ? VIOLET : MUTED) : FAINT);
         }
         // the right column: name, Core line, chips
         g.drawString(font, nameText, x + RIGHT_X, y + 24, loaded ? TEXT : FAINT, false);
@@ -279,6 +327,19 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
                 small(g, barText[i], bx + bw + 3, by, TEXT);
             }
         }
+        // the weapon's enchantments, a row each, left of the inventory: the chosen one teal, a curse red with a lock
+        if (loaded) {
+            small(g, enchantmentsHead, x + ROWS_X, y + ROWS_HEAD_Y, MUTED);
+            for (int i = 0; i < enchRows.size() && i < ROWS; i++) {
+                EnchRow row = enchRows.get(i);
+                int rx = x + ROWS_X, ry = y + ROWS_Y + i * ROW_STEP;
+                boolean picked = row.id().equals(chosenEnch);
+                g.fill(rx, ry, rx + ROW_W, ry + ROW_H, picked ? 0xFF152225 : SLOT);
+                frame(g, rx, ry, ROW_W, ROW_H, picked ? TEAL : EMPTY);
+                small(g, row.name(), rx + 3, ry + 3, row.curse() ? RED : VIOLET);
+                if (row.curse()) { g.fill(rx + ROW_W - 7, ry + 5, rx + ROW_W - 3, ry + 8, RED); g.fill(rx + ROW_W - 6, ry + 3, rx + ROW_W - 4, ry + 5, RED); }
+            }
+        }
         // player inventory
         for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++) slotBox(g, x + WeaponEnhancerMenu.INVENTORY_X + col * 18, y + WeaponEnhancerMenu.INVENTORY_Y + row * 18);
         for (int col = 0; col < 9; col++) slotBox(g, x + WeaponEnhancerMenu.INVENTORY_X + col * 18, y + WeaponEnhancerMenu.HOTBAR_Y);
@@ -287,6 +348,7 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
         key(g, x + REMOVE_X, y + KEYS_Y, REMOVE_W, removeLabel, canRemove ? TEAL : FAINT, canRemove && hovered(mouseX, mouseY, REMOVE_X, KEYS_Y, REMOVE_W, KEY_H));
         key(g, x + UPGRADE_X, y + KEYS2_Y, UPGRADE_W, upgradeLabel, canUpgrade ? TEAL : FAINT, canUpgrade && hovered(mouseX, mouseY, UPGRADE_X, KEYS2_Y, UPGRADE_W, KEY_H));
         key(g, x + REPAIR_X, y + KEYS2_Y, REPAIR_W, repairLabel, canRepair ? TEAL : FAINT, canRepair && hovered(mouseX, mouseY, REPAIR_X, KEYS2_Y, REPAIR_W, KEY_H));
+        key(g, x + EXTRACT_X, y + KEYS_Y, EXTRACT_W, extractLabel, canExtract ? TEAL : FAINT, canExtract && hovered(mouseX, mouseY, EXTRACT_X, KEYS_Y, EXTRACT_W, KEY_H));
         g.drawString(font, status, x + 8, y + STATUS_Y, statusBad ? RED : MUTED, false);
     }
 
@@ -346,8 +408,20 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
         if (button == 0) {
             int mx = (int) mouseX, my = (int) mouseY;
             for (int i = 0; i < sockets; i++) {
-                if (hovered(mx, my, socketX(i), SOCKET_Y, 18, 18)) { chosen = chosen == i ? -1 : i; return true; } // a second click lets go
+                if (hovered(mx, my, socketX(i), SOCKET_Y, 18, 18)) { chosen = chosen == i ? -1 : i; chosenEnch = null; curseRefused = false; return true; } // a second click lets go
             }
+            if (loaded) for (int i = 0; i < enchRows.size() && i < ROWS; i++) {
+                if (!hovered(mx, my, ROWS_X, ROWS_Y + i * ROW_STEP, ROW_W, ROW_H)) continue;
+                EnchRow row = enchRows.get(i);
+                if (row.curse()) { curseRefused = true; chosenEnch = null; chosen = -1; } // a curse is never chosen (D631)
+                else { curseRefused = false; chosenEnch = row.id().equals(chosenEnch) ? null : row.id(); chosen = -1; }
+                return true;
+            }
+            if (canExtract && hovered(mx, my, EXTRACT_X, KEYS_Y, EXTRACT_W, KEY_H)) {
+                WeaponsNetwork.CHANNEL.sendToServer(new EnhancerActionPacket(menu.pos(), Enhancing.OP_EXTRACT, 0, chosenEnch));
+                return true;
+            }
+            curseRefused = false;
             if (canFit && hovered(mx, my, FIT_X, KEYS_Y, FIT_W, KEY_H)) {
                 WeaponsNetwork.CHANNEL.sendToServer(new EnhancerActionPacket(menu.pos(), swapMode ? Enhancing.SWAP : Enhancing.FIT, Math.max(0, chosen)));
                 return true;

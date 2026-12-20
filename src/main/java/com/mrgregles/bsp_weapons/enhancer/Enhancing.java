@@ -26,13 +26,13 @@ import java.util.List;
 /**
  * The Weapon Enhancer's operations on its inventory and charge (D75, D80, D88; R21, R23), with no block, player or
  * screen, so GameTests run them as they are. Slots: 0 the weapon, 1 the chip going in or coming out, 2 a Core for an
- * upgrade, 3 an ingot or gem for a repair. The chips themselves live on the weapon; a socket number counts them in
+ * upgrade, 3 an ingot or gem for a repair, 4 a Book an enchantment is taken into (D628). The chips themselves live on the weapon; a socket number counts them in
  * fitting order. The rules of what may be fitted are {@link Enhancement}'s; this class moves items and charge.
  */
 public final class Enhancing {
-    public static final int WEAPON = 0, CHIP_IN = 1, CORE = 2, REPAIR = 3, SLOTS = 4;
+    public static final int WEAPON = 0, CHIP_IN = 1, CORE = 2, REPAIR = 3, BOOK = 4, SLOTS = 5;
     /** The operations, as the action packet names them. */
-    public static final int FIT = 0, REMOVE = 1, SWAP = 2, OP_UPGRADE = 3, OP_REPAIR = 4;
+    public static final int FIT = 0, REMOVE = 1, SWAP = 2, OP_UPGRADE = 3, OP_REPAIR = 4, OP_EXTRACT = 5;
 
     /** What an operation left behind: whether it ran, and a message (a refusal when it did not, a notice such as a burnt-out chip when it did). */
     public record Report(boolean ok, @Nullable Component message) {
@@ -44,13 +44,14 @@ public final class Enhancing {
     private Enhancing() {
     }
 
-    /** What each slot takes: a weapon, a chip, a Core, an ingot or gem. */
+    /** What each slot takes by hand: a weapon, a chip, a Core, an ingot or gem, a plain Book (an Enchanted Book only comes out of BOOK, R2). */
     public static boolean fits(int slot, ItemStack stack) {
         return switch (slot) {
             case WEAPON -> stack.getItem() instanceof WeaponItem;
             case CHIP_IN -> stack.getItem() instanceof AugmentChipItem;
             case CORE -> stack.getItem() instanceof CoreItem;
             case REPAIR -> stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS);
+            case BOOK -> stack.is(net.minecraft.world.item.Items.BOOK);
             default -> false;
         };
     }
@@ -153,6 +154,62 @@ public final class Enhancing {
         return Enhancement.fitProblem(spec, AugmentChipItem.chipOf(chip), socket);
     }
 
+    /** The enchantments on the weapon in the machine, in the order the weapon holds them; empty with no weapon. */
+    public static java.util.Map<net.minecraft.world.item.enchantment.Enchantment, Integer> enchantments(IItemHandlerModifiable inv) {
+        ItemStack gun = inv.getStackInSlot(WEAPON);
+        return weapon(inv) == null ? java.util.Map.of() : net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(gun);
+    }
+
+    /** Whether the weapon in the machine holds an enchantment EXTRACT may take: one that is no curse (D631). */
+    public static boolean anyToExtract(IItemHandlerModifiable inv) {
+        for (var e : enchantments(inv).keySet()) if (!e.isCurse()) return true;
+        return false;
+    }
+
+    /**
+     * Why EXTRACT cannot take the enchantment named {@code id} off the weapon into the Book in BOOK, or null (D628 to D633,
+     * R2, R3): the weapon, the slot holding a filled book still, a plain Book, the enchantment on the weapon and no curse,
+     * the fit charge.
+     */
+    @Nullable
+    public static Component cannotExtract(IItemHandlerModifiable inv, MachineEnergy energy, @Nullable net.minecraft.resources.ResourceLocation id) {
+        if (weapon(inv) == null) return refusal("no_weapon");
+        ItemStack book = inv.getStackInSlot(BOOK);
+        if (book.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) return refusal("book_full");
+        if (!book.is(net.minecraft.world.item.Items.BOOK)) return refusal("no_book");
+        if (book.getCount() != 1) return refusal("one_book_at_a_time");
+        net.minecraft.world.item.enchantment.Enchantment chosen = id == null ? null : net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS.getValue(id);
+        if (chosen == null || !enchantments(inv).containsKey(chosen)) return refusal("no_enchantment");
+        if (chosen.isCurse()) return refusal("curse");
+        if (energy.getEnergyStored() < fitCost()) return refusal("no_power_extract", String.format(java.util.Locale.ROOT, "%,d", fitCost()));
+        return null;
+    }
+
+    /**
+     * EXTRACT: the chosen enchantment leaves the weapon, at its level, into an Enchanted Book in BOOK, which the plain Book
+     * becomes; the fit charge is spent (D632). The weapon keeps every other enchantment and all else it carries (R6), and
+     * no fitted chip wears (D633). Its list is edited in place: only the entries naming the chosen enchantment leave, the
+     * book taking the level the weapon used (the first entry's, as the game reads it); an entry the game no longer knows
+     * (a mod since removed) stays as it was.
+     */
+    @Nullable
+    public static Component extract(IItemHandlerModifiable inv, MachineEnergy energy, @Nullable net.minecraft.resources.ResourceLocation id) {
+        Component why = cannotExtract(inv, energy, id);
+        if (why != null) return why;
+        ItemStack gun = inv.getStackInSlot(WEAPON);
+        net.minecraft.world.item.enchantment.Enchantment chosen = net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS.getValue(id);
+        int level = net.minecraft.world.item.enchantment.EnchantmentHelper.getTagEnchantmentLevel(chosen, gun);
+        net.minecraft.nbt.ListTag list = gun.getEnchantmentTags();
+        for (int i = list.size() - 1; i >= 0; i--) {
+            if (id.equals(net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentId(list.getCompound(i)))) list.remove(i);
+        }
+        if (list.isEmpty()) gun.removeTagKey(ItemStack.TAG_ENCH);
+        energy.spend(fitCost());
+        inv.setStackInSlot(WEAPON, gun);
+        inv.setStackInSlot(BOOK, net.minecraft.world.item.EnchantedBookItem.createForEnchantment(new net.minecraft.world.item.enchantment.EnchantmentInstance(chosen, level)));
+        return null;
+    }
+
     // ---- the moves -------------------------------------------------------------------------------------------------------------------
 
     /** FIT: the chip in CHIP IN goes into the weapon's first free socket; one chip and the fit charge are spent. */
@@ -226,6 +283,11 @@ public final class Enhancing {
 
     /** Runs an operation by its packet number. */
     public static Report run(int action, IItemHandlerModifiable inv, MachineEnergy energy, int socket) {
+        return run(action, inv, energy, socket, null);
+    }
+
+    /** Runs an operation by its packet number; EXTRACT takes the enchantment named {@code enchantment}. */
+    public static Report run(int action, IItemHandlerModifiable inv, MachineEnergy energy, int socket, @Nullable net.minecraft.resources.ResourceLocation enchantment) {
         Component why;
         switch (action) {
             case FIT -> why = fit(inv, energy);
@@ -233,6 +295,7 @@ public final class Enhancing {
             case SWAP -> why = swap(inv, energy, socket);
             case OP_UPGRADE -> { return upgrade(inv, energy); }
             case OP_REPAIR -> { return repair(inv, energy); }
+            case OP_EXTRACT -> why = extract(inv, energy, enchantment);
             default -> why = refusal("no_such_operation");
         }
         return new Report(why == null, why);
@@ -264,7 +327,7 @@ public final class Enhancing {
         return energy.getEnergyStored() >= cost ? null : refusal("no_power", String.format(java.util.Locale.ROOT, "%,d", energy.getEnergyStored()), String.format(java.util.Locale.ROOT, "%,d", cost));
     }
 
-    static Component refusal(String key, Object... args) {
+    public static Component refusal(String key, Object... args) {
         return Component.translatable("enhance." + BspWeapons.MODID + "." + key, args);
     }
 }

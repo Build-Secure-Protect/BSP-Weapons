@@ -44,7 +44,7 @@ def main():
     for p in (DATA / "patterns").glob("*.json"):
         needed.add(f"item.{MOD}.{p.stem}")
         needed.add(f"item.{MOD}.{p.stem}_engram")
-    for kind in ("engram", "core", "barrel", "cell", "grip", "optic", "stock", "warhead", "roll", "weapon", "part", "chip_in", "repair", "material", "extra", "blank", "out"):
+    for kind in ("engram", "core", "barrel", "cell", "grip", "optic", "stock", "warhead", "roll", "weapon", "part", "chip_in", "repair", "book", "material", "extra", "blank", "out"):
         needed.add(f"slot.{MOD}.{kind}")
     for block in ("weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "range_target", "faraday_warden"):
         needed.add(f"block.{MOD}.{block}")

@@ -1517,3 +1517,26 @@ Each fails with its rule taken out. Untested headless: nothing shows a part's we
 - [ ] Take apart a charged energy weapon and build it again: it leaves empty and needs charging.
 - [ ] Take apart two unused weapons of the same parts: their parts stack with each other, not with ones made at the Fabricator.
 - [ ] Upgrade a half-worn weapon's Core at the Enhancer: its durability bar stays at half, the number of points left rises.
+
+## 2026-12-20: EXTRACT at the Weapon Enhancer (WP-15c, unreleased)
+
+Headless: 342 required GameTests in all; `ExtractGameTests` (five), and the stopped Enhancer refusing EXTRACT too:
+- EXTRACT takes the chosen enchantment into an Enchanted Book of it at its level in BOOK, for 400 FE;
+- the rest stay on the weapon in order, and its wear, charge, chips (no point worn), roll and every other tag are as they were;
+- a filled book waits to be taken out; then the next is taken, and with only a curse left nothing is;
+- the weapon's list is edited in place: every entry of the chosen enchantment leaves, the book taking the level the weapon used, and an entry of an enchantment the game no longer knows stays; the last one taken, no list is left;
+- refused, changing nothing: no weapon, no Book, paper, two Books, nothing chosen, an enchantment it does not hold, an id naming nothing, a curse, too little charge (naming 400 FE);
+- BOOK takes a plain Book and nothing else, an Enchanted Book included, and no other slot takes one; a shift-clicked stack puts one in and keeps the rest, and the machine's store takes one of five; no item handler on any side; a broken machine drops the Book;
+- a machine saved with four slots loads into five, keeping what it held;
+- the action packet carries the enchantment by its id (protocol 13); the machine runs it, the ring runs, a second EXTRACT while the ring is at work is refused, and after it runs.
+
+Each fails with its rule taken out. Untested headless: the screen (BOOK and its wire, the rows, the curse's lock, the key and the status lines); the ledge and the work's look come with WP-15d.
+
+- [ ] Put a weapon with Unbreaking III, Mending and Curse of Vanishing in the Enhancer: three rows under ENCHANTMENTS, the curse red with a lock.
+- [ ] Click Unbreaking: it is framed teal, the status line says to put a Book in BOOK; put one in: the wire to BOOK lights violet, EXTRACT lights and the line names 400 FE.
+- [ ] Press EXTRACT: the ring runs, the line says it is taking Unbreaking III, then that it is in the book; BOOK holds an Enchanted Book of Unbreaking III; the weapon's row is gone.
+- [ ] Click the curse (listed last): the line says a curse cannot be taken off, in red, and nothing is chosen; it clears when a slot changes.
+- [ ] With a Book in BOOK and nothing chosen, put a Core in CORE: the line gives UPGRADE's cost; take the Core out: it asks you to choose an enchantment.
+- [ ] Shift-click a stack of Books: one goes in BOOK. With the Enchanted Book still in BOOK, EXTRACT stays grey and the line says to take it out first.
+- [ ] Drain the machine below 400 FE: EXTRACT stays grey and the line says it needs 400 FE.
+- [ ] Put the Enchanted Book on another weapon at an anvil: it takes it.

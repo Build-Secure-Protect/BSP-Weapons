@@ -19,8 +19,8 @@ import net.minecraftforge.items.SlotItemHandler;
  * (low and high halves of the stored and the capacity), since container data is sixteen bits wide on the wire.
  */
 public class WeaponEnhancerMenu extends AbstractContainerMenu {
-    /** Slot positions on the screen, by {@link Enhancing} slot number: weapon, chip in, core, repair. */
-    public static final int[][] SLOT_XY = {{6, 53}, {20, 80}, {96, 80}, {58, 80}};
+    /** Slot positions on the screen, by {@link Enhancing} slot number: weapon, chip in, core, repair, book (right of CORE, R1). */
+    public static final int[][] SLOT_XY = {{6, 53}, {20, 80}, {96, 80}, {58, 80}, {134, 80}};
     public static final int INVENTORY_X = 69, INVENTORY_Y = 150, HOTBAR_Y = 208;
     private final WeaponEnhancerBlockEntity blockEntity;
     private final ContainerLevelAccess access;
@@ -48,7 +48,7 @@ public class WeaponEnhancerMenu extends AbstractContainerMenu {
 
                 @Override
                 public int getMaxStackSize() {
-                    return slot == Enhancing.WEAPON ? 1 : super.getMaxStackSize();
+                    return slot == Enhancing.WEAPON || slot == Enhancing.BOOK ? 1 : super.getMaxStackSize();
                 }
             });
         }

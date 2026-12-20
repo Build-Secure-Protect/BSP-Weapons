@@ -10,26 +10,34 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 
 /**
- * A click on FIT, REMOVE or a swap in the enhancer's screen, with the chosen socket (R21); the server checks the player
- * has that enhancer's screen open and runs the operation. A refusal, or a notice such as a chip burning out, goes back
- * as the action-bar message.
+ * A click on a key in the enhancer's screen, with the chosen socket (R21) and, for EXTRACT, the chosen enchantment by its
+ * id, so a list changed meanwhile never takes another one (D630); the server checks the player has that enhancer's screen
+ * open and runs the operation. A refusal, or a notice such as a chip burning out, goes back as the action-bar message.
  */
-public record EnhancerActionPacket(BlockPos pos, int action, int socket) {
+public record EnhancerActionPacket(BlockPos pos, int action, int socket, @javax.annotation.Nullable net.minecraft.resources.ResourceLocation enchantment) {
+    public EnhancerActionPacket(BlockPos pos, int action, int socket) {
+        this(pos, action, socket, null);
+    }
+
     public void encode(FriendlyByteBuf buf) {
         buf.writeBlockPos(pos);
         buf.writeByte(action);
         buf.writeByte(socket);
+        buf.writeUtf(enchantment == null ? "" : enchantment.toString(), 256);
     }
 
     public static EnhancerActionPacket decode(FriendlyByteBuf buf) {
-        return new EnhancerActionPacket(buf.readBlockPos(), buf.readByte(), buf.readByte());
+        BlockPos pos = buf.readBlockPos();
+        int action = buf.readByte(), socket = buf.readByte();
+        String id = buf.readUtf(256);
+        return new EnhancerActionPacket(pos, action, socket, id.isEmpty() ? null : net.minecraft.resources.ResourceLocation.tryParse(id));
     }
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
             if (player == null || !(player.containerMenu instanceof WeaponEnhancerMenu menu) || !menu.pos().equals(pos) || !menu.stillValid(player)) return;
-            Enhancing.Report report = menu.blockEntity().run(action, socket);
+            Enhancing.Report report = menu.blockEntity().run(action, socket, enchantment);
             if (report.message() != null) player.displayClientMessage(report.message(), true);
         });
         ctx.get().setPacketHandled(true);

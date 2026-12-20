@@ -43,6 +43,13 @@ BOXES = [
     ("enhance.not_a_chip", (), 286, 1), ("enhance.unknown_chip", (), 286, 1), ("enhance.invalid_weapon", (), 286, 1), ("enhance.not_yet", ("Extended Cell Chip",), 286, 1), ("enhance.wrong_weapon", ("Extended Cell Chip",), 286, 1),
     ("enhance.already_fitted", ("Extended Cell Chip",), 286, 1), ("enhance.full", ("4", "4"), 286, 1), ("enhance.worn_out", ("Extended Cell Chip",), 286, 1), ("enhance.no_chip", (), 286, 1), ("enhance.no_weapon", (), 286, 1),
     ("enhance.no_chip_in", (), 286, 1), ("enhance.no_power", ("19,999", "20,000"), 286, 1), ("enhance.chip_in_full", (), 286, 1), ("enhance.one_at_a_time", (), 286, 1), ("enhance.no_core", (), 286, 1),
+    # WP-15c: EXTRACT (key 56 wide, BOOK's label 36, ENCHANTMENTS drawn at half size over a row of 60, so 120)
+    ("gui.enhancer.extract", (), 48, 1), ("slot.book", (), 36, 1), ("gui.enhancer.enchantments", (), 120, 1),
+    ("gui.enhancer.no_enchantments", (), 286, 1), ("gui.enhancer.only_curses", (), 286, 1), ("gui.enhancer.choose_enchantment", (), 286, 1),
+    ("gui.enhancer.enchantment_chosen", ("Unbreaking III",), 286, 1), ("gui.enhancer.extract_cost", ("Unbreaking III", "400"), 286, 1),
+    ("gui.enhancer.extracting", ("Unbreaking III",), 286, 1), ("gui.enhancer.extracted", ("Unbreaking III",), 286, 1),
+    ("enhance.no_book", (), 286, 1), ("enhance.book_full", (), 286, 1), ("enhance.one_book_at_a_time", (), 286, 1), ("enhance.no_enchantment", (), 286, 1),
+    ("enhance.curse", (), 286, 1), ("enhance.no_power_extract", ("400",), 286, 1), ("enhance.busy", (), 286, 1),
     ("enhance.one_core_at_a_time", (), 286, 1), ("enhance.core_not_higher", ("III",), 286, 1), ("enhance.no_ingot", (), 286, 1), ("enhance.wrong_material", ("Unobtainium-Allthemodium Alloy Ingot",), 286, 1), ("enhance.nothing_to_repair", (), 286, 1),
     ("gui.fabricator.title", (), 123, 1), ("gui.fabricator.tab.parts", (), 36, 1), ("gui.fabricator.tab.chips", (), 36, 1), ("gui.fabricator.tab.engram", (), 36, 1), ("gui.fabricator.tab.more", (), 36, 1),
     ("gui.fabricator.make", (), 34, 1), ("gui.fabricator.price", ("2,000", "4"), 68, 1), ("gui.fabricator.optional_roll", (), 84, 1), ("gui.fabricator.needs", (), 30, 1), ("gui.fabricator.nothing_chosen", (), 150, 1),
