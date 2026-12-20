@@ -51,7 +51,7 @@ public final class HitShow {
         int argb = Math.max(1, Math.round(alpha * 255)) << 24 | markColour;
         // the game draws its crosshair as fifteen pixels from (width - 15) / 2: its middle pixel is seven in; the scope's aim dot
         // (drawn in the crosshair's stead) is centred on the middle of the screen
-        boolean scope = ScopeClient.scoped();
+        boolean scope = ScopeClient.crosshairHidden(); // as the scope opens, the game's crosshair shows until it is half open
         int cx = scope ? width / 2 : (width - 15) / 2 + 7, cy = scope ? height / 2 : (height - 15) / 2 + 7;
         for (int dx = -1; dx <= 1; dx += 2) for (int dy = -1; dy <= 1; dy += 2) {
             for (int k = HitLook.MARK_FROM; k <= HitLook.MARK_TO; k++) {

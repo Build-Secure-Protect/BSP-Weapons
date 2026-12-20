@@ -40,6 +40,9 @@ public final class ClientSetup {
         com.mrgregles.bsp_weapons.network.StrikePacket.SHOWN = HitShow::struck;
         modBus.addListener(HitShow::register);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(WeaponMotionDriver::onRenderTick); // the aim's distance, once a frame
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(WeaponMotion::onClientTick); // the animation clock
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, ThirdPersonMotion::onRenderArm); // the own bare arm takes no aim
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(ThirdPersonMotion::onRenderPlayer);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.level.LevelEvent.Unload e) -> { if (e.getLevel().isClientSide()) WeaponMotion.forget(); });
         modBus.addListener(GrenadeItemRenderer::modelsBaked);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(GrenadeArc::onRenderLevel);

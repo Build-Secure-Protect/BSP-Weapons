@@ -260,7 +260,7 @@ public class LaserBoltEntity extends Projectile {
             float amount = Damage.amountFor(living, damage, piercing);
             if (living instanceof com.mrgregles.bsp_weapons.dummy.TestDummyEntity dummy) dummy.expectUnarmoured(damage); // it shows the shot before armour beside what got through
             boolean hurt = living.hurt(source, amount); // armour takes no wear from a laser (hurtArmor is not reachable from here); noted in the audit
-            if (hurt && owner != null && owner == firedBy) com.mrgregles.bsp_weapons.network.HitPacket.mark(owner, java.util.List.of(living), colour()); // the shooter's marker (D599)
+            if (hurt && owner != null && owner == firedBy && owner.level() == level()) com.mrgregles.bsp_weapons.network.HitPacket.mark(owner, java.util.List.of(living), colour()); // the shooter's marker (D599)
             if (hurt && disruptTicks > 0) Disruption.apply(living, owner, disruptTicks, false);
             if (hurt && push > 0 && living.isAlive()) { // a target that took nothing is not thrown either (D363)
                 // the Knockback chip (D74): thrown back along the shot; vanilla's 0.4 of a hit is about a block, so a block of push is another 0.4
@@ -302,7 +302,8 @@ public class LaserBoltEntity extends Projectile {
     /** The ring of motes every shot ends with (D64), and the sparks off the point it struck, sent to the players near (D599). */
     private void strikeAt(Vec3 at) {
         level().broadcastEntityEvent(this, (byte) 3);
-        if (sparks() && level() instanceof ServerLevel sl) com.mrgregles.bsp_weapons.network.StrikePacket.send(sl, at, getDeltaMovement(), colour(), getOwner());
+        Entity owner = getOwner();
+        if (sparks() && level() instanceof ServerLevel sl) com.mrgregles.bsp_weapons.network.StrikePacket.send(sl, at, getDeltaMovement(), colour(), owner != null && owner == firedBy ? owner : null); // a far shooter only as they fired it
     }
 
     /** What a hit is dealt as. */

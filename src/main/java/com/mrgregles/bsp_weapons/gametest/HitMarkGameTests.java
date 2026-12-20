@@ -224,6 +224,59 @@ public class HitMarkGameTests {
         });
     }
 
+    @GameTest(template = EMPTY, batch = "hit_marks_rules", timeoutTicks = 200)
+    public void a_refused_lance_a_grenade_and_a_shooter_gone_to_another_world_show_nothing(GameTestHelper h) {
+        TestPlayers.removeMobs(h);
+        TestGround.whenRunning(h, () -> {
+            ServerLevel level = h.getLevel();
+            final int REFUSED = 0x445566, TRAVELLER = 0x556677;
+            List<Object[]> marks = Collections.synchronizedList(new ArrayList<>());
+            List<StrikePacket> strikes = Collections.synchronizedList(new ArrayList<>());
+            BiConsumer<ServerPlayer, HitPacket> beforeMarks = HitPacket.SENT;
+            Consumer<StrikePacket> beforeStrikes = StrikePacket.SENT;
+            HitPacket.SENT = (to, packet) -> { marks.add(new Object[]{to, packet}); beforeMarks.accept(to, packet); };
+            StrikePacket.SENT = s -> { strikes.add(s); beforeStrikes.accept(s); };
+            // D616: a pig's lance meets a player, whom only a player may hurt: it ends there, showing nothing
+            ServerPlayer target = TestPlayers.mockServerPlayer(h);
+            Vec3 stand = h.absoluteVec(new Vec3(10.5, 2, 3.5));
+            target.moveTo(stand.x, stand.y, stand.z, 0, 0);
+            TestPlayers.setMode(target, GameType.SURVIVAL);
+            level.addNewPlayer(target);
+            Pig pigShooter = pig(h, new Vec3(1.5, 2, 3.5));
+            // D615: a thrown grenade bursts by a pig, its thrower a player
+            ServerPlayer thrower = TestPlayers.mockServerPlayer(h);
+            Vec3 throwFrom = h.absoluteVec(new Vec3(1.5, 2, 9.5));
+            thrower.moveTo(throwFrom.x, throwFrom.y, throwFrom.z, 0, 0);
+            Pig nearGrenade = pig(h, new Vec3(10.5, 2, 9.5));
+            // a lance whose shooter has gone to another world before it lands
+            ServerPlayer traveller = TestPlayers.mockServerPlayer(h);
+            traveller.moveTo(throwFrom.x, throwFrom.y, throwFrom.z + 6, 0, 0);
+            Pig travelled = pig(h, new Vec3(10.5, 2, 15.5));
+            List<Entity> shots = new ArrayList<>();
+            shots.add(launch(level, h, new LaserBoltEntity(level, pigShooter, 4, 0, 30, REFUSED), 3.5, new Vec3(2, 0, 0)));
+            shots.add(launch(level, h, new LaserBoltEntity(level, traveller, 4, 0, 30, TRAVELLER), 15.5, new Vec3(2, 0, 0)));
+            traveller.setServerLevel(level.getServer().getLevel(net.minecraft.world.level.Level.NETHER));
+            com.mrgregles.bsp_weapons.weapon.ArcGrenadeEntity grenade = new com.mrgregles.bsp_weapons.weapon.ArcGrenadeEntity(level, thrower);
+            Vec3 by = h.absoluteVec(new Vec3(9.5, 2.2, 9.5));
+            grenade.setPos(by.x, by.y, by.z);
+            level.addFreshEntity(grenade);
+            grenade.burst();
+            h.startSequence().thenWaitUntil(() -> h.assertTrue(shots.stream().allMatch(Entity::isRemoved), "every shot has ended")).thenExecute(() -> {
+                try {
+                    h.assertTrue(marks.isEmpty(), "no marker: not for a refused lance, a grenade (D615) or a shooter gone to another world: " + marks.size());
+                    h.assertTrue(strikes.stream().noneMatch(s -> s.colour() == REFUSED), "a lance refused at a player throws no sparks (D616)");
+                    h.assertTrue(target.getHealth() == target.getMaxHealth() && nearGrenade.getHealth() < nearGrenade.getMaxHealth() && travelled.getHealth() < travelled.getMaxHealth(),
+                            "the player is unhurt; the grenade's burst and the traveller's lance did land: " + target.getHealth() + ", " + nearGrenade.getHealth() + ", " + travelled.getHealth());
+                } finally {
+                    HitPacket.SENT = beforeMarks;
+                    StrikePacket.SENT = beforeStrikes;
+                    target.discard();
+                    for (Pig pig : List.of(pigShooter, nearGrenade, travelled)) pig.discard();
+                }
+            }).thenSucceed();
+        });
+    }
+
     /** The one strike of this colour. */
     private static StrikePacket one(GameTestHelper h, List<StrikePacket> strikes, int colour) {
         List<StrikePacket> of = strikes.stream().filter(s -> s.colour() == colour).toList();

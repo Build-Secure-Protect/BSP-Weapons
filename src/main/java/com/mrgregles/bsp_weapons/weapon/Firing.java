@@ -24,7 +24,7 @@ import javax.annotation.Nullable;
  * capacity. An empty weapon starts its reload (the sheet's Recharge in ticks) and is full when it ends.
  */
 public final class Firing {
-    public static final String CHARGE = "Charge", HEAT = "Heat", HEAT_AT = "HeatAt", LAST_SHOT = "LastShot", LOCKED_UNTIL = "LockedUntil", RELOAD_UNTIL = "ReloadUntil",
+    public static final String CHARGE = "Charge", HEAT = "Heat", HEAT_AT = "HeatAt", LAST_SHOT = "LastShot", LOCKED_UNTIL = "LockedUntil", RELOAD_UNTIL = "ReloadUntil", RELOAD_FOR = "ReloadFor",
             SHOT_CARRY = "ShotCarry", MUZZLE = "Muzzle", WEAR_CARRY = "WearCarry";
     /** How far apart two stacked muzzles are where the lance starts, in blocks (D196). */
     public static final double MUZZLE_GAP = 0.09;
@@ -125,6 +125,26 @@ public final class Firing {
         int lock = overheatLockTicks(stack);
         if (t.contains(LOCKED_UNTIL) && t.getLong(LOCKED_UNTIL) > now + lock) t.putLong(LOCKED_UNTIL, now + lock);
         if (t.contains(RELOAD_UNTIL) && t.getLong(RELOAD_UNTIL) > now + 20 * 60) t.putLong(RELOAD_UNTIL, now + 20 * 60);
+        if (t.contains(RELOAD_FOR) && (t.getLong(RELOAD_FOR) > 20 * 60 || t.getLong(RELOAD_FOR) < 0)) t.putLong(RELOAD_FOR, 20 * 60);
+    }
+
+    /**
+     * Seconds since the reload under way began, {@code now} in game ticks (a client's to the frame): read from the weapon itself,
+     * its end and its length, so whoever sees it, whenever they came to, sees the same dip (D608 R4). NaN while it is not
+     * reloading or does not say how long its reload is. A look only: nothing here decides when the reload ends.
+     */
+    public static double reloadSeconds(ItemStack stack, double now) {
+        CompoundTag t = stack.getTag();
+        if (t == null || !(t.getLong(RELOAD_UNTIL) > now)) return Double.NaN;
+        long length = t.getLong(RELOAD_FOR);
+        if (length <= 0) return Double.NaN;
+        return Math.max(0, now - (t.getLong(RELOAD_UNTIL) - Math.min(length, 20 * 60))) / 20.0;
+    }
+
+    /** How long the reload under way lasts, in seconds, as the weapon says; 0 for none. */
+    public static double reloadLength(ItemStack stack) {
+        CompoundTag t = stack.getTag();
+        return t == null ? 0 : Math.max(0, Math.min(20 * 60, t.getLong(RELOAD_FOR))) / 20.0;
     }
 
     public static boolean locked(ItemStack stack, long now) {
@@ -146,6 +166,7 @@ public final class Firing {
             int capacity = sheet == null ? 0 : (int) Math.round(sheet.get(Stat.CAPACITY));
             t.putInt(CHARGE, holder instanceof net.minecraft.world.entity.player.Player player ? takeRounds(player, capacity, roundOf(stack)) : capacity);
             t.remove(RELOAD_UNTIL);
+            t.remove(RELOAD_FOR);
         }
     }
 
@@ -298,6 +319,7 @@ public final class Firing {
             if (hasRounds) {
                 long reload = Math.max(1, Math.round(sheet.get(Stat.RECHARGE)));
                 t.putLong(RELOAD_UNTIL, now + reload);
+                t.putLong(RELOAD_FOR, reload); // its length, for the dip as anyone sees it
                 com.mrgregles.bsp_weapons.network.MotionPacket.send(holder, stack, com.mrgregles.bsp_weapons.network.MotionPacket.RELOAD, reload); // the reload move lasts the reload (D608)
             }
             return Refusal.EMPTY;

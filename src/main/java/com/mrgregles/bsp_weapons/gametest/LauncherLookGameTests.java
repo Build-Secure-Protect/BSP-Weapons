@@ -359,4 +359,61 @@ public class LauncherLookGameTests {
         h.assertTrue(nearestOfAll < 3, "the check reaches the launcher at all (its nearest " + nearestOfAll + " degrees)");
         h.succeed();
     }
+
+    @GameTest(template = EMPTY, batch = "launcher_look")
+    public void the_mag_driver_too_keeps_two_degrees_off_the_crosshair_through_its_moves(GameTestHelper h) throws Exception {
+        // the Mag Driver rests on the shoulder as the launcher does: nothing of it within two degrees of the crosshair in first
+        // person, in either hand, for each barrel's shape, aimed at the nearest a shoulder weapon aims and the farthest, at rest,
+        // at the kick's height, through the reload's full dip and roll about its own middle, both at once, with the sway at its furthest
+        ResourceLocation driver = new ResourceLocation(BspWeapons.MODID, "mag_driver");
+        double[] bore = com.mrgregles.bsp_weapons.weapon.FirstPersonFit.bore(driver);
+        h.assertTrue(bore != null, "its bore is known");
+        MotionCurves.Figures figures = MotionCurves.figures("mag_driver");
+        MotionCurves.Moves kick = MotionCurves.moves(figures, true, true, MotionCurves.KICK_UP * figures.pace(), Double.NaN, Double.NaN, 0, false, 0, false);
+        MotionCurves.Moves reload = MotionCurves.moves(figures, true, false, Double.NaN, Double.NaN, 1.75, 3.5, false, 0, false);
+        List<MotionCurves.Moves> poses = new java.util.ArrayList<>(List.of(MotionCurves.Moves.NONE, kick));
+        double tremble = 0.15 * 0.3 / 16;
+        for (double[] sway : new double[][]{{0, 0}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}}) {
+            double sy = sway[0] * MotionCurves.SWAY_YAW, sp = sway[1] * MotionCurves.SWAY_PITCH;
+            for (double tr : new double[]{-tremble, tremble}) {
+                poses.add(new MotionCurves.Moves(0, 0, 0, 0, 0, tr, sy, sp));
+                poses.add(new MotionCurves.Moves(kick.back(), kick.rise(), 0, 0, 0, tr, sy, sp));
+            }
+            poses.add(new MotionCurves.Moves(0, 0, reload.dip(), reload.roll(), reload.drop(), 0, sy, sp));
+            poses.add(new MotionCurves.Moves(kick.back(), kick.rise(), reload.dip(), reload.roll(), reload.drop(), 0, sy, sp));
+        }
+        double nearestOfAll = 180;
+        for (String shape : List.of("mag_driver", "mag_driver_s1", "mag_driver_s2")) {
+            JsonObject model = json("models/item/" + shape + ".json"), displays = model.getAsJsonObject("display");
+            double[][][] elements = cornersOf(model, null, 0);
+            for (int hand = 0; hand < 2; hand++) for (double aimed : new double[]{MotionCurves.SHOULDER_AIM_NEAREST, MotionCurves.AIM_FARTHEST}) for (MotionCurves.Moves moved : poses) {
+                boolean left = hand == 1;
+                int side = left ? -1 : 1;
+                JsonObject d = displays.getAsJsonObject(left ? "firstperson_lefthand" : "firstperson_righthand");
+                JsonArray dt = d.getAsJsonArray("translation"), dr = d.getAsJsonArray("rotation");
+                float s = d.getAsJsonArray("scale").get(0).getAsFloat();
+                double[] tr = {dt.get(0).getAsDouble() / 16, dt.get(1).getAsDouble() / 16, dt.get(2).getAsDouble() / 16}, rot = {dr.get(0).getAsDouble(), dr.get(1).getAsDouble(), dr.get(2).getAsDouble()}, sc = {s, s, s};
+                double[] anchor = {side * MotionCurves.HAND_X, MotionCurves.HAND_Y, MotionCurves.HAND_Z};
+                double[] aim = MotionCurves.aimAt(anchor, MotionCurves.placed(left, tr, rot, sc, bore), aimed);
+                List<MotionCurves.Step> steps = MotionCurves.steps(aim, moved, side, MotionCurves.placed(left, tr, rot, sc, new double[]{8, 8, 8}));
+                String where = shape + (left ? ", left hand" : "") + ", aimed at " + aimed + ", " + moved;
+                double nearest = 180;
+                for (double[][] element : elements) {
+                    double[] lo = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE}, hi = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};
+                    for (double[] corner : element) {
+                        double[] w = MotionCurves.through(steps, MotionCurves.placed(left, tr, rot, sc, corner));
+                        for (int i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], anchor[i] + w[i]); hi[i] = Math.max(hi[i], anchor[i] + w[i]); }
+                    }
+                    if (lo[2] >= 0) continue;
+                    h.assertTrue(!(lo[0] <= 0 && hi[0] >= 0 && lo[1] <= 0 && hi[1] >= 0), where + ": nothing on the crosshair");
+                    double cx = Math.max(lo[0], Math.min(hi[0], 0)), cy = Math.max(lo[1], Math.min(hi[1], 0));
+                    nearest = Math.min(nearest, Math.toDegrees(Math.atan2(Math.hypot(cx, cy), -lo[2])));
+                }
+                h.assertTrue(nearest >= 2, where + ": the nearest of it at least two degrees off the crosshair: " + nearest);
+                nearestOfAll = Math.min(nearestOfAll, nearest);
+            }
+        }
+        h.assertTrue(nearestOfAll < 4, "the check reaches the Mag Driver at all (its nearest " + nearestOfAll + " degrees)");
+        h.succeed();
+    }
 }

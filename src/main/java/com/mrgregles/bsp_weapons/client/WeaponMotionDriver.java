@@ -24,9 +24,10 @@ import net.minecraftforge.event.TickEvent;
  * riptide spin), then the turn that makes the weapon's own bore line meet the point under the crosshair (R10), the kick back along
  * the barrel with a small rise, the reload's dip and roll while the held weapon reloads, the tremble while an overheat locks it,
  * and the idle sway, each at its class's size and pace (D606, R9: {@link MotionCurves#figures}). A held weapon turns about the
- * hand; a shoulder weapon about its own middle, its reload rolling a fifth as far (WP-14c). The moves come from what the server told this client ({@link WeaponMotion}), each checked against the held
- * weapon itself, so a reload begun on another weapon is never shown on this one. The sway and the kick follow the client setting
- * (D604); the reload and the overheat always show.
+ * hand; a shoulder weapon about its own middle, its reload rolling a fifth as far (WP-14c). The kicks come from what the server
+ * told this client ({@link WeaponMotion}), each hand's its own; the reload and the overheat are read from the held weapon itself, so
+ * a reload begun on another weapon is never shown on this one. The sway and the kick follow the client setting (D604); the reload
+ * and the overheat always show.
  */
 public final class WeaponMotionDriver {
     /** How quickly the aim follows a change of distance under the crosshair: most of the way in about a third of a second. */
@@ -41,11 +42,17 @@ public final class WeaponMotionDriver {
     public static void onRenderTick(TickEvent.RenderTickEvent e) {
         if (e.phase != TickEvent.Phase.START) return;
         ThirdPersonMotion.newFrame(); // the arms raised this frame, for the in-hand turn
+        WeaponMotion.newFrame(WeaponMotion.now(e.renderTickTime)); // the moves told since the last frame, stamped with this one
         Minecraft mc = Minecraft.getInstance();
         long frame = System.nanoTime();
         double dt = lastFrame == 0 ? 0 : Math.min(1, (frame - lastFrame) / 1e9);
         lastFrame = frame;
         if (mc.player == null || mc.level == null) return;
+        // only while a weapon is in hand and the hand is drawn: the look along the crosshair reaches far, so it is not done for nothing
+        if (!mc.options.getCameraType().isFirstPerson() || !(mc.player.getMainHandItem().getItem() instanceof WeaponItem || mc.player.getOffhandItem().getItem() instanceof WeaponItem)) {
+            aimDistance = MotionCurves.AIM_DEFAULT;
+            return;
+        }
         HitResult hit = mc.player.pick(MotionCurves.AIM_FARTHEST, e.renderTickTime, false); // the game's own target reaches only a few blocks
         double target = hit.getType() == HitResult.Type.MISS ? MotionCurves.AIM_FARTHEST : hit.getLocation().distanceTo(mc.player.getEyePosition(e.renderTickTime));
         aimDistance += (MotionCurves.aimDistance(target) - aimDistance) * (1 - Math.exp(-dt / AIM_EASE_SECONDS));
@@ -78,7 +85,7 @@ public final class WeaponMotionDriver {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !(stack.getItem() instanceof WeaponItem weapon)) return true;
         long tick = mc.level.getGameTime();
-        double now = tick + partial;
+        double now = WeaponMotion.now(partial), world = tick + partial; // the animation's own clock; the world's for what the weapon says
         boolean motion = WeaponsClientConfig.WEAPON_MOTION.get(), shoulder = WeaponItem.onShoulder(stack), left = side < 0;
         MotionCurves.Figures figures = MotionCurves.figures(weapon.pattern().getPath()); // the class's kick and pace (D606, R9)
         // the turn that makes the weapon's own bore line meet the point under the crosshair, from its first-person display
@@ -94,9 +101,9 @@ public final class WeaponMotionDriver {
         WeaponMotion.Moves moves = WeaponMotion.of(player.getId());
         int thisHand = hand == InteractionHand.MAIN_HAND ? MotionPacket.MAIN : MotionPacket.OFF;
         boolean kicked = moves != null && motion; // this hand's own shots; the shot before may still be settling: the kick is the larger of the two
-        boolean reloading = moves != null && moves.reloadAt >= 0 && Firing.reloading(stack, tick); // the held weapon itself is reloading
+        double reload = Firing.reloadSeconds(stack, world); // read from the held weapon itself: its own reload, whenever it began
         MotionCurves.Moves m = MotionCurves.moves(figures, shoulder, kicked, kicked ? WeaponMotion.sinceShot(moves, thisHand, false, now) : Double.NaN, kicked ? WeaponMotion.sinceShot(moves, thisHand, true, now) : Double.NaN,
-                reloading ? (now - moves.reloadAt) / 20.0 : Double.NaN, reloading ? moves.reloadTicks / 20.0 : 0, Firing.locked(stack, tick), now / 20.0, motion);
+                reload, Double.isNaN(reload) ? 0 : Firing.reloadLength(stack), Firing.locked(stack, tick), now / 20.0, motion);
         for (MotionCurves.Step step : MotionCurves.steps(aim, m, side, pivot)) {
             switch (step.kind()) {
                 case MotionCurves.Step.ABOUT_X -> pose.mulPose(Axis.XP.rotationDegrees((float) step.x()));

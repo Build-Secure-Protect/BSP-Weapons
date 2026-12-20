@@ -47,21 +47,40 @@ public final class ThirdPersonMotion {
         };
     }
 
-    /** Each arm (right, left) the poses last raised to hold a weapon: whose, in which frame, and its turn, so the in-hand turn follows only an arm really raised. */
+    /** Each arm (right, left) the poses last raised to hold a weapon: whose, and in which frame, so the in-hand turn follows only an arm really raised. */
     private static final int[] RAISED_BY = {-1, -1};
     private static final long[] RAISED_IN = {-1, -1};
-    private static final float[][] RAISED_TO = new float[2][2];
     private static long frame;
 
     /** A new frame is begun. */
     public static void newFrame() {
         frame++;
+        bareArm = false;
+        if (!turnSeen && !warned && raisedFrames > 600) { // ten seconds and more of raised arms, and the in-hand turn never ran
+            warned = true;
+            com.mrgregles.bsp_weapons.BspWeapons.LOGGER.warn("A weapon raised to aim is never laid along the arm: another mod has replaced the game's drawing of a held item, so aimed weapons point up.");
+        }
+    }
+
+    /** Set while the game draws the player's own bare arm in first person, until the player is next drawn whole (in the world or in a screen). */
+    private static boolean bareArm;
+    /** The mixin's turn has run at least once, and how many frames have raised an arm; a warning once if arms are raised but the turn never runs. */
+    private static boolean turnSeen, warned;
+    private static int raisedFrames;
+
+    /** The game is about to draw the player's own arm in first person (an empty hand, a map). */
+    public static void onRenderArm(net.minecraftforge.client.event.RenderArmEvent e) {
+        bareArm = true;
+    }
+
+    /** A player is being drawn whole: in the world, the inventory's figure, another mod's body in first person. */
+    public static void onRenderPlayer(net.minecraftforge.client.event.RenderPlayerEvent.Pre e) {
+        bareArm = false;
     }
 
     /** The player's own arm as the first-person hand draws it: no aim pose there, so a weapon in the other hand never twists or kicks the bare arm. */
     private static boolean ownFirstPerson(LivingEntity holder) {
-        Minecraft mc = Minecraft.getInstance();
-        return holder == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
+        return bareArm && holder == Minecraft.getInstance().player;
     }
 
     /** What others see of the moves of the weapon in this arm's hand, now. */
@@ -70,55 +89,54 @@ public final class ThirdPersonMotion {
         InteractionHand hand = arm == holder.getMainArm() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         ItemStack stack = holder.getItemInHand(hand);
         WeaponMotion.Moves moves = WeaponMotion.of(holder.getId());
-        if (mc.level == null || moves == null || !(stack.getItem() instanceof WeaponItem weapon)) return MotionCurves.Seen.NONE;
-        long tick = mc.level.getGameTime();
-        double now = tick + mc.getPartialTick();
+        if (mc.level == null || !(stack.getItem() instanceof WeaponItem weapon)) return MotionCurves.Seen.NONE;
+        float partial = mc.getPartialTick();
+        double now = WeaponMotion.now(partial); // the animation's own clock
         int h = hand == InteractionHand.MAIN_HAND ? MotionPacket.MAIN : MotionPacket.OFF; // this hand's own shots
-        boolean reloading = moves.reloadAt >= 0 && Firing.reloading(stack, tick); // this very weapon is reloading
-        MotionCurves.Moves m = MotionCurves.moves(MotionCurves.figures(weapon.pattern().getPath()), WeaponItem.onShoulder(stack), true,
-                WeaponMotion.sinceShot(moves, h, false, now), WeaponMotion.sinceShot(moves, h, true, now),
-                reloading ? (now - moves.reloadAt) / 20.0 : Double.NaN, reloading ? moves.reloadTicks / 20.0 : 0, false, 0, false);
+        double reload = Firing.reloadSeconds(stack, mc.level.getGameTime() + partial); // this very weapon's reload, read from it: seen by one who came after it began too
+        MotionCurves.Moves m = MotionCurves.moves(MotionCurves.figures(weapon.pattern().getPath()), WeaponItem.onShoulder(stack), moves != null,
+                moves == null ? Double.NaN : WeaponMotion.sinceShot(moves, h, false, now), moves == null ? Double.NaN : WeaponMotion.sinceShot(moves, h, true, now),
+                reload, Double.isNaN(reload) ? 0 : Firing.reloadLength(stack), false, 0, false);
         return MotionCurves.seen(m);
     }
 
     private static void aim(HumanoidModel<?> model, LivingEntity holder, HumanoidArm arm, boolean both) {
-        if (ownFirstPerson(holder)) return;
+        if (ownFirstPerson(holder) || holder.isSleeping() || holder.isFallFlying()) return; // in bed or gliding the weapon is simply held
         int side = arm == HumanoidArm.RIGHT ? 1 : -1, i = arm == HumanoidArm.RIGHT ? 0 : 1;
         MotionCurves.Seen s = seen(holder, arm);
         ModelPart holding = arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
-        set(holding, MotionCurves.aimedArm(true, side, model.head.xRot, model.head.yRot, s));
-        if (both) set(arm == HumanoidArm.RIGHT ? model.leftArm : model.rightArm, MotionCurves.aimedArm(false, side, model.head.xRot, model.head.yRot, s));
+        set(holding, MotionCurves.aimedArm(true, side, model.head.xRot, model.head.yRot, s), model.crouching);
+        if (both) set(arm == HumanoidArm.RIGHT ? model.leftArm : model.rightArm, MotionCurves.aimedArm(false, side, model.head.xRot, model.head.yRot, s), model.crouching);
+        if (raisedFrames < Integer.MAX_VALUE) raisedFrames++;
         RAISED_BY[i] = holder.getId();
         RAISED_IN[i] = frame;
-        RAISED_TO[i][0] = holding.xRot;
-        RAISED_TO[i][1] = holding.yRot;
     }
 
-    private static void set(ModelPart part, double[] pose) {
-        part.xRot = (float) pose[0];
+    private static void set(ModelPart part, double[] pose, boolean crouching) {
+        part.xRot = (float) MotionCurves.crouched(pose[0], crouching);
         part.yRot = (float) pose[1];
-        part.z += (float) pose[2]; // the game puts it back each frame before the poses
+        part.z = (float) pose[2]; // the game puts it at 0 each frame before the poses; set, not added, so an arm posed twice is pushed back once
     }
 
     private static void grip(HumanoidModel<?> model, LivingEntity holder, HumanoidArm arm) {
-        if (ownFirstPerson(holder) || holder.isFallFlying() || holder.isVisuallySwimming()) return; // lying along the body there, the weapon has no grip in reach
+        if (ownFirstPerson(holder) || holder.isSleeping() || holder.isFallFlying() || holder.isVisuallySwimming()) return; // lying along the body there, the weapon has no grip in reach
         double[] pose = MotionCurves.gripArm(model.head.xRot, model.head.yRot, seen(holder, arm));
         ModelPart part = arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
-        part.xRot = (float) pose[0];
+        part.xRot = (float) MotionCurves.crouched(pose[0], model.crouching);
         part.yRot = (float) pose[1];
     }
 
     /**
      * Called by the in-hand layer as it draws an item at a hand: a raised weapon is laid along the arm and rolled. Only if this
-     * very arm was raised to hold it this frame and is still about where it was put: not while the other hand uses something
-     * (then only that arm is posed), nor swimming or crawling (the game lays the arms out after the poses).
+     * very arm was raised to hold it this frame: not while the other hand uses something (then only that arm is posed), nor
+     * swimming or crawling (the game lays the arms out after the poses). A swing moves the arm and the weapon with it.
      */
     public static void beforeItem(net.minecraft.client.model.EntityModel<?> model, LivingEntity holder, ItemStack stack, HumanoidArm arm, PoseStack pose) {
+        turnSeen = true;
         HumanoidModel.ArmPose p = poseFor(holder, stack);
         if (p != AIM_ONE && p != AIM_TWO || !(model instanceof HumanoidModel<?> humanoid)) return;
         int i = arm == HumanoidArm.RIGHT ? 0 : 1;
-        ModelPart part = arm == HumanoidArm.RIGHT ? humanoid.rightArm : humanoid.leftArm;
-        if (!MotionCurves.stillRaised(RAISED_BY[i] == holder.getId() && RAISED_IN[i] == frame, RAISED_TO[i][0], RAISED_TO[i][1], part.xRot, part.yRot)) return;
+        if (!MotionCurves.stillRaised(RAISED_BY[i] == holder.getId() && RAISED_IN[i] == frame, humanoid.swimAmount)) return;
         apply(pose, MotionCurves.wrist(arm == HumanoidArm.RIGHT ? 1 : -1, seen(holder, arm)));
     }
 

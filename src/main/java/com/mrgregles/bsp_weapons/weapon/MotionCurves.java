@@ -293,12 +293,21 @@ public final class MotionCurves {
         return new double[]{Math.toRadians(GRIP_ARM - GRIP_ARM_LIFT * s.lift()) + headX, headY};
     }
 
-    /** How far, in radians, an arm may have been moved after the poses (a swing, crouching) and still count as raised. */
-    public static final double STILL_RAISED = 1;
+    /** How far the game lowers both arms while crouching, after the poses: an aimed arm is raised that much more, so it still points where the head looks. */
+    public static final double CROUCH_ARM = 0.4;
 
-    /** Whether an arm raised this frame ({@code raisedNow}) to ({@code setX}, {@code setY}) is still about there at ({@code x}, {@code y}), so the weapon in its hand is laid along it. */
-    public static boolean stillRaised(boolean raisedNow, double setX, double setY, double x, double y) {
-        return raisedNow && Math.abs(x - setX) <= STILL_RAISED && Math.abs(y - setY) <= STILL_RAISED;
+    /** An arm's turn about x set by a pose, for a model crouching or not: the game then adds {@link #CROUCH_ARM} while crouching. */
+    public static double crouched(double xRot, boolean crouching) {
+        return crouching ? xRot - CROUCH_ARM : xRot;
+    }
+
+    /**
+     * Whether an arm raised this frame ({@code raisedNow}) still holds its weapon raised, so the weapon is laid along it: unless
+     * the game lays the arms out after the poses for swimming or crawling ({@code swimAmount} above 0). A swing or a crouch
+     * moves the raised arm and the weapon follows it.
+     */
+    public static boolean stillRaised(boolean raisedNow, double swimAmount) {
+        return raisedNow && !(swimAmount > 0);
     }
 
     /**

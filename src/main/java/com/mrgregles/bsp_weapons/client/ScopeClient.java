@@ -92,6 +92,11 @@ public final class ScopeClient {
         return scoped;
     }
 
+    /** Whether the scope is open far enough that the game's crosshair is hidden and its aim dot is the mark. */
+    public static boolean crosshairHidden() {
+        return open > 0.5;
+    }
+
     /** Leaving a server: nothing of the scope, its remembered settings or the glints goes with the player. */
     private static void forget() {
         scoped = false;

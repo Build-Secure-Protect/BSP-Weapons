@@ -54,10 +54,22 @@ public class MotionCurveGameTests {
             tealer |= r < 0x90;
         }
         h.assertTrue(redder && tealer, "it pulses: near red and back towards teal within a few seconds");
+        double mostYaw = 0, mostPitch = 0;
         for (int i = 0; i < 400; i++) {
             double[] s = MotionCurves.sway(i * 0.05, 1);
-            h.assertTrue(Math.abs(s[0]) <= MotionCurves.SWAY_YAW + 1e-9 && Math.abs(s[1]) <= MotionCurves.SWAY_PITCH + 1e-9, "the sway stays under half a degree");
+            h.assertTrue(Math.abs(s[0]) < 0.5 && Math.abs(s[1]) < 0.5, "the sway stays under half a degree: " + s[0] + ", " + s[1]);
+            mostYaw = Math.max(mostYaw, Math.abs(s[0]));
+            mostPitch = Math.max(mostPitch, Math.abs(s[1]));
         }
+        h.assertTrue(mostYaw > 0.3 && mostPitch > 0.2, "and it is seen: " + mostYaw + ", " + mostPitch);
+        // a figure-eight: the pitch goes up and down twice for each time the yaw goes side to side
+        double p = MotionCurves.SWAY_PERIOD;
+        h.assertTrue(Math.abs(MotionCurves.sway(p / 4, 1)[1]) < 1e-9 && Math.abs(MotionCurves.sway(p / 8, 1)[1]) > 0.2 && Math.abs(MotionCurves.sway(p / 4, 1)[0]) > 0.3,
+                "the pitch is level where the yaw is furthest out, and furthest between: a figure-eight");
+        // with the motion setting off there is no sway, and with it on there is (D604)
+        MotionCurves.Moves off = MotionCurves.moves(MotionCurves.PISTOL, false, false, Double.NaN, Double.NaN, Double.NaN, 0, false, p / 4, false);
+        MotionCurves.Moves on = MotionCurves.moves(MotionCurves.PISTOL, false, false, Double.NaN, Double.NaN, Double.NaN, 0, false, p / 4, true);
+        h.assertTrue(off.swayYaw() == 0 && off.swayPitch() == 0 && Math.abs(on.swayYaw()) > 0.3, "the setting off stills the sway: " + off + " against " + on);
         h.assertTrue(WeaponsClientConfig.WEAPON_MOTION.getDefault(), "the sway and the kick are on unless a player turns them off (D604)");
         h.succeed();
     }

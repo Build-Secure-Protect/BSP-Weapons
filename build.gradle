@@ -92,7 +92,7 @@ repositories {
     flatDir { dirs 'libs' }
 }
 
-// The mod's two mixins (an EMP holds back a stopped machine's tick; a raised weapon lies along its arm): the refmap is written beside the classes, and
+// The mod's three mixins (an EMP holds back a stopped machine's tick; a raised weapon lies along its arm; a weapon's shot is no re-equip): the refmap is written beside the classes, and
 // `config` hands the mixin config to every run; the jar names it in MixinConfigs below.
 mixin {
     add sourceSets.main, 'bsp_weapons.refmap.json'

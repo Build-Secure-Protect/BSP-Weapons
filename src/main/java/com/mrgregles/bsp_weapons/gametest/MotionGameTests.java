@@ -43,6 +43,16 @@ public class MotionGameTests {
         return new ResourceLocation(BspWeapons.MODID, path);
     }
 
+    /** A pistol with an Energy Cell. */
+    private static ItemStack energyPistol() {
+        WeaponSpec spec = new WeaponSpec(id("laser_pistol"), 1, List.of(
+                new PartSpec(PartKind.BARREL, id("focused_barrel"), id("iron"), Rarity.NORMAL),
+                new PartSpec(PartKind.CELL, id("energy_cell"), id("iron"), Rarity.NORMAL),
+                new PartSpec(PartKind.GRIP, id("standard_grip"), id("iron"), Rarity.NORMAL),
+                new PartSpec(PartKind.OPTIC, id("iron_sight"), id("iron"), Rarity.NORMAL)), Rarity.NORMAL, List.of());
+        return ModItems.weapon(id("laser_pistol")).of(spec);
+    }
+
     /** A pistol with a Magazine, loaded. */
     private static ItemStack pistol() {
         WeaponSpec spec = new WeaponSpec(id("laser_pistol"), 1, List.of(
@@ -118,6 +128,18 @@ public class MotionGameTests {
             Sheet sheet = Firing.sheetOf(gun);
             h.assertTrue(begun.size() == 1 && begun.get(0).move() == MotionPacket.RELOAD && begun.get(0).ticks() == length && length == Math.round(sheet.get(Stat.RECHARGE)) && begun.get(0).hand() == MotionPacket.MAIN,
                     "the reload is told once as it begins, with its length, the weapon's Recharge: " + begun + ", " + length);
+            // the weapon itself says how long its reload is, so anyone drawing it, whenever they came, draws the same dip
+            h.assertTrue(gun.getTag().getLong(Firing.RELOAD_FOR) == length && Math.abs(Firing.reloadLength(gun) - length / 20.0) < 1e-9, "the weapon carries its reload's length: " + gun.getTag().getLong(Firing.RELOAD_FOR));
+            h.assertTrue(Firing.reloadSeconds(gun, now) == 0 && Math.abs(Firing.reloadSeconds(gun, now + length / 2.0) - length / 40.0) < 1e-9 && Double.isNaN(Firing.reloadSeconds(gun, now + length)),
+                    "the dip read from it: begun at the start, halfway at the middle, over at the end");
+            Firing.settle(gun, now + length, p);
+            h.assertTrue(!gun.getTag().contains(Firing.RELOAD_FOR) && !gun.getTag().contains(Firing.RELOAD_UNTIL) && Double.isNaN(Firing.reloadSeconds(gun, now + length)), "both go as the reload settles");
+            // a weapon whose cell holds energy never reloads, so never plays the dip (D608 R4)
+            ItemStack cellGun = energyPistol();
+            p.setItemInHand(InteractionHand.MAIN_HAND, cellGun);
+            com.mrgregles.bsp_weapons.weapon.WeaponEnergy.setStored(cellGun, 0);
+            List<MotionPacket> cell = heard(p.getId(), () -> Firing.check(cellGun, now, p));
+            h.assertTrue(cell.isEmpty() && !Firing.reloading(cellGun, now) && Double.isNaN(Firing.reloadSeconds(cellGun, now)), "an empty energy cell with rounds carried: no reload, nothing told: " + cell);
             p.discard();
             h.succeed();
         });
@@ -153,6 +175,7 @@ public class MotionGameTests {
         h.assertTrue(wild.hand() == MotionPacket.NONE && wild.move() == MotionPacket.FIRE && wild.ticks() == 0 && new MotionPacket(1, 0, 1, 1 << 30).ticks() == MotionPacket.MOST_TICKS,
                 "a hand, move or length out of bounds is brought within them: " + wild);
         h.assertTrue(Integer.parseInt(WeaponsNetwork.PROTOCOL) >= 11, "the protocol is 11 or later: a client without the moves cannot join");
+        h.assertTrue(MotionPacket.TO == net.minecraftforge.network.PacketDistributor.TRACKING_ENTITY_AND_SELF, "a move goes to its holder and to everyone who can see them");
         h.succeed();
     }
 }

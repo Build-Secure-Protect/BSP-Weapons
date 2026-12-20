@@ -8,7 +8,8 @@
     "BoundTickingBlockEntityMixin"
   ],
   "client": [
-    "ItemInHandLayerMixin"
+    "ItemInHandLayerMixin",
+    "ItemUsedMixin"
   ],
   "injectors": {
     "defaultRequire": 1

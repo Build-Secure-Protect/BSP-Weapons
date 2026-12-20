@@ -1385,7 +1385,7 @@ Headless: 306 required GameTests in all; `MotionCurveGameTests` (four): the kick
 
 - [ ] Hold each weapon in first person: it sits where it did, its barrel pointing at the crosshair (look at a far hill, then at a wall 10 blocks off: it turns a little to meet each).
 - [ ] Fire the pistol: it jolts straight back towards you with a slight rise, and settles at once; the rifle on automatic kicks each shot, never drifting off.
-- [ ] Fire the Mag Driver and the Siege Launcher: the same kick for now, and while they reload a small dip that never brings the tube into the middle of the view.
+- [ ] Fire the Mag Driver and the Siege Launcher, and reload them: their own kick and dip are checked under WP-14c below; the tube never comes into the middle of the view.
 - [ ] With the rifle on automatic, hold the trigger: each shot kicks and the weapon never snaps forward between shots.
 - [ ] A trident's riptide with a weapon in the other hand: the game's own spin pose.
 - [ ] Empty a Magazine with rounds carried: the weapon dips, rolls inward and drops while it reloads, holds there, and comes back as it is ready; switch to another weapon mid-reload: the new one does not dip.
@@ -1428,15 +1428,48 @@ Headless: 320 required GameTests in all; `MotionThirdPersonGameTests` (six): one
 
 ## 2026-12-20: a hit at both ends (WP-14e, unreleased)
 
-Headless: 324 required GameTests in all; `HitMarkGameTests` (four): the marker's fade (full at the hit, gone at three tenths of a second), its ticks clear of the crosshair, eight sparks (four at decreased particles, one at minimal) that come to rest their reach away within their third of a second, always flying back off the face; the two messages read back whole and kept within bounds, protocol 12; a shooter marked once for a hit on any number of others, never for a hit on themselves alone, nor for a shooter who is no player, a machine's stand-in player or one lying dead; the sparks sent on their own to a shooter beyond 32 blocks, never to a machine's player; and in flight: a lance, an Arc Disruptor's ball and a Siege Launcher's rocket that land each mark their shooter once in their own colour (the rocket's blast once for the two it hurt), while a lance on a wall, a pig's lance, a hit refused by an invulnerable target, shots a mod stopped and the lance of a shooter who has died and come back mark nobody; a lance sparks on the target's own side where it went in, on the wall's face and where a mod stopped it, and the ball (stopped by a mod too) and the rocket throw no sparks. Each fails with its rule taken out. Nothing of it is drawn headless: the marker and the sparks are untested in game.
+Headless: 324 required GameTests in all; `HitMarkGameTests` (four): the marker's fade (full at the hit, gone at three tenths of a second), its ticks clear of the crosshair, eight sparks (four at decreased particles, one at minimal) that come to rest their reach away within their third of a second, always flying back against the shot; the two messages read back whole and kept within bounds, protocol 12; a shooter marked once for a hit on any number of others, never for a hit on themselves alone, nor for a shooter who is no player, a machine's stand-in player or one lying dead; the sparks sent on their own to a shooter beyond 32 blocks, never to a machine's player; and in flight: a lance, an Arc Disruptor's ball and a Siege Launcher's rocket that land each mark their shooter once in their own colour (the rocket's blast once for the two it hurt), while a lance on a wall, a pig's lance, a hit refused by an invulnerable target, shots a mod stopped and the lance of a shooter who has died and come back mark nobody; a lance sparks on the target's own side where it went in, on the wall's face and where a mod stopped it, and the ball (stopped by a mod too) and the rocket throw no sparks. Each fails with its rule taken out. Nothing of it is drawn headless: the marker and the sparks are untested in game.
 
 - [ ] Shoot a zombie with the Laser Pistol: four short ticks flash round the crosshair in the shot's colour and fade quickly; eight sparks of that colour fly back off the zombie where the lance went in. Shoot a block: sparks, no marker.
 - [ ] Change the Core's tier: the marker and the sparks change colour with the shot.
 - [ ] The rifle on automatic: the marker flashes with each hit; a Longshot Lance slug passing through two zombies: sparks at each, the marker for each hit.
 - [ ] The Arc Disruptor's ball bursting on a crowd, and the Siege Launcher's blast: one marker, no sparks (the burst and the blast are their look).
 - [ ] Look through the scope and hit: the marker shows in the scope's view, its ticks evenly round the aim dot; hit something more than 32 blocks off: you still see the sparks there.
-- [ ] Shoot a player where PvP is off, or a player in creative: no marker.
+- [ ] Shoot a player where PvP is off: no marker, no sparks, no ring of motes (D616); a player in creative: sparks, no marker. Throw an Arc Grenade into mobs: no marker (D615).
 - [ ] Watch another player shoot: you see the sparks where their shots strike (within 32 blocks), never their marker.
-- [ ] Sparks on a floor shot at a shallow angle, and on a wall: they fly back out of the face, none into it, in the shot's own colour.
+- [ ] Sparks on a floor shot at a shallow angle, and on a wall: they fly back the way the shot came, in the shot's own colour (a few on a floor shot very low may lie on the floor).
 - [ ] F5 to third person, F1 to hide the interface: no marker. Particles decreased and minimal: fewer sparks.
 - [ ] Set `weaponMotion = false`: the marker and the sparks still show.
+
+## 2026-12-20: an audit of the weapon motion line (WP-14f, unreleased)
+
+Headless: 326 required GameTests in all. Added:
+- the reload's length carried by the weapon and read back as the dip (begun, halfway, over), gone as the reload settles;
+- an empty energy cell with rounds carried begins no reload and tells nothing;
+- the moves sent to the holder and everyone who can see them;
+- the sway under half a degree, seen, a figure-eight, and still with the setting off;
+- an arm raised this frame keeps its weapon laid along it through a swing or a crouch, but not swimming;
+- the crouch taken back out of the aim;
+- a zombie and an armour stand never aim; a built Mag Driver is gripped on the shoulder;
+- a lance refused at a player shows nothing (D616), a grenade's burst marks nobody (D615), and a lance whose shooter has gone to another world marks nobody;
+- the Mag Driver kept two degrees off the crosshair through its moves, as the launcher is.
+
+Each fails with its rule taken out. Untested headless (client only):
+- the animation clock;
+- no drop out of view on a click (a third, client-only mixin);
+- the own bare arm told by the game's arm event;
+- the marker's centre as the scope opens;
+- the aim's look along the crosshair done only with a weapon in hand;
+- a launcher on a display entity;
+- the warning for a replaced item drawing.
+
+- [ ] Fire the Laser Pistol a few times, and click with an empty magazine: the pistol stays in view and kicks; it never drops out of sight and rises again.
+- [ ] On a lagging server (or a heavy farm), fire and reload: each kick plays once; the launcher's drum snaps once a shot, never back and round again.
+- [ ] Two pistols, both emptied a moment apart: each dips and rises with its own reload.
+- [ ] Watch a player begin a reload, then walk away and back, or join while they reload: their weapon is still dipped until its reload ends. Change worlds mid-reload: your own dip carries on.
+- [ ] Sneak while aiming (F5 or another player): the arms still point where the head looks; the hand stays on a Mag Driver's grip.
+- [ ] Punch or mine while holding a pistol (F5): the weapon swings with the arm, never flicking to point at the sky.
+- [ ] In first person, open the inventory holding a rifle or a Mag Driver: the figure aims or grips as others see it.
+- [ ] Sleep and glide with a rifle: it is simply held, the arms not raised.
+- [ ] Open the scope and hit at once: the marker is centred on the crosshair, then on the aim dot.
+- [ ] An item display entity showing a launcher as held in a hand: its drum does not follow yours.

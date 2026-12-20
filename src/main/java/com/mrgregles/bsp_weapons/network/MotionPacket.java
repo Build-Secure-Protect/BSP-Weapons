@@ -22,6 +22,8 @@ public record MotionPacket(int who, int hand, int move, int ticks) {
     public static final int MAIN = 0, OFF = 1, NONE = 2;
     /** The longest a reload or a lock is told as lasting, in ticks: a minute, as {@code Firing.normalise} caps a reload. */
     public static final int MOST_TICKS = 20 * 60;
+    /** Who is told: the holder, for their own first person, and everyone who can see them, for the moves on others. */
+    public static final PacketDistributor<net.minecraft.world.entity.Entity> TO = PacketDistributor.TRACKING_ENTITY_AND_SELF;
     /** What a client does with it; the client supplies it, and it does nothing elsewhere. */
     public static Consumer<MotionPacket> SHOWN = p -> {
     };
@@ -46,7 +48,7 @@ public record MotionPacket(int who, int hand, int move, int ticks) {
     public static void send(LivingEntity who, ItemStack stack, int move, long ticks) {
         if (who == null || who.level().isClientSide) return;
         MotionPacket packet = new MotionPacket(who.getId(), handOf(who, stack), move, (int) Math.max(0, Math.min(MOST_TICKS, ticks)));
-        WeaponsNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> who), packet);
+        WeaponsNetwork.CHANNEL.send(TO.with(() -> who), packet);
         SENT.accept(packet);
     }
 

@@ -121,23 +121,24 @@ public final class LauncherRenderer extends BlockEntityWithoutLevelRenderer {
             HumanoidArm arm = context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND ? HumanoidArm.RIGHT : HumanoidArm.LEFT;
             who = mc.player.getId();
             hand = arm == mc.player.getMainArm() ? 0 : 1;
+            if (mc.player.getItemInHand(hand == 0 ? net.minecraft.world.InteractionHand.MAIN_HAND : net.minecraft.world.InteractionHand.OFF_HAND) != stack) return rest; // a display entity drawn as a hand: not this player's launcher
         } else if (context == ItemDisplayContext.NONE && drawingFor >= 0) {
             who = drawingFor;
             hand = drawingHand;
         } else {
             return rest;
         }
-        double now = mc.level.getGameTime() + mc.getPartialTick();
-        if (now - prunedAt >= 20 || now < prunedAt) { // at most once a second
+        double now = WeaponMotion.now(mc.getPartialTick()); // the animation's own clock, which a lagging server never pulls back
+        if (now - prunedAt >= 20) { // at most once a second
             prunedAt = now;
-            TURNS.values().removeIf(t -> now - t.touched > FORGET_AFTER || now < t.touched);
+            TURNS.values().removeIf(t -> now - t.touched > FORGET_AFTER);
         }
         double pace = MotionCurves.figures(((WeaponItem) stack.getItem()).pattern().getPath()).pace();
         Turn t = TURNS.computeIfAbsent(((long) who << 1) | hand, k -> new Turn(rest));
         if (rest != t.to) {
             WeaponMotion.Moves moves = WeaponMotion.of(who); // what the server said this player's weapons just did
             double sinceShot = moves != null ? 20 * WeaponMotion.sinceShot(moves, hand, false, now) : Double.NaN; // in ticks
-            double sinceReloadEnd = moves != null && moves.reloadAt >= 0 ? now - (moves.reloadAt + moves.reloadTicks) : Double.NaN;
+            double sinceReloadEnd = moves != null ? WeaponMotion.sinceReloadEnd(moves, hand, now) : Double.NaN; // this hand's own reload
             if (MotionCurves.drumSnaps(t.to, rest, now - t.touched, sinceShot, sinceReloadEnd)) { // one chamber on with a shot, or back as a reload ends
                 t.from = t.shown(now, pace);
                 t.at = now;

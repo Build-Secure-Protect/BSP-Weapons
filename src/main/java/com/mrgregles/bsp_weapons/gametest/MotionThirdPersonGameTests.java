@@ -141,8 +141,24 @@ public class MotionThirdPersonGameTests {
         h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.heldPose(null, bare.apply("laser_pistol")) == com.mrgregles.bsp_weapons.item.WeaponItem.POSE_NONE
                 && com.mrgregles.bsp_weapons.item.WeaponItem.heldPose(player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK)) == com.mrgregles.bsp_weapons.item.WeaponItem.POSE_NONE, "nobody but a player, nothing but a weapon");
         // the weapon is laid along an arm only while that arm is still about where the pose raised it this frame
-        h.assertTrue(MotionCurves.stillRaised(true, -1.5, 0.2, -1.4, 0.25) && !MotionCurves.stillRaised(false, -1.5, 0.2, -1.5, 0.2) && !MotionCurves.stillRaised(true, -1.5, 0.2, 0.1, 0.2),
-                "raised this frame and still there: laid along it; not raised, or laid out again by the game (swimming): left as it is");
+        h.assertTrue(MotionCurves.stillRaised(true, 0) && !MotionCurves.stillRaised(false, 0) && !MotionCurves.stillRaised(true, 0.3) && !MotionCurves.stillRaised(true, 1),
+                "raised this frame: laid along it, however a swing or a crouch then moves the arm; not raised, or laid out by the game for swimming or crawling: left as it is");
+        // the game lowers both arms crouching, after the poses: an aimed arm and a grip arm are set that much higher, so they still point where the head looks
+        for (double pitch : new double[]{-1, 0, 0.8}) {
+            double set = MotionCurves.crouched(MotionCurves.aimedArm(true, 1, pitch, 0, MotionCurves.Seen.NONE)[0], true);
+            h.assertTrue(near(set + 0.4, MotionCurves.aimedArm(true, 1, pitch, 0, MotionCurves.Seen.NONE)[0]) && MotionCurves.crouched(set, false) == set, "crouching, the aim is where the head looks once the game lowers the arm: " + set);
+        }
+        // nobody else aims: a zombie and an armour stand holding a pistol, and a built Mag Driver is gripped on the shoulder as the launcher is
+        net.minecraft.world.entity.monster.Zombie zombie = h.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new net.minecraft.core.BlockPos(2, 2, 2));
+        net.minecraft.world.entity.decoration.ArmorStand stand = h.spawn(net.minecraft.world.entity.EntityType.ARMOR_STAND, new net.minecraft.core.BlockPos(4, 2, 2));
+        try {
+            h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.heldPose(zombie, bare.apply("laser_pistol")) == com.mrgregles.bsp_weapons.item.WeaponItem.POSE_NONE
+                    && com.mrgregles.bsp_weapons.item.WeaponItem.heldPose(stand, bare.apply("pulse_repeater_rifle")) == com.mrgregles.bsp_weapons.item.WeaponItem.POSE_NONE, "a zombie and an armour stand hold weapons as the game holds anything");
+        } finally {
+            zombie.discard();
+            stand.discard();
+        }
+        h.assertTrue(com.mrgregles.bsp_weapons.item.WeaponItem.heldPose(player, MagDriverGameTests.driver()) == com.mrgregles.bsp_weapons.item.WeaponItem.POSE_GRIP, "a built Mag Driver on the shoulder, the hand on its grip");
         h.succeed();
     }
 }

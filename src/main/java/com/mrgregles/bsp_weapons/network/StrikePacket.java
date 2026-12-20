@@ -47,7 +47,7 @@ public record StrikePacket(Vec3 at, Vec3 course, int colour) {
     /** Whether the shooter is sent the sparks on their own: a real player in this world, too far off to be sent them as one of those near. */
     public static boolean farShooter(ServerLevel level, Vec3 at, @javax.annotation.Nullable net.minecraft.world.entity.Entity shooter) {
         return shooter instanceof net.minecraft.server.level.ServerPlayer p && !(p instanceof net.minecraftforge.common.util.FakePlayer) && p.connection != null
-                && !p.hasDisconnected() && !p.isRemoved() && p.level() == level && p.distanceToSqr(at) > SEEN_WITHIN * SEEN_WITHIN;
+                && !p.hasDisconnected() && !p.isRemoved() && p.level() == level && p.distanceToSqr(at) >= SEEN_WITHIN * SEEN_WITHIN; // those nearer have them with the players near
     }
 
     public void encode(FriendlyByteBuf buf) {

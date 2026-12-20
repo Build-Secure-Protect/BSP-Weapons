@@ -75,7 +75,7 @@ public class MagDriverGameTests {
         return spec(tier, "focused_barrel", "iron", Rarity.NORMAL, "iron", Rarity.NORMAL);
     }
 
-    private static ItemStack driver() {
+    static ItemStack driver() {
         return ModItems.weapon(DRIVER).of(plain(1));
     }
 
