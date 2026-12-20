@@ -212,13 +212,21 @@ public class LauncherLookGameTests {
         h.assertTrue(Math.abs(leftX + 0.49) < 0.01, "in the left hand by the left shoulder, further out: " + leftX);
         // nothing of any of the nine models lies on the crosshair in first person, in either hand, whatever the barrel: every
         // element placed as the game places it, any part of it ahead of the eye counted
-        for (int n = 0; n < 9; n++) for (int hand = 0; hand < 2; hand++) {
+        // and with the turn that aims its bore at the crosshair's point (WP-14b), at the nearest a shoulder weapon aims and the farthest
+        double[] bore = com.mrgregles.bsp_weapons.weapon.FirstPersonFit.bore(LAUNCHER);
+        for (int n = 0; n < 9; n++) for (int hand = 0; hand < 2; hand++) for (double aimed : new double[]{Double.NaN, com.mrgregles.bsp_weapons.weapon.MotionCurves.SHOULDER_AIM_NEAREST, com.mrgregles.bsp_weapons.weapon.MotionCurves.AIM_FARTHEST}) {
             boolean left = hand == 1;
             JsonObject m = json("models/item/" + name(n) + ".json");
             JsonObject d = m.getAsJsonObject("display").getAsJsonObject(left ? "firstperson_lefthand" : "firstperson_righthand");
             JsonArray dt = d.getAsJsonArray("translation");
             float s = d.getAsJsonArray("scale").get(0).getAsFloat();
             double baseX = left ? -0.56 : 0.56, tx = (left ? -1 : 1) * dt.get(0).getAsFloat() / 16;
+            double[] anchor = {baseX, -0.52, -0.72}, turn = {0, 0};
+            if (!Double.isNaN(aimed)) {
+                double[] boreAt = com.mrgregles.bsp_weapons.weapon.MotionCurves.placed(left, new double[]{dt.get(0).getAsDouble() / 16, dt.get(1).getAsDouble() / 16, dt.get(2).getAsDouble() / 16},
+                        new double[]{0, 180, 0}, new double[]{s, s, s}, bore);
+                turn = com.mrgregles.bsp_weapons.weapon.MotionCurves.aimAt(anchor, boreAt, aimed);
+            }
             double nearest = 180;
             for (JsonElement el : m.getAsJsonArray("elements")) {
                 JsonArray from = el.getAsJsonObject().getAsJsonArray("from"), to = el.getAsJsonObject().getAsJsonArray("to");
@@ -227,14 +235,16 @@ public class LauncherLookGameTests {
                     double mx = ((c & 1) == 0 ? from : to).get(0).getAsDouble(), my = ((c & 2) == 0 ? from : to).get(1).getAsDouble(), mz = ((c & 4) == 0 ? from : to).get(2).getAsDouble();
                     // the game's place, the model's translation, half a turn about y, the scale, about the model's middle
                     double[] p = {baseX + tx - s * (mx - 8) / 16, -0.52 + dt.get(1).getAsFloat() / 16 + s * (my - 8) / 16, -0.72 + dt.get(2).getAsFloat() / 16 - s * (mz - 8) / 16};
+                    double[] tq = com.mrgregles.bsp_weapons.weapon.MotionCurves.turned(new double[]{p[0] - anchor[0], p[1] - anchor[1], p[2] - anchor[2]}, turn);
+                    p = new double[]{anchor[0] + tq[0], anchor[1] + tq[1], anchor[2] + tq[2]};
                     for (int i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]); }
                 }
                 if (lo[2] >= 0) continue; // wholly behind the eye; a box reaching past it counts for its part ahead
-                h.assertTrue(!(lo[0] <= 0 && hi[0] >= 0 && lo[1] <= 0 && hi[1] >= 0), "shape " + n + (left ? ", left hand" : "") + ": nothing on the crosshair");
+                h.assertTrue(!(lo[0] <= 0 && hi[0] >= 0 && lo[1] <= 0 && hi[1] >= 0), "shape " + n + (left ? ", left hand" : "") + (Double.isNaN(aimed) ? "" : ", aimed at " + aimed) + ": nothing on the crosshair");
                 double cx = Math.max(lo[0], Math.min(hi[0], 0)), cy = Math.max(lo[1], Math.min(hi[1], 0));
                 nearest = Math.min(nearest, Math.toDegrees(Math.atan2(Math.hypot(cx, cy), -lo[2])));
             }
-            h.assertTrue(nearest >= 2, "shape " + n + (left ? ", left hand" : "") + ": the nearest of it at least two degrees off the crosshair: " + nearest);
+            h.assertTrue(nearest >= 2, "shape " + n + (left ? ", left hand" : "") + (Double.isNaN(aimed) ? "" : ", aimed at " + aimed) + ": the nearest of it at least two degrees off the crosshair: " + nearest);
         }
         h.succeed();
     }

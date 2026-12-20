@@ -1378,3 +1378,18 @@ D596 (answered after the audit): a rocket a mod stops bursts there. Headless: 29
 Headless: 302 required GameTests in all; `MotionGameTests` (four): a shot told once to its holder and those who see them, with the hand that holds it (main, off, or neither), and a refused shot told to nobody; a reload told once as it begins, with its length (the weapon's Recharge), and none with no rounds carried; an overheat lock told after its shot, with its length; the packet bringing a hand, move or length out of bounds within them, and the protocol 11. Each fails with its rule taken out. Who receives a move (the holder and the players tracking them) is not seen headless: the tests note what is sent, not to whom. Nothing is drawn from the moves yet (14b), so there is nothing new to see in a client.
 
 - [ ] A client and a server of this build connect (network protocol 11); a client of the build before is turned away.
+
+## 2026-12-20: the weapon in first person moves (WP-14b, unreleased)
+
+Headless: 306 required GameTests in all; `MotionCurveGameTests` (four): the kick up in three hundredths of a second and settled by 0.15 s, slower at a slower pace, mostly a push back with a small rise; the reload dip eased in, held for the reload's length and eased out, nothing outside it; the locked glow pulsing between teal and red and the sway under half a degree, the setting on by default; every class's own bore (from `first_person.json`, written by the generator) turned to meet the crosshair's point in either hand from 8 to 128 blocks, its display placed as the game places it, the turn a few degrees at most; and the Siege Launcher's crosshair clearance (two degrees) now checked with that turn too, at the 16 blocks a shoulder weapon aims no nearer than. Each fails with its rule taken out. Nothing of how it looks in the hand runs headless, nor the distance to the block under the crosshair, which only a client measures.
+
+- [ ] Hold each weapon in first person: it sits where it did, its barrel pointing at the crosshair (look at a far hill, then at a wall 10 blocks off: it turns a little to meet each).
+- [ ] Fire the pistol: it jolts straight back towards you with a slight rise, and settles at once; the rifle on automatic kicks each shot, never drifting off.
+- [ ] Fire the Mag Driver and the Siege Launcher: the same kick for now, and while they reload a small dip that never brings the tube into the middle of the view.
+- [ ] With the rifle on automatic, hold the trigger: each shot kicks and the weapon never snaps forward between shots.
+- [ ] A trident's riptide with a weapon in the other hand: the game's own spin pose.
+- [ ] Empty a Magazine with rounds carried: the weapon dips, rolls inward and drops while it reloads, holds there, and comes back as it is ready; switch to another weapon mid-reload: the new one does not dip.
+- [ ] Overheat the pistol: its glow pulses red and it trembles until it unlocks.
+- [ ] Stand still: a slow, small sway. Swing at something: the game's own swing still plays. Switch weapons: the usual lowering and raising.
+- [ ] Set `weaponMotion = false` in the client config: no sway, no kick; the reload dip and the overheat still show.
+- [ ] Hold a weapon in the off hand, or play left-handed: the same moves, mirrored.

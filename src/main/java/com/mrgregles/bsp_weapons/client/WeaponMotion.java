@@ -15,9 +15,10 @@ import java.util.Map;
  * is held in memory; an entry no move has touched for a minute is dropped.
  */
 public final class WeaponMotion {
-    /** One entity's moves: the game time each began (or -1 for none), how long a reload or lock lasts, and the hand of the last move. */
+    /** One entity's moves: the game time each began, to the frame (the last two shots; a reload or lock -1 for none), how long a reload or lock lasts, and the hand of the last move. */
     public static final class Moves {
-        public long fireAt = -1, reloadAt = -1, lockAt = -1, touched;
+        public double fireAt = -1e9, fireBefore = -1e9, reloadAt = -1, lockAt = -1;
+        public long touched;
         public int reloadTicks, lockTicks, hand = MotionPacket.NONE;
     }
 
@@ -33,6 +34,7 @@ public final class WeaponMotion {
         Level level = Minecraft.getInstance().level;
         if (level == null) return;
         long now = level.getGameTime();
+        double at = now + Minecraft.getInstance().getPartialTick(); // to the frame, so a kick's rise is never skipped
         if (now - prunedAt >= 20 || now < prunedAt) { // at most once a second
             prunedAt = now;
             MOVES.values().removeIf(m -> now - m.touched > FORGET_AFTER || now < m.touched);
@@ -41,9 +43,9 @@ public final class WeaponMotion {
         m.touched = now;
         m.hand = p.hand();
         switch (p.move()) {
-            case MotionPacket.RELOAD -> { m.reloadAt = now; m.reloadTicks = p.ticks(); }
-            case MotionPacket.LOCK -> { m.lockAt = now; m.lockTicks = p.ticks(); }
-            default -> m.fireAt = now;
+            case MotionPacket.RELOAD -> { m.reloadAt = at; m.reloadTicks = p.ticks(); }
+            case MotionPacket.LOCK -> { m.lockAt = at; m.lockTicks = p.ticks(); }
+            default -> { m.fireBefore = m.fireAt; m.fireAt = at; }
         }
     }
 

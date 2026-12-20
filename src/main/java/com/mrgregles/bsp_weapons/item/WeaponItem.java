@@ -177,6 +177,12 @@ public class WeaponItem extends Item {
                 return hand == InteractionHand.MAIN_HAND && onShoulder(stack) ? net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD : null;
             }
 
+            /** First person: the game's own placement with way A's moves (WP-14b): the kick, the reload dip, the overheat tremble, the sway, the barrel aimed at the crosshair. */
+            @Override
+            public boolean applyForgeHandTransform(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.player.LocalPlayer player, net.minecraft.world.entity.HumanoidArm arm, ItemStack stack, float partial, float equip, float swing) {
+                return com.mrgregles.bsp_weapons.client.WeaponMotionDriver.apply(pose, player, arm, stack, partial, equip, swing);
+            }
+
             /** Asked only for a weapon whose item model says it is drawn by code: the Arc Disruptor, whose ball turns (D403). */
             @Override
             public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
@@ -268,12 +274,20 @@ public class WeaponItem extends Item {
         return shape == 2 ? EMBER : LAUNCHER_TEAL; // the Frag's ring is an ember; the Standard's tip teal
     }
 
+    /** The glows while an overheat locks the weapon (D605): pulsing between their teal and red, {@code seconds} by any clock. */
+    public static int glowWhileLocked(double seconds) {
+        double p = com.mrgregles.bsp_weapons.weapon.MotionCurves.lockPulse(seconds, 1);
+        int r = (int) Math.round(0x19 + (0xFF - 0x19) * p), g = (int) Math.round(0xD3 + (0x6B - 0xD3) * p), b = (int) Math.round(0xB0 + (0x5C - 0xB0) * p);
+        return (r << 16) | (g << 8) | b;
+    }
+
     /** The tint for an index: a slot's material colour, the core's tier colour for 4 (breathing red while locked), the glows for 5 (red while hot: D66), a breech lamp's chip colour from 6, the stock's material colour for 15. */
     public static int colourOf(ItemStack stack, int tint) {
         WeaponSpec spec = specOf(stack);
         if (spec == null) return PartItem.UNKNOWN_COLOUR;
         long now = clientTime();
         if (tint == 5) {
+            if (Firing.locked(stack, now)) return glowWhileLocked(System.currentTimeMillis() / 1000.0); // the overheat pulse lasts the lock (D605, D608)
             Sheet sheet = Firing.sheetOf(stack);
             double share = sheet == null ? 0 : Firing.heat(stack, now) / Math.max(1, sheet.get(Stat.HEAT_CAP));
             boolean flash = share > 0.75 && (System.currentTimeMillis() / 120) % 2 == 0;

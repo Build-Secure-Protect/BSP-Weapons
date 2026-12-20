@@ -26,6 +26,7 @@ public class BspWeapons {
 
     public BspWeapons(FMLJavaModLoadingContext context) {
         context.registerConfig(ModConfig.Type.SERVER, WeaponsConfig.SPEC);
+        context.registerConfig(ModConfig.Type.CLIENT, WeaponsClientConfig.SPEC); // a player's own: the weapon motion (D604)
         // the part system's data (patterns, materials, bands, part types, augments, catalysts) from every datapack
         MinecraftForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> WeaponData.register(e));
         com.mrgregles.bsp_weapons.registry.ModBlocks.register(context.getModEventBus());

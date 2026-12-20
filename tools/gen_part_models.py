@@ -1280,6 +1280,20 @@ def model(part, display=None, unit=1.0, centre=None, hide_covered=False):
     }, len(boxes)
 
 
+def bore_point(part, unit, centre):
+    """Where a weapon's bore leaves its model, in the model's own units as model() places it: the middle of the barrel's front
+    (the slot-tinted barrel's voxels within four of its tip) and the tip itself. The first-person motion aims this point (R10)."""
+    measured = centre.boxes()
+    lo = [min(b[i] for b in measured) for i in range(3)]
+    hi = [max(b[i + 3] for b in measured) + 1 for i in range(3)]
+    off = [8 - unit * (lo[i] + hi[i]) / 2 for i in range(3)]
+    barrel = [k for k, r in part.cubes.items() if r == "mat_barrel"]
+    tip = max(k[2] for k in barrel) + 1
+    front = [k for k in barrel if k[2] >= tip - 4]
+    mid = [(min(k[i] for k in front) + max(k[i] for k in front) + 1) / 2 for i in range(2)]
+    return [round(mid[0] * unit + off[0], 4), round(mid[1] * unit + off[1], 4), round(tip * unit + off[2], 4)]
+
+
 # ---- textures: 16 x 16 PNGs, three pixel shades of one colour --------------------------------------------------------------------
 def png(width, height, rgba_rows):
     def chunk(kind, data):
@@ -1521,6 +1535,18 @@ def main():
                     "upright": True, "mirror_left": True}
     print(f"siege_launcher: {length} voxels long, bounds {b}, shoulder at {shoulder}, middle at {middle}, first person at {first}, left {first_left}")
     (ASSETS / "shoulder_weapons.json").write_text(json.dumps({"mag_driver": driver_fit, "arc_disruptor": arc_fit, "siege_launcher": launcher_fit}, indent=1) + "\n")
+    # where each class's bore leaves its model, for the first-person motion's aim (WP-14b, R10): its model, as the item's first-person
+    # display places it, turns about the hand so this point's line meets the point under the crosshair
+    bores = {
+        "laser_pistol": bore_point(weapon("laser_pistol", pistol_parts, 0), 1.0, weapon("laser_pistol", pistol_parts, 0)),
+        "pulse_repeater_rifle": bore_point(rifle(by_name["compact_stock"], 0), RIFLE_UNIT, rifle(by_name["braced_stock"], len(RIFLE_LAMPS))),
+        "longshot_lance": bore_point(lance(by_name["compact_stock"], 0), LANCE_UNIT, lance(by_name["braced_stock"], len(LANCE_LAMPS))),
+        "arc_disruptor": bore_point(arc_disruptor(by_name["compact_stock"], 0), ARC_UNIT, arc_disruptor(by_name["braced_stock"], 2)),
+        "mag_driver": bore_point(mag_driver(0), DRIVER_UNIT, mag_driver(2)),
+        "siege_launcher": bore_point(siege_launcher(0, 0), LAUNCHER_UNIT, envelope),
+    }
+    (ASSETS / "first_person.json").write_text(json.dumps({"bores": bores}, indent=1) + "\n")
+    print("first_person.json: " + ", ".join(f"{k} {v}" for k, v in bores.items()))
     # the rocket in flight, one model a warhead, drawn by code (client/RocketRenderer), its two metals tinted there
     for war in range(3):
         data, n = model(flight_rocket(war))

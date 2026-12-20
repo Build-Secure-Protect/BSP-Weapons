@@ -34,6 +34,7 @@ public final class ClientSetup {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, RocketWhistle::onJoin);
         com.mrgregles.bsp_weapons.network.BlastPacket.SHOWN = BlastLook::show;
         com.mrgregles.bsp_weapons.network.MotionPacket.SHOWN = WeaponMotion::seen; // a weapon's moves, for the motion (WP-14)
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(WeaponMotionDriver::onRenderTick); // the aim's distance, once a frame
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.level.LevelEvent.Unload e) -> { if (e.getLevel().isClientSide()) WeaponMotion.forget(); });
         modBus.addListener(GrenadeItemRenderer::modelsBaked);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(GrenadeArc::onRenderLevel);
