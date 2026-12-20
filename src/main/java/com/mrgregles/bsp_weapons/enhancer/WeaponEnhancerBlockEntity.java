@@ -42,7 +42,7 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
-            if (slot == Enhancing.WEAPON) sync(); // the weapon stands in the socket for all to see
+            if (Enhancing.shownToAll(slot)) sync(); // the weapon stands in the socket, the book lies on the ledge, for all to see (R4)
         }
 
         @Override
@@ -71,6 +71,12 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
     private int lastStep = -1;
     private ItemStack flownIn = ItemStack.EMPTY, flownOut = ItemStack.EMPTY, shownWeapon = ItemStack.EMPTY;
     private float lastProgress = -1;
+    /** What lies in BOOK as clients see it: {@link #NO_BOOK}, {@link #PLAIN_BOOK} or {@link #FILLED_BOOK}; and the ledge's fold when it last changed, at which game time. */
+    public static final int NO_BOOK = 0, PLAIN_BOOK = 1, FILLED_BOOK = 2;
+    private int shownBook = NO_BOOK;
+    private float foldFrom;
+    private long foldChanged = Long.MIN_VALUE;
+    private boolean bookHeard;
 
     public WeaponEnhancerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.WEAPON_ENHANCER_ENTITY.get(), pos, state);
@@ -124,6 +130,37 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
         return report;
     }
 
+    /** What lies in BOOK, as the server holds it or a client last heard it: no book, a plain Book or an Enchanted Book. */
+    public int bookShown() {
+        if (level != null && level.isClientSide) return shownBook;
+        ItemStack book = items.getStackInSlot(Enhancing.BOOK);
+        return book.is(net.minecraft.world.item.Items.ENCHANTED_BOOK) ? FILLED_BOOK : book.isEmpty() ? NO_BOOK : PLAIN_BOOK;
+    }
+
+    /** How far a client's ledge is folded out at game time {@code now} plus {@code partial}, 0 to 1, from what it last heard of BOOK (R4); a ledge first seen is already where it rests. */
+    public float fold(long now, float partial) {
+        if (foldChanged == Long.MIN_VALUE) return shownBook == NO_BOOK ? 0 : 1;
+        return SpireLook.fold(foldFrom, shownBook != NO_BOOK, now - foldChanged + partial);
+    }
+
+    /** What a client last heard lies in BOOK. */
+    public int heardBook() {
+        return shownBook;
+    }
+
+    /** A client hears what lies in BOOK: the first time, the ledge rests where it belongs (a machine come into view); a book come or gone starts it folding from where it was. */
+    void bookHeard(int book) {
+        boolean wasOut = shownBook != NO_BOOK, out = book != NO_BOOK;
+        if (!bookHeard || level == null) foldChanged = Long.MIN_VALUE;
+        else if (wasOut != out) {
+            long now = level.getGameTime();
+            foldFrom = foldChanged == Long.MIN_VALUE ? (wasOut ? 1 : 0) : SpireLook.fold(foldFrom, wasOut, now - foldChanged);
+            foldChanged = now;
+        }
+        bookHeard = true;
+        shownBook = book;
+    }
+
     /** The weapon in the socket, as the server holds it or a client last heard it. */
     public ItemStack weaponShown() {
         return level != null && level.isClientSide ? shownWeapon : items.getStackInSlot(Enhancing.WEAPON);
@@ -146,12 +183,13 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
         return left <= 0 || left > WORKING_TICKS ? -1 : 1 - left / WORKING_TICKS;
     }
 
-    /** One client tick: sparks and a sound at the weapon's middle when the incoming item reaches it. */
+    /** One client tick: sparks and a sound where the incoming item lands, at the weapon's middle, or at the book as it shuts (R5). */
     public void clientTick() {
         if (level == null) return;
         float p = progress(0), lands = SpireLook.landsAt(lastOperation);
         if (lands > 0 && lastProgress >= 0 && lastProgress < lands && p >= lands) {
-            Vec3 at = JobLook.world(worldPosition, getBlockState().getValue(WeaponEnhancerBlock.FACING), SpireLook.HEART.x, SpireLook.HEART.y, SpireLook.HEART.z);
+            Vec3 point = SpireLook.landing(lastOperation); // the weapon's middle, or the book for EXTRACT (R5)
+            Vec3 at = JobLook.world(worldPosition, getBlockState().getValue(WeaponEnhancerBlock.FACING), point.x, point.y, point.z);
             com.mrgregles.bsp_weapons.registry.ModSounds.playHere(level, at, com.mrgregles.bsp_weapons.registry.ModSounds.ENHANCER_LAND);
             for (int i = 0; i < 8; i++) {
                 level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, (level.random.nextDouble() - 0.5) * 0.6, level.random.nextDouble() * 0.4, (level.random.nextDouble() - 0.5) * 0.6);
@@ -228,7 +266,10 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
         lastOperation = tag.contains("LastOperation") ? tag.getInt("LastOperation") : -1;
         flownIn = ItemStack.of(tag.getCompound("In"));
         flownOut = ItemStack.of(tag.getCompound("Out"));
-        if (!tag.contains("Items")) shownWeapon = ItemStack.of(tag.getCompound("Weapon")); // what a client hears, not a save
+        if (!tag.contains("Items")) { // what a client hears, not a save
+            shownWeapon = ItemStack.of(tag.getCompound("Weapon"));
+            bookHeard(tag.getByte("Book"));
+        }
     }
 
     /** What clients get: the charge, the working state, the weapon in the socket and, while the machine works, the items in flight; not the other slots (the menu carries those). */
@@ -240,6 +281,7 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
         tag.putInt("LastOperation", lastOperation);
         ItemStack weapon = items.getStackInSlot(Enhancing.WEAPON);
         if (!weapon.isEmpty()) tag.put("Weapon", weapon.save(new CompoundTag()));
+        tag.putByte("Book", (byte) bookShown());
         if (working()) {
             if (!flownIn.isEmpty()) tag.put("In", flownIn.save(new CompoundTag()));
             if (!flownOut.isEmpty()) tag.put("Out", flownOut.save(new CompoundTag()));

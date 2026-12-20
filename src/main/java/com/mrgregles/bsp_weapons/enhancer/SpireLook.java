@@ -19,6 +19,18 @@ public final class SpireLook {
     public static final Vec3 DRUM = new Vec3(8, 30, 2), HATCH = new Vec3(-0.5, 4, 8), HOPPER = new Vec3(16.5, 4, 8);
     /** The drum's axis. */
     public static final float DRUM_X = 8, DRUM_Z = 5;
+    /** The ledge's hinge, the base's front top edge (D634, R4); it reaches {@link #LEDGE_DEPTH} out in front, {@link #LEDGE_HALF} either side of the middle. */
+    public static final Vec3 LEDGE_HINGE = new Vec3(8, 6.5, 0);
+    public static final float LEDGE_DEPTH = 3, LEDGE_HALF = 4;
+    /** Where the book lies on the ledge folded out, and where the motes end (R5). */
+    public static final Vec3 BOOK = new Vec3(8, 7.45, -1.3);
+    /** The book as drawn there, at {@link #BOOK_SCALE}: shut, half its width (the pages a little proud on one side), height and depth. */
+    public static final float BOOK_SCALE = 1.2f, SHUT_HALF_W = 1.1f, PAGES_HALF_W = 1.15f, SHUT_HALF_H = 0.3f, SHUT_HALF_D = 1.4f;
+    /** Ticks the ledge takes to fold out or away: a third of a second (R4). */
+    public static final float FOLD_TICKS = 20 / 3f;
+    /** The motes that spiral off the weapon into the book (R5), and the progress at which the book shuts as the chime sounds. */
+    public static final int MOTES = 14;
+    public static final float BOOK_SHUTS = 0.8f;
 
     private SpireLook() {
     }
@@ -58,8 +70,51 @@ public final class SpireLook {
         return switch (operation) {
             case Enhancing.FIT, Enhancing.OP_UPGRADE, Enhancing.OP_REPAIR -> 0.6f;
             case Enhancing.SWAP -> 0.85f;
+            case Enhancing.OP_EXTRACT -> BOOK_SHUTS; // the book shuts and the chime sounds there (R5)
             default -> -1;
         };
+    }
+
+    /** Where the landing chime and its sparks are: at the book for EXTRACT, at the weapon's middle for the rest. */
+    public static Vec3 landing(int operation) {
+        return operation == Enhancing.OP_EXTRACT ? BOOK : HEART;
+    }
+
+    /**
+     * How far the ledge is folded out, 0 (flat against the front) to 1 (level), {@code ticks} after the book in BOOK came or
+     * went, starting from where it was then ({@code from}): it moves the whole way in {@link #FOLD_TICKS} (R4).
+     */
+    public static float fold(float from, boolean out, float ticks) {
+        float step = Math.max(0, ticks) / FOLD_TICKS;
+        return out ? Math.min(1, from + step) : Math.max(0, from - step);
+    }
+
+    /** The ledge's turn about its hinge in degrees for a fold: 90, hanging down the front, to 0, level, eased. */
+    public static float ledgeAngle(float fold) {
+        float f = Mth.clamp(fold, 0, 1);
+        return 90 * (1 - f * f * (3 - 2 * f));
+    }
+
+    /** Whether the book lies on the ledge: only once it is nearly level. */
+    public static boolean bookOnLedge(float fold) {
+        return fold >= 0.95f;
+    }
+
+    /** Whether the book on the ledge lies shut and glowing: a filled one, but open while EXTRACT is still taking into it (R5). */
+    public static boolean bookShut(boolean enchanted, int operation, float p) {
+        return enchanted && !(operation == Enhancing.OP_EXTRACT && p >= 0 && p < BOOK_SHUTS);
+    }
+
+    /**
+     * Mote {@code i} of {@link #MOTES} at progress {@code p} of an EXTRACT: spiralling off the weapon's middle, narrowing,
+     * down through the middle of the book (R5); null when it is not in the air.
+     */
+    @javax.annotation.Nullable
+    public static Vec3 mote(int i, float p) {
+        float e = within(p, 0.15f + i * 0.02f, 0.75f + i * 0.015f);
+        if (e < 0) return null;
+        double a = (double) i / MOTES * Math.PI * 2 + e * 5, rad = 2.5 * (1 - e) + 0.4;
+        return new Vec3(HEART.x + Math.cos(a) * rad, HEART.y + (BOOK.y - HEART.y) * e, HEART.z - Math.sin(a) * rad + (BOOK.z - HEART.z) * e);
     }
 
     private static float within(float p, float from, float to) {

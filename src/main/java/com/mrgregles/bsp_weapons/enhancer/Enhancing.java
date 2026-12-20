@@ -154,6 +154,11 @@ public final class Enhancing {
         return Enhancement.fitProblem(spec, AugmentChipItem.chipOf(chip), socket);
     }
 
+    /** Whether everyone near is told of a slot's change: the weapon stands in the socket, the book lies on the ledge (R4); the other slots are the menu's alone. */
+    public static boolean shownToAll(int slot) {
+        return slot == WEAPON || slot == BOOK;
+    }
+
     /** The enchantments on the weapon in the machine, in the order the weapon holds them; empty with no weapon. */
     public static java.util.Map<net.minecraft.world.item.enchantment.Enchantment, Integer> enchantments(IItemHandlerModifiable inv) {
         ItemStack gun = inv.getStackInSlot(WEAPON);

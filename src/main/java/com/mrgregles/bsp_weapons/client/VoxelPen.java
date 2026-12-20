@@ -26,6 +26,10 @@ final class VoxelPen {
     /** The light the unlit boxes are drawn in. */
     int light;
     private VertexConsumer out;
+    private MultiBufferSource buffers;
+    private float alpha = 1;
+    /** Whether the buffer written is the entity sheet, which takes an overlay coordinate. */
+    private boolean entitySheet;
     private Matrix4f pose;
     private Matrix3f normal;
     private boolean turned;
@@ -37,7 +41,10 @@ final class VoxelPen {
 
     /** Starts a draw in the stack's present frame, sixteen voxels to its unit; {@code turned} says the machine faces east or west. */
     void begin(MultiBufferSource buffers, PoseStack stack, int light, boolean turned) {
+        this.buffers = buffers;
         out = buffers.getBuffer(RenderType.solid());
+        alpha = 1;
+        entitySheet = false;
         gunmetal = sprite("part_gunmetal");
         gold = sprite("part_gold");
         dark = sprite("part_dark");
@@ -75,14 +82,38 @@ final class VoxelPen {
         quad(sprite, colour, side, l, d, h, 1, 0, 0, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1);
     }
 
+    /**
+     * A see-through box of the glow texture tinted {@code colour}, full bright, {@code alpha} opaque: a glow about something
+     * (the filled book, R5). Drawn on the translucent block sheet, as the hologram is, which every graphics setting keeps.
+     */
+    void haze(float x0, float y0, float pz0, float x1, float y1, float pz1, int colour, float alpha) {
+        VertexConsumer solid = out;
+        try {
+            out = buffers.getBuffer(net.minecraft.client.renderer.Sheets.translucentCullBlockSheet());
+            entitySheet = true;
+            this.alpha = Math.max(0, Math.min(1, alpha));
+            box(x0, y0, pz0, x1, y1, pz1, glow, colour, true);
+        } finally {
+            this.alpha = 1;
+            entitySheet = false;
+            out = solid;
+        }
+    }
+
     /** One face, corners counter-clockwise from outside; the first edge (a to b) runs along the {@code vs} extent, the second along {@code us}. */
     private void quad(TextureAtlasSprite sprite, int colour, float shade, int l, float us, float vs, float nx, float ny, float nz,
                       float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz) {
         float r = ((colour >> 16) & 255) / 255f * shade, g = ((colour >> 8) & 255) / 255f * shade, b = (colour & 255) / 255f * shade;
         float u0 = sprite.getU(0), u1 = sprite.getU(us), v0 = sprite.getV(0), v1 = sprite.getV(vs);
-        out.vertex(pose, ax, ay, az).color(r, g, b, 1).uv(u0, v0).uv2(l).normal(normal, nx, ny, nz).endVertex();
-        out.vertex(pose, bx, by, bz).color(r, g, b, 1).uv(u0, v1).uv2(l).normal(normal, nx, ny, nz).endVertex();
-        out.vertex(pose, cx, cy, cz).color(r, g, b, 1).uv(u1, v1).uv2(l).normal(normal, nx, ny, nz).endVertex();
-        out.vertex(pose, dx, dy, dz).color(r, g, b, 1).uv(u1, v0).uv2(l).normal(normal, nx, ny, nz).endVertex();
+        corner(ax, ay, az, r, g, b, u0, v0, l, nx, ny, nz);
+        corner(bx, by, bz, r, g, b, u0, v1, l, nx, ny, nz);
+        corner(cx, cy, cz, r, g, b, u1, v1, l, nx, ny, nz);
+        corner(dx, dy, dz, r, g, b, u1, v0, l, nx, ny, nz);
+    }
+
+    private void corner(float x, float y, float z, float r, float g, float b, float u, float v, int l, float nx, float ny, float nz) {
+        VertexConsumer c = out.vertex(pose, x, y, z).color(r, g, b, alpha).uv(u, v);
+        if (entitySheet) c = c.overlayCoords(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        c.uv2(l).normal(normal, nx, ny, nz).endVertex();
     }
 }

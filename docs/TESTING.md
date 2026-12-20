@@ -1540,3 +1540,21 @@ Each fails with its rule taken out. Untested headless: the screen (BOOK and its 
 - [ ] Shift-click a stack of Books: one goes in BOOK. With the Enchanted Book still in BOOK, EXTRACT stays grey and the line says to take it out first.
 - [ ] Drain the machine below 400 FE: EXTRACT stays grey and the line says it needs 400 FE.
 - [ ] Put the Enchanted Book on another weapon at an anvil: it takes it.
+
+## 2026-12-20: the ledge and the look of EXTRACT (WP-15d, unreleased)
+
+Headless: 345 required GameTests in all; `LedgeGameTests` (three):
+- the ledge folds out in a third of a second and away the same, from where it was if turned back half way; 90 degrees hanging down the front to level, eased;
+- the book lies on it once nearly level: on the tray, inside the rims, not past its front; the ledge hangs clear of the ground folded;
+- each of the fourteen motes leaves the weapon's middle wide, stays between the weapon and the book, and ends in the middle of the book, only inside its own window; half way through all are in the air;
+- the chime sounds at the book four fifths through, as it shuts; at the weapon for the other operations; a filled book lies shut, open only while EXTRACT still takes into it;
+- a change in WEAPON or BOOK is told to everyone near, the other slots not; the update tag tells what lies in BOOK (none, plain, filled) and nothing of the other slots; a machine come into view rests its ledge where it belongs; a book taken out folds it away in a third of a second; a book put back or changed leaves it level.
+
+Each fails with its rule taken out. Untested headless: everything drawn (the ledge, the book open and shut, the glow, the motes), the chime, and the block update itself going out.
+
+- [ ] Put a Book in BOOK: the ledge folds out of the base's front, gold rim and teal pins, the book open on it; another player nearby sees it too.
+- [ ] Take the Book out: the ledge folds away flat against the front.
+- [ ] EXTRACT: the ring runs down the weapon and back twice, the drum turns, violet motes spiral off the weapon down into the book; at four fifths the book shuts, glowing violet, and the chime sounds at it with sparks.
+- [ ] Walk away and come back (or relog) with an Enchanted Book in BOOK: the ledge is out, the book shut and glowing, nothing replays.
+- [ ] Turn the Enhancer to each facing: the ledge is always on its front.
+- [ ] With the Fabulous graphics setting: the filled book's glow still shows.
