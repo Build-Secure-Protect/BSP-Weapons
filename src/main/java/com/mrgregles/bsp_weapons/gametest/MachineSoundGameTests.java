@@ -67,6 +67,11 @@ public class MachineSoundGameTests {
         return HEARD.stream().filter(s -> s.sound().equals(sound.getId()) && s.at().distanceToSqr(at) < 0.01).count();
     }
 
+    /** How often a sound of ours was played within {@code within} of a point (absolute). */
+    static long heardNear(Vec3 at, RegistryObject<SoundEvent> sound, double within) {
+        return HEARD.stream().filter(s -> s.sound().equals(sound.getId()) && s.at().distanceToSqr(at) <= within * within).count();
+    }
+
     static long heardAny(GameTestHelper h, BlockPos machine) {
         Vec3 at = Vec3.atCenterOf(h.absolutePos(machine));
         return HEARD.stream().filter(s -> s.at().distanceToSqr(at) < 0.01).count();

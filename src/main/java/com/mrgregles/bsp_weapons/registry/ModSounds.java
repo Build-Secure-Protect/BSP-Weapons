@@ -44,8 +44,19 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> GRENADE_BEEP = sound("grenade_beep");
     /** An EMP burst: the Arc Grenade's and the Arc Disruptor's ball's (D479, D481). */
     public static final RegistryObject<SoundEvent> EMP_BURST = sound("emp_burst");
+    /** The Siege Launcher (D549): a thump at launch heard to 48 blocks, a whistle in flight within 32, a boom at the burst to 96, a click and a clunk for each rocket a reload takes in. */
+    public static final RegistryObject<SoundEvent> LAUNCHER_FIRE = sound("launcher_fire", 48);
+    public static final RegistryObject<SoundEvent> ROCKET_WHISTLE = sound("rocket_whistle", 32);
+    public static final RegistryObject<SoundEvent> BLAST_BOOM = sound("blast_boom", 96);
+    public static final RegistryObject<SoundEvent> LAUNCHER_CLICK = sound("launcher_click");
+    public static final RegistryObject<SoundEvent> LAUNCHER_CLUNK = sound("launcher_clunk");
 
     private ModSounds() {
+    }
+
+    /** One heard as far as given: the server sends it to every player that near, and the sound's own entry lets a client hear it there. */
+    private static RegistryObject<SoundEvent> sound(String name, float range) {
+        return SOUNDS.register(name, () -> SoundEvent.createFixedRangeEvent(new ResourceLocation(BspWeapons.MODID, name), range));
     }
 
     private static RegistryObject<SoundEvent> sound(String name) {

@@ -1334,3 +1334,14 @@ Headless: 290 required GameTests in all; `BlastGameTests` adds one: the look's p
 - [ ] A blast over a drop: the ring lies on the ground below, or at the burst's height if there is no ground within its radius.
 - [ ] Fire into a region that forbids mod explosions: only a small ring of motes.
 - [ ] A client on protocol 9 (an older build) cannot join a server on 10, nor the other way round.
+
+## 2026-12-20: the Siege Launcher's sounds (unreleased)
+
+Headless: 293 required GameTests in all; `LauncherSoundGameTests` (three): the thump heard to 48 blocks, the whistle within 32 and the boom to 96 (fixed ranges); a shot thumping at the shooter and not making the laser's sound, and its blast booming where it burst; a reload clicking and clunking four times with a full drum's worth carried and twice with two, the drum taking two. Each fails with its rule taken out. The whistle is played by the client and is not heard headless; how far a client hears each comes from `sounds.json`.
+
+- [ ] Fire: a deep thump, with the subtitle "Siege Launcher thumps"; a friend 40 blocks off hears it, one 60 off does not.
+- [ ] The rocket whistles as it flies, rising in pitch, and the whistle follows it as it turns; it stops as the rocket bursts; heard within about 32 blocks.
+- [ ] The burst booms ("Blast booms"), heard clearly at 60 blocks and faintly at 90.
+- [ ] Empty the drum with rockets carried: four click-and-clunks over the three-second reload; with only two rockets carried, two.
+- [ ] Every one of these with subtitles on shows its line (the whistle's only for a rocket that first appears within 32 blocks, at its launch point).
+- [ ] With the Players volume at 0, fire many rockets: the game stays smooth (no whistle lingers).

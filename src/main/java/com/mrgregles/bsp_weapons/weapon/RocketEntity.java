@@ -258,7 +258,10 @@ public class RocketEntity extends LaserBoltEntity implements net.minecraftforge.
             blast = Blast.detonate(sl, at, radius, this, shooter(), damage(), blockDamage());
             // its look a little back along its course, off the face of whatever it met, so the onlookers' ground is found in front of it
             Vec3 seen = course == null || course.lengthSqr() < 1e-9 ? at : at.subtract(course.normalize().scale(0.1));
-            if (radius > 0 && !blast.stopped()) com.mrgregles.bsp_weapons.network.BlastPacket.send(sl, seen, radius, warhead);
+            if (radius > 0 && !blast.stopped()) {
+                com.mrgregles.bsp_weapons.network.BlastPacket.send(sl, seen, radius, warhead);
+                sl.playSound(null, at.x, at.y, at.z, com.mrgregles.bsp_weapons.registry.ModSounds.BLAST_BOOM.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1, 1); // the boom, heard to 96 blocks (D549)
+            }
             else level().broadcastEntityEvent(this, (byte) 3); // sent while it is still here to be told of
         }
         discard();

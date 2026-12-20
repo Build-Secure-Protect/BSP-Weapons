@@ -11,7 +11,7 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parent.parent / "src/main/resources/assets/bsp_weapons/sounds.json"
 MOD = "bsp_weapons"
 
-# our event: (the game's event it plays, volume, pitch, subtitle)
+# our event: (the game's event it plays, volume, pitch, subtitle[, the blocks it is heard to])
 SOUNDS = {
     "assembler_work": ("minecraft:block.piston.extend", 0.6, 1.5, "Assembler arms move"),
     "assembler_weld": ("minecraft:block.fire.extinguish", 0.3, 1.8, "Assembler welds"),
@@ -27,15 +27,29 @@ SOUNDS = {
     "grenade_arm": ("minecraft:block.tripwire.click_on", 0.8, 1.6, "Grenade armed"),
     "grenade_beep": ("minecraft:block.note_block.bit", 0.6, 1.0, "Grenade beeps"),
     "emp_burst": ("minecraft:block.respawn_anchor.deplete", 1.0, 1.3, "EMP bursts"),
+    # the Siege Launcher (D549): a thump at launch heard to 48 blocks; a rising whistle in flight within 32 (the client raises
+    # its pitch as it flies); a boom at the burst heard to 96; a click and a clunk for each rocket a reload takes in. A sound
+    # heard further than the game's sixteen blocks names the game's sound files itself: a distance set on an entry that only
+    # points at another event is not used
+    "launcher_fire": (["minecraft:fireworks/launch1"], 1.0, 0.55, "Siege Launcher thumps", 48),
+    "rocket_whistle": (["minecraft:item/elytra/elytra_loop"], 0.6, 1.4, "Rocket whistles", 32),
+    "blast_boom": (["minecraft:random/explode1", "minecraft:random/explode2", "minecraft:random/explode3", "minecraft:random/explode4"], 1.0, 0.7, "Blast booms", 96),
+    "launcher_click": ("minecraft:block.lever.click", 0.6, 1.4, "Rocket clicks into the drum"),
+    "launcher_clunk": ("minecraft:item.crossbow.loading_end", 0.7, 0.8, "Drum clunks round"),
 }
 
 
 def main():
     data = {}
-    for name, (sample, volume, pitch, _) in SOUNDS.items():
+    for name, (sample, volume, pitch, _, *reach) in SOUNDS.items():
+        assert isinstance(sample, list) == bool(reach), f"{name}: a sound heard further names files and its distance, and only such a sound does"
+        if isinstance(sample, list):  # the game's own files, heard as far as given
+            sounds = [{"name": f, "volume": volume, "pitch": pitch, "attenuation_distance": reach[0]} for f in sample]
+        else:
+            sounds = [{"name": sample, "type": "event", "volume": volume, "pitch": pitch}]
         data[name] = {
             "subtitle": f"subtitles.{MOD}.{name}",
-            "sounds": [{"name": sample, "type": "event", "volume": volume, "pitch": pitch}],
+            "sounds": sounds,
         }
     OUT.write_text(json.dumps(data, indent=2) + "\n")
     print(f"{OUT.name}: {len(data)} sound events")

@@ -480,5 +480,10 @@
   "subtitles.bsp_weapons.weapon_ready": "Weapon is charged",
   "subtitles.bsp_weapons.grenade_arm": "Grenade armed",
   "subtitles.bsp_weapons.grenade_beep": "Grenade beeps",
-  "subtitles.bsp_weapons.emp_burst": "EMP bursts"
+  "subtitles.bsp_weapons.emp_burst": "EMP bursts",
+  "subtitles.bsp_weapons.launcher_fire": "Siege Launcher thumps",
+  "subtitles.bsp_weapons.rocket_whistle": "Rocket whistles",
+  "subtitles.bsp_weapons.blast_boom": "Blast booms",
+  "subtitles.bsp_weapons.launcher_click": "Rocket clicks into the drum",
+  "subtitles.bsp_weapons.launcher_clunk": "Drum clunks round"
 }

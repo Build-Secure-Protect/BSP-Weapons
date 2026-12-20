@@ -93,7 +93,7 @@ def main():
         needed.add(f"item.{MOD}.{item}")
     # every sound event the code registers has an entry in sounds.json (tools/gen_sounds.py), and every entry a subtitle
     sounds = json.loads(SOUNDS.read_text())
-    registered = set(re.findall(r'\bsound\("([a-z_]+)"\)', (SRC / "registry/ModSounds.java").read_text()))
+    registered = set(re.findall(r'\bsound\("([a-z_]+)"(?:\s*,[^)]*)?\)', (SRC / "registry/ModSounds.java").read_text()))  # a range may follow the name
     odd = 0
     for name in sorted(registered ^ set(sounds)):
         print("SOUND   ", name, "is registered without an entry in sounds.json" if name in registered else "is in sounds.json but not registered")

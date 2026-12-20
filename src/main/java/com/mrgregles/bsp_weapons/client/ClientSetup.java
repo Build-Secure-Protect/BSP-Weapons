@@ -31,6 +31,7 @@ public final class ClientSetup {
         modBus.addListener(RocketRenderer::registerModels);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(RocketRenderer::onRenderLevel);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(BlastLook::onRenderLevel);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, RocketWhistle::onJoin);
         com.mrgregles.bsp_weapons.network.BlastPacket.SHOWN = BlastLook::show;
         modBus.addListener(GrenadeItemRenderer::modelsBaked);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(GrenadeArc::onRenderLevel);

@@ -391,7 +391,26 @@ public class WeaponItem extends Item {
         }
         if (level.isClientSide) return;
         CompoundTag t = stack.getTag();
+        if (t != null && t.contains(Firing.RELOAD_UNTIL) && launcher(stack)) reloadSounds(stack, t.getLong(Firing.RELOAD_UNTIL), level.getGameTime(), living);
         if (t != null && t.contains(Firing.RELOAD_UNTIL) && t.getLong(Firing.RELOAD_UNTIL) <= level.getGameTime()) Firing.settle(stack, level.getGameTime(), living);
+    }
+
+    /**
+     * A launcher's reload is heard rocket by rocket (D549): the reload's time is split into one share for each rocket it will
+     * take in (as many as the drum holds and its holder carries), each heard as a click and then, as it ends, a clunk.
+     */
+    static void reloadSounds(ItemStack stack, long until, long now, net.minecraft.world.entity.LivingEntity holder) {
+        Sheet sheet = Firing.sheetOf(stack);
+        if (sheet == null) return;
+        long ticks = Math.max(1, Math.round(sheet.get(Stat.RECHARGE))); // the reload's own length (Firing.check)
+        long done = ticks - (until - now);
+        int rockets = holder instanceof Player player ? Math.min(DRUM, Firing.roundsCarried(player, stack)) : DRUM;
+        long share = Math.max(1, ticks / DRUM);
+        for (int k = 0; k < rockets; k++) {
+            long end = (k + 1) * share;
+            if (done == end - Math.min(6, share / 2)) com.mrgregles.bsp_weapons.registry.ModSounds.play(holder, com.mrgregles.bsp_weapons.registry.ModSounds.LAUNCHER_CLICK);
+            if (done == end - 1) com.mrgregles.bsp_weapons.registry.ModSounds.play(holder, com.mrgregles.bsp_weapons.registry.ModSounds.LAUNCHER_CLUNK);
+        }
     }
 
     /** Whether the weapon's class fires for as long as the button is held. */

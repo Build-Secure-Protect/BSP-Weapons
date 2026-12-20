@@ -434,7 +434,7 @@ public final class Firing {
         }
         level.addFreshEntity(bolt);
         kick(shooter, fired, share);
-        com.mrgregles.bsp_weapons.registry.ModSounds.play(shooter, com.mrgregles.bsp_weapons.registry.ModSounds.WEAPON_FIRE);
+        com.mrgregles.bsp_weapons.registry.ModSounds.play(shooter, rocket ? com.mrgregles.bsp_weapons.registry.ModSounds.LAUNCHER_FIRE : com.mrgregles.bsp_weapons.registry.ModSounds.WEAPON_FIRE); // the launcher's thump (D549)
         // a shot on the tick it was first allowed carries what its wait was rounded up by; a later one starts afresh
         int waited = waitTicks(stack, sheet);
         boolean prompt = t.contains(LAST_SHOT) && now - t.getLong(LAST_SHOT) == waited;

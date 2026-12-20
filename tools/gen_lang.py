@@ -376,7 +376,7 @@ for name, _ in gen_weapon_data.MATERIALS:
     KEYS[f"material.{MOD}.{name}"] = title(name)
 for stat, text in STAT_NAMES.items():
     KEYS[f"stat.{MOD}.{stat}"] = text
-for name, (_, _, _, text) in gen_sounds.SOUNDS.items():
+for name, (_, _, _, text, *_) in gen_sounds.SOUNDS.items():
     KEYS[f"subtitles.{MOD}.{name}"] = text
 
 
