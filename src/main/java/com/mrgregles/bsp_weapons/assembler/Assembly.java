@@ -199,6 +199,20 @@ public final class Assembly {
         return rounds <= 0 ? ItemStack.EMPTY : new ItemStack(com.mrgregles.bsp_weapons.weapon.Firing.roundOf(weapon), rounds);
     }
 
+    /** What taking a weapon apart loses (D626): always its roll; the enchantments it holds that are no curse, unless taken off first at the Enhancer (D624); its stored energy (D625). */
+    public record Losses(int enchantments, int energy) {
+    }
+
+    /** What taking this weapon apart would lose, or null for a stack that is no weapon. */
+    @Nullable
+    public static Losses losses(ItemStack weapon) {
+        if (WeaponItem.specOf(weapon) == null) return null;
+        int enchantments = 0;
+        for (var e : net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(weapon).keySet()) if (!e.isCurse()) enchantments++;
+        int energy = com.mrgregles.bsp_weapons.weapon.WeaponEnergy.holdsEnergy(weapon) ? Math.max(0, com.mrgregles.bsp_weapons.weapon.WeaponEnergy.stored(weapon)) : 0;
+        return new Losses(enchantments, energy);
+    }
+
     /** The chips fitted in a weapon, each as the chip item it was, with its own roll and points left (D623); a chip with no points left is gone, as it is from a weapon. */
     public static List<ItemStack> fittedChips(ItemStack weapon) {
         WeaponSpec spec = WeaponItem.specOf(weapon);

@@ -119,6 +119,7 @@ public class PartItem extends Item {
         Component rarity = Component.translatable("rarity." + BspWeapons.MODID + "." + spec.rarity().id());
         if (material == null) {
             lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".part", rarity, Component.translatable("tooltip." + BspWeapons.MODID + ".unknown_material")).withStyle(ChatFormatting.LIGHT_PURPLE));
+            wearLines(stack, lines);
             return;
         }
         Component materialName = Component.translatable("material." + BspWeapons.MODID + "." + material.id().getPath());
@@ -152,6 +153,20 @@ public class PartItem extends Item {
                     .forEach(p -> lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ((material.band() - 1) * p.stockRounds() == 1 ? ".stock_round" : ".stock_rounds"), Component.translatable("item." + p.id().getNamespace() + "." + p.id().getPath()),
                             signed((material.band() - 1) * p.stockRounds(), false).substring(1)).withStyle(ChatFormatting.GRAY)));
         }
+        wearLines(stack, lines);
+    }
+
+    /** A part out of a weapon taken apart: how worn it is, and that a weapon built with it is as worn and starts with no charge (D622, D637). */
+    static void wearLines(ItemStack stack, List<Component> lines) {
+        int wear = wearOf(stack);
+        if (wear > 0) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".part_wear", wearPercent(wear)).withStyle(ChatFormatting.GOLD));
+        if (usedOf(stack)) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".part_used").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    /** A part's wear as the tooltip gives it, in whole percent rounded up: any wear at all shows as at least 1. */
+    public static int wearPercent(int wear) {
+        int w = Math.max(0, Math.min(WEAR_SCALE, wear));
+        return (w * 100 + WEAR_SCALE - 1) / WEAR_SCALE;
     }
 
     /** Seconds as a tooltip writes them: whole where they are whole, else to a tenth. */

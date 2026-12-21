@@ -100,7 +100,13 @@ public final class ModItems {
     /** The one chip item, named and tinted by the augment in its tag (D71, D86). */
     public static final RegistryObject<AugmentChipItem> AUGMENT_CHIP = ITEMS.register("augment_chip", () -> new AugmentChipItem(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<BlockItem> WEAPON_ASSEMBLER = ITEMS.register("weapon_assembler", () -> new BlockItem(ModBlocks.WEAPON_ASSEMBLER.get(), new Item.Properties()));
-    public static final RegistryObject<BlockItem> WEAPON_ENHANCER = ITEMS.register("weapon_enhancer", () -> new BlockItem(ModBlocks.WEAPON_ENHANCER.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> WEAPON_ENHANCER = ITEMS.register("weapon_enhancer", () -> new BlockItem(ModBlocks.WEAPON_ENHANCER.get(), new Item.Properties()) {
+        /** What EXTRACT does (R7). */
+        @Override
+        public void appendHoverText(net.minecraft.world.item.ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+            lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".weapon_enhancer_extract").withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    });
     public static final RegistryObject<BlockItem> WEAPON_FABRICATOR = ITEMS.register("weapon_fabricator", () -> new BlockItem(ModBlocks.WEAPON_FABRICATOR.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> RANGE_TARGET = ITEMS.register("range_target", () -> new BlockItem(ModBlocks.RANGE_TARGET.get(), new Item.Properties()) {
         @Override

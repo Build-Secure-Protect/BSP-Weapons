@@ -38,6 +38,8 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
     private final int[] lastCounts = new int[Assembly.SLOTS];
     private final net.minecraft.world.item.Item[] lastItems = new net.minecraft.world.item.Item[Assembly.SLOTS];
     private boolean first = true, canAssemble, canTake;
+    /** What TAKE APART would lose, in gold, while it can run (D626); empty otherwise. */
+    private String lossLine = "";
     private Sheet sheet = new Sheet();
     private boolean sheetFromOutput;
 
@@ -93,6 +95,29 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
     private PlanTab plan;
     private static final int TAB_Y = 4, TAB_W = 40, TAB_H = 12;
 
+    /**
+     * The line naming what TAKE APART loses (D626): its roll, its enchantments (none of them a curse) and its stored energy,
+     * written out in full where it fits the line, else with "roll" short, else with the FE unnumbered too.
+     */
+    private String lossLine(@javax.annotation.Nullable Assembly.Losses losses) {
+        if (losses == null) return "";
+        for (int form = 0; form < 3; form++) {
+            boolean fullRoll = form == 0, fullFe = form < 2;
+            java.util.List<Component> parts = new java.util.ArrayList<>();
+            parts.add(Component.translatable(fullRoll ? "gui." + BspWeapons.MODID + ".assembler.lost_roll" : "gui." + BspWeapons.MODID + ".assembler.lost_roll_short"));
+            if (losses.enchantments() > 0) parts.add(Component.translatable(losses.enchantments() == 1 ? "gui." + BspWeapons.MODID + ".assembler.lost_enchantment" : "gui." + BspWeapons.MODID + ".assembler.lost_enchantments", losses.enchantments()));
+            if (losses.energy() > 0) parts.add(fullFe ? Component.translatable("gui." + BspWeapons.MODID + ".assembler.lost_fe", String.format(java.util.Locale.ROOT, "%,d", losses.energy())) : Component.translatable("gui." + BspWeapons.MODID + ".assembler.lost_fe_short"));
+            net.minecraft.network.chat.MutableComponent joined = Component.empty();
+            for (int i = 0; i < parts.size(); i++) {
+                if (i > 0) joined.append(", ");
+                joined.append(parts.get(i));
+            }
+            Component line = Component.translatable("gui." + BspWeapons.MODID + ".assembler.lost", joined);
+            if (form == 2 || font.width(line) <= STATUS_W) return Text.cut(font, line, STATUS_W);
+        }
+        return "";
+    }
+
     /** Recomputes the sheet, the status line, the odds and the bar strings when a slot's item, count or tag object changes. */
     private void refresh() {
         boolean busy = menu.blockEntity().working(), stopped = menu.stopped();
@@ -141,6 +166,7 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
             canAssemble = false;
             canTake = false;
         }
+        lossLine = canTake && status.isEmpty() ? lossLine(Assembly.losses(items.getStackInSlot(Assembly.OUTPUT))) : "";
         int bw = BARS_W - 40 - 22;
         for (int i = 0; i < BARS.length; i++) {
             double v = sheet.get(BARS[i]);
@@ -197,6 +223,7 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         key(g, x + TAKE_X, y + TAKE_Y, TAKE_W, takeLabel, canTake ? MUTED : FAINT, hovered(mouseX, mouseY, TAKE_X, TAKE_Y, TAKE_W, KEY_H) && canTake);
         // one line under the keys: the problem in red while there is one, else the roll odds in violet
         if (!status.isEmpty()) g.drawString(font, status, x + 8, y + 139, RED, false);
+        else if (!lossLine.isEmpty()) g.drawString(font, lossLine, x + 8, y + 139, GOLD, false); // what TAKE APART loses (D626)
         else g.drawString(font, odds, x + 8, y + 139, VIOLET, false);
         // the bars, from strings worked out in refresh()
         for (int i = 0; i < BARS.length; i++) {

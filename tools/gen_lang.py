@@ -300,6 +300,17 @@ KEYS = {
     f"gui.{MOD}.enhancer.extract_cost": "%s: EXTRACT takes it into the book, %s FE.",
     f"gui.{MOD}.enhancer.extracting": "Taking %s into the book.",
     f"gui.{MOD}.enhancer.extracted": "%s is in the book: take it out of BOOK.",
+    # WP-15e: what TAKE APART loses (D626), EXTRACT on the Enhancer's tooltip (R7), a part's wear (D622, D637)
+    f"gui.{MOD}.assembler.lost": "Loses %s.",
+    f"gui.{MOD}.assembler.lost_roll": "its roll",
+    f"gui.{MOD}.assembler.lost_roll_short": "roll",
+    f"gui.{MOD}.assembler.lost_enchantment": "%s enchantment",
+    f"gui.{MOD}.assembler.lost_enchantments": "%s enchantments",
+    f"gui.{MOD}.assembler.lost_fe": "%s FE",
+    f"gui.{MOD}.assembler.lost_fe_short": "FE",
+    f"tooltip.{MOD}.weapon_enhancer_extract": "EXTRACT takes an enchantment off a weapon into a Book; a curse stays",
+    f"tooltip.{MOD}.part_wear": "Worn %s%%: a weapon built with it is at least as worn",
+    f"tooltip.{MOD}.part_used": "Out of a weapon: an energy weapon built with it starts uncharged",
     # WP-7b: the Blank Engram (D102, D110) and the fabricator's refusals (D113, D119 to D122)
     f"item.{MOD}.blank_engram": "Blank Engram",
     f"tooltip.{MOD}.blank_engram": "Takes an Engram's glyph at the Weapon Fabricator",
@@ -349,8 +360,8 @@ KEYS = {
     f"gui.{MOD}.fabricator.count": "%s × %s",
     # WP-7e: the recipe pages (D128, D132)
     f"jei.{MOD}.roll": "Optional: a catalyst here sets the rarity",
-    f"jei.{MOD}.info.weapon_assembler": "Builds a weapon from an Engram, a Weapon Core and one part for each slot the Engram names. A catalyst in ROLL is spent to set the weapon's roll. TAKE APART spends a catalyst and gives the Core and parts back.",
-    f"jei.{MOD}.info.weapon_enhancer": "Fits augment chips into a weapon's sockets and takes them out, raises the weapon to a higher Weapon Core, and repairs it with ingots or gems of a material its parts are made of. Runs on Forge Energy.",
+    f"jei.{MOD}.info.weapon_assembler": "Builds a weapon from an Engram, a Weapon Core and one part for each slot the Engram names. A catalyst in ROLL is spent to set the weapon's roll. TAKE APART spends a catalyst and gives the Core and parts back, from a weapon just built or one put in WEAPON: the parts keep the weapon's wear, and its chips and loaded rounds drop out; its roll, enchantments and stored energy are lost. Take enchantments off first at the Weapon Enhancer.",
+    f"jei.{MOD}.info.weapon_enhancer": "Fits augment chips into a weapon's sockets and takes them out, raises the weapon to a higher Weapon Core, and repairs it with ingots or gems of a material its parts are made of. EXTRACT takes one of the weapon's enchantments off into a Book in BOOK; a curse stays. Runs on Forge Energy.",
     f"jei.{MOD}.info.test_dummy": "Stands where it is placed and shows what each hit on it does: the last hit, the damage a second, the total, and the hearts a player would have left. Use armour on it to dress it and see what gets through. Sneak and punch to pick it up.",
     f"jei.{MOD}.info.range_target": "Shows a shot's damage, its damage to blocks and how far away it was fired, and gives a redstone signal that grows the nearer the centre the shot lands. No shot breaks it; a pickaxe does.",
     f"tooltip.{MOD}.test_dummy": "Shows the damage of every hit it takes",

@@ -43,6 +43,8 @@ BOXES = [
     ("enhance.not_a_chip", (), 286, 1), ("enhance.unknown_chip", (), 286, 1), ("enhance.invalid_weapon", (), 286, 1), ("enhance.not_yet", ("Extended Cell Chip",), 286, 1), ("enhance.wrong_weapon", ("Extended Cell Chip",), 286, 1),
     ("enhance.already_fitted", ("Extended Cell Chip",), 286, 1), ("enhance.full", ("4", "4"), 286, 1), ("enhance.worn_out", ("Extended Cell Chip",), 286, 1), ("enhance.no_chip", (), 286, 1), ("enhance.no_weapon", (), 286, 1),
     ("enhance.no_chip_in", (), 286, 1), ("enhance.no_power", ("19,999", "20,000"), 286, 1), ("enhance.chip_in_full", (), 286, 1), ("enhance.one_at_a_time", (), 286, 1), ("enhance.no_core", (), 286, 1),
+    # WP-15e: what TAKE APART loses, in the Assembler's status line of 160; the screen falls back to the short form, whose longest is checked
+    ("gui.assembler.lost", ("roll, 4 enchantments, FE",), 160, 1),
     # WP-15c: EXTRACT (key 56 wide, BOOK's label 36, ENCHANTMENTS drawn at half size over a row of 60, so 120)
     ("gui.enhancer.extract", (), 48, 1), ("slot.book", (), 36, 1), ("gui.enhancer.enchantments", (), 120, 1),
     ("gui.enhancer.no_enchantments", (), 286, 1), ("gui.enhancer.only_curses", (), 286, 1), ("gui.enhancer.choose_enchantment", (), 286, 1),

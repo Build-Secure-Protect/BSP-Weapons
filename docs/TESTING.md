@@ -1558,3 +1558,16 @@ Each fails with its rule taken out. Untested headless: everything drawn (the led
 - [ ] Walk away and come back (or relog) with an Enchanted Book in BOOK: the ledge is out, the book shut and glowing, nothing replays.
 - [ ] Turn the Enhancer to each facing: the ledge is always on its front.
 - [ ] With the Fabulous graphics setting: the filled book's glow still shows.
+
+## 2026-12-20: what taking apart and EXTRACT tell the player (WP-15e, unreleased)
+
+Headless: 348 required GameTests in all; `TakeApartTextsGameTests` (three):
+- what TAKE APART loses: a charged pistol its charge; with Unbreaking, Mending and Curse of Vanishing two enchantments (not the curse) and the FE it holds; drained, no energy; a weapon of rounds no energy, whatever its tag claims (its rounds come back); no weapon, nothing;
+- a part's wear in whole percent rounded up; a part from the Fabricator says nothing of wear; a worn part out of a weapon gives its percent and that it came out of a weapon; a whole one only the latter; a part of a metal the server does not know says both too;
+- the Enhancer's tooltip tells of EXTRACT; its JEI page names EXTRACT, the Book and the curse; the Assembler's names the wear, the chips, the enchantments and stored energy lost and the Weapon Enhancer; none of these lines is worded as a recent change.
+
+Each fails with its rule taken out. Untested headless: the Assembler's status line itself (gold, long or short, when it shows), and how the tooltips and JEI pages look.
+
+- [ ] Put a charged, enchanted weapon in the Assembler's WEAPON slot with a catalyst: the line under the keys reads, in gold, "Loses its roll, 2 enchantments, … FE." (shorter where the full line is too long); with only a curse, the curse is not named.
+- [ ] Take it apart: hover a part: it says how worn it is and that it came out of a weapon.
+- [ ] Hover the Weapon Enhancer in the inventory: a line on EXTRACT. Open both machines' JEI pages: EXTRACT and what taking apart gives back and loses.
