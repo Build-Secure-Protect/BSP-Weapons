@@ -565,6 +565,12 @@ public class WeaponItem extends Item {
         return true;
     }
 
+    /** Mended only at the Weapon Enhancer (D28, D640): the crafting grid's repair of two like items, and a grindstone's, never take a weapon. */
+    @Override
+    public boolean isRepairable(ItemStack stack) {
+        return false;
+    }
+
     @Override
     public boolean isEnchantable(ItemStack stack) {
         return specOf(stack) != null;

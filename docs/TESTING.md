@@ -1591,3 +1591,16 @@ Each fails with its rule taken out. Untested headless (client only): the Assembl
 - [ ] With a chip in the Enhancer's CHIP IN, click a curse row: "A curse cannot be taken off."; click Unbreaking: the EXTRACT line, not FIT's.
 - [ ] Choose Unbreaking, take the weapon out and put in another with Unbreaking: no row is chosen.
 - [ ] EXTRACT: every mote is in the book before it shuts and the chime sounds; the book never shows shut before it opens.
+
+## 2026-12-21: no pair of weapons at an anvil, a grindstone or the crafting grid (D640, unreleased)
+
+Headless: 355 required GameTests in all. Among them, in the `weapon_pairs` batch, through the game's own menus and recipes:
+- two worn pistols at an anvil make nothing; a pistol and an Enchanted Book make a result, and swapping the book for a second pistol leaves no result and no cost; one pistol alone is renamed, or takes Unbreaking from a book, as worn as it was;
+- two pistols at a grindstone make nothing, alike or not, and the grindstone's own event refuses the pair; one enchanted pistol has its enchantments ground off, as worn as it was;
+- two pistols in a crafting grid match no recipe.
+
+Each fails with its rule taken out. Untested headless: the anvil's and grindstone's screens showing an empty result (the client runs the same rule).
+
+- [ ] Two worn Laser Pistols at an anvil, at a grindstone and in the crafting grid: no result in any.
+- [ ] A pistol and an Enchanted Book at an anvil: a result; swap the book for a second pistol (click or number key): the result and its cost are gone, nothing can be taken.
+- [ ] One pistol at an anvil: it is renamed, and takes an Unbreaking or Mending book; at a grindstone its enchantments are ground off.

@@ -56,6 +56,8 @@ public class BspWeapons {
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.Damage::onKnockBack);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.ArcGrenadeEntity::onProjectileImpact);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.GrenadeThrow::onClone);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.item.WeaponPairs::onAnvilUpdate); // no pair of weapons at an anvil or a grindstone (D640)
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.item.WeaponPairs::onGrindstonePlace);
         if (FMLEnvironment.dist == Dist.CLIENT) com.mrgregles.bsp_weapons.client.ClientSetup.register(context.getModEventBus());
         LOGGER.info("BSP-Weapons loaded");
     }
