@@ -64,7 +64,7 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
     private final List<EnchRow> enchRows = new ArrayList<>();
     @javax.annotation.Nullable
     private net.minecraft.resources.ResourceLocation chosenEnch, lastChosenEnch;
-    private boolean curseRefused, lastCurseRefused, canExtract, lastWorking;
+    private boolean curseRefused, lastCurseRefused, canExtract, lastWorking, enchFresh; // enchFresh: an enchantment chosen since the slots last changed, whose line comes first
     private String title = "", fitLabel = "", swapLabel = "", removeLabel = "", upgradeLabel = "", repairLabel = "", feText = "", nameText = "", coreText = "", chipsText = "", status = "";
     private final String[] slotLabels = new String[Enhancing.SLOTS], statNames = new String[BARS.length], barText = new String[BARS.length];
     private final int[] barParts = new int[BARS.length], barCore = new int[BARS.length], barFinal = new int[BARS.length];
@@ -114,7 +114,11 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
             if (s.getItem() != lastItems[i] || s.getCount() != lastCounts[i] || s.getTag() != lastTags[i]) {
                 changed = true;
                 lastItems[i] = s.getItem(); lastCounts[i] = s.getCount(); lastTags[i] = s.getTag();
-                if (!first) curseRefused = false; // a slot changed: the refusal was about what was there
+                if (!first) {
+                    curseRefused = false; // a slot changed: the refusal was about what was there
+                    enchFresh = false;
+                    if (i == Enhancing.WEAPON) chosenEnch = null; // another weapon, or this one changed: its rows are chosen afresh
+                }
             }
         }
         int stored = menu.energyStored(), capacity = Math.max(1, menu.energyCapacity());
@@ -185,14 +189,15 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
         canExtract = extractWhy == null;
         Component line;
         if (!loaded) { line = Component.translatable("enhance." + BspWeapons.MODID + ".no_weapon"); statusBad = false; }
+        else if (curseRefused) { line = Enhancing.refusal("curse"); statusBad = true; } // what the player just clicked comes first
+        else if (chosenEnch != null && enchFresh) { line = extractLine(book, extractWhy, working); }
         else if (chipWaiting) {
             if (fitWhy != null) { line = fitWhy; statusBad = true; }
             else { line = Component.translatable("gui." + BspWeapons.MODID + ".enhancer.fit_cost", swapMode ? swapLabel : fitLabel, String.format(Locale.ROOT, "%,d", Enhancing.fitCost())); statusBad = false; }
         } else if (chosen >= 0) {
             if (removeWhy != null) { line = removeWhy; statusBad = true; }
             else { line = Component.translatable("gui." + BspWeapons.MODID + ".enhancer.chosen", chosen + 1, chipRows.get(chosen).name()); statusBad = false; }
-        } else if (curseRefused) { line = Enhancing.refusal("curse"); statusBad = true; }
-        else if (chosenEnch != null || book.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) { line = extractLine(book, extractWhy, working); }
+        } else if (chosenEnch != null || book.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) { line = extractLine(book, extractWhy, working); }
         else if (coreWaiting) {
             if (upgradeWhy != null) { line = upgradeWhy; statusBad = true; }
             else { line = Component.translatable("gui." + BspWeapons.MODID + ".enhancer.upgrade_cost", upgradeLabel, String.format(Locale.ROOT, "%,d", Enhancing.upgradeCost())); statusBad = false; }
@@ -414,7 +419,7 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
                 if (!hovered(mx, my, ROWS_X, ROWS_Y + i * ROW_STEP, ROW_W, ROW_H)) continue;
                 EnchRow row = enchRows.get(i);
                 if (row.curse()) { curseRefused = true; chosenEnch = null; chosen = -1; } // a curse is never chosen (D631)
-                else { curseRefused = false; chosenEnch = row.id().equals(chosenEnch) ? null : row.id(); chosen = -1; }
+                else { curseRefused = false; chosenEnch = row.id().equals(chosenEnch) ? null : row.id(); chosen = -1; enchFresh = chosenEnch != null; }
                 return true;
             }
             if (canExtract && hovered(mx, my, EXTRACT_X, KEYS_Y, EXTRACT_W, KEY_H)) {

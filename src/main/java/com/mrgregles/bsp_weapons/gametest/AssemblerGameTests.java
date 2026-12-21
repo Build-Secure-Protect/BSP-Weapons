@@ -204,7 +204,7 @@ public class AssemblerGameTests {
         inv.setStackInSlot(Assembly.CORE, ItemStack.EMPTY);
         for (PartKind k : List.of(PartKind.BARREL, PartKind.CELL, PartKind.GRIP, PartKind.OPTIC)) inv.setStackInSlot(Assembly.slotFor(k), ItemStack.EMPTY);
         String why = Assembly.cannotTakeApart(inv, h.getLevel().getGameTime());
-        h.assertTrue(why != null && why.contains("not one this server would make"), "a forged weapon is refused: " + why);
+        h.assertTrue(why != null && why.equals("Not one this server would make."), "a forged weapon is refused: " + why);
         h.assertTrue(Assembly.takeApart(inv, h.getLevel().getGameTime()) != null && inv.getStackInSlot(Assembly.CORE).isEmpty(), "and nothing comes out of it");
         // the output slot of the menu takes a weapon from a player, to take it apart (D620); see TakeApartGameTests
         BlockPos at = new BlockPos(3, 2, 12);

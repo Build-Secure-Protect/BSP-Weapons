@@ -55,6 +55,13 @@ public class WeaponAssemblerMenu extends AbstractContainerMenu {
                 public boolean isActive() {
                     return !slotsHidden && (slot != Assembly.STOCK || Assembly.stockOffered(items));
                 }
+
+                /** A shift-click grows or shrinks a stack in place and tells only the slot: the machine is told here, so it is saved and shown as it is. */
+                @Override
+                public void setChanged() {
+                    super.setChanged();
+                    items.setStackInSlot(slot, getItem());
+                }
             });
         }
         for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++) addSlot(new Shown(inventory, col + row * 9 + 9, INVENTORY_X + 1 + col * 18, INVENTORY_Y + 1 + row * 18));

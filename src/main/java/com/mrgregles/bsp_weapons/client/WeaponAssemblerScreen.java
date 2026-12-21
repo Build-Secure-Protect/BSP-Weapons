@@ -37,7 +37,7 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
     private final Object[] lastTags = new Object[Assembly.SLOTS];
     private final int[] lastCounts = new int[Assembly.SLOTS];
     private final net.minecraft.world.item.Item[] lastItems = new net.minecraft.world.item.Item[Assembly.SLOTS];
-    private boolean first = true, canAssemble, canTake;
+    private boolean first = true, canAssemble, canTake, statusQuiet; // statusQuiet: why a weapon in the output is not taken apart, said quietly, as no refusal
     /** What TAKE APART would lose, in gold, while it can run (D626); empty otherwise. */
     private String lossLine = "";
     private Sheet sheet = new Sheet();
@@ -97,12 +97,13 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
 
     /**
      * The line naming what TAKE APART loses (D626): its roll, its enchantments (none of them a curse) and its stored energy,
-     * written out in full where it fits the line, else with "roll" short, else with the FE unnumbered too.
+     * written out in full where it fits the line, else with "roll" short and the FE unnumbered (beside enchantments, a figure
+     * of FE never fits the line).
      */
     private String lossLine(@javax.annotation.Nullable Assembly.Losses losses) {
         if (losses == null) return "";
-        for (int form = 0; form < 3; form++) {
-            boolean fullRoll = form == 0, fullFe = form < 2;
+        for (int form = 0; form < 2; form++) {
+            boolean fullRoll = form == 0, fullFe = form == 0;
             java.util.List<Component> parts = new java.util.ArrayList<>();
             parts.add(Component.translatable(fullRoll ? "gui." + BspWeapons.MODID + ".assembler.lost_roll" : "gui." + BspWeapons.MODID + ".assembler.lost_roll_short"));
             if (losses.enchantments() > 0) parts.add(Component.translatable(losses.enchantments() == 1 ? "gui." + BspWeapons.MODID + ".assembler.lost_enchantment" : "gui." + BspWeapons.MODID + ".assembler.lost_enchantments", losses.enchantments()));
@@ -113,7 +114,7 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
                 joined.append(parts.get(i));
             }
             Component line = Component.translatable("gui." + BspWeapons.MODID + ".assembler.lost", joined);
-            if (form == 2 || font.width(line) <= STATUS_W) return Text.cut(font, line, STATUS_W);
+            if (form == 1 || font.width(line) <= STATUS_W) return Text.cut(font, line, STATUS_W);
         }
         return "";
     }
@@ -155,14 +156,20 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         canAssemble = status.isEmpty() && !sheetFromOutput && items.getStackInSlot(Assembly.OUTPUT).isEmpty();
         String whyNotTake = Assembly.cannotTakeApart(items, now);
         canTake = whyNotTake == null;
-        if (out != null && whyNotTake != null) status = Text.cut(font, whyNotTake, STATUS_W); // why a weapon in the output is not taken apart: it settles (D621), or a slot or the catalyst
+        statusQuiet = false;
+        if (out != null && whyNotTake != null) { // why a weapon in the output is not taken apart: it settles (D621), or a slot or the catalyst; a weapon just built reads no red
+            status = Text.cut(font, whyNotTake, STATUS_W);
+            statusQuiet = true;
+        }
         if (busy) { // the arms are at work on the last operation: both keys wait
             status = Text.cut(font, Assembly.BUSY, STATUS_W);
+            statusQuiet = false;
             canAssemble = false;
             canTake = false;
         }
         if (stopped) { // an EMP holds the arms (D511): both keys wait
             status = Text.cut(font, Assembly.STOPPED, STATUS_W);
+            statusQuiet = false;
             canAssemble = false;
             canTake = false;
         }
@@ -222,7 +229,7 @@ public class WeaponAssemblerScreen extends AbstractContainerScreen<WeaponAssembl
         key(g, x + ASSEMBLE_X, y + ASSEMBLE_Y, ASSEMBLE_W, assembleLabel, canAssemble ? TEAL : FAINT, hovered(mouseX, mouseY, ASSEMBLE_X, ASSEMBLE_Y, ASSEMBLE_W, KEY_H) && canAssemble);
         key(g, x + TAKE_X, y + TAKE_Y, TAKE_W, takeLabel, canTake ? MUTED : FAINT, hovered(mouseX, mouseY, TAKE_X, TAKE_Y, TAKE_W, KEY_H) && canTake);
         // one line under the keys: the problem in red while there is one, else the roll odds in violet
-        if (!status.isEmpty()) g.drawString(font, status, x + 8, y + 139, RED, false);
+        if (!status.isEmpty()) g.drawString(font, status, x + 8, y + 139, statusQuiet ? MUTED : RED, false);
         else if (!lossLine.isEmpty()) g.drawString(font, lossLine, x + 8, y + 139, GOLD, false); // what TAKE APART loses (D626)
         else g.drawString(font, odds, x + 8, y + 139, VIOLET, false);
         // the bars, from strings worked out in refresh()

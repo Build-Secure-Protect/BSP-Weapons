@@ -36,10 +36,16 @@ public record EnhancerActionPacket(BlockPos pos, int action, int socket, @javax.
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player == null || !(player.containerMenu instanceof WeaponEnhancerMenu menu) || !menu.pos().equals(pos) || !menu.stillValid(player)) return;
-            Enhancing.Report report = menu.blockEntity().run(action, socket, enchantment);
-            if (report.message() != null) player.displayClientMessage(report.message(), true);
+            Enhancing.Report report = apply(player);
+            if (report != null && report.message() != null) player.displayClientMessage(report.message(), true);
         });
         ctx.get().setPacketHandled(true);
+    }
+
+    /** Runs the click for {@code player} on the server: only with this enhancer's screen open and in reach; null when it is not. */
+    @javax.annotation.Nullable
+    public Enhancing.Report apply(@javax.annotation.Nullable ServerPlayer player) {
+        if (player == null || !(player.containerMenu instanceof WeaponEnhancerMenu menu) || !menu.pos().equals(pos) || !menu.stillValid(player)) return null;
+        return menu.blockEntity().run(action, socket, enchantment);
     }
 }

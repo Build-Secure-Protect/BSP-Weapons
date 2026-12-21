@@ -111,7 +111,7 @@ public final class SpireLook {
      */
     @javax.annotation.Nullable
     public static Vec3 mote(int i, float p) {
-        float e = within(p, 0.15f + i * 0.02f, 0.75f + i * 0.015f);
+        float e = within(p, 0.15f + i * 0.02f, 0.6f + i * 0.014f); // the last is down before the book shuts (D638)
         if (e < 0) return null;
         double a = (double) i / MOTES * Math.PI * 2 + e * 5, rad = 2.5 * (1 - e) + 0.4;
         return new Vec3(HEART.x + Math.cos(a) * rad, HEART.y + (BOOK.y - HEART.y) * e, HEART.z - Math.sin(a) * rad + (BOOK.z - HEART.z) * e);

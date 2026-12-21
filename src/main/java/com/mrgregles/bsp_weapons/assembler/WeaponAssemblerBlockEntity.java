@@ -36,6 +36,8 @@ import javax.annotation.Nullable;
 public class WeaponAssemblerBlockEntity extends BlockEntity implements MenuProvider, net.minecraft.world.Clearable {
     /** Ticks the arms work after an operation: about three seconds (D56). */
     public static final int WORKING_TICKS = 60;
+    /** The ticks a client's clock may trail the server's when it hears of a look begun. */
+    public static final int CLOCK_SLACK = 5;
     private final ItemStackHandler items = new ItemStackHandler(Assembly.SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
@@ -77,8 +79,14 @@ public class WeaponAssemblerBlockEntity extends BlockEntity implements MenuProvi
         return lastOperation;
     }
 
+    /**
+     * Whether the look still runs; an end further off than one look (a machine brought from a world whose clock ran ahead) is
+     * none. A client whose clock trails the server's by a few ticks hears of a look a little longer than one: it still runs.
+     */
     public boolean working() {
-        return level != null && level.getGameTime() < workingUntil;
+        if (level == null) return false;
+        long left = workingUntil - level.getGameTime();
+        return left > 0 && left <= WORKING_TICKS + CLOCK_SLACK;
     }
 
     /** Runs ASSEMBLE or TAKE APART by its packet number; returns why not (an EMP's stop, the arms at work, the slots), or null when it is done and the arms have started. */
@@ -86,6 +94,7 @@ public class WeaponAssemblerBlockEntity extends BlockEntity implements MenuProvi
     public String run(int action, RandomSource random) {
         if (com.mrgregles.bsp_weapons.machine.EmpStops.stopped(level, worldPosition)) return Assembly.STOPPED; // an EMP's stop holds the arms (D511)
         if (working()) return Assembly.BUSY;
+        if (action != Assembly.OP_ASSEMBLE && action != Assembly.OP_TAKE_APART) return Assembly.NO_SUCH_OPERATION; // only the two keys: a forged number never takes a weapon apart without giving its chips and rounds back
         ItemStack before = items.getStackInSlot(Assembly.OUTPUT).copy();
         String why = action == Assembly.OP_ASSEMBLE ? Assembly.assemble(items, random) : Assembly.takeApart(items, level == null ? 0 : level.getGameTime());
         if (why != null || level == null) return why;

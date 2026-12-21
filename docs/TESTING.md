@@ -1490,7 +1490,7 @@ Each fails with its rule taken out. Untested headless: the screen's status line 
 
 - [ ] Put a used weapon from your inventory in the Assembler's WEAPON slot, by hand and by shift-click: it goes in; a Core or a part does not go there.
 - [ ] With a catalyst in the roll slot, TAKE APART: the arms work, the Core and parts come back, loaded rounds drop out; the roll is lost.
-- [ ] Fire a weapon until it overheats and put it in at once: the status line says it is locked from overheating and TAKE APART stays grey; as it cools the key lights by itself.
+- [ ] Fire a weapon until it overheats and put it in at once: the status line says it is overheated and TAKE APART stays grey; as it cools the key lights by itself.
 - [ ] Empty a magazine weapon with rounds carried so it starts reloading, put it in: the status line says it is reloading, until the reload ends.
 - [ ] A hopper or pipe against the machine takes nothing out of the WEAPON slot and puts nothing in.
 - [ ] With a barrel left in its slot, or no catalyst, put a weapon in: the status line says why TAKE APART is grey.
@@ -1568,6 +1568,26 @@ Headless: 348 required GameTests in all; `TakeApartTextsGameTests` (three):
 
 Each fails with its rule taken out. Untested headless: the Assembler's status line itself (gold, long or short, when it shows), and how the tooltips and JEI pages look.
 
-- [ ] Put a charged, enchanted weapon in the Assembler's WEAPON slot with a catalyst: the line under the keys reads, in gold, "Loses its roll, 2 enchantments, … FE." (shorter where the full line is too long); with only a curse, the curse is not named.
-- [ ] Take it apart: hover a part: it says how worn it is and that it came out of a weapon.
+- [ ] Put a charged, enchanted weapon in the Assembler's WEAPON slot with a catalyst: the line under the keys reads, in gold, "Loses roll, 2 enchantments, FE."; drained, "Loses its roll, 2 enchantments."; with no enchantments, "Loses its roll, … FE." with the figure; with only a curse, the curse is not named.
+- [ ] Fire it a few times first, then take it apart: hover a part: it says how worn it is and that it came out of a weapon.
 - [ ] Hover the Weapon Enhancer in the inventory: a line on EXTRACT. Open both machines' JEI pages: EXTRACT and what taking apart gives back and loses.
+
+## 2026-12-21: an audit of taking apart and EXTRACT (WP-15f, unreleased)
+
+Headless: 352 required GameTests in all. Among them:
+- EXTRACT reads a weapon's enchantment entries through the registry: an entry under a renamed id is taken at its own level and leaves the weapon, and a click naming the old id takes the enchantment off the weapon, never a copy;
+- the Enhancer's action as the server runs it: nothing with no screen open or for another position, the named enchantment off with it;
+- a machine whose work ends further off than one look (brought from a world whose clock ran ahead) is not at work, on the Enhancer and the Assembler, and a client a couple of ticks behind still sees the look just begun;
+- the Assembler refuses an action that is neither ASSEMBLE nor TAKE APART, the weapon left whole;
+- a weapon whose durability passes through one keeps its wear;
+- a shift-click that merges part of a stack into or out of the Assembler, the Enhancer or the Fabricator marks the machine to be saved;
+- every mote is down in the book before it shuts.
+
+Each fails with its rule taken out. Untested headless (client only): the Assembler's grey take-apart reasons and the loss line's two forms; the Enhancer's status line putting a clicked row first and its choice cleared when the weapon changes.
+
+- [ ] Put 10 barrels in the Assembler's barrel slot, shift-click 10 more from your inventory, leave until the chunk unloads (or restart the server), come back: the slot holds 16, your inventory 4.
+- [ ] Build a weapon with the last catalyst: the line under the keys says, in grey, to put a catalyst in the roll slot; no red.
+- [ ] A charged weapon with Unbreaking in the WEAPON slot: "Loses roll, 1 enchantment, FE."; drained, "Loses its roll, 1 enchantment." Overheat a weapon and put it in: "Overheated: wait for it to cool.", whole.
+- [ ] With a chip in the Enhancer's CHIP IN, click a curse row: "A curse cannot be taken off."; click Unbreaking: the EXTRACT line, not FIT's.
+- [ ] Choose Unbreaking, take the weapon out and put in another with Unbreaking: no row is chosen.
+- [ ] EXTRACT: every mote is in the book before it shuts and the chime sounds; the book never shows shut before it opens.

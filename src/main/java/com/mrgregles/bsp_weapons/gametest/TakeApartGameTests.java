@@ -233,6 +233,7 @@ public class TakeApartGameTests {
         com.mrgregles.bsp_weapons.item.WeaponItem.setSpec(same, com.mrgregles.bsp_weapons.item.WeaponItem.specOf(pistol(3)));
         h.assertTrue(same.getDamageValue() == 7, "a change that leaves the durability as it was leaves the damage as it was: " + same.getDamageValue());
         h.assertTrue(Assembly.rescaled(5, 0, 300) == 5 && Assembly.rescaled(5, 300, 0) == 5 && Assembly.rescaled(299, 300, 1000) == 999 && Assembly.rescaled(1, 1000, 300) == 1, "the edges: no durability before or after keeps the damage, worn out stays worn out, a sliver stays a point");
+        h.assertTrue(Assembly.rescaled(Assembly.rescaled(50, 101, 1), 1, 101) == 50, "passing through a durability of one never mends: " + Assembly.rescaled(Assembly.rescaled(50, 101, 1), 1, 101));
         ItemStack whole = pistol(1);
         com.mrgregles.bsp_weapons.item.WeaponItem.setSpec(whole, com.mrgregles.bsp_weapons.item.WeaponItem.specOf(pistol(5)));
         h.assertTrue(whole.getDamageValue() == 0, "and a whole weapon stays whole");
@@ -408,6 +409,47 @@ public class TakeApartGameTests {
             String after = be.run(Assembly.OP_TAKE_APART, RandomSource.create(1));
             h.assertTrue(after == null && be.items().getStackInSlot(Assembly.OUTPUT).isEmpty(), "a lock that has ended holds nothing back: " + after);
         } finally {
+            h.getLevel().destroyBlock(h.absolutePos(at), false);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "take_apart")
+    public void only_a_look_under_way_holds_the_arms_and_only_the_two_keys_run(GameTestHelper h) {
+        BlockPos at = new BlockPos(3, 2, 3);
+        WeaponAssemblerBlock.placeMachine(h.getLevel(), h.absolutePos(at), Direction.SOUTH);
+        WeaponAssemblerBlockEntity be = (WeaponAssemblerBlockEntity) h.getBlockEntity(at);
+        AABB around = new AABB(h.absolutePos(at)).inflate(3);
+        try {
+            long now = h.getLevel().getGameTime();
+            CompoundTag tag = be.saveWithoutMetadata();
+            tag.putLong("WorkingUntil", now + WeaponAssemblerBlockEntity.WORKING_TICKS);
+            be.load(tag);
+            h.assertTrue(be.working() && Assembly.BUSY.equals(be.run(Assembly.OP_TAKE_APART, RandomSource.create(1))), "a look just begun holds the arms");
+            tag.putLong("WorkingUntil", now + 100_000);
+            be.load(tag);
+            h.assertTrue(!be.working(), "a machine brought from a world whose clock ran ahead is not at work for ever");
+            ItemStack loaded = ModItems.weapon(id("laser_pistol")).of(new WeaponSpec(id("laser_pistol"), 5, List.of(
+                    new PartSpec(PartKind.BARREL, id("focused_barrel"), id("tetrium"), Rarity.NORMAL),
+                    new PartSpec(PartKind.CELL, id("energy_cell"), id("steel"), Rarity.NORMAL),
+                    new PartSpec(PartKind.GRIP, id("standard_grip"), id("iron"), Rarity.NORMAL),
+                    new PartSpec(PartKind.OPTIC, id("iron_sight"), id("tetrium"), Rarity.NORMAL)), Rarity.NORMAL, List.of(new FittedChip(id("piercing"), Rarity.RARE, 9))));
+            be.items().setStackInSlot(Assembly.OUTPUT, loaded);
+            be.items().setStackInSlot(Assembly.ROLL, catalyst());
+            for (int forged : new int[] {2, -1, 127}) {
+                String why = be.run(forged, RandomSource.create(1));
+                h.assertTrue(Assembly.NO_SUCH_OPERATION.equals(why) && be.items().getStackInSlot(Assembly.OUTPUT) == loaded && !be.items().getStackInSlot(Assembly.ROLL).isEmpty(), "a click naming no operation (" + forged + ") is refused and the weapon stays whole: " + why);
+            }
+            be.items().setStackInSlot(Assembly.OUTPUT, ModItems.weapon(id("laser_pistol")).of(new WeaponSpec(id("laser_pistol"), 5, List.of(
+                    new PartSpec(PartKind.BARREL, id("focused_barrel"), id("tetrium"), Rarity.NORMAL),
+                    new PartSpec(PartKind.CELL, id("energy_cell"), id("steel"), Rarity.NORMAL),
+                    new PartSpec(PartKind.GRIP, id("standard_grip"), id("iron"), Rarity.NORMAL),
+                    new PartSpec(PartKind.OPTIC, id("iron_sight"), id("tetrium"), Rarity.NORMAL)), Rarity.NORMAL, List.of())));
+            be.items().setStackInSlot(Assembly.ROLL, catalyst());
+            String why = be.run(Assembly.OP_TAKE_APART, RandomSource.create(1));
+            h.assertTrue(why == null, "and TAKE APART runs: " + why);
+        } finally {
+            for (ItemEntity e : h.getLevel().getEntitiesOfClass(ItemEntity.class, around)) e.discard();
             h.getLevel().destroyBlock(h.absolutePos(at), false);
         }
         h.succeed();

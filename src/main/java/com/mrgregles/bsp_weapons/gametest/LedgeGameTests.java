@@ -52,7 +52,7 @@ public class LedgeGameTests {
     public void the_motes_spiral_off_the_weapon_down_into_the_book_and_it_shuts_as_the_chime_sounds(GameTestHelper h) {
         h.assertTrue(SpireLook.MOTES == 14, "fourteen motes");
         for (int i = 0; i < SpireLook.MOTES; i++) {
-            float from = 0.15f + i * 0.02f, to = 0.75f + i * 0.015f;
+            float from = 0.15f + i * 0.02f, to = 0.6f + i * 0.014f;
             h.assertTrue(SpireLook.mote(i, -1) == null && SpireLook.mote(i, from) == null && SpireLook.mote(i, to) == null && SpireLook.mote(i, 1) == null, "mote " + i + " is in the air only inside its window");
             Vec3 start = SpireLook.mote(i, from + 0.001f), end = SpireLook.mote(i, to - 0.001f);
             double startOff = Math.hypot(start.x - SpireLook.HEART.x, start.z - SpireLook.HEART.z), endOff = end.distanceTo(SpireLook.BOOK);
@@ -63,6 +63,7 @@ public class LedgeGameTests {
                 h.assertTrue(m.y <= SpireLook.HEART.y + EPS && m.y >= SpireLook.BOOK.y - EPS, "always between the weapon and the book: " + m);
             }
         }
+        for (int i = 0; i < SpireLook.MOTES; i++) h.assertTrue(SpireLook.mote(i, SpireLook.BOOK_SHUTS - 0.01f) == null, "mote " + i + " is down in the book before it shuts");
         int inAir = 0;
         for (int i = 0; i < SpireLook.MOTES; i++) if (SpireLook.mote(i, 0.5f) != null) inAir++;
         h.assertTrue(inAir == SpireLook.MOTES, "half way through, all fourteen are in the air: " + inAir);

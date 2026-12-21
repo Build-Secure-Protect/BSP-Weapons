@@ -194,8 +194,8 @@ public final class Enhancing {
      * EXTRACT: the chosen enchantment leaves the weapon, at its level, into an Enchanted Book in BOOK, which the plain Book
      * becomes; the fit charge is spent (D632). The weapon keeps every other enchantment and all else it carries (R6), and
      * no fitted chip wears (D633). Its list is edited in place: only the entries naming the chosen enchantment leave, the
-     * book taking the level the weapon used (the first entry's, as the game reads it); an entry the game no longer knows
-     * (a mod since removed) stays as it was.
+     * book taking the level the weapon used (the first entry's, as the game reads it); each entry is read through the
+     * registry, so one under a renamed id counts and an entry the game no longer knows (a mod since removed) stays as it was.
      */
     @Nullable
     public static Component extract(IItemHandlerModifiable inv, MachineEnergy energy, @Nullable net.minecraft.resources.ResourceLocation id) {
@@ -203,16 +203,28 @@ public final class Enhancing {
         if (why != null) return why;
         ItemStack gun = inv.getStackInSlot(WEAPON);
         net.minecraft.world.item.enchantment.Enchantment chosen = net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS.getValue(id);
-        int level = net.minecraft.world.item.enchantment.EnchantmentHelper.getTagEnchantmentLevel(chosen, gun);
         net.minecraft.nbt.ListTag list = gun.getEnchantmentTags();
+        int level = 0;
+        for (int i = 0; i < list.size(); i++) {
+            if (names(list.getCompound(i), chosen)) { level = net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentLevel(list.getCompound(i)); break; }
+        }
         for (int i = list.size() - 1; i >= 0; i--) {
-            if (id.equals(net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentId(list.getCompound(i)))) list.remove(i);
+            if (names(list.getCompound(i), chosen)) list.remove(i);
         }
         if (list.isEmpty()) gun.removeTagKey(ItemStack.TAG_ENCH);
         energy.spend(fitCost());
         inv.setStackInSlot(WEAPON, gun);
         inv.setStackInSlot(BOOK, net.minecraft.world.item.EnchantedBookItem.createForEnchantment(new net.minecraft.world.item.enchantment.EnchantmentInstance(chosen, level)));
         return null;
+    }
+
+    /**
+     * Whether a weapon's enchantment entry names {@code chosen} as the game reads it: through the registry, so an entry
+     * under a name a mod has since renamed (an alias) is the same enchantment, and an entry the game no longer knows is none.
+     */
+    private static boolean names(net.minecraft.nbt.CompoundTag entry, net.minecraft.world.item.enchantment.Enchantment chosen) {
+        net.minecraft.resources.ResourceLocation at = net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantmentId(entry);
+        return at != null && net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS.getValue(at) == chosen;
     }
 
     // ---- the moves -------------------------------------------------------------------------------------------------------------------

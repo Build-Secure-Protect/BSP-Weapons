@@ -34,9 +34,11 @@ public final class Assembly {
     /** What a click gets while the arms are still at work on the last operation. */
     public static final String BUSY = "The arms are at work.";
     /** Why a weapon is not taken apart while it is overheat-locked or reloading (D621): once it settles it is. */
-    public static final String LOCKED = "It is locked from overheating: take it apart once it cools.", RELOADING = "It is reloading: take it apart once the reload ends.";
+    public static final String LOCKED = "Overheated: wait for it to cool.", RELOADING = "Reloading: wait for it to end.";
     /** Why nothing is done while an EMP has the machine stopped (D511). */
     public static final String STOPPED = "Stopped by an EMP.";
+    /** What a click gets that names neither operation. */
+    public static final String NO_SUCH_OPERATION = "No such operation.";
     public static final int ENGRAM = 0, CORE = 1, FIRST_PART = 2, ROLL = 6, OUTPUT = 7, STOCK = 8, SLOTS = 9;
     /** The slots that hold parts. The Stock's came later and stands after the output, so machines placed before it keep their items where they were (D197). */
     public static final int[] PART_SLOTS = {2, 3, 4, 5, STOCK};
@@ -148,11 +150,11 @@ public final class Assembly {
     public static String cannotTakeApart(IItemHandlerModifiable inv, long now) {
         WeaponSpec spec = WeaponItem.specOf(inv.getStackInSlot(OUTPUT));
         if (spec == null) return "Put a weapon in the output slot to take it apart.";
-        if (!Validation.isValid(spec) || ModItems.weapon(spec.pattern()) != inv.getStackInSlot(OUTPUT).getItem()) return "That weapon is not one this server would make.";
+        if (!Validation.isValid(spec) || ModItems.weapon(spec.pattern()) != inv.getStackInSlot(OUTPUT).getItem()) return "Not one this server would make.";
         String settling = settling(inv.getStackInSlot(OUTPUT), now);
         if (settling != null) return settling;
         for (PartSpec p : spec.parts()) if (ModItems.part(p.type()) == null) return "No part item exists for '" + p.type() + "'.";
-        if (CatalystItem.catalystOf(inv.getStackInSlot(ROLL)) == null) return "Taking apart costs a catalyst: put one in the roll slot.";
+        if (CatalystItem.catalystOf(inv.getStackInSlot(ROLL)) == null) return "Put a catalyst in the roll slot.";
         if (!inv.getStackInSlot(CORE).isEmpty()) return "Empty the core slot first.";
         for (PartSpec p : spec.parts()) if (!inv.getStackInSlot(slotFor(p.kind())).isEmpty()) return "Empty the " + p.kind().id() + " slot first.";
         return null;
@@ -249,11 +251,11 @@ public final class Assembly {
 
     /**
      * The damage of a weapon whose durability goes from {@code from} to {@code to}: the same share of its working life used,
-     * rounded up, so a change never mends it, and a weapon worn out stays worn out. A weapon that had no durability, or has
-     * none now, keeps the damage it had.
+     * rounded up, so a change never mends it, and a weapon worn out stays worn out. A weapon that had no working life (a
+     * durability of one or none), or has none now, keeps the damage it had, so passing through one never mends it either.
      */
     public static int rescaled(int damage, int from, int to) {
-        if (from <= 1 || to <= 0 || damage <= 0) return damage;
+        if (from <= 1 || to <= 1 || damage <= 0) return damage;
         long was = from - 1L, now = to - 1L, d = Math.min(was, damage);
         return (int) Math.min(now, (d * now + was - 1) / was);
     }

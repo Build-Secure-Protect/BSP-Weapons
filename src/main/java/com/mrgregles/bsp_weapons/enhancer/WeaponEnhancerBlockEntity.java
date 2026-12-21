@@ -38,6 +38,8 @@ import javax.annotation.Nullable;
 public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvider, net.minecraft.world.Clearable {
     /** Ticks the machine shows as working after an operation: about three seconds. */
     public static final int WORKING_TICKS = 60;
+    /** The ticks a client's clock may trail the server's when it hears of a look begun. */
+    public static final int CLOCK_SLACK = 5;
     private final ItemStackHandler items = new ItemStackHandler(Enhancing.SLOTS) {
         @Override
         protected void onContentsChanged(int slot) {
@@ -99,8 +101,14 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
         return lastOperation;
     }
 
+    /**
+     * Whether the look still runs; an end further off than one look (a machine brought from a world whose clock ran ahead) is
+     * none. A client whose clock trails the server's by a few ticks hears of a look a little longer than one: it still runs.
+     */
     public boolean working() {
-        return level != null && level.getGameTime() < workingUntil;
+        if (level == null) return false;
+        long left = workingUntil - level.getGameTime();
+        return left > 0 && left <= WORKING_TICKS + CLOCK_SLACK;
     }
 
     /** Runs an operation by its packet number on this machine; a success starts the look, with the item that went in and the item that came out. */
@@ -180,6 +188,7 @@ public class WeaponEnhancerBlockEntity extends BlockEntity implements MenuProvid
     public float progress(float partial) {
         if (level == null) return -1;
         float left = workingUntil - level.getGameTime() - partial;
+        if (left > WORKING_TICKS && left <= WORKING_TICKS + CLOCK_SLACK) return 0; // a client a tick behind: just begun, so a filled book lies open, not shut for a tick
         return left <= 0 || left > WORKING_TICKS ? -1 : 1 - left / WORKING_TICKS;
     }
 

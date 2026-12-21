@@ -63,7 +63,7 @@ public final class WeaponsConfig {
         WEAKNESS_SHOT_DAMAGE = b.comment("The share of a shot's Damage each level of Weakness on the shooter takes away (BSP-Core's Ward weakens intruders, levels I to III): 0.2 is a fifth a level; 0 for none.").defineInRange("weaknessShotDamage", 0.2, 0.0, 1.0);
         PUSH_SCALE = b.comment("Multiplies the blocks a chip's push throws the target back (D74; the Knockback chip's data says one block).").defineInRange("pushScale", 1.0, 0.0, 10.0);
         ENERGY_PER_SHOT = b.comment("Forge Energy one shot costs a weapon with an energy cell; its store is Capacity shots' worth (D10).").defineInRange("energyPerShot", 250, 1, 1000000);
-        ASSEMBLED_FULL = b.comment("An energy weapon leaves the assembler with a full charge (true) or empty, to be charged first (false). A weapon that loads rounds always leaves empty.").define("assembledFull", true);
+        ASSEMBLED_FULL = b.comment("An energy weapon leaves the assembler with a full charge (true) or empty, to be charged first (false). A weapon that loads rounds, or one built with any part that came out of a weapon, always leaves empty (D637).").define("assembledFull", true);
         b.pop();
         b.push("emp");
         EMP_SAFE_SECONDS = b.comment("Seconds after a Disruption ends in which the same player or mob cannot be Disrupted or Shocked again (D381).").defineInRange("safeSeconds", 5.0, 0.0, 600.0);
@@ -76,7 +76,7 @@ public final class WeaponsConfig {
         b.push("enhancer");
         ENHANCER_CAPACITY = b.comment("Forge Energy the Weapon Enhancer stores (D75).").defineInRange("enhancerCapacity", 20000, 1, 100000000);
         ENHANCER_MAX_RECEIVE = b.comment("Forge Energy the Weapon Enhancer takes a tick from a cable or charger.").defineInRange("enhancerMaxReceive", 1000, 1, 100000000);
-        FIT_CHARGE = b.comment("Forge Energy a fit or a swap burns (D75).").defineInRange("fitCharge", 400, 0, 100000000);
+        FIT_CHARGE = b.comment("Forge Energy a fit, a swap or an EXTRACT burns (D75, D632).").defineInRange("fitCharge", 400, 0, 100000000);
         UPGRADE_CHARGE = b.comment("Forge Energy a Core upgrade burns (D75, D76).").defineInRange("upgradeCharge", 2000, 0, 100000000);
         REPAIR_CHARGE = b.comment("Forge Energy a repair burns (D75, D77).").defineInRange("repairCharge", 1000, 0, 100000000);
         REPAIR_SHARE = b.comment("The share of a weapon's durability one ingot or gem restores (D77).").defineInRange("repairShare", 0.25, 0.01, 1.0);

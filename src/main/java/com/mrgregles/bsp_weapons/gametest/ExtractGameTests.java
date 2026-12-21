@@ -254,13 +254,27 @@ public class ExtractGameTests {
                 h.assertTrue(back.equals(sent), "the packet round-trips: " + back + " / " + sent);
             }
             h.assertTrue(Integer.parseInt(WeaponsNetwork.PROTOCOL) >= 13, "the packet changed, so the protocol did: 13 or later");
-            Enhancing.Report r = be.run(Enhancing.OP_EXTRACT, 0, UNBREAKING);
-            h.assertTrue(r.ok() && be.working() && be.lastOperation() == Enhancing.OP_EXTRACT, "extracted, and the ring runs as for every operation (R5): " + key(r.message()));
+            // the packet as the server receives it: for a player with this machine's screen open, in reach
+            ServerPlayer p = TestPlayers.mockServerPlayer(h);
+            Enhancing.Report r;
+            try {
+                BlockPos abs = h.absolutePos(at);
+                p.setPos(abs.getX() + 0.5, abs.getY(), abs.getZ() + 2.5);
+                EnhancerActionPacket click = new EnhancerActionPacket(abs, Enhancing.OP_EXTRACT, 0, UNBREAKING);
+                h.assertTrue(click.apply(p) == null && be.items().getStackInSlot(Enhancing.BOOK).is(Items.BOOK), "with no screen open the click does nothing");
+                p.containerMenu = new WeaponEnhancerMenu(1, p.getInventory(), be);
+                h.assertTrue(new EnhancerActionPacket(abs.above(5), Enhancing.OP_EXTRACT, 0, UNBREAKING).apply(p) == null && be.items().getStackInSlot(Enhancing.BOOK).is(Items.BOOK), "nor for another position");
+                r = click.apply(p);
+            } finally {
+                p.discard();
+            }
+            h.assertTrue(r != null && r.ok() && be.working() && be.lastOperation() == Enhancing.OP_EXTRACT, "extracted by the packet, and the ring runs as for every operation (R5): " + (r == null ? null : key(r.message())));
+            h.assertTrue(EnchantmentHelper.getItemEnchantmentLevel(Enchantments.UNBREAKING, be.items().getStackInSlot(Enhancing.WEAPON)) == 0, "the enchantment the packet named left the weapon");
             h.assertTrue(be.items().getStackInSlot(Enhancing.BOOK).is(Items.ENCHANTED_BOOK) && be.energy().getEnergyStored() == full - Enhancing.fitCost(), "the book is filled and the charge spent");
             // the ring still at work: a second Book waits for it
             be.items().setStackInSlot(Enhancing.BOOK, new ItemStack(Items.BOOK));
             Enhancing.Report busy = be.run(Enhancing.OP_EXTRACT, 0, MENDING);
-            h.assertTrue(!busy.ok() && key(busy.message()).equals(refusal("busy")) && be.items().getStackInSlot(Enhancing.BOOK).is(Items.BOOK) && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.MENDING, be.items().getStackInSlot(Enhancing.WEAPON)) == 1,
+            h.assertTrue(!busy.ok() && key(busy.message()).equals(refusal("busy")) && be.items().getStackInSlot(Enhancing.BOOK).is(Items.BOOK) && be.energy().getEnergyStored() == full - Enhancing.fitCost() && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.MENDING, be.items().getStackInSlot(Enhancing.WEAPON)) == 1,
                     "the ring is at work: refused, nothing taken (R3): " + key(busy.message()));
             // once the work is over, it runs
             h.runAfterDelay(WeaponEnhancerBlockEntity.WORKING_TICKS + 1, () -> {
@@ -276,5 +290,71 @@ public class ExtractGameTests {
             h.getLevel().destroyBlock(h.absolutePos(at), false);
             throw e;
         }
+    }
+
+    /** An alias the registry follows, as a mod's rename leaves one (ForgeRegistry keeps them in a private map, filled before the registries lock). */
+    @SuppressWarnings("unchecked")
+    private static Map<ResourceLocation, ResourceLocation> aliases() throws ReflectiveOperationException {
+        java.lang.reflect.Field f = net.minecraftforge.registries.ForgeRegistry.class.getDeclaredField("aliases");
+        f.setAccessible(true);
+        return (Map<ResourceLocation, ResourceLocation>) f.get(net.minecraftforge.registries.ForgeRegistries.ENCHANTMENTS);
+    }
+
+    @GameTest(template = EMPTY, batch = "extract")
+    public void extract_reads_an_entry_under_a_renamed_id_as_the_game_does(GameTestHelper h) throws ReflectiveOperationException {
+        ResourceLocation old = id("test_old_unbreaking");
+        Map<ResourceLocation, ResourceLocation> aliases = aliases();
+        aliases.put(old, UNBREAKING);
+        try {
+            // a weapon enchanted under the old name: the game lists it as Unbreaking III, the screen sends Unbreaking's own id
+            ItemStack gun = ModItems.weapon(id("laser_pistol")).of(WeaponItem.specOf(gun()));
+            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+            list.add(EnchantmentHelper.storeEnchantment(old, 3));
+            list.add(EnchantmentHelper.storeEnchantment(MENDING, 1));
+            gun.getOrCreateTag().put("Enchantments", list);
+            h.assertTrue(ids(EnchantmentHelper.getEnchantments(gun)).equals(List.of(UNBREAKING, MENDING)) && EnchantmentHelper.getEnchantments(gun).get(Enchantments.UNBREAKING) == 3, "the game lists the old name as Unbreaking III, as the screen does");
+            ItemStackHandler inv = inv(gun, new ItemStack(Items.BOOK));
+            h.assertTrue(Enhancing.extract(inv, charged(), UNBREAKING) == null, "taken");
+            Map<Enchantment, Integer> stored = EnchantmentHelper.deserializeEnchantments(EnchantedBookItem.getEnchantments(inv.getStackInSlot(Enhancing.BOOK)));
+            h.assertTrue(stored.size() == 1 && stored.get(Enchantments.UNBREAKING) == 3, "the book holds Unbreaking III, not level 0: " + stored);
+            h.assertTrue(EnchantmentHelper.getItemEnchantmentLevel(Enchantments.UNBREAKING, inv.getStackInSlot(Enhancing.WEAPON)) == 0 && ids(EnchantmentHelper.getEnchantments(inv.getStackInSlot(Enhancing.WEAPON))).equals(List.of(MENDING)), "and it left the weapon");
+            // a packet naming the old name for a weapon holding Unbreaking under its own: it still leaves the weapon, never copied
+            ItemStackHandler inv2 = inv(gun(), new ItemStack(Items.BOOK));
+            h.assertTrue(Enhancing.extract(inv2, charged(), old) == null, "taken under the old name");
+            h.assertTrue(EnchantmentHelper.getItemEnchantmentLevel(Enchantments.UNBREAKING, inv2.getStackInSlot(Enhancing.WEAPON)) == 0, "Unbreaking left the weapon: one enchantment, one book");
+            Map<Enchantment, Integer> stored2 = EnchantmentHelper.deserializeEnchantments(EnchantedBookItem.getEnchantments(inv2.getStackInSlot(Enhancing.BOOK)));
+            h.assertTrue(stored2.size() == 1 && stored2.get(Enchantments.UNBREAKING) == 3, "the book holds Unbreaking III: " + stored2);
+        } finally {
+            aliases.remove(old);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "extract")
+    public void a_work_end_further_off_than_one_look_is_no_work(GameTestHelper h) {
+        BlockPos at = new BlockPos(3, 2, 3);
+        WeaponEnhancerBlock.placeMachine(h.getLevel(), h.absolutePos(at), Direction.SOUTH);
+        WeaponEnhancerBlockEntity be = (WeaponEnhancerBlockEntity) h.getBlockEntity(at);
+        try {
+            long now = h.getLevel().getGameTime();
+            CompoundTag tag = be.saveWithoutMetadata();
+            tag.putLong("WorkingUntil", now + WeaponEnhancerBlockEntity.WORKING_TICKS);
+            be.load(tag);
+            h.assertTrue(be.working(), "a look just begun runs");
+            tag.putLong("WorkingUntil", now + WeaponEnhancerBlockEntity.WORKING_TICKS + 2);
+            be.load(tag);
+            h.assertTrue(be.working() && be.progress(0) == 0, "heard by a client whose clock trails by two ticks: just begun, not idle (a filled book lies open): " + be.progress(0));
+            tag.putLong("WorkingUntil", now + 100_000);
+            be.load(tag);
+            h.assertTrue(!be.working(), "a machine brought from a world whose clock ran ahead is not at work for ever");
+            be.energy().set(be.energy().getMaxEnergyStored());
+            be.items().setStackInSlot(Enhancing.WEAPON, gun());
+            be.items().setStackInSlot(Enhancing.BOOK, new ItemStack(Items.BOOK));
+            Enhancing.Report r = be.run(Enhancing.OP_EXTRACT, 0, UNBREAKING);
+            h.assertTrue(r.ok(), "and EXTRACT runs: " + key(r.message()));
+        } finally {
+            h.getLevel().destroyBlock(h.absolutePos(at), false);
+        }
+        h.succeed();
     }
 }
