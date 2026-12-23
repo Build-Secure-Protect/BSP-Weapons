@@ -48,8 +48,7 @@ public record FabricatorActionPacket(BlockPos pos, int action, int index) {
         switch (action) {
             case CHOOSE -> {
                 List<Job> jobs = Fabricating.catalogue(player.level());
-                menu.blockEntity().choose(index >= 0 && index < jobs.size() ? jobs.get(index) : null);
-                return null;
+                return menu.blockEntity().chooseRow(index >= 0 && index < jobs.size() ? jobs.get(index) : null);
             }
             case MAKE -> {
                 return menu.blockEntity().make();

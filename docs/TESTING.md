@@ -1630,3 +1630,23 @@ Each fails with its rule taken out. Untested headless: the screen (the CARD slot
 - [ ] Shift-click a stack of blank cards: one goes in. A hopper or pipe against the machine never takes the card nor puts one in.
 - [ ] Put a written card alone in a crafting grid: a Blank Job Card comes out.
 - [ ] A Fabricator placed before this version, loaded: it has the CARD slot and still holds its items.
+
+## 2026-12-23: a written job card at work, AUTO (WP-16b, unreleased)
+
+Headless: 369 required GameTests in all. Among them, in the `auto_job` batch:
+- a written card's job starts by itself from piped inputs, not the player's row, at MAKE's price; waits short of inputs, with OUT full, short of charge (and starts within ten ticks of it), under an EMP's stop; the next starts as OUT is emptied from below; with no card or a blank one nothing starts by itself;
+- a catalyst is spent for the roll; an Engram job waits for its Engram, which a pipe can bring;
+- a card taken out or swapped leaves the job under way be; a save keeps the card and the job;
+- the card's row is the chosen one, CHOOSE and MAKE refused with why, the player's row back without it; WRITE refused on a written card;
+- pipes put a Heavy Slug's iron and Tetrium each in its own slot, whichever comes first, and nothing the job has no use for; nothing at all for a job this server does not have or offer;
+- every input of every job goes in its slot by hand and by pipe;
+- what AUTO says for each wait, and for a card that names no job here.
+
+Each fails with its rule taken out. Untested headless: the screen (AUTO lit, the held list and its message, the lines' colours, "Making" naming the product) and a real AE2 network, which comes with WP-16d.
+
+- [ ] Put a Focused Barrel card in and three iron ingots: the barrel is made with no key pressed; AUTO is lit while it runs, dim while it waits.
+- [ ] Click another row with a written card in: "The card holds the job: take it out to choose another." in red for a couple of seconds; take the card out: the row you had chosen is back.
+- [ ] Read the line as it waits: teal for inputs, red for charge, amber for a full OUT, amber for an Engram, red for a wrong item in a slot.
+- [ ] Swap the card while a part is being made: the line goes on naming that part, then the next card's job starts.
+- [ ] Put Tetrium ingots in MATERIAL by hand: they go in. A hopper above, with iron and Tetrium mixed and a Heavy Slug card in: slugs come out below.
+- [ ] Close the screen, leave the Fabricator running between a chest of ingots and a hopper below: it empties the chest.

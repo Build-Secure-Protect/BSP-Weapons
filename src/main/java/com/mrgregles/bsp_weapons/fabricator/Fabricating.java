@@ -28,6 +28,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.common.Tags;
+import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
 
 import javax.annotation.Nullable;
@@ -61,16 +62,32 @@ public final class Fabricating {
         List<Job> jobs = new ArrayList<>();
         for (String[] t : ModItems.PART_TYPES) {
             ResourceLocation id = new ResourceLocation(BspWeapons.MODID, t[0]);
-            if (WeaponData.partType(id) != null && ModItems.part(id) != null) jobs.add(Job.part(id));
+            if (offered(Job.part(id), level)) jobs.add(Job.part(id));
         }
         WeaponData.augments().values().stream()
-                .filter(a -> a.available() && !a.ingredients().isEmpty() && a.ingredients().stream().allMatch(Need::obtainable))
+                .filter(a -> offered(Job.chip(a.id()), level))
                 .sorted(Comparator.comparing(a -> a.id().toString()))
                 .forEach(a -> jobs.add(Job.chip(a.id())));
         List<FabricatingRecipe> recipes = new ArrayList<>(level.getRecipeManager().getAllRecipesFor(ModRecipes.FABRICATING.get()));
         recipes.sort(Comparator.comparing((FabricatingRecipe r) -> tabOf(r).ordinal()).thenComparing(r -> kindOrder(r.kind())).thenComparing(r -> r.id().toString()));
         for (FabricatingRecipe r : recipes) if (r.obtainable()) jobs.add(Job.recipe(r.id()));
         return jobs;
+    }
+
+    /** Whether this server can make the job, that is whether it is in the {@link #catalogue}, without building it. */
+    public static boolean offered(@Nullable Job job, Level level) {
+        if (job == null) return false;
+        return switch (job.kind()) {
+            case PART -> WeaponData.partType(job.id()) != null && ModItems.part(job.id()) != null;
+            case CHIP -> {
+                Augment a = WeaponData.augment(job.id());
+                yield a != null && a.available() && !a.ingredients().isEmpty() && a.ingredients().stream().allMatch(Need::obtainable);
+            }
+            case RECIPE -> {
+                FabricatingRecipe r = recipe(level, job.id());
+                yield r != null && r.obtainable();
+            }
+        };
     }
 
     /** The jobs of one tab, in catalogue order. */
@@ -114,14 +131,14 @@ public final class Fabricating {
 
     // ---- what the slots take and what a job needs ------------------------------------------------------------------------------------
 
-    /** What MATERIAL takes besides ingots and gems, and the second slot besides dusts, ingots, gems and the Blank Engram: the items recipes name there, a Rocket Casing and Blast Powder (D557). */
+    /** What MATERIAL takes besides ingots and gems, and the second slot besides dusts, ingots, gems and the Blank Engram: the items recipes name there, a Rocket Casing and Blast Powder (D557), and for the second slot BSP-Core's metals, which {@code forge:ingots} does not hold. */
     public static final TagKey<net.minecraft.world.item.Item> MATERIALS = TagKey.create(Registries.ITEM, new ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "fabricator_materials")),
             EXTRAS = TagKey.create(Registries.ITEM, new ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "fabricator_extras"));
 
-    /** What each slot takes: ingots, gems and the {@link #MATERIALS} tag; a catalyst or a job's Engram (D477); a second ingredient (dust, ingot, gem, Blank Engram or the {@link #EXTRAS} tag); nothing (OUT is taken from). */
+    /** What each slot takes: ingots, gems, the {@link #MATERIALS} tag and every weapon material; a catalyst or a job's Engram (D477); a second ingredient (dust, ingot, gem, Blank Engram or the {@link #EXTRAS} tag); nothing (OUT is taken from). */
     public static boolean fits(int slot, ItemStack stack) {
         return switch (slot) {
-            case MATERIAL -> stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS) || stack.is(MATERIALS);
+            case MATERIAL -> stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS) || stack.is(MATERIALS) || materialOf(stack) != null; // many mods' ingots are in their own forge:ingots/ tag alone
             case ROLL -> stack.getItem() instanceof CatalystItem || stack.getItem() instanceof FabricatorEngramItem;
             case EXTRA -> stack.is(Tags.Items.DUSTS) || stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS) || stack.getItem() instanceof BlankEngramItem || stack.is(EXTRAS);
             case CARD -> com.mrgregles.bsp_weapons.item.JobCardItem.isCard(stack);
@@ -242,7 +259,7 @@ public final class Fabricating {
 
     @Nullable
     public static Component cannotMake(@Nullable Job job, IItemHandlerModifiable inv, MachineEnergy energy, Fabrication state, Level level) {
-        if (job == null || !catalogue(level).contains(job)) return cannot("no_job");
+        if (!offered(job, level)) return cannot("no_job");
         if (state.working()) return cannot("busy");
         if (!inv.getStackInSlot(OUT).isEmpty()) return cannot("out_full");
         ItemStack material = inv.getStackInSlot(MATERIAL), extra = inv.getStackInSlot(EXTRA);
@@ -343,16 +360,93 @@ public final class Fabricating {
     }
 
     /**
-     * WRITE (D651, R3): the card in CARD, blank or written, becomes a Job Card of the chosen row's job, for nothing. Returns the
-     * refusal (no card, no row chosen or the row no longer in the catalogue), or null when it is written.
+     * WRITE (D651, R3): the blank card in CARD becomes a Job Card of the chosen row's job, for nothing. Returns the refusal (no
+     * card, one written already, which is crafted blank first (D656), no row chosen or the row no longer in the catalogue), or
+     * null when it is written.
      */
     @Nullable
     public static Component write(IItemHandlerModifiable inv, Fabrication state, Level level) {
         ItemStack card = inv.getStackInSlot(CARD);
         if (!com.mrgregles.bsp_weapons.item.JobCardItem.isCard(card)) return cannot("no_card");
-        if (state.chosen() == null || !catalogue(level).contains(state.chosen())) return cannot("no_row");
+        if (carded(inv)) return cannot("card_written");
+        if (!offered(state.chosen(), level)) return cannot("no_row");
         inv.setStackInSlot(CARD, ModItems.JOB_CARD.get().of(state.chosen()).copyWithCount(card.getCount())); // however many sat there
         return null;
+    }
+
+    // ---- a written card in CARD: the machine makes its job by itself (D645, D652, R4 to R6) ---------------------------------------------
+
+    /** Whether a written card is in CARD, whether or not this server knows its job. */
+    public static boolean carded(IItemHandler inv) {
+        return inv.getStackInSlot(CARD).getItem() instanceof com.mrgregles.bsp_weapons.item.JobCardItem;
+    }
+
+    /** The job the machine stands at: a written card's (R4), null when it names none; with no written card the row the player chose. */
+    @Nullable
+    public static Job job(IItemHandler inv, @Nullable Fabrication state) {
+        return carded(inv) ? com.mrgregles.bsp_weapons.item.JobCardItem.jobOf(inv.getStackInSlot(CARD)) : state == null ? null : state.chosen();
+    }
+
+    /**
+     * Whether a pipe may put the stack in the slot. With no written card, what {@link #fits} says. With one, only what its job
+     * takes there, so inputs that come in any order each find their own slot (the iron and the Tetrium of a Heavy Slug, which
+     * MATERIAL and the second slot would both take) and nothing the job has no use for goes in; OUT and CARD never (D652).
+     */
+    public static boolean pipeFits(int slot, ItemStack stack, IItemHandler inv, @Nullable Level level) {
+        if (slot == OUT || slot == CARD || !fits(slot, stack)) return false;
+        if (level == null || !carded(inv)) return true;
+        Job job = job(inv, null);
+        return offered(job, level) && takes(job, slot, stack, level);
+    }
+
+    /** Whether the job has a use for the stack in the slot, whatever its count. */
+    static boolean takes(Job job, int slot, ItemStack stack, Level level) {
+        switch (slot) {
+            case MATERIAL -> {
+                if (job.kind() == Job.Kind.PART) {
+                    PartType type = WeaponData.partType(job.id());
+                    WeaponMaterial m = materialOf(stack);
+                    return type != null && m != null && m.allows(type.kind());
+                }
+                Need need = materialNeed(job, level);
+                return need != null && need.matches(stack);
+            }
+            case ROLL -> {
+                net.minecraft.world.item.Item engram = engramNeed(job, level);
+                return engram != null ? stack.is(engram) : job.rolls() && stack.getItem() instanceof CatalystItem;
+            }
+            case EXTRA -> {
+                Need need = extraNeed(job, level);
+                return need != null && need.matches(stack);
+            }
+            default -> {
+                return false;
+            }
+        }
+    }
+
+    /** How AUTO's line reads: waiting for inputs (teal), something is wrong or short (red), or it waits for a slot (amber). */
+    public enum Mood { WAITS, BAD, HELD }
+
+    /** AUTO's line on the status while no job runs (R6). */
+    public record Auto(Component line, Mood mood) {
+    }
+
+    /** What a written card's job waits for: a job this server has, its charge, an empty OUT, its Engram, or its inputs. */
+    public static Auto auto(IItemHandlerModifiable inv, MachineEnergy energy, Level level) {
+        Job job = job(inv, null);
+        if (!offered(job, level)) return new Auto(cannot("no_job_here"), Mood.BAD);
+        int cost = cost(job, level);
+        if (energy.getEnergyStored() < cost) return new Auto(cannot("auto_power", String.format(Locale.ROOT, "%,d", cost)), Mood.BAD);
+        if (!inv.getStackInSlot(OUT).isEmpty()) return new Auto(cannot("auto_out"), Mood.HELD);
+        net.minecraft.world.item.Item engram = engramNeed(job, level);
+        if (engram != null && !inv.getStackInSlot(ROLL).is(engram)) return new Auto(cannot("auto_engram", engram.getDescription()), Mood.HELD);
+        ItemStack material = inv.getStackInSlot(MATERIAL), extra = inv.getStackInSlot(EXTRA);
+        if (!material.isEmpty() && !takes(job, MATERIAL, material, level)) return new Auto(cannot("auto_wrong", material.getHoverName()), Mood.BAD);
+        if (!extra.isEmpty() && extraNeed(job, level) != null && !takes(job, EXTRA, extra, level)) return new Auto(cannot("auto_wrong", extra.getHoverName()), Mood.BAD);
+        ItemStack roll = inv.getStackInSlot(ROLL);
+        if (job.rolls() && !roll.isEmpty() && !takes(job, ROLL, roll, level)) return new Auto(cannot("auto_wrong", roll.getHoverName()), Mood.BAD); // an Engram left there keeps catalysts out
+        return new Auto(cannot("auto_waits", name(job, level)), Mood.WAITS);
     }
 
     static Component materialName(WeaponMaterial m) {

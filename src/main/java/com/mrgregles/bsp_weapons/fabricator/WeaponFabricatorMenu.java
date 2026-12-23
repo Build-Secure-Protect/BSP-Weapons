@@ -73,7 +73,10 @@ public class WeaponFabricatorMenu extends AbstractContainerMenu {
                     case 3 -> energy.getMaxEnergyStored() >>> 16 & 0xFFFF;
                     case 4 -> Math.min(0xFFFF, state.ticksLeft());
                     case 5 -> Math.min(0xFFFF, state.working() ? state.ticksTotal() : 0);
-                    case 6 -> state.chosen() == null ? 0 : Fabricating.catalogue(blockEntity.getLevel()).indexOf(state.chosen()) + 1;
+                    case 6 -> { // a written card's row, or the player's (R4); none for a job this server lacks
+                        Job job = Fabricating.job(blockEntity.items(), state);
+                        yield job == null ? 0 : Fabricating.catalogue(blockEntity.getLevel()).indexOf(job) + 1;
+                    }
                     case 7 -> com.mrgregles.bsp_weapons.machine.EmpStops.stopped(blockEntity.getLevel(), blockEntity.getBlockPos()) ? 1 : 0; // the stop is held on the server alone (D513)
                     default -> 0;
                 };

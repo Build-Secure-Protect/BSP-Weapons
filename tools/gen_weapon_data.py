@@ -603,9 +603,12 @@ def main():
                      ("emp_emptied", ("powersuits:powerarmor_head", "powersuits:powerarmor_torso", "powersuits:powerarmor_legs", "powersuits:powerarmor_feet", "powersuits:powerfist"))):
         (item_tags / f"{tag}.json").write_text(json.dumps({"replace": False, "values": [{"id": i, "required": False} for i in ids]}, indent=2) + "\n")
     # D557: what the Weapon Fabricator's MATERIAL slot takes besides ingots and gems (the Rocket Casing), and its second slot
-    # besides dusts, ingots, gems and Blank Engrams (Blast Powder)
+    # besides dusts, ingots, gems and Blank Engrams (Blast Powder). The second slot asks for forge:ingots, which
+    # does not hold BSP-Core's metals (they have only their own forge:ingots/ tags), so those are named for it here and every other
+    # machine's tag stays as it was. MATERIAL takes any weapon material by the material's own tag
+    metals = [{"id": f"#forge:ingots/{name}", "required": False} for name in ("tetrium", "magnatite", "charged_magnatite", "illyrium")]
     (item_tags / "fabricator_materials.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:rocket_casing"]}, indent=2) + "\n")
-    (item_tags / "fabricator_extras.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:blast_powder"]}, indent=2) + "\n")
+    (item_tags / "fabricator_extras.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:blast_powder"] + metals}, indent=2) + "\n")
     # D413, D416: Curios gives players no slot by itself, so this mod's data gives them one charm slot, and the Grounding Charm
     # goes in it by Curios' own tag. Without Curios the game reads neither file
     curios = OUT.parent / "curios" / "entities"

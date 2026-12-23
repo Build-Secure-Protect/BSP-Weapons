@@ -73,6 +73,10 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
     private static final int KEY_MAKE = 0, KEY_WRITE = 1, KEY_AUTO = 2;
     private int keyMode;
     private String writeLabel = "", autoLabel = "", idleText = "";
+    /** AUTO's line reads teal while it only waits for inputs (R6); a click on a row a card holds shows why until {@code heldUntil} (R4). */
+    private boolean statusWaits, lastClicked;
+    private long heldUntil = Long.MIN_VALUE;
+    private static final int HELD_CLICK_TICKS = 50;
     private boolean first = true, canMake, statusBad, working, rolls, held, lastHeld, statusHeld, lastStopped;
     private String heldWord = "";
     private String title = "", makeLabel = "", feLabel = "", needsLabel = "", nameText = "", priceText = "", oddsText = "", progressText = "", need1Text = "", need2Text = "", need1Count = "", need2Count = "";
@@ -133,6 +137,8 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         int stored = menu.energyStored(), capacity = Math.max(1, menu.energyCapacity()), chosen = menu.chosenIndex(), left = menu.ticksLeft(), total = menu.ticksTotal();
         int cycleIndex = level == null ? 0 : (int) ((level.getGameTime() / 20) % Math.max(1, cycle.size()));
         boolean jobChanged = first || chosen != lastChosen, nowHeld = total > 0 && menu.blockEntity().held(), stopped = menu.stopped();
+        boolean clicked = level != null && level.getGameTime() < heldUntil;
+        if (clicked != lastClicked) { changed = true; lastClicked = clicked; }
         if (stored != lastEnergy || jobChanged || left != lastLeft || total != lastTotal || tab != lastTab || scroll != lastScroll || nowHeld != lastHeld || stopped != lastStopped) {
             changed = true;
             lastEnergy = stored; lastChosen = chosen; lastLeft = left; lastTotal = total; lastHeld = nowHeld; lastStopped = stopped;
@@ -173,6 +179,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
             if (font.width(progressText) - 1 + HELD_GAP + font.width(word) - 1 <= PROGRESS_W - 4) heldWord = word;
         }
         statusHeld = false;
+        statusWaits = false;
         boolean engram = job != null && tab == Job.Tab.ENGRAM;
         for (int i = 0; i < SLOT_KEYS.length; i++) slotLabels[i] = Text.cut(font, Component.translatable("slot." + BspWeapons.MODID + "." + (i == Fabricating.EXTRA && engram ? "blank" : SLOT_KEYS[i])), LABEL_W);
         slotLabels[Fabricating.CARD] = ""; // CARD has no label: empty, it shows a faint card (R2)
@@ -203,18 +210,23 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
             if (lastStopped) { // an EMP holds it (D513): MAKE waits, and a job under way stands
                 canMake = false; statusBad = true; statusHeld = false;
                 status = wrap(Component.translatable("fabricate." + BspWeapons.MODID + ".stopped"));
-            } else if (held) {
-                net.minecraft.world.item.Item needs = menu.blockEntity().heldFor();
-                canMake = false; statusBad = false; statusHeld = true;
-                status = wrap(Component.translatable("gui." + BspWeapons.MODID + ".fabricator.held", needs == null ? Component.translatable("gui." + BspWeapons.MODID + ".fabricator.its_engram") : needs.getDescription()));
-            } else if (working) {
-                canMake = false; statusBad = false;
-                status = wrap(Component.translatable("gui." + BspWeapons.MODID + ".fabricator.working", Fabricating.name(job, level), String.format(Locale.ROOT, "%.1f", left / 20.0)));
-            } else {
+            } else if (!working) {
                 Component why = Fabricating.cannotMake(job, items, new MachineEnergy(capacity, 1, stored), new Fabrication(), level);
                 canMake = why == null;
                 statusBad = !canMake;
                 status = wrap(canMake ? Component.translatable("gui." + BspWeapons.MODID + ".fabricator.cost", String.format(Locale.ROOT, "%,d", cost), spent(job, level)) : why);
+            }
+        }
+        // a job under way has the line whatever row or card stands now, and names what is being made, not the row
+        if (working && !lastStopped) {
+            canMake = false; statusBad = false; statusHeld = held;
+            if (held) {
+                net.minecraft.world.item.Item needs = menu.blockEntity().heldFor();
+                status = wrap(Component.translatable("gui." + BspWeapons.MODID + ".fabricator.held", needs == null ? Component.translatable("gui." + BspWeapons.MODID + ".fabricator.its_engram") : needs.getDescription()));
+            } else {
+                ItemStack making = menu.blockEntity().shown();
+                Component what = !making.isEmpty() ? making.getHoverName() : job != null ? Fabricating.name(job, level) : Component.translatable("slot." + BspWeapons.MODID + ".out");
+                status = wrap(Component.translatable("gui." + BspWeapons.MODID + ".fabricator.working", what, String.format(Locale.ROOT, "%.1f", left / 20.0)));
             }
         }
         // the card in CARD turns the key (R3): WRITE punches the chosen row's job on a blank card, AUTO stands for a written one
@@ -224,6 +236,17 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
             canMake = false; statusHeld = false;
             statusBad = job == null;
             status = wrap(job == null ? Component.translatable("fabricate." + BspWeapons.MODID + ".no_row") : Component.translatable("gui." + BspWeapons.MODID + ".fabricator.write_line", Fabricating.name(job, level)));
+        }
+        if (keyMode == KEY_AUTO && !lastStopped && !working) { // what the card's job waits for, from the server's own rules
+            Fabricating.Auto auto = Fabricating.auto(items, new MachineEnergy(capacity, 1, stored), level);
+            status = wrap(auto.line());
+            statusBad = auto.mood() == Fabricating.Mood.BAD;
+            statusHeld = auto.mood() == Fabricating.Mood.HELD;
+            statusWaits = auto.mood() == Fabricating.Mood.WAITS;
+        }
+        if (keyMode == KEY_AUTO && clicked) {
+            status = wrap(Component.translatable("fabricate." + BspWeapons.MODID + ".card_holds"));
+            statusBad = true; statusHeld = false; statusWaits = false;
         }
         if (keyMode != KEY_MAKE) canMake = false;
         lastCycle = cycleIndex;
@@ -440,11 +463,11 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         for (int yy = y + GAUGE_Y + 8; yy < y + GAUGE_Y + GAUGE_H - 1; yy += 8) g.fill(x + GAUGE_X + 1, yy, x + GAUGE_X + GAUGE_W - 1, yy + 1, SLOT);
         g.drawString(font, feLabel, x + GAUGE_X - 1, y + GAUGE_Y + GAUGE_H + 2, gaugeFill > 0 ? GOLD : RED, false);
         // MAKE, its price, the odds, the status
-        key(g, x + MAKE_X, y + MAKE_Y, MAKE_W, keyMode == KEY_WRITE ? writeLabel : keyMode == KEY_AUTO ? autoLabel : makeLabel, keyMode == KEY_WRITE ? canWrite() : keyMode == KEY_MAKE && canMake);
+        key(g, x + MAKE_X, y + MAKE_Y, MAKE_W, keyMode == KEY_WRITE ? writeLabel : keyMode == KEY_AUTO ? autoLabel : makeLabel, keyMode == KEY_WRITE ? canWrite() : keyMode == KEY_AUTO ? working && !held && !lastStopped : canMake); // AUTO lights while the job runs (R3)
         if (keyMode != KEY_WRITE) g.drawString(font, priceText, x + PRICE_X, y + MAKE_Y + 3, MUTED, false); // WRITE is for nothing (R3)
         if (progressText.isEmpty() && !idleText.isEmpty()) g.drawString(font, idleText, x + PROGRESS_X + (PROGRESS_W - font.width(idleText)) / 2, y + PROGRESS_Y + 3, FAINT, false); // the job's time, in the idle bar
         if (!oddsText.isEmpty()) g.drawString(font, oddsText, x + RIGHT_X, y + ODDS_Y, VIOLET, false);
-        for (int i = 0; i < status.size(); i++) g.drawString(font, status.get(i), x + RIGHT_X, y + STATUS_Y + i * STATUS_ROW, statusBad ? RED : statusHeld ? AMBER : MUTED, false);
+        for (int i = 0; i < status.size(); i++) g.drawString(font, status.get(i), x + RIGHT_X, y + STATUS_Y + i * STATUS_ROW, statusBad ? RED : statusHeld ? AMBER : statusWaits ? TEAL : MUTED, false);
     }
 
     /** On for a quarter second, off for a quarter: twice a second, as the printer's lamp. */
@@ -522,7 +545,8 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
             if (x >= ROW_X - 2 && x < ROW_X - 2 + ROW_W && y >= ROW_Y - 1 && y < ROW_Y - 1 + ROWS * ROW_H) {
                 int i = scroll + (y - (ROW_Y - 1)) / ROW_H;
                 if (i >= 0 && i < rows.size()) {
-                    send(FabricatorActionPacket.CHOOSE, rows.get(i).index);
+                    if (keyMode == KEY_AUTO) heldUntil = level() == null ? Long.MIN_VALUE : level().getGameTime() + HELD_CLICK_TICKS; // the card holds the row (R4)
+                    else send(FabricatorActionPacket.CHOOSE, rows.get(i).index);
                     return true;
                 }
             }

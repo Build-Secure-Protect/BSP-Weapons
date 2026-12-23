@@ -1,6 +1,22 @@
 {
   "replace": false,
   "values": [
-    "bsp_weapons:blast_powder"
+    "bsp_weapons:blast_powder",
+    {
+      "id": "#forge:ingots/tetrium",
+      "required": false
+    },
+    {
+      "id": "#forge:ingots/magnatite",
+      "required": false
+    },
+    {
+      "id": "#forge:ingots/charged_magnatite",
+      "required": false
+    },
+    {
+      "id": "#forge:ingots/illyrium",
+      "required": false
+    }
   ]
 }

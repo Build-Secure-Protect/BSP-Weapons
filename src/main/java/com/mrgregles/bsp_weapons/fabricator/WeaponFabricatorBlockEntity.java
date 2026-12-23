@@ -45,6 +45,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
+            autoDue = true;
         }
 
         @Override
@@ -72,6 +73,9 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
     private LazyOptional<IItemHandler> itemsAny = LazyOptional.of(() -> new Sided(true, true));
     private LazyOptional<IItemHandler> itemsIn = LazyOptional.of(() -> new Sided(true, false));
     private LazyOptional<IItemHandler> itemsOut = LazyOptional.of(() -> new Sided(false, true));
+    /** Whether a written card's job is to be tried at the next tick: a slot changed. The charge and the data are looked at every {@link #AUTO_EVERY} ticks. */
+    private boolean autoDue = true;
+    private static final int AUTO_EVERY = 10;
     private int lastStep = -1;
     private boolean workingSynced, heldSynced, lastHeld, heldSent;
     private long resumedAt = -20;
@@ -124,6 +128,14 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         setChanged();
     }
 
+    /** A player's click on a row (R27): the refusal while a written card holds the job (R4), or null when it is chosen. */
+    @Nullable
+    public Component chooseRow(@Nullable Job job) {
+        if (Fabricating.carded(items)) return Fabricating.cannot("card_holds");
+        choose(job);
+        return null;
+    }
+
     /** WRITE (D651, R3): the chosen row's job onto the card in CARD; the refusal, or null when it is written. */
     @Nullable
     public Component write() {
@@ -134,12 +146,19 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         return why;
     }
 
-    /** MAKE on the chosen row: the refusal, or null when the job started. */
+    /** MAKE on the chosen row: the refusal, or null when the job started. With a card in CARD, blank or written, there is no MAKE (R3). */
     @Nullable
     public Component make() {
         if (level == null) return Fabricating.cannot("no_job");
         if (com.mrgregles.bsp_weapons.machine.EmpStops.stopped(level, worldPosition)) return Fabricating.cannot("stopped"); // an EMP's stop holds it (D513)
-        Component why = Fabricating.make(state.chosen(), items, energy, state, level, level.random);
+        if (com.mrgregles.bsp_weapons.item.JobCardItem.isCard(items.getStackInSlot(Fabricating.CARD))) return Fabricating.cannot("card_in");
+        return start(state.chosen());
+    }
+
+    /** Starts the job if it can: the refusal, or null when it started, saved, told to clients and heard. */
+    @Nullable
+    private Component start(@Nullable Job job) {
+        Component why = Fabricating.make(job, items, energy, state, level, level.random);
         if (why == null) {
             setChanged();
             sync();
@@ -149,12 +168,26 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
     }
 
     /**
-     * One server tick: the job under way runs on, with the screen open or closed (R30). Clients hear when it lands and when it
+     * A written card's job, started by itself under MAKE's own rules as soon as they are met (R5): at the tick after a slot
+     * changed, and at every tenth tick for what no slot tells of (the charge, the data).
+     */
+    private void auto() {
+        if (level == null || !Fabricating.carded(items)) return;
+        if (!autoDue && (level.getGameTime() + worldPosition.hashCode()) % AUTO_EVERY != 0) return;
+        autoDue = false;
+        if (items.getStackInSlot(Fabricating.MATERIAL).isEmpty() || !items.getStackInSlot(Fabricating.OUT).isEmpty()) return; // most idle ticks end here
+        if (com.mrgregles.bsp_weapons.machine.EmpStops.stopped(level, worldPosition)) return;
+        start(Fabricating.job(items, state));
+    }
+
+    /**
+     * One server tick: a written card's job is started if it can be, and the job under way runs on, with the screen open or closed (R30). Clients hear when it lands and when it
      * is held for its Engram or goes on again (D493), so their look stops with it; going on plays the start once more.
      */
     public void serverTick() {
         if (!state.working()) {
             lastHeld = false;
+            auto();
             return;
         }
         boolean placed = Fabricating.tick(state, items);
@@ -343,7 +376,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         return new WeaponFabricatorMenu(windowId, inventory, this);
     }
 
-    /** The slots as a pipe sees them from one side (D105, D506): inputs may go into MATERIAL, ROLL and the second slot, only the product may come out of OUT; CARD is the player's alone (D652). */
+    /** The slots as a pipe sees them from one side (D105, D506): inputs may go into MATERIAL, ROLL and the second slot, with a written card in only where its job wants them; only the product may come out of OUT; CARD is the player's alone (D652). */
     private final class Sided implements IItemHandler {
         private final boolean in, out;
 
@@ -364,7 +397,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (!in || slot == Fabricating.OUT || slot == Fabricating.CARD || !Fabricating.fits(slot, stack)) return stack;
+            if (!in || !Fabricating.pipeFits(slot, stack, items, level)) return stack;
             return items.insertItem(slot, stack, simulate);
         }
 
@@ -381,7 +414,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return in && slot != Fabricating.OUT && slot != Fabricating.CARD && Fabricating.fits(slot, stack);
+            return in && Fabricating.pipeFits(slot, stack, items, level);
         }
     }
 

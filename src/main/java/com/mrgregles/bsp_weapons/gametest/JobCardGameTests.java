@@ -151,9 +151,10 @@ public class JobCardGameTests {
             h.assertTrue(be.write() == null && barrel.equals(JobCardItem.jobOf(be.items().getStackInSlot(Fabricating.CARD))) && be.items().getStackInSlot(Fabricating.CARD).getCount() == 1,
                     "with a row chosen the card is punched with its job, for nothing (D651, R3): " + be.items().getStackInSlot(Fabricating.CARD));
             be.choose(cell);
-            h.assertTrue(be.write() == null && cell.equals(JobCardItem.jobOf(be.items().getStackInSlot(Fabricating.CARD))), "a written card is written again with another row");
+            h.assertTrue(key(be.write()).equals(fabricateKey("card_written")) && barrel.equals(JobCardItem.jobOf(be.items().getStackInSlot(Fabricating.CARD))), "a written card is not written over: it is crafted blank first (D656)");
+            be.items().setStackInSlot(Fabricating.CARD, new ItemStack(ModItems.BLANK_JOB_CARD.get()));
             be.choose(Job.part(id("no_such_part"))); // a row saved before its part type left the data
-            h.assertTrue(key(be.write()).equals(fabricateKey("no_row")) && cell.equals(JobCardItem.jobOf(be.items().getStackInSlot(Fabricating.CARD))), "a row no longer in the catalogue is never punched");
+            h.assertTrue(key(be.write()).equals(fabricateKey("no_row")) && be.items().getStackInSlot(Fabricating.CARD).is(ModItems.BLANK_JOB_CARD.get()), "a row no longer in the catalogue is never punched");
             be.choose(cell);
             be.items().setStackInSlot(Fabricating.CARD, new ItemStack(ModItems.BLANK_JOB_CARD.get(), 3)); // more than one, as only a command could put there
             h.assertTrue(be.write() == null && be.items().getStackInSlot(Fabricating.CARD).getCount() == 3, "however many cards sit there, none is lost: " + be.items().getStackInSlot(Fabricating.CARD));
