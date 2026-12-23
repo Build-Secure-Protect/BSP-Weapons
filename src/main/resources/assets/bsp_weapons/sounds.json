@@ -65,6 +65,17 @@
       }
     ]
   },
+  "fabricator_punch": {
+    "subtitle": "subtitles.bsp_weapons.fabricator_punch",
+    "sounds": [
+      {
+        "name": "minecraft:block.tripwire.click_on",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.8
+      }
+    ]
+  },
   "weapon_fire": {
     "subtitle": "subtitles.bsp_weapons.weapon_fire",
     "sounds": [

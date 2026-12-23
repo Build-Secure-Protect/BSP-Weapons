@@ -353,7 +353,7 @@ public final class Fabricating {
      * Whether the job under way is held for its Engram (D477, D493): it needs one, has time left, and ROLL does not hold it.
      * Once the time is up the product only waits for OUT, which is no hold.
      */
-    public static boolean held(Fabrication state, IItemHandlerModifiable inv) {
+    public static boolean held(Fabrication state, IItemHandler inv) {
         if (!state.working() || state.needs() == null || state.ticksLeft() <= 0) return false;
         net.minecraft.world.item.Item engram = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(state.needs());
         return engram == null || engram == net.minecraft.world.item.Items.AIR || !inv.getStackInSlot(ROLL).is(engram);
@@ -447,6 +447,20 @@ public final class Fabricating {
         ItemStack roll = inv.getStackInSlot(ROLL);
         if (job.rolls() && !roll.isEmpty() && !takes(job, ROLL, roll, level)) return new Auto(cannot("auto_wrong", roll.getHoverName()), Mood.BAD); // an Engram left there keeps catalysts out
         return new Auto(cannot("auto_waits", name(job, level)), Mood.WAITS);
+    }
+
+    /** What the reader on the console holds (R7): nothing, a blank card or a written one. */
+    public static int cardLook(IItemHandler inv) {
+        return carded(inv) ? JobLook.WRITTEN_CARD : com.mrgregles.bsp_weapons.item.JobCardItem.isCard(inv.getStackInSlot(CARD)) ? JobLook.BLANK_CARD : JobLook.NO_CARD;
+    }
+
+    /** The reader's lamp (R7): gold while a job runs, red while the card's job is short of charge, teal while it waits for anything else; dark with no job this server makes. */
+    public static int lamp(IItemHandler inv, Fabrication state, MachineEnergy energy, Level level) {
+        if (!carded(inv)) return JobLook.LAMP_DARK;
+        Job job = job(inv, state);
+        if (!offered(job, level)) return JobLook.LAMP_DARK;
+        if (state.working()) return held(state, inv) ? JobLook.LAMP_WAITS : JobLook.LAMP_RUNS;
+        return energy.getEnergyStored() < cost(job, level) ? JobLook.LAMP_SHORT : JobLook.LAMP_WAITS;
     }
 
     static Component materialName(WeaponMaterial m) {

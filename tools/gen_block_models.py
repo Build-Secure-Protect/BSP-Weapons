@@ -142,6 +142,23 @@ def fabricator(parked=True):
     return b
 
 
+# R7, D654: the card reader on the console's top, in the page's own fractions of a voxel, front at z 0 as fabricator() draws:
+# a gunmetal block, the dark slot along its top, a gold back edge and the lamp on its front face, unlit
+# (beside the reader the lever hid it from in front). fabricator/JobLook has the same
+# numbers for the card and the lit lamp, which the game draws
+READER = [(27.9, 10, 4.8, 31.1, 11.4, 6.6, GUNMETAL), (28.1, 11.4, 5.45, 30.9, 11.5, 5.95, DARK), (27.9, 11.4, 6.4, 31.1, 11.5, 6.6, GOLD), (29, 10.4, 4.6, 30, 11.1, 4.8, DARK)]
+
+
+def with_reader(model):
+    """The Fabricator's block model with the reader's boxes, mirrored like the rest so the front is the south face."""
+    for (x0, y0, z0, x1, y1, z1, role) in READER:
+        z0, z1 = round(16 - z1, 3), round(16 - z0, 3)
+        tex = ROLE_TEXTURE[role]
+        faces = {face: {"uv": [round(v, 3) for v in face_uv(face, x0, y0, z0, x1, y1, z1)], "texture": f"#{tex}"} for face in ("north", "south", "east", "west", "up", "down")}
+        model["elements"].append({"from": [x0, y0, z0], "to": [x1, y1, z1], "faces": faces})
+    return model
+
+
 def target():
     """D293: the Range Target, as tools/preview/dummy_target_refined.html draws it. A cased block with its edges taken off;
     on the front (+z) a red centre, a gold ring and a teal ring; vents and gold studs on the sides; a lens on top; a port behind."""
@@ -395,9 +412,9 @@ def main():
     print(f"weapon_enhancer: {len(e.cubes)} voxels -> {ne} cubes parked, {nbe} placed; blockstates 2; item model 1")
     f = fabricator()
     data, nf = block_model(f, False)
-    (models / "weapon_fabricator_parked.json").write_text(json.dumps(data, indent=2) + "\n")
+    (models / "weapon_fabricator_parked.json").write_text(json.dumps(with_reader(data), indent=2) + "\n")
     bare, nb = block_model(fabricator(parked=False), False)
-    (models / "weapon_fabricator.json").write_text(json.dumps(bare, indent=2) + "\n")
+    (models / "weapon_fabricator.json").write_text(json.dumps(with_reader(bare), indent=2) + "\n")
     (models / "weapon_fabricator_console.json").write_text(json.dumps({"textures": {"particle": "bsp_weapons:item/part_gunmetal"}, "elements": []}, indent=2) + "\n")
     variants = {}
     for facing, y in turns.items():

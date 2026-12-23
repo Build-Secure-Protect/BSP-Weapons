@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
  * its Engram (D493) stands still where it was, its nozzle dark and the lamp blinking amber.
  */
 public class WeaponFabricatorRenderer implements BlockEntityRenderer<WeaponFabricatorBlockEntity> {
-    private static final int WHITE = VoxelPen.WHITE, ROUND_TEAL = 0x3FE0D0, AMBER = 0xFFB020;
+    private static final int WHITE = VoxelPen.WHITE, ROUND_TEAL = 0x3FE0D0, AMBER = 0xFFB020, SHORT_RED = 0xFF6B5C;
     private final ItemRenderer items;
     private final VoxelPen pen = new VoxelPen();
 
@@ -67,6 +67,8 @@ public class WeaponFabricatorRenderer implements BlockEntityRenderer<WeaponFabri
             grow(build, product, JobLook.done(build, p));
         }
 
+        reader(be, partial);
+
         ItemStack landed = be.landed();
         if (!landed.isEmpty()) {
             float t = be.landedFor(partial), e = Mth.clamp(t / JobLook.LANDING, 0, 1);
@@ -80,6 +82,29 @@ public class WeaponFabricatorRenderer implements BlockEntityRenderer<WeaponFabri
             stack.popPose();
         }
         stack.popPose();
+    }
+
+    /** The console's reader (R7): the card upright in it, dipping as WRITE punches it, and the lamp on its front, a hair proud of the model's dark one. */
+    private void reader(WeaponFabricatorBlockEntity be, float partial) {
+        int card = be.cardShown(), lamp = be.lampShown();
+        if (lamp != JobLook.LAMP_DARK) {
+            float[] l = JobLook.LAMP;
+            pen.box(l[0] - 0.03f, l[1] - 0.03f, l[2] - 0.03f, l[3] + 0.03f, l[4] + 0.03f, l[5], lamp == JobLook.LAMP_RUNS ? pen.gold : lamp == JobLook.LAMP_WAITS ? pen.teal : pen.glow, lamp == JobLook.LAMP_SHORT ? SHORT_RED : WHITE, true);
+        }
+        if (card == JobLook.NO_CARD) return;
+        float age = be.dipAge(partial), top = JobLook.CARD_BOTTOM + JobLook.CARD_ROWS * JobLook.PIXEL - JobLook.dip(age);
+        pixels(top, 2, 0, 14, 1, 0, pen.paper);                                      // the paper, its corner cut
+        pixels(top, 1, 1, 13, 2, 0, pen.paper);
+        pixels(top, 0, 2, 13, 9, 0, pen.paper);
+        pixels(top, 13, 1, 14, 9, 0, pen.paperEdge);
+        pixels(top, 0, 9, 14, 10, 0, pen.paperEdge);
+        for (int x = 2; x < 13; x += 2) pixels(top, x, 2, x + 1, 8, 0.02f, pen.paperRule); // its ruled columns
+        if (JobLook.punched(card, age)) for (int[] hole : JobLook.HOLES) pixels(top, hole[0], hole[1], hole[0] + 1, hole[1] + 1, 0.04f, pen.ink);
+    }
+
+    /** Pixels of the card, columns and rows from its upper left, the lower corner exclusive, {@code proud} of the paper on both sides. */
+    private void pixels(float top, int x0, int y0, int x1, int y1, float proud, net.minecraft.client.renderer.texture.TextureAtlasSprite sprite) {
+        pen.box(JobLook.CARD_X + x0 * JobLook.PIXEL, top - y1 * JobLook.PIXEL, JobLook.CARD_Z - 0.05f - proud, JobLook.CARD_X + x1 * JobLook.PIXEL, top - y0 * JobLook.PIXEL, JobLook.CARD_Z + 0.05f + proud, sprite, WHITE, false);
     }
 
     /** The product's finished steps, each drawn where the bed's teal grid is. */

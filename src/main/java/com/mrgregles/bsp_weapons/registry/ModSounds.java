@@ -30,6 +30,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> FABRICATOR_START = sound("fabricator_start");
     /** The Fabricator's product reaches OUT. */
     public static final RegistryObject<SoundEvent> FABRICATOR_DONE = sound("fabricator_done");
+    /** The card punched at the bottom of WRITE's dip (R7). */
+    public static final RegistryObject<SoundEvent> FABRICATOR_PUNCH = sound("fabricator_punch");
     /** A weapon's shot, at the shooter. */
     public static final RegistryObject<SoundEvent> WEAPON_FIRE = sound("weapon_fire");
     /** A weapon's heat reaches its capacity and it locks. */

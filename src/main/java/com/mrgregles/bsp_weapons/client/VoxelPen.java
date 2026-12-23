@@ -22,7 +22,7 @@ import org.joml.Matrix4f;
 final class VoxelPen {
     static final int WHITE = 0xFFFFFF;
     /** The machines' textures, looked up at each draw so a resource reload is never behind. */
-    TextureAtlasSprite gunmetal, gold, dark, teal, metal, glow;
+    TextureAtlasSprite gunmetal, gold, dark, teal, metal, glow, paper, paperEdge, paperRule, ink;
     /** The light the unlit boxes are drawn in. */
     int light;
     private VertexConsumer out;
@@ -51,6 +51,10 @@ final class VoxelPen {
         teal = sprite("part_teal");
         metal = sprite("part_metal");
         glow = sprite("part_glow");
+        paper = sprite("part_paper");
+        paperEdge = sprite("part_paper_edge");
+        paperRule = sprite("part_paper_rule");
+        ink = sprite("part_ink");
         this.light = light;
         this.turned = turned;
         frame(stack, 16);

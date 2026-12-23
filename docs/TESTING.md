@@ -1665,3 +1665,20 @@ Headless: 371 required GameTests in all. Among them, in the `enhancer` batch: th
 - [ ] A worn weapon and an ingot of one of its metals in the Enhancer: the status line reads "REPAIR: 2 × Iron Ingot, 1,000 FE."; press REPAIR: that many go.
 - [ ] With a Core in CORE, a chip in CHIP IN or a socket chosen the line speaks of that; point at the lit REPAIR key: it says what REPAIR takes.
 - [ ] The same with a chip fitted: ", a point a chip" at its end. With Charged Magnatite Ingots and a chip the name is shortened and every number stays.
+
+## 2026-12-23: the card reader on the Fabricator's console (WP-16c, unreleased)
+
+Headless: 377 required GameTests in all. Among them, in the `reader` batch:
+- the lamp: teal waiting (an Engram job held too), gold running, red short of charge; dark with no card, a blank one or a job this server does not have;
+- everyone near is told as a card goes in or out, an EMP's stop or not, and as the lamp changes, once each, a player's chunk sent meanwhile or not; a charge that falls short or comes back with no slot touched is told within ten ticks; an idle machine sends nothing;
+- WRITE dips the card for those who see it; a card put in by hand, a machine come into view and a second hearing do not, and a card taken out as it dips ends it;
+- the dip goes out of sight, and the holes come at its bottom;
+- the drawn card and lamp stand where the block model's reader is, on the console, in both models, and nothing of the machine stands between the lamp and a player ahead of the console.
+
+Each fails with its rule taken out. Untested headless: the drawing itself (card, holes, lamp), the click, and the reader on the item's icon.
+
+- [ ] Look at a placed Fabricator from each facing: a small reader with a gold back edge stands on the console, its lamp dark. The item's icon has it too, small and from behind.
+- [ ] Put a blank card in: it stands in the reader, ruled and without holes; press WRITE: it dips out of sight, clicks, and comes up punched. A second player nearby sees and hears the same.
+- [ ] The lamp on the reader's front, seen from two to eight blocks ahead: teal while it waits, gold while a part is made, red with the charge run out. Take the card out: the reader is empty and dark.
+- [ ] Walk away until the machine is out of view and back: the card and the lamp are there, with no dip and no click.
+- [ ] While a finished part flies to the tray it does not pass through the card.

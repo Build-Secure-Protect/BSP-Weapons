@@ -40,6 +40,33 @@ public final class JobLook {
         }
     }
 
+    // ---- the card reader on the console's top (R7), as READER in tools/gen_block_models.py -------------------------------------------------
+
+    /** What stands in the reader, as clients are told it. */
+    public static final int NO_CARD = 0, BLANK_CARD = 1, WRITTEN_CARD = 2;
+    /** The reader's lamp: dark, waiting (teal), its job running (gold), short of charge (red). */
+    public static final int LAMP_DARK = 0, LAMP_WAITS = 1, LAMP_RUNS = 2, LAMP_SHORT = 3;
+    /** The reader's block and its lamp, each as x, y, z of the near lower corner and then of the far upper one. */
+    public static final float[] READER = {27.9f, 10, 4.8f, 31.1f, 11.4f, 6.6f}, LAMP = {29, 10.4f, 4.6f, 30, 11.1f, 4.8f};
+    /** The card's own pixels, as its item is drawn: fourteen by ten, this large in the reader. */
+    public static final int CARD_COLUMNS = 14, CARD_ROWS = 10;
+    public static final float PIXEL = 3 / 16f, CARD_X = 28.1875f, CARD_Z = 5.7f, CARD_BOTTOM = 10.9f;
+    /** The holes of a written card, column and row from its upper left, as {@code job_card} in tools/gen_part_models.py punches them. */
+    public static final int[][] HOLES = {{2, 3}, {4, 5}, {6, 2}, {8, 6}, {10, 4}, {12, 3}, {4, 7}, {10, 7}, {6, 5}};
+    /** WRITE's dip: ticks down and back, how deep, and the tick at the bottom when the holes are punched and the click sounds. */
+    public static final int DIP_TICKS = 10, PUNCH_TICK = 5;
+    public static final float DIP = 1.6f;
+
+    /** How far down the card is {@code age} ticks into a dip; 0 with no dip under way. */
+    public static float dip(float age) {
+        return age <= 0 || age >= DIP_TICKS ? 0 : DIP * Mth.sin(Mth.PI * age / DIP_TICKS);
+    }
+
+    /** Whether the card shows its holes: a written one, but in WRITE's dip only once it has been to the bottom. */
+    public static boolean punched(int card, float age) {
+        return card == WRITTEN_CARD && !(age >= 0 && age < PUNCH_TICK);
+    }
+
     private JobLook() {
     }
 

@@ -46,6 +46,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         protected void onContentsChanged(int slot) {
             setChanged();
             autoDue = true;
+            if (slot == Fabricating.CARD && Fabricating.cardLook(this) != cardSent) sync(); // those near see the card come and go, an EMP's stop or not (R7)
         }
 
         @Override
@@ -76,6 +77,10 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
     /** Whether a written card's job is to be tried at the next tick: a slot changed. The charge and the data are looked at every {@link #AUTO_EVERY} ticks. */
     private boolean autoDue = true;
     private static final int AUTO_EVERY = 10;
+    /** What all clients near were last sent of the reader (-1: nothing yet), and how many cards WRITE has punched here since the machine was loaded: each one more is a dip. */
+    private int cardSent = -1, lampSent = -1, writes;
+    /** What this client last heard of the reader, and its own ticks into the dip it shows, -1 with none: the world's clock is set back by a lagging server. */
+    private int cardHeard, lampHeard, writesHeard = -1, dipTicks = -1;
     private int lastStep = -1;
     private boolean workingSynced, heldSynced, lastHeld, heldSent;
     private long resumedAt = -20;
@@ -142,7 +147,11 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         if (level == null) return Fabricating.cannot("no_card");
         if (com.mrgregles.bsp_weapons.machine.EmpStops.stopped(level, worldPosition)) return Fabricating.cannot("stopped"); // an EMP's stop holds the reader too
         Component why = Fabricating.write(items, state, level);
-        if (why == null) setChanged();
+        if (why == null) {
+            writes++;
+            setChanged();
+            sync();
+        }
         return why;
     }
 
@@ -185,6 +194,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
      * is held for its Engram or goes on again (D493), so their look stops with it; going on plays the start once more.
      */
     public void serverTick() {
+        if (level != null && (level.getGameTime() + worldPosition.hashCode()) % AUTO_EVERY == 0 && Fabricating.lamp(items, state, energy, level) != lampSent) sync();
         if (!state.working()) {
             lastHeld = false;
             auto();
@@ -221,9 +231,16 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
     private void sync() {
         if (level != null && !level.isClientSide) {
             syncs++;
-            heldSent = Fabricating.held(state, items);                            // also set as the packet is built, which may come later in the tick or not at all with nobody near
+            sent();                                                               // also as the packet is built, which may come later in the tick or not at all with nobody near
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
+    }
+
+    /** Notes what everyone near is told: only as it goes to all of them, never as one player's chunk is sent, or the others would miss a change. */
+    private void sent() {
+        cardSent = Fabricating.cardLook(items);
+        lampSent = level == null ? JobLook.LAMP_DARK : Fabricating.lamp(items, state, energy, level);
+        heldSent = Fabricating.held(state, items);
     }
 
     @Override
@@ -266,6 +283,32 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         if (tag.contains("Energy")) energy.set(tag.getInt("Energy"));
         if (tag.contains("Job")) state.load(tag.getCompound("Job"));
         if (tag.contains("Working")) heard(tag);
+        if (tag.contains("Card")) readerHeard(tag);
+    }
+
+    /** A client hears what stands in the reader and its lamp; one more card punched than it last heard is a dip (R7), a first hearing never. */
+    private void readerHeard(CompoundTag tag) {
+        cardHeard = tag.getByte("Card");
+        lampHeard = tag.getByte("Lamp");
+        int punched = tag.getInt("Writes");
+        if (writesHeard >= 0 && punched > writesHeard) dipTicks = 0;
+        if (cardHeard != JobLook.WRITTEN_CARD) dipTicks = -1; // taken out as it dipped: no click from an empty reader
+        writesHeard = punched;
+    }
+
+    /** What a client last heard stands in the reader: {@link JobLook#NO_CARD}, a blank card or a written one. */
+    public int cardShown() {
+        return cardHeard;
+    }
+
+    /** The reader's lamp as a client last heard it. */
+    public int lampShown() {
+        return lampHeard;
+    }
+
+    /** Ticks since WRITE's dip began as this client shows it, or -1 with none under way. */
+    public float dipAge(float partial) {
+        return dipTicks < 0 ? -1 : dipTicks + partial;
     }
 
     /** A client hears the machine's state: a job's product and time, or that the work has stopped and the product lands. */
@@ -317,8 +360,13 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         return level == null ? 0 : level.getGameTime() - landedAt + partial;
     }
 
-    /** One client tick: a spark at the nozzle while the head is out over the work. */
+    /** One client tick: the click as WRITE's card is punched, and a spark at the nozzle while the head is out over the work. */
     public void clientTick() {
+        if (dipTicks >= 0 && ++dipTicks >= JobLook.DIP_TICKS) dipTicks = -1;
+        if (level != null && dipTicks == JobLook.PUNCH_TICK) {
+            Vec3 at = JobLook.world(worldPosition, getBlockState().getValue(WeaponFabricatorBlock.FACING), JobLook.CARD_X + JobLook.CARD_COLUMNS * JobLook.PIXEL / 2, JobLook.READER[4], JobLook.CARD_Z);
+            com.mrgregles.bsp_weapons.registry.ModSounds.playHere(level, at, com.mrgregles.bsp_weapons.registry.ModSounds.FABRICATOR_PUNCH);
+        }
         if (level == null || !workingSynced || heldSynced || shown.isEmpty()) return;
         float p = shownProgress(0);
         JobLook.Build build = JobLook.of(shown);
@@ -334,7 +382,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
     }
 
     /**
-     * What clients get: the charge, whether the machine works and, while it does, the product, its time, whether it is held
+     * What clients get: the charge, the reader (its card, its lamp, the cards punched), whether the machine works and, while it does, the product, its time, whether it is held
      * and the Engram it needs; not the items in the slots (the menu carries those).
      */
     @Override
@@ -342,12 +390,14 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         CompoundTag tag = new CompoundTag();
         tag.putInt("Energy", energy.getEnergyStored());
         tag.putBoolean("Working", state.working());
-        heldSent = false;
+        tag.putByte("Card", (byte) Fabricating.cardLook(items));
+        tag.putByte("Lamp", (byte) (level == null ? JobLook.LAMP_DARK : Fabricating.lamp(items, state, energy, level)));
+        tag.putInt("Writes", writes);
         if (state.working()) {
             tag.put("Product", state.product().save(new CompoundTag()));
             tag.putInt("TicksLeft", state.ticksLeft());
             tag.putInt("TicksTotal", state.ticksTotal());
-            tag.putBoolean("Held", heldSent = Fabricating.held(state, items));
+            tag.putBoolean("Held", Fabricating.held(state, items));
             if (state.needs() != null) tag.putString("Needs", state.needs().toString());
         }
         return tag;
@@ -356,6 +406,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
     @Nullable
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
+        sent();
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
