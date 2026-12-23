@@ -52,6 +52,15 @@ public class JobCardItem extends Item {
         return Component.translatable("item." + BspWeapons.MODID + ".job_card.named", level == null ? nameOf(job) : com.mrgregles.bsp_weapons.fabricator.Fabricating.name(job, level));
     }
 
+    /** What the card does, or that this server has no such job, and how it is made blank again (R8, D656). */
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable net.minecraft.world.level.Level level, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+        boolean known = level == null || jobOf(stack) == null || com.mrgregles.bsp_weapons.fabricator.Fabricating.offered(jobOf(stack), level); // a card with nothing written, as recipe viewers show it, tells what cards do
+        lines.add(known ? Component.translatable("tooltip." + BspWeapons.MODID + ".job_card").withStyle(net.minecraft.ChatFormatting.GRAY)
+                : Component.translatable("tooltip." + BspWeapons.MODID + ".job_card_unknown").withStyle(net.minecraft.ChatFormatting.RED));
+        lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".job_card_wipe").withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
+
     /** The level whose recipes name a recipe's job on this side: the server's, or the client's; null before either has one. */
     @Nullable
     private static net.minecraft.world.level.Level anyLevel() {

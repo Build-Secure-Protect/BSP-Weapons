@@ -179,4 +179,29 @@ public class JobCardGameTests {
         }
         h.succeed();
     }
+
+    @GameTest(template = EMPTY, batch = "job_card")
+    public void the_cards_and_the_recipe_pages_tell_what_a_card_does(GameTestHelper h) throws java.io.IOException {
+        String tip = "tooltip." + BspWeapons.MODID + ".";
+        h.assertTrue(tips(h, new ItemStack(ModItems.BLANK_JOB_CARD.get())).equals(java.util.List.of(tip + "blank_job_card")), "a blank card says where it is written (R8)");
+        h.assertTrue(tips(h, ModItems.JOB_CARD.get().of(Job.part(id("focused_barrel")))).equals(java.util.List.of(tip + "job_card", tip + "job_card_wipe")), "a written one what it does, and how it is blank again");
+        for (ItemStack odd : new ItemStack[] {ModItems.JOB_CARD.get().of(Job.part(id("no_such_part"))), ModItems.JOB_CARD.get().of(Job.chip(id("ricochet")))})
+            h.assertTrue(tips(h, odd).equals(java.util.List.of(tip + "job_card_unknown", tip + "job_card_wipe")), "one this server cannot make says so: " + tips(h, odd));
+        h.assertTrue(tips(h, new ItemStack(ModItems.JOB_CARD.get())).equals(java.util.List.of(tip + "job_card", tip + "job_card_wipe")), "the card a recipe viewer shows, nothing on it, tells what cards do");
+        com.google.gson.JsonObject lang;
+        try (var in = JobCardGameTests.class.getResourceAsStream("/assets/" + BspWeapons.MODID + "/lang/en_us.json")) {
+            lang = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+        String[][] told = {{"weapon_fabricator", "Job Card", "CARD", "from below"}, {"job_card", "WRITE", "Leave the catalyst out of a pattern", "leave it out of the pattern too", "comes back blank", "by hand"},
+                {"arc_disruptor", "Applied Energistics 2", "each by itself"}, {"arc_grenade", "Applied Energistics 2"}, {"faraday_warden", "Applied Energistics 2", "put a Warden by your drives", "whatever storage is left"}};
+        for (String[] page : told) for (int i = 1; i < page.length; i++)
+            h.assertTrue(lang.get("jei." + BspWeapons.MODID + ".info." + page[0]).getAsString().contains(page[i]), page[0] + "'s page tells of: " + page[i]);
+        h.succeed();
+    }
+
+    private static java.util.List<String> tips(GameTestHelper h, ItemStack stack) {
+        java.util.List<Component> lines = new java.util.ArrayList<>();
+        stack.getItem().appendHoverText(stack, h.getLevel(), lines, net.minecraft.world.item.TooltipFlag.NORMAL);
+        return lines.stream().map(JobCardGameTests::key).toList();
+    }
 }

@@ -1703,3 +1703,10 @@ Each fails with its rule taken out. Not stopped, by how AE2 is made: an ME Chest
 - [ ] An ME P2P tunnel with a burst on one end: what is behind it goes dark, and is back after the stop with nothing touched.
 - [ ] A Faraday Warden beside the drives: they are back sooner and the Warden is a charge down.
 - [ ] Autocraft a barrel at a Fabricator with its card in, without a catalyst in the pattern: it completes. With one it may wait for ever, since the roll makes another item.
+
+## 2026-12-23: what the job cards and the EMP pages tell (WP-16e, unreleased)
+
+Headless: 385 required GameTests in all. Among them, in the `job_card` batch: the blank card's tooltip, a written card's, and one for a job this server cannot make; the JEI pages of the Weapon Fabricator, the cards, the Arc Disruptor, the Arc Grenade and the Faraday Warden tell of cards, of patterns with a catalyst and of Applied Energistics 2. It fails with a line taken out. Untested headless: how the tooltips and pages look.
+
+- [ ] Hover a blank card and a written one: each says what to do with it. Open their JEI pages: the crafting recipe, the page of text, and for a written card the way back to a blank one.
+- [ ] Open the JEI pages of the Weapon Fabricator, the Arc Disruptor and the Faraday Warden: the lines on cards and on Applied Energistics 2 read right and fit.
