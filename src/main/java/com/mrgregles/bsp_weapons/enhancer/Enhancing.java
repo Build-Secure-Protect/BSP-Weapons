@@ -44,13 +44,13 @@ public final class Enhancing {
     private Enhancing() {
     }
 
-    /** What each slot takes by hand: a weapon, a chip, a Core, an ingot or gem, a plain Book (an Enchanted Book only comes out of BOOK, R2). */
+    /** What each slot takes by hand: a weapon, a chip, a Core, an ingot, a gem or any weapon material, a plain Book (an Enchanted Book only comes out of BOOK, R2). */
     public static boolean fits(int slot, ItemStack stack) {
         return switch (slot) {
             case WEAPON -> stack.getItem() instanceof WeaponItem;
             case CHIP_IN -> stack.getItem() instanceof AugmentChipItem;
             case CORE -> stack.getItem() instanceof CoreItem;
-            case REPAIR -> stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS);
+            case REPAIR -> stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS) || com.mrgregles.bsp_weapons.fabricator.Fabricating.materialOf(stack) != null; // many mods' ingots are in their own forge:ingots/ tag alone (D660)
             case BOOK -> stack.is(net.minecraft.world.item.Items.BOOK);
             default -> false;
         };

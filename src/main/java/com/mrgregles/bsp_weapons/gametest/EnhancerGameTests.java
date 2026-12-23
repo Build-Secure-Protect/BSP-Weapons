@@ -6,6 +6,7 @@ import com.mrgregles.bsp_weapons.enhancer.Enhancing;
 import com.mrgregles.bsp_weapons.enhancer.MachineEnergy;
 import com.mrgregles.bsp_weapons.enhancer.WeaponEnhancerBlock;
 import com.mrgregles.bsp_weapons.enhancer.WeaponEnhancerBlockEntity;
+import com.mrgregles.bsp_weapons.enhancer.WeaponEnhancerMenu;
 import com.mrgregles.bsp_weapons.enhancer.WeaponEnhancerTopBlock;
 import com.mrgregles.bsp_weapons.item.AugmentChipItem;
 import com.mrgregles.bsp_weapons.item.CoreItem;
@@ -332,6 +333,45 @@ public class EnhancerGameTests {
         com.mrgregles.bsp_weapons.machine.EmpStops.clear();
         Enhancing.Report after = be.run(Enhancing.FIT, 0);
         h.assertTrue(!menu.stopped() && after.ok() && be.items().getStackInSlot(Enhancing.CHIP_IN).isEmpty(), "with the stop over the chip is fitted: " + (after.message() == null ? null : key(after.message())));
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "enhancer")
+    public void repair_takes_every_weapon_material_and_mends_a_tetrium_weapon(GameTestHelper h) {
+        int checked = 0;
+        for (var m : com.mrgregles.bsp_weapons.data.WeaponData.materials().values()) {
+            for (ItemStack s : new com.mrgregles.bsp_weapons.parts.Need(m.tag(), true, 1).stacks()) {
+                h.assertTrue(Enhancing.fits(Enhancing.REPAIR, s), m.id() + ": " + s + " goes in REPAIR (D660)");
+                checked++;
+            }
+        }
+        h.assertTrue(checked >= 8, "every material on this server was looked at: " + checked);
+        // a worn pistol with Tetrium in it, and Tetrium ingots shift-clicked from the inventory
+        ItemStack ingot = new com.mrgregles.bsp_weapons.parts.Need(com.mrgregles.bsp_weapons.data.WeaponData.material(id("tetrium")).tag(), true, 1).stacks().get(0);
+        h.assertTrue(!ingot.is(net.minecraftforge.common.Tags.Items.INGOTS), "Tetrium is in its own tag and not in forge:ingots, the case this is for");
+        BlockPos at = new BlockPos(3, 2, 3);
+        WeaponEnhancerBlock.placeMachine(h.getLevel(), h.absolutePos(at), Direction.SOUTH);
+        WeaponEnhancerBlockEntity be = (WeaponEnhancerBlockEntity) h.getBlockEntity(at);
+        net.minecraft.server.level.ServerPlayer p = TestPlayers.mockServerPlayer(h);
+        try {
+            ItemStack gun = ModItems.weapon(id("laser_pistol")).of(new WeaponSpec(id("laser_pistol"), 1, List.of(
+                    new PartSpec(PartKind.BARREL, id("focused_barrel"), id("tetrium"), Rarity.NORMAL),
+                    new PartSpec(PartKind.CELL, id("energy_cell"), id("iron"), Rarity.NORMAL),
+                    new PartSpec(PartKind.GRIP, id("standard_grip"), id("iron"), Rarity.NORMAL),
+                    new PartSpec(PartKind.OPTIC, id("iron_sight"), id("tetrium"), Rarity.NORMAL)), Rarity.NORMAL, List.of()));
+            gun.setDamageValue(1);
+            be.energy().set(be.energy().getMaxEnergyStored());
+            be.items().setStackInSlot(Enhancing.WEAPON, gun);
+            p.getInventory().setItem(9, ingot.copyWithCount(3));
+            new WeaponEnhancerMenu(1, p.getInventory(), be).quickMoveStack(p, Enhancing.SLOTS); // the first of the inventory's slots in the menu
+            h.assertTrue(be.items().getStackInSlot(Enhancing.REPAIR).getCount() == 3 && p.getInventory().getItem(9).isEmpty(), "the ingots go in REPAIR: " + be.items().getStackInSlot(Enhancing.REPAIR));
+            Enhancing.Report r = be.run(Enhancing.OP_REPAIR, 0);
+            h.assertTrue(r.ok() && be.items().getStackInSlot(Enhancing.WEAPON).getDamageValue() == 0 && be.items().getStackInSlot(Enhancing.REPAIR).getCount() == 2, "and one mends the pistol: " + r.message());
+        } finally {
+            p.getInventory().clearContent();
+            p.discard();
+            h.getLevel().destroyBlock(h.absolutePos(at), false);
+        }
         h.succeed();
     }
 }

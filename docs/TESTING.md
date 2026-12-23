@@ -1650,3 +1650,10 @@ Each fails with its rule taken out. Untested headless: the screen (AUTO lit, the
 - [ ] Swap the card while a part is being made: the line goes on naming that part, then the next card's job starts.
 - [ ] Put Tetrium ingots in MATERIAL by hand: they go in. A hopper above, with iron and Tetrium mixed and a Heavy Slug card in: slugs come out below.
 - [ ] Close the screen, leave the Fabricator running between a chest of ingots and a hopper below: it empties the chest.
+
+## 2026-12-23: REPAIR takes every weapon material (D660, unreleased)
+
+Headless: 370 required GameTests in all. Among them, in the `enhancer` batch: every item of every weapon material on the server goes in the Weapon Enhancer's REPAIR slot; Tetrium ingots shift-clicked go in, and one mends a pistol with Tetrium in it. It fails with the rule taken out. Untested headless: the drag of an ingot by hand, and the metals other mods bring.
+
+- [ ] A worn weapon with a Tetrium part in the Enhancer: Tetrium ingots go in REPAIR by hand and by shift-click, REPAIR lights and mends it.
+- [ ] The same with a metal of another mod in the pack (Ludicrite, say). An ingot that is on none of the weapon's parts goes in, and the status line says it is not on this weapon.
