@@ -199,6 +199,30 @@ public class JobCardGameTests {
         h.succeed();
     }
 
+    @GameTest(template = EMPTY, batch = "job_card")
+    public void a_cards_row_is_brought_into_view_and_a_card_faces_who_looks_at_it(GameTestHelper h) throws java.io.IOException {
+        h.assertTrue(Fabricating.scrollTo(28, 0, 10) == 19 && Fabricating.scrollTo(10, 0, 10) == 1, "a row below is the last in view (R4)");
+        h.assertTrue(Fabricating.scrollTo(3, 12, 10) == 3 && Fabricating.scrollTo(0, 12, 10) == 0, "one above the first");
+        h.assertTrue(Fabricating.scrollTo(9, 0, 10) == 0 && Fabricating.scrollTo(12, 12, 10) == 12 && Fabricating.scrollTo(-1, 7, 10) == 7, "one in view, or none, moves nothing");
+        for (String card : new String[] {"blank_job_card", "job_card"}) {
+            com.google.gson.JsonObject display;
+            try (var in = JobCardGameTests.class.getResourceAsStream("/assets/" + BspWeapons.MODID + "/models/item/" + card + ".json")) {
+                display = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("display");
+            }
+            // the card lies flat, its face up and its cut corner far left: a slot is looked at from the south, a frame's item from the north
+            h.assertTrue(turned(display, "gui", 0, 1, 0).distance(0, 0, 1) < 1e-3 && turned(display, "gui", 0, 0, -1).distance(0, 1, 0) < 1e-3 && turned(display, "gui", -1, 0, 0).distance(-1, 0, 0) < 1e-3, card + " is face on and upright in a slot (R1)");
+            h.assertTrue(turned(display, "fixed", 0, 1, 0).distance(0, 0, -1) < 1e-3 && turned(display, "fixed", 0, 0, -1).distance(0, 1, 0) < 1e-3 && turned(display, "fixed", -1, 0, 0).distance(1, 0, 0) < 1e-3, card + " too in an item frame");
+        }
+        h.succeed();
+    }
+
+    /** A direction of the model as the game turns it for that view. */
+    private static org.joml.Vector3f turned(com.google.gson.JsonObject display, String view, float x, float y, float z) {
+        var r = display.getAsJsonObject(view).getAsJsonArray("rotation");
+        float rad = (float) Math.PI / 180;
+        return new org.joml.Quaternionf().rotationXYZ(r.get(0).getAsFloat() * rad, r.get(1).getAsFloat() * rad, r.get(2).getAsFloat() * rad).transform(new org.joml.Vector3f(x, y, z));
+    }
+
     private static java.util.List<String> tips(GameTestHelper h, ItemStack stack) {
         java.util.List<Component> lines = new java.util.ArrayList<>();
         stack.getItem().appendHoverText(stack, h.getLevel(), lines, net.minecraft.world.item.TooltipFlag.NORMAL);

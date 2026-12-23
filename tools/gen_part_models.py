@@ -564,6 +564,13 @@ def job_card(written):
     return p
 
 
+def card_display(data):
+    """R1: a card is drawn face on in a slot and an item frame, its cut corner top left, as flat items are; in the hand as the rest."""
+    data["gui_light"] = "front"
+    data["display"]["gui"] = {"rotation": [90, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]}
+    data["display"]["fixed"] = {"rotation": [-90, 180, 0], "scale": [1, 1, 1]}
+
+
 def energy_round():
     """D68: the Capsule. A short gunmetal cartridge, a teal cap, a gold band."""
     return Part("energy_round").fill(0, 0, 0, 1, 1, 6, GUNMETAL).fill(0, 0, 7, 1, 1, 8, TEAL).fill(0, 0, 2, 1, 1, 2, GOLD).fill(0, 0, 0, 1, 1, 0, DARK)
@@ -1380,6 +1387,8 @@ def main():
         by_name[emitter_part.name] = emitter_part
     for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), engram("mag_driver_engram", hammer=True), engram("arc_disruptor_engram", cage=True), engram("arc_grenade_engram", throw=True), engram("siege_launcher_engram", tube=True), blast_rocket(), rocket_casing(), blast_powder(), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram(), job_card(False), job_card(True), test_dummy(), damping_ring(1), damping_ring(2), damping_ring(3)]:
         data, n = model(part)
+        if part.name in ("blank_job_card", "job_card"):
+            card_display(data)
         (models_dir / f"{part.name}.json").write_text(json.dumps(data, indent=2) + "\n")
         print(f"{part.name}: {len(part.cubes)} voxels -> {n} cubes, gui scale {data['display']['gui']['scale'][0]}")
     # the Arc Grenade (D472 to D475): its item model says it is drawn by code (client/GrenadeItemRenderer), which draws the body

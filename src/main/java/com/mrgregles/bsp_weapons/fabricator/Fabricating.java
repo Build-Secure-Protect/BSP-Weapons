@@ -449,6 +449,11 @@ public final class Fabricating {
         return new Auto(cannot("auto_waits", name(job, level)), Mood.WAITS);
     }
 
+    /** The list's first row shown, moved from {@code scroll} no further than it takes to have {@code row} among the {@code shown} in view; -1 is no row. */
+    public static int scrollTo(int row, int scroll, int shown) {
+        return row < 0 ? scroll : Math.max(row - shown + 1, Math.min(row, scroll));
+    }
+
     /** What the reader on the console holds (R7): nothing, a blank card or a written one. */
     public static int cardLook(IItemHandler inv) {
         return carded(inv) ? JobLook.WRITTEN_CARD : com.mrgregles.bsp_weapons.item.JobCardItem.isCard(inv.getStackInSlot(CARD)) ? JobLook.BLANK_CARD : JobLook.NO_CARD;

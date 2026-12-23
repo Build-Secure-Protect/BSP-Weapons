@@ -70,6 +70,8 @@ public class JobLookGameTests {
             heard.load(stopped);
             h.assertTrue(heard.shown().isEmpty(), "the hearer shows nothing on the bed");
             h.assertTrue(ItemStack.matches(heard.landed(), barrel) && heard.landedFor(0) == 0, "and the barrel starting for the tray");
+            heard.load(working);
+            h.assertTrue(ItemStack.matches(heard.landed(), barrel) && ItemStack.matches(heard.shown(), barrel), "a card's next job, begun at once, leaves it on its way (R25)");
         });
         h.runAfterDelay(Fabricating.ticks() + 3 + JobLook.LANDING + JobLook.LYING + 2, h::succeed);
     }

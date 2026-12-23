@@ -2,6 +2,7 @@ package com.mrgregles.bsp_weapons.compat;
 
 import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.machine.EmpStops;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -24,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class Ae2 {
     private static final boolean LOADED = ModList.get().isLoaded("ae2");
-    private static boolean broken;
+    private static boolean broken, looked;
     /** The nodes turned off, each with the world it is in and the game time it is back; asked by AE2's own threads too. */
     private static final Map<Object, Off> OFF = new ConcurrentHashMap<>();
 
@@ -34,6 +35,9 @@ public final class Ae2 {
             return left > 0 && left <= EmpStops.MAX_TICKS;
         }
     }
+
+    /** How far a crafting CPU of AE2's may run from any one of its blocks. */
+    public static final int CPU_SPAN = 16;
 
     private Ae2() {
     }
@@ -74,6 +78,10 @@ public final class Ae2 {
     /** Turns the block off for {@code ticks} from now, every device in it; one already off for longer keeps its longer time. */
     public static void stop(BlockEntity be, int ticks) {
         if (!isLoaded() || ticks <= 0 || !(be.getLevel() instanceof ServerLevel level)) return;
+        if (!looked) {
+            looked = true;
+            if (!missing().isEmpty()) BspWeapons.LOGGER.error("BSP-Weapons: this Applied Energistics 2 is not one this build knows; an EMP leaves some of its blocks working ({})", missing());
+        }
         try {
             long until = level.getGameTime() + Math.min(EmpStops.MAX_TICKS, ticks);
             List<Object> gone = new ArrayList<>();
@@ -129,9 +137,51 @@ public final class Ae2 {
         }
     }
 
+    /** Where the blocks of the crafting CPU stand that {@code be} is one of; none for any other block. */
+    public static List<BlockPos> places(BlockEntity be) {
+        if (!isLoaded()) return List.of();
+        try {
+            return Api.places(be);
+        } catch (LinkageError | RuntimeException e) {
+            return List.of();
+        }
+    }
+
+    /** Whether the block is an AE2 cable's, which holds parts and no energy of its own. */
+    public static boolean isParts(BlockEntity be) {
+        if (!LOADED) return false;
+        try {
+            return Api.parts(be);
+        } catch (LinkageError e) {
+            return false;
+        }
+    }
+
     /** Whether the node is an ME tunnel's end; asked by the mixin, so only with AE2 there. */
     public static boolean isTunnel(Object node) {
-        return Api.tunnel(node);
+        try {
+            return Api.tunnel(node);
+        } catch (LinkageError e) { // AE2 has moved its tunnels: one stopped may be slow to let go of its other end
+            return false;
+        }
+    }
+
+    /** What the mixins hold on to in AE2 besides a node's own power, which {@link #stop} tries out: a class and a method of it each. */
+    private static final String[][] HOLDS = {{"appeng.me.ManagedGridNode", "isPowered"}, {"appeng.me.service.TickManagerService", "unsafeTickingRequest"}};
+
+    /** Those of {@link #HOLDS} this AE2 does not have, so that its assemblers, chargers and the like run on through a stop. */
+    public static List<String> missing() {
+        List<String> gone = new ArrayList<>();
+        for (String[] hold : HOLDS) {
+            boolean there = false;
+            try {
+                for (java.lang.reflect.Method m : Class.forName(hold[0]).getDeclaredMethods()) there |= m.getName().equals(hold[1]);
+            } catch (ReflectiveOperationException | LinkageError e) {
+                there = false;
+            }
+            if (!there) gone.add(hold[0] + "." + hold[1]);
+        }
+        return gone;
     }
 
     /** Takes {@code share} of the AE power an energy cell or a controller holds. Returns what went, 0 for a block that holds none. */
@@ -191,6 +241,16 @@ public final class Ae2 {
         @javax.annotation.Nullable
         static Object cluster(BlockEntity be) {
             return be instanceof appeng.blockentity.crafting.CraftingBlockEntity block ? block.getCluster() : null;
+        }
+
+        static List<BlockPos> places(BlockEntity be) {
+            List<BlockPos> at = new ArrayList<>();
+            if (cluster(be) instanceof appeng.me.cluster.implementations.CraftingCPUCluster cpu) for (var blocks = cpu.getBlockEntities(); blocks.hasNext(); ) at.add(blocks.next().getBlockPos());
+            return at;
+        }
+
+        static boolean parts(BlockEntity be) {
+            return be instanceof appeng.api.parts.IPartHost;
         }
 
         static boolean tunnel(Object node) {

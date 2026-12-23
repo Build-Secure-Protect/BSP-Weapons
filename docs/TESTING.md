@@ -1620,7 +1620,7 @@ Headless: 360 required GameTests in all. Among them, in the `job_card` batch:
 - a card names its job and is named for it ("Job Card: Focused Barrel", a chip's and a recipe's alike, a Core's as its row is, "Weapon Core IV"); cards stack to 16, of one job together and never of two; a blank card, paper and a card with no job name none;
 - paper, a redstone dust and an iron nugget make one Blank Job Card; a written card alone comes back blank;
 - CARD takes a blank or written card and nothing else, one at a time; a shift-click puts one in and keeps the rest; no pipe takes the card out of it or puts one in an empty one, from any side; a Fabricator saved with four slots loads with five, its items where they were;
-- WRITE: refused with no card, no row chosen, or a row no longer in the catalogue; punches the chosen row's job for nothing, again with another row, keeping however many cards sat there; through the action for a player with the screen open; refused while an EMP's stop holds the machine.
+- WRITE: refused with no card, no row chosen, or a row no longer in the catalogue; punches the chosen row's job for nothing, keeping however many cards sat there, and a blank card put in after it takes another row's; through the action for a player with the screen open; refused while an EMP's stop holds the machine.
 
 Each fails with its rule taken out. Untested headless: the screen (the CARD slot's faint card, the key's three words, WRITE's status line, the price beside the slot and the job's seconds in the idle bar).
 
@@ -1687,15 +1687,19 @@ Each fails with its rule taken out. Untested headless: the drawing itself (card,
 
 `./gradlew runGameTestServer -PwithAe2` loads AE2 15.4.11 (from modmaven.dev, once) and the GuideME it needs, which is taken from `libs/guideme-20.1.15.jar`: copy it there from the pack's mods folder; the build says so if it is missing.
 
-Headless: 384 required GameTests in all, with AE2 and without. Those of the `ae2` batch look at AE2 only with the flag:
+Headless: 391 required GameTests in all with WP-16f's, with AE2 and without. Those of the `ae2` batch look at AE2 only with the flag:
 - a powered pattern provider on a Fabricator with a card in feeds it, a Heavy Slug's Tetrium first, and what comes out is the very item the pattern names; a rolled part is another item to AE2;
 - a burst on one drive of two: it is off, its items gone from the network, the other's still there, and back by themselves as a machine's stop ends;
 - an import bus takes nothing while stopped and takes again afterwards, untouched, nothing lost; a bare cable is no device;
 - a stopped provider pushes nothing and pushes again after; an energy cell and a controller lose a tenth;
 - a charger, which never asks AE2 whether it has power, does nothing while stopped and works again after; a crafting CPU of two blocks is one device and stops whole;
-- seventy-five drives in a burst do not keep it from a Fabricator behind them.
+- seventy-five drives in a burst: sixty-four stop, and so does a Fabricator behind them;
+- a controller that holds all of a network's power: hit, it is off and a tenth down, and the network runs on;
+- a Faraday Warden with one ring: a drive is back at the Warden's time for one charge, and a crafting CPU is too when the Warden reaches only one of its blocks;
+- a growth accelerator, which asks its network and not its own place on it, is off as well; an interface with work to do is back at it as its stop ends;
+- an energy tunnel: a burst on the far end takes nothing from the battery behind the other.
 
-Each fails with its rule taken out. Not stopped, by how AE2 is made: an ME Chest's own screen, a quantum bridge's link, an ME Interface as another network's storage bus sees it. Untested headless: a terminal's screen as it goes off, an ME tunnel, a Faraday Warden or a protected region over an AE2 block, a crafting job under way through a burst, a network with a controller, addons' blocks, and the AE2 15.4.12 of the pack instance.
+Each fails with its rule taken out. Untested headless: a terminal's screen as it goes off, an ME tunnel, a protected region over an AE2 block, a crafting job under way through a burst, addons' blocks, and the AE2 15.4.12 of the pack instance.
 
 - [ ] Fire an Arc Disruptor at a base's drives with a terminal open out of reach: the items of the drives in reach vanish from it and come back after ten seconds; the lights of the drives go out and on.
 - [ ] A burst on the terminal: it closes or shows offline, and works again after. On the controller: the rest of the network goes on.
@@ -1710,3 +1714,12 @@ Headless: 385 required GameTests in all. Among them, in the `job_card` batch: th
 
 - [ ] Hover a blank card and a written one: each says what to do with it. Open their JEI pages: the crafting recipe, the page of text, and for a written card the way back to a blank one.
 - [ ] Open the JEI pages of the Weapon Fabricator, the Arc Disruptor and the Faraday Warden: the lines on cards and on Applied Energistics 2 read right and fit.
+
+## 2026-12-23: the audit of WP-16 (WP-16f, unreleased)
+
+Headless: 391 required GameTests in all. The AE2 ones are listed above. Besides them: a card's row is brought into view and one already in view moves nothing; both cards' models face who looks at them in a slot and in an item frame; the reader's lamp is told to everyone near after a packet for one player alone; a part on its way to the tray stays there as the next job starts; a catalyst stays with the pipe for a job with no roll; what lies in the second slot is in no part's way. Untested headless: how each looks.
+
+- [ ] A blank and a written card in the inventory and in an item frame: each faces you, its cut corner top left; the written one's holes show.
+- [ ] Put a card for a part far down PARTS (a stock or a warhead) in CARD: the list jumps to its row, framed.
+- [ ] AUTO's word is grey while it waits and teal while the job runs, and so is the frame of the CARD slot.
+- [ ] With a hopper under the machine and a stack of ingots in, each finished part flies to the tray and lies there while the next one starts.

@@ -197,13 +197,150 @@ public class Ae2GameTests {
             h.startSequence()
                     .thenExecuteAfter(20, () -> {
                         var stopped = EmpMachines.burst(h.getLevel(), h.absolutePos(new BlockPos(2, 3, 2)).getCenter(), 8, null);
-                        h.assertTrue(stopped.contains(h.absolutePos(far)) && stopped.size() <= EmpMachines.MAX_AE2 + EmpMachines.MAX_BLOCKS && stopped.size() > EmpMachines.MAX_AE2, "seventy-five drives nearer than it, and the Fabricator is stopped: " + stopped.size());
+                        long drives = stopped.stream().filter(at -> h.getLevel().getBlockState(at).is(ae2("drive"))).count();
+                        h.assertTrue(stopped.contains(h.absolutePos(far)) && drives == EmpMachines.MAX_AE2, "seventy-five drives nearer than it, sixty-four of them stopped, and the Fabricator is too: " + drives + " of " + stopped.size());
                         h.assertTrue(EmpMachines.share(ae2("controller").defaultBlockState()) == EmpMachines.share(ae2("energy_cell").defaultBlockState()) && EmpMachines.share(ae2("controller").defaultBlockState()) < 1, "a controller gives up a battery's share, not all, so the network keeps its power (D649)");
                     })
                     .thenExecute(() -> {
                         for (int x = 0; x < 5; x++) for (int y = 2; y < 5; y++) for (int z = 0; z < 5; z++) h.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR);
                         h.getLevel().destroyBlock(h.absolutePos(far), false);
                     })
+                    .thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "ae2", timeoutTicks = 700)
+    public void a_burst_on_the_controller_leaves_the_network_running(GameTestHelper h) {
+        if (!loaded()) { h.succeed(); return; }
+        TestGround.whenRunning(h, () -> {
+            BlockPos controller = new BlockPos(2, 2, 2), drive = new BlockPos(3, 2, 2);
+            h.setBlock(controller, ae2("controller"));
+            h.setBlock(drive, ae2("drive"));
+            double[] held = new double[1];
+            h.startSequence()
+                    .thenExecuteAfter(5, () -> { Api.charge(h, controller); Api.fill(h, drive, Items.DIAMOND, 10); })
+                    .thenExecuteAfter(60, () -> {
+                        held[0] = Api.power(h, controller);
+                        h.assertTrue(held[0] > 4000 && Api.active(h, drive) && Api.stored(h, drive, Items.DIAMOND) == 10, "a network with its power in the controller alone: " + held[0]);
+                        h.assertTrue(EmpMachines.burst(h.getLevel(), h.absolutePos(controller).getCenter(), 0.4, null).size() == 1 && !Api.active(h, controller), "a burst on the controller turns it off");
+                        h.assertTrue(Math.abs(Api.power(h, controller) - held[0] * 0.9) < 1, "it loses a tenth: " + held[0] + " to " + Api.power(h, controller));
+                    })
+                    .thenExecuteAfter(3, () -> h.assertTrue(Api.active(h, drive) && Api.stored(h, drive, Items.DIAMOND) == 10, "and the network runs on (D649)"))
+                    .thenExecuteAfter(EmpMachines.stopTicks() - 10, () -> h.assertTrue(!Api.active(h, controller) && Api.active(h, drive) && Api.stored(h, drive, Items.DIAMOND) == 10, "to the end of the stop, on the power the controller has left: " + Api.power(h, controller)))
+                    .thenExecuteAfter(12, () -> h.assertTrue(Api.active(h, controller) && Api.active(h, drive), "and the controller is back by itself"))
+                    .thenExecute(() -> { for (BlockPos at : new BlockPos[] {controller, drive}) h.setBlock(at, net.minecraft.world.level.block.Blocks.AIR); })
+                    .thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "ae2", timeoutTicks = 700)
+    public void a_warden_shortens_a_drives_stop_for_one_charge(GameTestHelper h) {
+        if (!loaded()) { h.succeed(); return; }
+        TestGround.whenRunning(h, () -> {
+            BlockPos drive = new BlockPos(2, 2, 2), cell = new BlockPos(3, 2, 2), at = new BlockPos(2, 2, 5);
+            h.setBlock(drive, ae2("drive"));
+            h.setBlock(cell, ae2("creative_energy_cell"));
+            h.setBlock(at, com.mrgregles.bsp_weapons.registry.ModBlocks.FARADAY_WARDEN.get());
+            var warden = (com.mrgregles.bsp_weapons.warden.FaradayWardenBlockEntity) h.getBlockEntity(at);
+            warden.items().setStackInSlot(com.mrgregles.bsp_weapons.warden.Warding.RING_1, new ItemStack(ModItems.DAMPING_RINGS.get(0).get()));
+            warden.setCharges(4);
+            h.startSequence()
+                    .thenExecuteAfter(60, () -> {
+                        h.assertTrue(warden.stopTicks() < EmpMachines.stopTicks() - 40 && Api.active(h, drive), "a Warden with one ring, and a drive on");
+                        EmpMachines.burst(h.getLevel(), h.absolutePos(drive).getCenter(), 0.4, null);
+                        h.assertTrue(!Api.active(h, drive) && warden.charges() == 3, "the drive is off and the Warden a charge down (D650): " + warden.charges());
+                    })
+                    .thenExecuteAfter(warden.stopTicks() - 10, () -> h.assertTrue(!Api.active(h, drive), "off to near the end of the Warden's time"))
+                    .thenExecuteAfter(12, () -> h.assertTrue(Api.active(h, drive), "and back at its end, long before a bare drive's"))
+                    .thenExecute(() -> { for (BlockPos b : new BlockPos[] {drive, cell, at}) h.setBlock(b, net.minecraft.world.level.block.Blocks.AIR); })
+                    .thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "ae2", timeoutTicks = 700)
+    public void a_device_that_asks_its_network_and_not_its_node_is_off_too(GameTestHelper h) {
+        if (!loaded()) { h.succeed(); return; }
+        TestGround.whenRunning(h, () -> {
+            BlockPos at = new BlockPos(3, 3, 3);
+            h.setBlock(at, ae2("growth_accelerator"));
+            for (Direction side : Direction.values()) h.setBlock(at.relative(side), ae2("creative_energy_cell")); // it joins a network by two of its sides
+            h.startSequence()
+                    .thenExecuteAfter(60, () -> {
+                        h.assertTrue(Api.accelerates(h, at), "a growth accelerator with power");
+                        EmpMachines.burst(h.getLevel(), h.absolutePos(at).getCenter(), 0.4, null);
+                        h.assertTrue(!Api.accelerates(h, at) && Api.active(h, at.above()), "off, with the cells round it on");
+                    })
+                    .thenExecuteAfter(EmpMachines.stopTicks() + 2, () -> h.assertTrue(Api.accelerates(h, at), "and on again by itself"))
+                    .thenExecute(() -> { for (Direction side : Direction.values()) h.setBlock(at.relative(side), net.minecraft.world.level.block.Blocks.AIR); h.setBlock(at, net.minecraft.world.level.block.Blocks.AIR); })
+                    .thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "ae2", timeoutTicks = 400)
+    public void a_burst_on_an_energy_tunnels_far_end_leaves_the_battery_behind_it_alone(GameTestHelper h) {
+        if (!loaded()) { h.succeed(); return; }
+        TestGround.whenRunning(h, () -> {
+            BlockPos battery = new BlockPos(0, 2, 5), in = new BlockPos(1, 2, 5), cell = new BlockPos(2, 2, 5), mid = new BlockPos(3, 2, 5), out = new BlockPos(4, 2, 5);
+            var store = new net.minecraftforge.energy.EnergyStorage(1_000_000, 1_000_000, 1_000_000, 1_000_000);
+            java.util.function.Consumer<net.minecraftforge.event.AttachCapabilitiesEvent<net.minecraft.world.level.block.entity.BlockEntity>> give = e -> { // a barrel stands in for a battery
+                if (e.getObject() instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity) e.addCapability(id("test_battery"), new net.minecraftforge.common.capabilities.ICapabilityProvider() {
+                    @Override
+                    public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.Capability<T> cap, Direction side) {
+                        return net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY.orEmpty(cap, net.minecraftforge.common.util.LazyOptional.of(() -> store));
+                    }
+                });
+            };
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.addGenericListener(net.minecraft.world.level.block.entity.BlockEntity.class, give);
+            try {
+                h.setBlock(battery, net.minecraft.world.level.block.Blocks.BARREL);
+                h.getBlockEntity(battery);
+            } finally {
+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(give);
+            }
+            h.setBlock(cell, ae2("creative_energy_cell"));
+            for (BlockPos at : new BlockPos[] {in, mid, out}) Api.part(h, at, null, "fluix_glass_cable");
+            Api.part(h, in, Direction.WEST, "fe_p2p_tunnel");
+            Api.part(h, out, Direction.EAST, "fe_p2p_tunnel");
+            h.startSequence()
+                    .thenExecuteAfter(40, () -> Api.link(h, in, Direction.WEST, out, Direction.EAST))
+                    .thenExecuteAfter(20, () -> {
+                        var end = h.getBlockEntity(out).getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY, Direction.EAST).resolve().orElseThrow();
+                        h.assertTrue(end.getEnergyStored() == 1_000_000 && end.canExtract(), "the far end shows the battery and gives from it: " + end.getEnergyStored());
+                        h.assertTrue(EmpMachines.burst(h.getLevel(), h.absolutePos(out).getCenter(), 0.4, null).size() == 1, "the burst acts on that end alone");
+                        h.assertTrue(store.getEnergyStored() == 1_000_000, "the battery, out of its reach, keeps its energy: " + store.getEnergyStored());
+                    })
+                    .thenExecute(() -> { for (BlockPos at : new BlockPos[] {battery, in, cell, mid, out}) h.setBlock(at, net.minecraft.world.level.block.Blocks.AIR); })
+                    .thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "ae2", timeoutTicks = 400)
+    public void a_busy_interface_works_again_as_its_stop_ends_and_a_warden_over_part_of_a_cpu_answers_for_it(GameTestHelper h) {
+        if (!loaded()) { h.succeed(); return; }
+        TestGround.whenRunning(h, () -> {
+            h.assertTrue(Ae2.missing().isEmpty(), "this AE2 has all that the mixins hold on to: " + Ae2.missing());
+            BlockPos drive = new BlockPos(1, 2, 5), cell = new BlockPos(2, 2, 5), face = new BlockPos(3, 2, 5);
+            BlockPos unit = new BlockPos(1, 2, 2), storage = new BlockPos(2, 2, 2), at = new BlockPos(6, 2, 2);
+            h.setBlock(drive, ae2("drive"));
+            h.setBlock(cell, ae2("creative_energy_cell"));
+            h.setBlock(face, ae2("interface"));
+            h.setBlock(unit, ae2("crafting_unit"));
+            h.setBlock(storage, ae2("1k_crafting_storage"));
+            h.setBlock(at, com.mrgregles.bsp_weapons.registry.ModBlocks.FARADAY_WARDEN.get());
+            var warden = (com.mrgregles.bsp_weapons.warden.FaradayWardenBlockEntity) h.getBlockEntity(at);
+            warden.items().setStackInSlot(com.mrgregles.bsp_weapons.warden.Warding.RING_1, new ItemStack(ModItems.DAMPING_RINGS.get(0).get()));
+            warden.setCharges(4);
+            h.startSequence()
+                    .thenExecuteAfter(5, () -> Api.fill(h, drive, Items.DIAMOND, 10))
+                    .thenExecuteAfter(60, () -> {
+                        EmpMachines.burst(h.getLevel(), h.absolutePos(unit).getCenter(), 0.4, null);
+                        h.assertTrue(com.mrgregles.bsp_weapons.machine.EmpStops.left(h.getLevel(), h.absolutePos(unit)) == warden.stopTicks() && warden.charges() == 3, "the Warden reaches the CPU's other block alone, and the CPU stops whole: its time, for a charge");
+                        Api.want(h, face, Items.DIAMOND, 5);
+                        Ae2.stop(h.getBlockEntity(face), 40);
+                    })
+                    .thenExecuteAfter(38, () -> h.assertTrue(Api.has(h, face) == 0, "a stopped interface fetches nothing"))
+                    .thenExecuteAfter(20, () -> h.assertTrue(Api.has(h, face) == 5, "and is at it again as its stop ends, not seconds later: " + Api.has(h, face)))
+                    .thenExecute(() -> { for (BlockPos b : new BlockPos[] {drive, cell, face, unit, storage, at}) h.setBlock(b, net.minecraft.world.level.block.Blocks.AIR); })
                     .thenSucceed();
         });
     }
@@ -262,6 +399,35 @@ public class Ae2GameTests {
         @SuppressWarnings({"unchecked", "rawtypes"})
         static void part(GameTestHelper h, BlockPos at, Direction side, String item) {
             appeng.api.parts.PartHelper.setPart(h.getLevel(), h.absolutePos(at), side, null, (appeng.api.parts.IPartItem) ForgeRegistries.ITEMS.getValue(new ResourceLocation("ae2", item)));
+        }
+
+        /** Links two tunnels as a memory card does: the first the input, the second its output. */
+        static void link(GameTestHelper h, BlockPos in, Direction inSide, BlockPos out, Direction outSide) {
+            var from = (appeng.parts.p2p.P2PTunnelPart<?>) ((appeng.api.parts.IPartHost) h.getBlockEntity(in)).getPart(inSide);
+            var to = (appeng.parts.p2p.P2PTunnelPart<?>) ((appeng.api.parts.IPartHost) h.getBlockEntity(out)).getPart(outSide);
+            try {
+                var set = appeng.parts.p2p.P2PTunnelPart.class.getDeclaredMethod("setOutput", boolean.class);
+                set.setAccessible(true);
+                set.invoke(to, true);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            var tunnels = appeng.me.service.P2PService.get(from.getGridNode().getGrid());
+            short frequency = tunnels.newFrequency();
+            tunnels.updateFreq(from, frequency);
+            tunnels.updateFreq(to, frequency);
+        }
+
+        static void want(GameTestHelper h, BlockPos at, net.minecraft.world.item.Item item, int count) {
+            ((appeng.blockentity.misc.InterfaceBlockEntity) h.getBlockEntity(at)).getInterfaceLogic().getConfig().setStack(0, new appeng.api.stacks.GenericStack(appeng.api.stacks.AEItemKey.of(item), count));
+        }
+
+        static long has(GameTestHelper h, BlockPos at) {
+            return ((appeng.blockentity.misc.InterfaceBlockEntity) h.getBlockEntity(at)).getInterfaceLogic().getStorage().getAmount(0);
+        }
+
+        static boolean accelerates(GameTestHelper h, BlockPos at) {
+            return ((appeng.blockentity.misc.GrowthAcceleratorBlockEntity) h.getBlockEntity(at)).isPowered();
         }
 
         static appeng.api.inventories.InternalInventory slot(GameTestHelper h, BlockPos at) {

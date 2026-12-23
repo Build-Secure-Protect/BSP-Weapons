@@ -163,6 +163,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
             Glyph g = glyphOf(j, level);
             rows.add(new Row(j, i, Text.cut(font, Fabricating.name(j, level), ROW_W - 13), g.kind, g.tint));
         }
+        if (jobChanged) scroll = Fabricating.scrollTo(chosenRow, scroll, ROWS); // a card's row may be far down its tab (R4)
         scroll = Math.max(0, Math.min(scroll, Math.max(0, rows.size() - ROWS)));
         lastScroll = scroll;
         // the charge
@@ -441,7 +442,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
             int sx = x + WeaponFabricatorMenu.SLOT_XY[i][0], sy = y + WeaponFabricatorMenu.SLOT_XY[i][1];
             boolean filled = !items.getStackInSlot(i).isEmpty(), waitsHere = held && i == Fabricating.ROLL;
             g.fill(sx, sy, sx + 18, sy + 18, SLOT);
-            frame(g, sx, sy, 18, 18, waitsHere && blink() ? AMBER : filled ? DIM : EMPTY);   // held: ROLL blinks amber, the Engram's ghost in it (D493)
+            frame(g, sx, sy, 18, 18, waitsHere && blink() ? AMBER : i == Fabricating.CARD && keyMode == KEY_AUTO && working && !held && !lastStopped ? TEAL : filled ? DIM : EMPTY);   // held: ROLL blinks amber, the Engram's ghost in it (D493)
             if (i == Fabricating.OUT && !filled && !outGlyph.isEmpty()) glyphFaint(g, outGlyph, sx + 5, sy + 5, outTint);
             if (i == Fabricating.CARD && !filled) glyphFaint(g, "card", sx + 5, sy + 5, GLYPH_PAPER); // an empty CARD shows a faint card (R2)
             if (waitsHere && !filled) glyphFaint(g, "engram", sx + 5, sy + 5, GLYPH_METAL);
@@ -463,7 +464,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         for (int yy = y + GAUGE_Y + 8; yy < y + GAUGE_Y + GAUGE_H - 1; yy += 8) g.fill(x + GAUGE_X + 1, yy, x + GAUGE_X + GAUGE_W - 1, yy + 1, SLOT);
         g.drawString(font, feLabel, x + GAUGE_X - 1, y + GAUGE_Y + GAUGE_H + 2, gaugeFill > 0 ? GOLD : RED, false);
         // MAKE, its price, the odds, the status
-        key(g, x + MAKE_X, y + MAKE_Y, MAKE_W, keyMode == KEY_WRITE ? writeLabel : keyMode == KEY_AUTO ? autoLabel : makeLabel, keyMode == KEY_WRITE ? canWrite() : keyMode == KEY_AUTO ? working && !held && !lastStopped : canMake); // AUTO lights while the job runs (R3)
+        key(g, x + MAKE_X, y + MAKE_Y, MAKE_W, keyMode == KEY_WRITE ? writeLabel : keyMode == KEY_AUTO ? autoLabel : makeLabel, keyMode == KEY_WRITE ? canWrite() : keyMode == KEY_AUTO ? working && !held && !lastStopped : canMake, keyMode == KEY_AUTO); // AUTO lights while the job runs and is dim while it waits (R3)
         if (keyMode != KEY_WRITE) g.drawString(font, priceText, x + PRICE_X, y + MAKE_Y + 3, MUTED, false); // WRITE is for nothing (R3)
         if (progressText.isEmpty() && !idleText.isEmpty()) g.drawString(font, idleText, x + PROGRESS_X + (PROGRESS_W - font.width(idleText)) / 2, y + PROGRESS_Y + 3, FAINT, false); // the job's time, in the idle bar
         if (!oddsText.isEmpty()) g.drawString(font, oddsText, x + RIGHT_X, y + ODDS_Y, VIOLET, false);
@@ -485,9 +486,13 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
     }
 
     private void key(GuiGraphics g, int x, int y, int w, String label, boolean lit) {
+        key(g, x, y, w, label, lit, false);
+    }
+
+    private void key(GuiGraphics g, int x, int y, int w, String label, boolean lit, boolean waits) {
         g.fill(x, y, x + w, y + KEY_H, SLOT);
         frame(g, x, y, w, KEY_H, lit ? TEAL : FAINT);
-        g.drawString(font, label, x + (w - font.width(label)) / 2, y + 3, lit ? TEAL : FAINT, false);
+        g.drawString(font, label, x + (w - font.width(label)) / 2, y + 3, lit ? TEAL : waits ? MUTED : FAINT, false);
     }
 
     private static void frame(GuiGraphics g, int x, int y, int w, int h, int colour) {

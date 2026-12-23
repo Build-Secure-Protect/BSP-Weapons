@@ -123,6 +123,7 @@ public class ReaderGameTests {
                         sends[0] = be.syncs();
                         be.energy().set(cost - 1);
                         be.getUpdateTag(); // a player's chunk is sent before the machine has looked: the others are still to be told
+                        be.getUpdatePacket(); // and so is the packet Forge makes for one player whose break of it is refused
                     })
                     .thenExecuteAfter(15, () -> {
                         h.assertTrue(Fabricating.lamp(be.items(), be.state(), be.energy(), h.getLevel()) == JobLook.LAMP_SHORT, "one FE short is red");

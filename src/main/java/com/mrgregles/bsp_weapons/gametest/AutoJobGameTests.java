@@ -201,6 +201,7 @@ public class AutoJobGameTests {
             be.items().setStackInSlot(Fabricating.CARD, card(slug));
             h.assertTrue(ItemHandlerHelper.insertItem(in, tetrium.copy(), false).isEmpty() && ItemHandlerHelper.insertItem(in, iron.copy(), false).isEmpty(), "with a Heavy Slug's card both go in, the Tetrium first");
             h.assertTrue(be.items().getStackInSlot(Fabricating.MATERIAL).is(Items.IRON_INGOT) && be.items().getStackInSlot(Fabricating.EXTRA).is(tetrium.getItem()), "each in its own slot: " + be.items().getStackInSlot(Fabricating.MATERIAL) + ", " + be.items().getStackInSlot(Fabricating.EXTRA));
+            h.assertTrue(ItemHandlerHelper.insertItem(in, new ItemStack(ModItems.CATALYST_ITEMS.get(0).get()), false).getCount() == 1, "a catalyst stays with the pipe: slugs have no roll to spend it on");
             be.serverTick();
             h.assertTrue(be.state().working(), "and the slugs are made");
             be.clearContent();
@@ -251,7 +252,11 @@ public class AutoJobGameTests {
     public void a_job_is_offered_exactly_when_it_is_in_the_catalogue(GameTestHelper h) {
         var rows = Fabricating.catalogue(h.getLevel());
         for (Job job : rows) h.assertTrue(Fabricating.offered(job, h.getLevel()), job + " is a row and offered");
-        for (var a : com.mrgregles.bsp_weapons.data.WeaponData.augments().keySet()) h.assertTrue(Fabricating.offered(Job.chip(a), h.getLevel()) == rows.contains(Job.chip(a)), a + ": offered as it is a row or not");
+        for (var a : com.mrgregles.bsp_weapons.data.WeaponData.augments().keySet()) {
+            var augment = com.mrgregles.bsp_weapons.data.WeaponData.augment(a);
+            boolean made = augment.available() && !augment.ingredients().isEmpty() && augment.ingredients().stream().allMatch(com.mrgregles.bsp_weapons.parts.Need::obtainable);
+            h.assertTrue(rows.contains(Job.chip(a)) == made && Fabricating.offered(Job.chip(a), h.getLevel()) == made, a + ": a row, and offered, when this server's augment can be had");
+        }
         for (var r : h.getLevel().getRecipeManager().getAllRecipesFor(com.mrgregles.bsp_weapons.registry.ModRecipes.FABRICATING.get())) h.assertTrue(Fabricating.offered(Job.recipe(r.getId()), h.getLevel()) == rows.contains(Job.recipe(r.getId())), r.getId() + ": offered as it is a row or not");
         h.assertTrue(!Fabricating.offered(null, h.getLevel()) && !Fabricating.offered(Job.part(id("no_such_part")), h.getLevel()), "none, and a part no one has, are not");
         h.succeed();
@@ -311,6 +316,8 @@ public class AutoJobGameTests {
         expect(h, left, full, "auto_wrong", Fabricating.Mood.BAD);
         left.setStackInSlot(Fabricating.ROLL, new ItemStack(ModItems.CATALYST_ITEMS.get(0).get()));
         expect(h, left, full, "auto_waits", Fabricating.Mood.WAITS);
+        left.setStackInSlot(Fabricating.EXTRA, new ItemStack(Items.REDSTONE));
+        expect(h, left, full, "auto_waits", Fabricating.Mood.WAITS); // a part has no use for the second slot, so what lies there is in no one's way
         // a card from a server with other data, and one with nothing punched
         WeaponFabricatorBlockEntity be = place(h);
         try {

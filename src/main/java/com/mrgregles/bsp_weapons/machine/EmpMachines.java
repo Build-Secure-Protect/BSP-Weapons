@@ -37,8 +37,8 @@ import java.util.Set;
 
 /**
  * What an EMP's burst does to the blocks in it (D398, D399, D407). A machine is a block that holds energy, Forge's or
- * Mekanism's, or one of this mod's own machines (not the Faraday Warden, the Range Target or a machine's second block). Each machine within the burst's reach, the nearest first and no more
- * than {@link #MAX_BLOCKS} a burst, is stopped for the config's seconds ({@link EmpStops}) and loses its energy
+ * Mekanism's, a device of Applied Energistics 2 ({@link Ae2}), or one of this mod's own machines (not the Faraday Warden, the Range Target or a machine's second block). Each machine within the burst's reach, the nearest first and no more
+ * than {@link #MAX_BLOCKS} a burst (and {@link #MAX_AE2} AE2 devices that hold no Forge energy), is stopped for the config's seconds ({@link EmpStops}) and loses its energy
  * wherever the block lets it be taken: all of it, or the config's tenth for a block in the tag
  * {@code bsp_weapons:batteries}. No block is broken and the energy goes nowhere. A block in the tag
  * {@code bsp_weapons:emp_proof} is never touched, nor is one a shooter may not act on there: Region Guard's
@@ -82,9 +82,10 @@ public final class EmpMachines {
         return id != null && BspWeapons.MODID.equals(id.getNamespace());
     }
 
-    /** The Forge energy stores a block offers, from no side and from each side, each once. */
+    /** The Forge energy stores a block offers, from no side and from each side, each once. An AE2 cable's parts hold none: what an energy tunnel's end shows is a store elsewhere. */
     private static Set<IEnergyStorage> stores(BlockEntity be) {
         Set<IEnergyStorage> found = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        if (Ae2.isParts(be)) return found;
         be.getCapability(ForgeCapabilities.ENERGY, null).ifPresent(found::add);
         for (Direction side : Direction.values()) be.getCapability(ForgeCapabilities.ENERGY, side).ifPresent(found::add);
         return found;
@@ -159,7 +160,7 @@ public final class EmpMachines {
         AABB box = new AABB(at, at).inflate(r);
         List<BlockEntity> near = new ArrayList<>();
         List<FaradayWardenBlockEntity> wardens = new ArrayList<>(); // a Warden reaches four blocks, so one that far outside the burst may cover a machine inside it
-        AABB wide = box.inflate(Warding.REACH + 1);
+        AABB wide = box.inflate(Warding.REACH + 1 + (Ae2.isLoaded() ? Ae2.CPU_SPAN : 0)); // or stand over the far end of a crafting CPU the burst touches
         ChunkPos low = new ChunkPos(BlockPos.containing(wide.minX, wide.minY, wide.minZ)), high = new ChunkPos(BlockPos.containing(wide.maxX, wide.maxY, wide.maxZ));
         for (int cx = low.x; cx <= high.x; cx++) for (int cz = low.z; cz <= high.z; cz++) {
             LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz); // never loads ground to look in it
@@ -194,7 +195,7 @@ public final class EmpMachines {
             boolean device = Ae2.isDevice(be) && stores(be).isEmpty(); // AE2's own allowance; what also takes Forge energy is a machine like any other
             if (device ? devicesDone : machinesDone) continue;
             if (!isMachine(be)) continue;
-            Object whole = Ae2.whole(be);
+            Object whole = Ae2.whole(be); // a crafting CPU stops whole, so a Warden over any of its blocks answers for it
             if (whole != null && wholes.contains(whole)) continue;
             if (device) devicesTried++; else tried++;
             BlockPos pos = be.getBlockPos();
@@ -202,6 +203,10 @@ public final class EmpMachines {
             if (device) devices++; else acted++;
             if (whole != null) wholes.add(whole);
             FaradayWardenBlockEntity warden = wardens.isEmpty() ? null : Warding.answering(wardens, pos);
+            if (whole != null && !wardens.isEmpty()) for (BlockPos of : Ae2.places(be)) {
+                FaradayWardenBlockEntity w = Warding.answering(wardens, of);
+                if (w != null && (warden == null || w.rings() > warden.rings())) warden = w;
+            }
             if (warden != null && warden.stopTicks() >= ticks) warden = null; // it would shorten nothing here: it does not answer, and pays nothing
             if (warden != null) answered.add(warden);
             int stop = warden == null ? ticks : warden.stopTicks();

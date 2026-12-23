@@ -17,13 +17,13 @@ The mod is in development. Built so far: the part system and the part items; the
 
 - Minecraft 1.20.1 with Forge 47 (built on 47.4.10; the network runs 47.4.23).
 - BSP-Core 1.17.1 or newer and GeckoLib 4.7.3 or newer (both required).
-- Optional: BSP-Region Guard 0.7.0 (region rules for firing, block damage and turrets), BSP-RankUp 0.6.0 (kills count for ranks), BSP-InventorySync 0.8.0 (weapons follow players between servers), Mekanism 10.4 (an EMP drains its gear and machines), Curios 5.10 (the Grounding Charm's slot), JEI 15.20 (recipe pages).
+- Optional: BSP-Region Guard 0.7.0 (region rules for firing, block damage and turrets), BSP-RankUp 0.6.0 (kills count for ranks), BSP-InventorySync 0.8.0 (weapons follow players between servers), Mekanism 10.4 (an EMP drains its gear and machines), Curios 5.10 (the Grounding Charm's slot), Applied Energistics 2 15.4 (an EMP turns its blocks off; a pattern provider can feed the Weapon Fabricator), JEI 15.20 (recipe pages).
 
 ## Building
 
-`./gradlew build` writes `build/libs/bsp-weapons-<version>.jar`. The BSP mods are compiled against the jars in the sibling repositories' `build/libs` folders (`../BSP-Core`, `../BSP-Region Guard`, `../BSP-RankUp`, `../BSP-InventorySync`), so build those first. GeckoLib, Mekanism and JEI come from their own Maven repositories, Curios from Curse Maven.
+`./gradlew build` writes `build/libs/bsp-weapons-<version>.jar`. The BSP mods are compiled against the jars in the sibling repositories' `build/libs` folders (`../BSP-Core`, `../BSP-Region Guard`, `../BSP-RankUp`, `../BSP-InventorySync`), so build those first. GeckoLib, Mekanism, Applied Energistics 2 and JEI come from their own Maven repositories, Curios from Curse Maven.
 
-`./gradlew runGameTestServer` runs the headless GameTests. `-PwithBsp` also loads the optional BSP mods, `-PwithMek` loads Mekanism, `-PwithCurios` loads Curios.
+`./gradlew runGameTestServer` runs the headless GameTests. `-PwithBsp` also loads the optional BSP mods, `-PwithMek` loads Mekanism, `-PwithCurios` loads Curios, `-PwithAe2` loads Applied Energistics 2 (which needs GuideME: put the pack's `guideme-20.1.15.jar` in `libs/`).
 
 ## Documentation
 

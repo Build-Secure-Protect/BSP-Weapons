@@ -231,12 +231,12 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
     private void sync() {
         if (level != null && !level.isClientSide) {
             syncs++;
-            sent();                                                               // also as the packet is built, which may come later in the tick or not at all with nobody near
+            sent();
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
     }
 
-    /** Notes what everyone near is told: only as it goes to all of them, never as one player's chunk is sent, or the others would miss a change. */
+    /** Notes what everyone near is told: only as it goes to all of them, never as one player's chunk or packet is made (Forge sends one to a player whose break is refused), or the others would miss a change. */
     private void sent() {
         cardSent = Fabricating.cardLook(items);
         lampSent = level == null ? JobLook.LAMP_DARK : Fabricating.lamp(items, state, energy, level);
@@ -321,8 +321,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
             shown = ItemStack.of(tag.getCompound("Product"));
             shownTotal = Math.max(1, tag.getInt("TicksTotal"));
             shownLeft = Mth.clamp(tag.getInt("TicksLeft"), 0, shownTotal);
-            shownAt = level == null ? -1 : level.getGameTime();
-            landed = ItemStack.EMPTY;
+            shownAt = level == null ? -1 : level.getGameTime(); // what landed before it stays its two seconds: under AUTO the next job starts at once
         } else {
             if (was && !shown.isEmpty() && level != null) {
                 landed = shown;
@@ -406,7 +405,6 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
     @Nullable
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
-        sent();
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
