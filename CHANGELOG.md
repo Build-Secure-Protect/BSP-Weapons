@@ -120,6 +120,7 @@ All notable changes to this project are documented in this file. The format is b
 - What taking a weapon apart costs is shown before it is done: with TAKE APART ready, the Weapon Assembler's status line names in gold what it loses (the weapon's roll, its enchantments and its stored energy). A part that came out of a weapon says how worn it is, that a weapon built with it is at least as worn, and that an energy weapon built with it starts uncharged. The Weapon Enhancer's tooltip and both machines' JEI pages tell of EXTRACT and of what taking apart gives back and loses.
 
 ### Changed
+- A weapon held in first person is placed in the hand by the game's own code, so mods that change how a held item sits or swings in first person change weapons too; the barrel still aims at the crosshair from where the game holds an item.
 - A weapon is mended only at the Weapon Enhancer: an anvil or a grindstone takes no pair of weapons, and two weapons in a crafting grid make nothing. One weapon alone still goes in an anvil, to be renamed or to take an Enchanted Book, or in a grindstone, to have its enchantments ground off.
 - A shift-click that moves part of a stack into or out of the Weapon Assembler, Weapon Enhancer or Weapon Fabricator is saved with the machine, and those nearby see it, as a whole stack always was.
 - A Weapon Assembler or Weapon Enhancer brought from a world whose clock ran ahead (by a structure or a block-moving mod) is never held at work longer than one operation's look.

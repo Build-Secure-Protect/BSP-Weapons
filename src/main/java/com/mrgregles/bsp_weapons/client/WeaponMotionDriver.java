@@ -63,26 +63,24 @@ public final class WeaponMotionDriver {
         int side = arm == HumanoidArm.RIGHT ? 1 : -1;
         InteractionHand hand = arm == player.getMainArm() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         boolean using = player.isUsingItem() && player.getUseItemRemainingTicks() > 0 && player.getUsedItemHand() == hand;
-        // the game's own placement: while the use button is held only the place in the hand; in a riptide spin its spin; else the swing too
+        // the game's own placement, its own methods called (opened by the access transformer), so other mods' changes to them reach
+        // weapons too: while the use button is held only the place in the hand; in a riptide spin its spin; else the swing too
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.client.renderer.ItemInHandRenderer hands = mc.gameRenderer.itemInHandRenderer;
         if (using) {
-            pose.translate(side * 0.56F, -0.52F + equip * -0.6F, -0.72F);
+            hands.applyItemArmTransform(pose, arm, equip);
         } else if (player.isAutoSpinAttack()) {
-            pose.translate(side * 0.56F, -0.52F + equip * -0.6F, -0.72F);
+            hands.applyItemArmTransform(pose, arm, equip);
             pose.translate(side * -0.4F, 0.8F, 0.3F);
             pose.mulPose(Axis.YP.rotationDegrees(side * 65.0F));
             pose.mulPose(Axis.ZP.rotationDegrees(side * -85.0F));
             return true; // no moves while spinning
         } else {
             float s = Mth.sqrt(swing);
-            pose.translate(side * -0.4F * Mth.sin(s * Mth.PI), 0.2F * Mth.sin(s * Mth.TWO_PI), -0.2F * Mth.sin(swing * Mth.PI));
-            pose.translate(side * 0.56F, -0.52F + equip * -0.6F, -0.72F);
-            float f = Mth.sin(swing * swing * Mth.PI), f1 = Mth.sin(s * Mth.PI);
-            pose.mulPose(Axis.YP.rotationDegrees(side * (45.0F + f * -20.0F)));
-            pose.mulPose(Axis.ZP.rotationDegrees(side * f1 * -20.0F));
-            pose.mulPose(Axis.XP.rotationDegrees(f1 * -80.0F));
-            pose.mulPose(Axis.YP.rotationDegrees(side * -45.0F));
+            pose.translate(side * -0.4F * Mth.sin(s * Mth.PI), 0.2F * Mth.sin(s * Mth.TWO_PI), -0.2F * Mth.sin(swing * Mth.PI)); // written out in the game's own branch, not a method
+            hands.applyItemArmTransform(pose, arm, equip);
+            hands.applyItemArmAttackTransform(pose, arm, swing);
         }
-        Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !(stack.getItem() instanceof WeaponItem weapon)) return true;
         long tick = mc.level.getGameTime();
         double now = WeaponMotion.now(partial), world = tick + partial; // the animation's own clock; the world's for what the weapon says

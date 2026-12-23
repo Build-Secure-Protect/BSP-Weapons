@@ -1604,3 +1604,12 @@ Each fails with its rule taken out. Untested headless: the anvil's and grindston
 - [ ] Two worn Laser Pistols at an anvil, at a grindstone and in the crafting grid: no result in any.
 - [ ] A pistol and an Enchanted Book at an anvil: a result; swap the book for a second pistol (click or number key): the result and its cost are gone, nothing can be taken.
 - [ ] One pistol at an anvil: it is renamed, and takes an Unbreaking or Mending book; at a grindstone its enchantments are ground off.
+
+## 2026-12-23: the game's own placement of a weapon in first person (14f F5, unreleased)
+
+Headless: 356 required GameTests in all. Among them, in the `access_transformer` batch: the mod's file carries `META-INF/accesstransformer.cfg`, opening the two methods of the game's placement in the hand and nothing else of the game's. The build fails without it (the first-person driver calls them).
+
+Untested headless: the placement itself (client only). It is the same as before, number for number; only where it comes from changed.
+
+- [ ] With the built jar (not a dev run), hold each weapon in first person, swing, use, and riptide with a trident in the other hand: each sits, swings and kicks as before, and nothing fails as it is drawn.
+- [ ] With a mod that moves held items in first person (an item-position tweak): the weapon moves with it; its barrel aims at the crosshair from the game's own hand position.
