@@ -230,6 +230,8 @@
   "gui.bsp_weapons.enhancer.remove": "REMOVE",
   "gui.bsp_weapons.enhancer.upgrade": "UPGRADE",
   "gui.bsp_weapons.enhancer.repair": "REPAIR",
+  "gui.bsp_weapons.enhancer.repair_line": "REPAIR: %s × %s, %s FE.",
+  "gui.bsp_weapons.enhancer.repair_line_chips": "REPAIR: %s × %s, %s FE, a point a chip.",
   "gui.bsp_weapons.enhancer.swap": "SWAP",
   "gui.bsp_weapons.enhancer.chips": "CHIPS %s / %s",
   "gui.bsp_weapons.enhancer.empty_socket": "empty socket",

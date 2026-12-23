@@ -274,6 +274,9 @@ KEYS = {
     f"gui.{MOD}.enhancer.remove": "REMOVE",
     f"gui.{MOD}.enhancer.upgrade": "UPGRADE",
     f"gui.{MOD}.enhancer.repair": "REPAIR",
+    # D662: what a repair spends; the screen shortens the name, never a number
+    f"gui.{MOD}.enhancer.repair_line": "REPAIR: %s × %s, %s FE.",
+    f"gui.{MOD}.enhancer.repair_line_chips": "REPAIR: %s × %s, %s FE, a point a chip.",
     f"gui.{MOD}.enhancer.swap": "SWAP",
     f"gui.{MOD}.enhancer.chips": "CHIPS %s / %s",
     f"gui.{MOD}.enhancer.empty_socket": "empty socket",

@@ -374,4 +374,34 @@ public class EnhancerGameTests {
         }
         h.succeed();
     }
+
+    @GameTest(template = EMPTY, batch = "enhancer")
+    public void what_repair_says_it_takes_is_what_it_takes(GameTestHelper h) {
+        ItemStack gun = ironPistol(3, List.of());
+        int step = Enhancing.repairStep(gun), max = gun.getMaxDamage();
+        h.assertTrue(step > 1 && max - 1 > 3 * step && max - 1 <= 4 * step, "a quarter an ingot (D77): " + step + " of " + max);
+        int[][] cases = {{1, 5, 1}, {step, 5, 1}, {step + 1, 5, 2}, {3 * step, 2, 2}, {max - 1, 64, 4}}; // wear, ingots there, ingots taken
+        for (int[] c : cases) {
+            ItemStack worn = gun.copy();
+            worn.setDamageValue(c[0]);
+            ItemStackHandler inv = inv(worn, ItemStack.EMPTY);
+            inv.setStackInSlot(Enhancing.REPAIR, new ItemStack(Items.IRON_INGOT, c[1]));
+            int said = Enhancing.repairTakes(inv);
+            h.assertTrue(said == c[2] && Enhancing.repair(inv, charged()).ok() && c[1] - inv.getStackInSlot(Enhancing.REPAIR).getCount() == c[2] && inv.getStackInSlot(Enhancing.WEAPON).getDamageValue() == Math.max(0, c[0] - c[2] * step), "worn by " + c[0] + " with " + c[1] + " ingots there: it said " + said + " and took " + (c[1] - inv.getStackInSlot(Enhancing.REPAIR).getCount()));
+        }
+        ItemStack worn = gun.copy();
+        worn.setDamageValue(step + 1);
+        ItemStackHandler inv = inv(worn, ItemStack.EMPTY);
+        h.assertTrue(Enhancing.repairTakes(inv) == 0, "none there, none taken");
+        inv.setStackInSlot(Enhancing.REPAIR, new ItemStack(Items.IRON_INGOT, 5));
+        String fe = String.format(java.util.Locale.ROOT, "%,d", Enhancing.repairCost());
+        h.assertTrue(Enhancing.repairLine("Iron Ingot", inv).getString().equals("REPAIR: 2 × Iron Ingot, " + fe + " FE."), "the number, the metal and the charge (D662): " + Enhancing.repairLine("Iron Ingot", inv).getString());
+        ItemStack chipped = ironPistol(3, List.of(new FittedChip(id("coolant"), Rarity.NORMAL, 5)));
+        chipped.setDamageValue(1);
+        inv.setStackInSlot(Enhancing.WEAPON, chipped);
+        h.assertTrue(Enhancing.repairLine("Iron Ingot", inv).getString().equals("REPAIR: 1 × Iron Ingot, " + fe + " FE, a point a chip."), "and the chips' points where there are chips (D83): " + Enhancing.repairLine("Iron Ingot", inv).getString());
+        inv.setStackInSlot(Enhancing.WEAPON, gun.copy());
+        h.assertTrue(Enhancing.repairTakes(inv) == 0, "an unworn weapon takes none");
+        h.succeed();
+    }
 }

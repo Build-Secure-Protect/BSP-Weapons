@@ -134,7 +134,7 @@ Not tested in game or headless: the two keys on the Board and the burnt-out noti
 
 In game:
 - [ ] Put a worn Tier II Laser Pistol with a chip at 1 point in WEAPON and a Tier IV Weapon Core in CORE: UPGRADE turns teal and the status reads "UPGRADE: 2,000 FE and a point of every chip."; a second Tier II Core instead reads "The Core must be higher than Tier II." in red. Press UPGRADE: the tooltip reads Core IV with its sockets, the chip at 1 is gone and the action bar reads "<Augment> burnt out.", a Tier II Core sits in CORE, the gauge drops by 2,000.
-- [ ] Fire a pistol until its durability bar is well down. Put it in WEAPON and an ingot of one of its parts' materials in REPAIR (iron for an iron grip; a Tetrium ingot for a Tetrium barrel): REPAIR turns teal, "REPAIR: 1,000 FE and a point of every chip."; a copper ingot reads "Copper Ingot: not on this weapon." Press REPAIR with a stack of ingots: the bar fills by a quarter per ingot taken, the stack shrinks by the number used, the rest stays; at full the key greys with "The weapon is not worn."
+- [ ] Fire a pistol until its durability bar is well down. Put it in WEAPON and an ingot of one of its parts' materials in REPAIR (iron for an iron grip; a Tetrium ingot for a Tetrium barrel): REPAIR turns teal, and the line says how many ingots, of what and the charge ("REPAIR: 2 × Iron Ingot, 1,000 FE."); a copper ingot reads "Copper Ingot: not on this weapon." Press REPAIR with a stack of ingots: the bar fills by a quarter per ingot taken, the stack shrinks by the number used, the rest stays; at full the key greys with "The weapon is not worn."
 - [ ] `serverconfig/bsp_weapons-server.toml` `[enhancer]` now has upgradeCharge, repairCharge and repairShare.
 
 ## 2026-11-18: WP-6f, Knockback's push (unreleased)
@@ -1657,3 +1657,11 @@ Headless: 370 required GameTests in all. Among them, in the `enhancer` batch: ev
 
 - [ ] A worn weapon with a Tetrium part in the Enhancer: Tetrium ingots go in REPAIR by hand and by shift-click, REPAIR lights and mends it.
 - [ ] The same with a metal of another mod in the pack (Ludicrite, say). An ingot that is on none of the weapon's parts goes in, and the status line says it is not on this weapon.
+
+## 2026-12-23: REPAIR says what it will take (D662, unreleased)
+
+Headless: 371 required GameTests in all. Among them, in the `enhancer` batch: the number of ingots the line gives is the number a repair takes and the wear it mends, each as worked out by hand: a point of wear (1), exactly one ingot's worth (1), just over it (2), three with two there (2), and a weapon at its last point (4); the line's words, with chips and without. It fails with the count or the line changed. Untested headless: the line on the screen, by itself and while pointing at REPAIR, and a long metal name shortened to leave the numbers whole.
+
+- [ ] A worn weapon and an ingot of one of its metals in the Enhancer: the status line reads "REPAIR: 2 × Iron Ingot, 1,000 FE."; press REPAIR: that many go.
+- [ ] With a Core in CORE, a chip in CHIP IN or a socket chosen the line speaks of that; point at the lit REPAIR key: it says what REPAIR takes.
+- [ ] The same with a chip fitted: ", a point a chip" at its end. With Charged Magnatite Ingots and a chip the name is shortened and every number stays.

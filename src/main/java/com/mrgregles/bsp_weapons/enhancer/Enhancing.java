@@ -80,6 +80,21 @@ public final class Enhancing {
         return Math.max(1, (int) Math.round(weapon.getMaxDamage() * WeaponsConfig.REPAIR_SHARE.get()));
     }
 
+    /** How many of the ingots or gems in REPAIR one repair takes: whole ones, as many as the wear asks for and no more than are there (D662). */
+    public static int repairTakes(IItemHandlerModifiable inv) {
+        ItemStack gun = inv.getStackInSlot(WEAPON);
+        if (weapon(inv) == null || gun.getDamageValue() <= 0) return 0;
+        int step = repairStep(gun);
+        return Math.min(inv.getStackInSlot(REPAIR).getCount(), (gun.getDamageValue() + step - 1) / step);
+    }
+
+    /** What REPAIR will spend, said before the click (D662): the ingots or gems under {@code name}, the charge, and each fitted chip's point where there are chips. */
+    public static Component repairLine(String name, IItemHandlerModifiable inv) {
+        WeaponSpec spec = weapon(inv);
+        boolean chips = spec != null && !spec.augments().isEmpty();
+        return Component.translatable(chips ? "gui." + BspWeapons.MODID + ".enhancer.repair_line_chips" : "gui." + BspWeapons.MODID + ".enhancer.repair_line", repairTakes(inv), name, String.format(java.util.Locale.ROOT, "%,d", repairCost()));
+    }
+
     /** Whether the stack is an ingot or gem of a material fitted on the weapon's parts (D77). */
     public static boolean fittedMaterial(WeaponSpec spec, ItemStack stack) {
         for (PartSpec p : spec.parts()) {
@@ -287,8 +302,7 @@ public final class Enhancing {
         Component why = cannotRepair(inv, energy);
         if (why != null) return Report.refused(why);
         ItemStack gun = inv.getStackInSlot(WEAPON), ingot = inv.getStackInSlot(REPAIR);
-        int step = repairStep(gun), damage = gun.getDamageValue();
-        int take = Math.min(ingot.getCount(), (damage + step - 1) / step);
+        int step = repairStep(gun), damage = gun.getDamageValue(), take = repairTakes(inv);
         gun.setDamageValue(Math.max(0, damage - take * step));
         ingot.shrink(take);
         inv.setStackInSlot(REPAIR, ingot);

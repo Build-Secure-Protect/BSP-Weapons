@@ -65,7 +65,7 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
     @javax.annotation.Nullable
     private net.minecraft.resources.ResourceLocation chosenEnch, lastChosenEnch;
     private boolean curseRefused, lastCurseRefused, canExtract, lastWorking, enchFresh; // enchFresh: an enchantment chosen since the slots last changed, whose line comes first
-    private String title = "", fitLabel = "", swapLabel = "", removeLabel = "", upgradeLabel = "", repairLabel = "", feText = "", nameText = "", coreText = "", chipsText = "", status = "";
+    private String title = "", fitLabel = "", swapLabel = "", removeLabel = "", upgradeLabel = "", repairLabel = "", repairSays = "", feText = "", nameText = "", coreText = "", chipsText = "", status = "";
     private final String[] slotLabels = new String[Enhancing.SLOTS], statNames = new String[BARS.length], barText = new String[BARS.length];
     private final int[] barParts = new int[BARS.length], barCore = new int[BARS.length], barFinal = new int[BARS.length];
     private final List<ChipRow> chipRows = new ArrayList<>();
@@ -187,6 +187,8 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
         ItemStack book = items.getStackInSlot(Enhancing.BOOK);
         Component extractWhy = working ? Enhancing.refusal("busy") : Enhancing.cannotExtract(items, energy, chosenEnch);
         canExtract = extractWhy == null;
+        // what REPAIR would take (D662): how many, of what and the charge; a long name gives way, never a number
+        repairSays = canRepair ? Text.cut(font, Enhancing.repairLine(Text.cut(font, items.getStackInSlot(Enhancing.REPAIR).getHoverName(), STATUS_W - font.width(Enhancing.repairLine("", items))), items), STATUS_W) : "";
         Component line;
         if (!loaded) { line = Component.translatable("enhance." + BspWeapons.MODID + ".no_weapon"); statusBad = false; }
         else if (curseRefused) { line = Enhancing.refusal("curse"); statusBad = true; } // what the player just clicked comes first
@@ -203,7 +205,7 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
             else { line = Component.translatable("gui." + BspWeapons.MODID + ".enhancer.upgrade_cost", upgradeLabel, String.format(Locale.ROOT, "%,d", Enhancing.upgradeCost())); statusBad = false; }
         } else if (ingotWaiting) {
             if (repairWhy != null) { line = repairWhy; statusBad = true; }
-            else { line = Component.translatable("gui." + BspWeapons.MODID + ".enhancer.upgrade_cost", repairLabel, String.format(Locale.ROOT, "%,d", Enhancing.repairCost())); statusBad = false; }
+            else { line = Component.literal(repairSays); statusBad = false; }
         } else if (!book.isEmpty()) { line = extractLine(book, extractWhy, working); } // a plain Book waiting, nothing chosen yet
         else { line = Component.translatable("gui." + BspWeapons.MODID + ".enhancer.idle"); statusBad = false; }
         if (stopped) { // an EMP holds it (D513): every key waits
@@ -354,7 +356,9 @@ public class WeaponEnhancerScreen extends AbstractContainerScreen<WeaponEnhancer
         key(g, x + UPGRADE_X, y + KEYS2_Y, UPGRADE_W, upgradeLabel, canUpgrade ? TEAL : FAINT, canUpgrade && hovered(mouseX, mouseY, UPGRADE_X, KEYS2_Y, UPGRADE_W, KEY_H));
         key(g, x + REPAIR_X, y + KEYS2_Y, REPAIR_W, repairLabel, canRepair ? TEAL : FAINT, canRepair && hovered(mouseX, mouseY, REPAIR_X, KEYS2_Y, REPAIR_W, KEY_H));
         key(g, x + EXTRACT_X, y + KEYS_Y, EXTRACT_W, extractLabel, canExtract ? TEAL : FAINT, canExtract && hovered(mouseX, mouseY, EXTRACT_X, KEYS_Y, EXTRACT_W, KEY_H));
-        g.drawString(font, status, x + 8, y + STATUS_Y, statusBad ? RED : MUTED, false);
+        // pointing at a lit REPAIR says what it takes, whatever else has the line (a Core, a chip or a socket)
+        if (canRepair && hovered(mouseX, mouseY, REPAIR_X, KEYS2_Y, REPAIR_W, KEY_H)) g.drawString(font, repairSays, x + 8, y + STATUS_Y, MUTED, false);
+        else g.drawString(font, status, x + 8, y + STATUS_Y, statusBad ? RED : MUTED, false);
     }
 
     /** The weapon as an item frame shows it: side on, still (R20), over the rail. */
