@@ -1613,3 +1613,20 @@ Untested headless: the placement itself (client only). It is the same as before,
 
 - [ ] With the built jar (not a dev run), hold each weapon in first person, swing, use, and riptide with a trident in the other hand: each sits, swings and kicks as before, and nothing fails as it is drawn.
 - [ ] With a mod that moves held items in first person (an item-position tweak): the weapon moves with it; its barrel aims at the crosshair from the game's own hand position.
+
+## 2026-12-23: the job card, the CARD slot and WRITE (WP-16a, unreleased)
+
+Headless: 360 required GameTests in all. Among them, in the `job_card` batch:
+- a card names its job and is named for it ("Job Card: Focused Barrel", a chip's and a recipe's alike, a Core's as its row is, "Weapon Core IV"); cards stack to 16, of one job together and never of two; a blank card, paper and a card with no job name none;
+- paper, a redstone dust and an iron nugget make one Blank Job Card; a written card alone comes back blank;
+- CARD takes a blank or written card and nothing else, one at a time; a shift-click puts one in and keeps the rest; no pipe takes the card out of it or puts one in an empty one, from any side; a Fabricator saved with four slots loads with five, its items where they were;
+- WRITE: refused with no card, no row chosen, or a row no longer in the catalogue; punches the chosen row's job for nothing, again with another row, keeping however many cards sat there; through the action for a player with the screen open; refused while an EMP's stop holds the machine.
+
+Each fails with its rule taken out. Untested headless: the screen (the CARD slot's faint card, the key's three words, WRITE's status line, the price beside the slot and the job's seconds in the idle bar).
+
+- [ ] Craft a Blank Job Card from paper, redstone dust and an iron nugget; check JEI shows the recipe.
+- [ ] Open a Fabricator: an empty CARD slot right after MAKE shows a faint card; the price sits right of it ("800 FE") and the job's seconds show faint in the idle progress bar ("4 s").
+- [ ] Put a blank card in: the key reads WRITE, grey until a row is chosen; choose Focused Barrel: the status line reads "WRITE: this card makes Focused Barrel."; press WRITE: the card is "Job Card: Focused Barrel" and the key reads AUTO; with WRITE showing, no price shows beside it. Write a card from the Weapon Core IV row: it is "Job Card: Weapon Core IV".
+- [ ] Shift-click a stack of blank cards: one goes in. A hopper or pipe against the machine never takes the card nor puts one in.
+- [ ] Put a written card alone in a crafting grid: a Blank Job Card comes out.
+- [ ] A Fabricator placed before this version, loaded: it has the CARD slot and still holds its items.

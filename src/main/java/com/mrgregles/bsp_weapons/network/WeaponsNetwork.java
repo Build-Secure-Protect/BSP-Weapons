@@ -9,9 +9,9 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
-/** The mod's channel. Protocol 13 (the enhancer's action names the enchantment EXTRACT takes); 12 (a hit's marker to its shooter and the sparks where a shot struck); 11 (a weapon's moves: a shot, a reload begun, an overheat locked); 10 (the Siege Launcher's blast look); 9 (it added the Warhead kind, the Blast radius and a class's blast and rounds-only Cell; 8 the Arc Disruptor's pulse and its own overheat; 7 added what a class's slug goes through, its early shot, shove, kick and no sprinting, and the weapon on a player's back; 6 a hit on a Test Dummy; 5 it added a class's wear and hip-fire spread, the scope and the glint; 4 how a class fires): the part data to the client (2 added the augments, 3 the fabricator's costs, ingredients and signatures). Players need the same protocol as the server. */
+/** The mod's channel. Protocol 14 (the fabricator's CARD slot and WRITE); 13 (the enhancer's action names the enchantment EXTRACT takes); 12 (a hit's marker to its shooter and the sparks where a shot struck); 11 (a weapon's moves: a shot, a reload begun, an overheat locked); 10 (the Siege Launcher's blast look); 9 (it added the Warhead kind, the Blast radius and a class's blast and rounds-only Cell; 8 the Arc Disruptor's pulse and its own overheat; 7 added what a class's slug goes through, its early shot, shove, kick and no sprinting, and the weapon on a player's back; 6 a hit on a Test Dummy; 5 it added a class's wear and hip-fire spread, the scope and the glint; 4 how a class fires): the part data to the client (2 added the augments, 3 the fabricator's costs, ingredients and signatures). Players need the same protocol as the server. */
 public final class WeaponsNetwork {
-    public static final String PROTOCOL = "13";
+    public static final String PROTOCOL = "14";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(new ResourceLocation(BspWeapons.MODID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
     private WeaponsNetwork() {

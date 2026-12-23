@@ -14,11 +14,12 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * A click in the fabricator's screen: CHOOSE a catalogue row by its index (R27), or MAKE the chosen one (D109). The
+ * A click in the fabricator's screen: CHOOSE a catalogue row by its index (R27), MAKE the chosen one (D109), or WRITE it on
+ * the card in CARD (D651, R3). The
  * server checks the player has that fabricator's screen open; a refusal goes back as the action-bar message.
  */
 public record FabricatorActionPacket(BlockPos pos, int action, int index) {
-    public static final int CHOOSE = 0, MAKE = 1;
+    public static final int CHOOSE = 0, MAKE = 1, WRITE = 2;
 
     public void encode(FriendlyByteBuf buf) {
         buf.writeBlockPos(pos);
@@ -52,6 +53,9 @@ public record FabricatorActionPacket(BlockPos pos, int action, int index) {
             }
             case MAKE -> {
                 return menu.blockEntity().make();
+            }
+            case WRITE -> {
+                return menu.blockEntity().write();
             }
             default -> {
                 return null;

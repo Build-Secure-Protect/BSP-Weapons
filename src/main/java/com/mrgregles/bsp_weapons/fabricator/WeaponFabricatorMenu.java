@@ -16,14 +16,14 @@ import net.minecraftforge.items.SlotItemHandler;
 
 /**
  * The fabricator's container, laid out as the Catalogue screen (D109): MATERIAL, ROLL, the second slot and OUT in a row
- * on the right over the progress bar; the machine's part of the screen is the top 148 rows, the player's inventory the
+ * on the right over the progress bar, CARD right after MAKE (R2); the machine's part of the screen is the top 148 rows, the player's inventory the
  * rest. 300 x 232. The data the client reads: the charge and capacity as two shorts each, the ticks left and the job's
  * whole time, and the chosen catalogue row as its index plus one (0 for none). The server reads them live; a client
  * keeps what it is sent.
  */
 public class WeaponFabricatorMenu extends AbstractContainerMenu {
-    /** Slot positions on the screen, by {@link Fabricating} slot number: material, roll, the second slot, out. */
-    public static final int[][] SLOT_XY = {{134, 70}, {182, 70}, {230, 70}, {278, 70}};
+    /** Slot positions on the screen, by {@link Fabricating} slot number: material, roll, the second slot, out, card. */
+    public static final int[][] SLOT_XY = {{134, 70}, {182, 70}, {230, 70}, {278, 70}, {178, 98}};
     public static final int INVENTORY_X = 69, INVENTORY_Y = 150, HOTBAR_Y = 208;
     public static final int DATA_COUNT = 8;
     private final WeaponFabricatorBlockEntity blockEntity;

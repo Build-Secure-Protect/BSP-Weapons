@@ -79,6 +79,7 @@ def main():
     for kind in ("core", "barrel", "cell", "grip", "optic", "stock", "warhead"):
         needed.add(f"part_kind.{MOD}.{kind}")
     needed.add(f"item.{MOD}.blank_engram")
+    needed |= {f"item.{MOD}.blank_job_card", f"item.{MOD}.job_card"}  # the punch card's item names (D654)
     # the fabricator's tabs are built as "gui." + MODID + ".fabricator.tab." + tab.id(): a prefix ending in a dot names no key itself
     needed = {k for k in needed if not k.endswith(".")}
     for tab in ("parts", "chips", "engram", "more"):

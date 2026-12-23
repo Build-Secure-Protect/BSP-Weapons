@@ -56,6 +56,9 @@ public final class ModItems {
     public static final List<RegistryObject<CatalystItem>> CATALYST_ITEMS;
     /** The Slate a class's Engram is written into at the Weapon Fabricator (D102, D110, R31). */
     public static final RegistryObject<BlankEngramItem> BLANK_ENGRAM = ITEMS.register("blank_engram", () -> new BlankEngramItem(new Item.Properties().stacksTo(16)));
+    /** The punch card's two kinds (D651, D654, R1): blank, crafted; written at the Weapon Fabricator with one of its jobs. */
+    public static final RegistryObject<Item> BLANK_JOB_CARD = ITEMS.register("blank_job_card", () -> new Item(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<com.mrgregles.bsp_weapons.item.JobCardItem> JOB_CARD = ITEMS.register("job_card", () -> new com.mrgregles.bsp_weapons.item.JobCardItem(new Item.Properties().stacksTo(16)));
     /** The round every magazine weapon loads (D68, D69). */
     public static final RegistryObject<Item> ENERGY_ROUND = ITEMS.register("energy_round", () -> new Item(new Item.Properties()) {
         @Override
@@ -164,6 +167,7 @@ public final class ModItems {
                     for (RegistryObject<com.mrgregles.bsp_weapons.warden.DampingRingItem> ring : DAMPING_RINGS) output.accept(ring.get());
                     output.accept(GROUNDING_CHARM.get());
                     output.accept(BLANK_ENGRAM.get());
+                    output.accept(BLANK_JOB_CARD.get());
                     for (RegistryObject<EngramItem> e : ENGRAMS) output.accept(e.get());
                     output.accept(ARC_GRENADE_ENGRAM.get());
                     for (RegistryObject<CatalystItem> c : CATALYST_ITEMS) output.accept(c.get());

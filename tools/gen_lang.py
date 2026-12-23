@@ -313,6 +313,17 @@ KEYS = {
     f"tooltip.{MOD}.part_used": "Out of a weapon: an energy weapon built with it starts uncharged",
     # WP-7b: the Blank Engram (D102, D110) and the fabricator's refusals (D113, D119 to D122)
     f"item.{MOD}.blank_engram": "Blank Engram",
+    # WP-16a: the punch card (D654, R1, R3)
+    f"item.{MOD}.blank_job_card": "Blank Job Card",
+    f"item.{MOD}.job_card": "Job Card",
+    f"item.{MOD}.job_card.named": "Job Card: %s",
+    f"gui.{MOD}.fabricator.write": "WRITE",
+    f"gui.{MOD}.fabricator.price_short": "%s FE",
+    f"gui.{MOD}.fabricator.seconds": "%s s",
+    f"gui.{MOD}.fabricator.auto": "AUTO",
+    f"gui.{MOD}.fabricator.write_line": "WRITE: this card makes %s.",
+    f"fabricate.{MOD}.no_card": "Put a Job Card in CARD.",
+    f"fabricate.{MOD}.no_row": "Choose a row to write on the card.",
     f"tooltip.{MOD}.blank_engram": "Takes an Engram's glyph at the Weapon Fabricator",
     f"part_kind.{MOD}.core": "core",
     f"part_kind.{MOD}.barrel": "barrel",

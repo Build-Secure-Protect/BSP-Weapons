@@ -31,6 +31,11 @@ TEXTURES = {  # name: (base colour, the three pixel shades as factors)
     "part_violet": (0xB58CFF, (1.0, 0.85, 1.0)),
     "part_light": (0x5A6270, (1.0, 0.86, 0.72)),
     "part_lapis": (0x2A4AC8, (1.0, 0.86, 0.72)),
+    # the Job Card (D654, R1): paper, its shaded edge, its ruled columns and the punched holes
+    "part_paper": (0xE8DDBF, (1.0, 0.95, 0.9)),
+    "part_paper_edge": (0xC9BC98, (1.0, 0.95, 0.9)),
+    "part_paper_rule": (0xD9CDAA, (1.0, 0.95, 0.9)),
+    "part_ink": (0x5B4A2E, (1.0, 0.9, 0.8)),
     # the Faraday Warden (D417, D428): dull metals, and each light as a lit and an unlit texture
     "part_brass": (0x4E4630, (1.0, 0.86, 0.72)),
     "part_bronze": (0x3F3027, (1.0, 0.88, 0.76)),
@@ -53,6 +58,8 @@ TEXTURES = {  # name: (base colour, the three pixel shades as factors)
 GLASS_TEXTURE = ("part_glass", 0x8AE8DC, 120)  # translucent
 ROLE_TEXTURE = {MAT: "part_metal", GLOW: "part_glow", GUNMETAL: "part_gunmetal", GOLD: "part_gold", DARK: "part_dark",
                 TEAL: "part_teal", RED: "part_red", VIOLET: "part_violet", LIGHT: "part_light", GLASS: "part_glass", LAPIS: "part_lapis", ING: "part_glow"}
+for _r in ("paper", "paper_edge", "paper_rule", "ink"):
+    ROLE_TEXTURE[_r] = "part_" + _r
 for i, r in enumerate(MAT_SLOT):
     ROLE_TEXTURE[r] = "part_metal"
 # the Faraday Warden's own roles: a role is its texture's name without "part_"
@@ -538,6 +545,22 @@ def blank_engram():
         p.fill(1, 0, line, 8, 0, line, LIGHT).fill(line, 0, 1, line, 0, 8, LIGHT)
     p.fill(0, 1, 0, 9, 1, 9, GUNMETAL).fill(1, 1, 1, 8, 1, 8, GLASS)
     p.fill(8, 0, 0, 9, 1, 1, GOLD).fill(7, 1, 1, 7, 1, 1, GOLD)
+    return p
+
+
+def job_card(written):
+    """D654, R1: the punch card. A flat paper card 14 x 1 x 10 with a corner cut, its far edge shaded and six columns ruled;
+    written, its holes are punched (the same pattern for every job) and a mark is inked at its foot."""
+    p = Part("job_card" if written else "blank_job_card").fill(0, 0, 0, 13, 0, 9, "paper").cut(0, 0, 0, 1, 0, 0).cut(0, 0, 1, 0, 0, 1)
+    p.fill(0, 0, 9, 13, 0, 9, "paper_edge").fill(13, 0, 1, 13, 0, 8, "paper_edge")
+    for x in range(2, 13, 2):
+        p.fill(x, 0, 2, x, 0, 7, "paper_rule")
+    if written:
+        for x, z in ((2, 3), (4, 5), (6, 2), (8, 6), (10, 4), (12, 3), (4, 7), (10, 7), (6, 5)):
+            p.fill(x, 0, z, x, 0, z, "ink")
+        p.fill(9, 0, 8, 12, 0, 8, "ink")
+    else:
+        p.fill(9, 0, 8, 12, 0, 8, "paper_edge")
     return p
 
 
@@ -1355,7 +1378,7 @@ def main():
     for emitter_part in (arc_emitter("flood_cage", 1), arc_emitter("needle_coil", 2)):
         all_parts.append(emitter_part)
         by_name[emitter_part.name] = emitter_part
-    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), engram("mag_driver_engram", hammer=True), engram("arc_disruptor_engram", cage=True), engram("arc_grenade_engram", throw=True), engram("siege_launcher_engram", tube=True), blast_rocket(), rocket_casing(), blast_powder(), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram(), test_dummy(), damping_ring(1), damping_ring(2), damping_ring(3)]:
+    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), engram("mag_driver_engram", hammer=True), engram("arc_disruptor_engram", cage=True), engram("arc_grenade_engram", throw=True), engram("siege_launcher_engram", tube=True), blast_rocket(), rocket_casing(), blast_powder(), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram(), job_card(False), job_card(True), test_dummy(), damping_ring(1), damping_ring(2), damping_ring(3)]:
         data, n = model(part)
         (models_dir / f"{part.name}.json").write_text(json.dumps(data, indent=2) + "\n")
         print(f"{part.name}: {len(part.cubes)} voxels -> {n} cubes, gui scale {data['display']['gui']['scale'][0]}")

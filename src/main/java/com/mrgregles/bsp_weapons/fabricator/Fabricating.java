@@ -41,11 +41,12 @@ import java.util.Optional;
  * The Weapon Fabricator's rules on an inventory, a charge and a {@link Fabrication} (D99 to D104, D112 to D122; R27 to R30),
  * with no block, player or screen, so GameTests run them as they are. Slots: 0 MATERIAL (the ingots or gems, or a Rocket Casing), 1 ROLL (an
  * optional catalyst for a part's or chip's roll), 2 the second slot (the Blank Engram on the ENGRAM tab, otherwise a job's
- * second ingredient: the screen labels it after the job, D113), 3 OUT. A job spends its inputs and charge when it starts
+ * second ingredient: the screen labels it after the job, D113), 3 OUT, 4 CARD (a Job Card, blank or written, by hand only:
+ * D652, R2). A job spends its inputs and charge when it starts
  * and rolls then (D119); the product waits in the {@link Fabrication} for the config's ticks and then goes to OUT.
  */
 public final class Fabricating {
-    public static final int MATERIAL = 0, ROLL = 1, EXTRA = 2, OUT = 3, SLOTS = 4;
+    public static final int MATERIAL = 0, ROLL = 1, EXTRA = 2, OUT = 3, CARD = 4, SLOTS = 5;
 
     private Fabricating() {
     }
@@ -123,6 +124,7 @@ public final class Fabricating {
             case MATERIAL -> stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS) || stack.is(MATERIALS);
             case ROLL -> stack.getItem() instanceof CatalystItem || stack.getItem() instanceof FabricatorEngramItem;
             case EXTRA -> stack.is(Tags.Items.DUSTS) || stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS) || stack.getItem() instanceof BlankEngramItem || stack.is(EXTRAS);
+            case CARD -> com.mrgregles.bsp_weapons.item.JobCardItem.isCard(stack);
             default -> false;
         };
     }
@@ -338,6 +340,19 @@ public final class Fabricating {
         if (!state.working() || state.needs() == null || state.ticksLeft() <= 0) return false;
         net.minecraft.world.item.Item engram = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(state.needs());
         return engram == null || engram == net.minecraft.world.item.Items.AIR || !inv.getStackInSlot(ROLL).is(engram);
+    }
+
+    /**
+     * WRITE (D651, R3): the card in CARD, blank or written, becomes a Job Card of the chosen row's job, for nothing. Returns the
+     * refusal (no card, no row chosen or the row no longer in the catalogue), or null when it is written.
+     */
+    @Nullable
+    public static Component write(IItemHandlerModifiable inv, Fabrication state, Level level) {
+        ItemStack card = inv.getStackInSlot(CARD);
+        if (!com.mrgregles.bsp_weapons.item.JobCardItem.isCard(card)) return cannot("no_card");
+        if (state.chosen() == null || !catalogue(level).contains(state.chosen())) return cannot("no_row");
+        inv.setStackInSlot(CARD, ModItems.JOB_CARD.get().of(state.chosen()).copyWithCount(card.getCount())); // however many sat there
+        return null;
     }
 
     static Component materialName(WeaponMaterial m) {

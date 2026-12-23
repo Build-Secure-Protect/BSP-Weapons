@@ -51,6 +51,20 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         public boolean isItemValid(int slot, ItemStack stack) {
             return Fabricating.fits(slot, stack);
         }
+
+        /** One card in CARD (R2). */
+        @Override
+        public int getSlotLimit(int slot) {
+            return slot == Fabricating.CARD ? 1 : super.getSlotLimit(slot);
+        }
+
+        /** A machine saved before CARD existed has four slots in its tag: it is read into the five of today, its items where they were. */
+        @Override
+        public void deserializeNBT(CompoundTag nbt) {
+            CompoundTag sized = nbt.copy();
+            sized.putInt("Size", Fabricating.SLOTS);
+            super.deserializeNBT(sized);
+        }
     };
     private final MachineEnergy energy = new MachineEnergy(WeaponsConfig.FABRICATOR_CAPACITY.get(), WeaponsConfig.FABRICATOR_MAX_RECEIVE.get());
     private final Fabrication state = new Fabrication();
@@ -108,6 +122,16 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
     public void choose(@Nullable Job job) {
         state.choose(job);
         setChanged();
+    }
+
+    /** WRITE (D651, R3): the chosen row's job onto the card in CARD; the refusal, or null when it is written. */
+    @Nullable
+    public Component write() {
+        if (level == null) return Fabricating.cannot("no_card");
+        if (com.mrgregles.bsp_weapons.machine.EmpStops.stopped(level, worldPosition)) return Fabricating.cannot("stopped"); // an EMP's stop holds the reader too
+        Component why = Fabricating.write(items, state, level);
+        if (why == null) setChanged();
+        return why;
     }
 
     /** MAKE on the chosen row: the refusal, or null when the job started. */
@@ -319,7 +343,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         return new WeaponFabricatorMenu(windowId, inventory, this);
     }
 
-    /** The slots as a pipe sees them from one side (D105, D506): inputs may go into MATERIAL, ROLL and the second slot, only the product may come out of OUT. */
+    /** The slots as a pipe sees them from one side (D105, D506): inputs may go into MATERIAL, ROLL and the second slot, only the product may come out of OUT; CARD is the player's alone (D652). */
     private final class Sided implements IItemHandler {
         private final boolean in, out;
 
@@ -340,7 +364,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (!in || slot == Fabricating.OUT || !Fabricating.fits(slot, stack)) return stack;
+            if (!in || slot == Fabricating.OUT || slot == Fabricating.CARD || !Fabricating.fits(slot, stack)) return stack;
             return items.insertItem(slot, stack, simulate);
         }
 
@@ -357,7 +381,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return in && slot != Fabricating.OUT && Fabricating.fits(slot, stack);
+            return in && slot != Fabricating.OUT && slot != Fabricating.CARD && Fabricating.fits(slot, stack);
         }
     }
 

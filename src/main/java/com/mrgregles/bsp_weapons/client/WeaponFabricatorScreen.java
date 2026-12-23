@@ -48,7 +48,7 @@ import java.util.Locale;
  */
 public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabricatorMenu> {
     private static final int PANEL = 0xFF10151C, SLOT = 0xFF0C0E12, DIM = 0xFF2A2F3A, MUTED = 0xFF9AA3B5, TEXT = 0xFFE6EBF2, TEAL = 0xFF19D3B0, GOLD = 0xFFFFD23A, VIOLET = 0xFFB58CFF, RED = 0xFFFF6B5C, AMBER = 0xFFFFB020, FAINT = 0xFF3A4150, EMPTY = 0xFF1A1F27, CHOSEN = 0xFF15202A;
-    private static final int GLYPH_METAL = 0xFF7D97B0, GLYPH_GOLD = 0xFFD9B23A, GLYPH_GUNMETAL = 0xFF2E343D, GLYPH_DARK = 0xFF14181E, GLYPH_LIGHT = 0xFF5A6270, GLYPH_GLASS = 0xFF8AE8DC, GLYPH_LAPIS = 0xFF2A4AC8, GLYPH_RED = 0xFFE03A3A, GLYPH_GEM = 0xFF6AF0E8;
+    private static final int GLYPH_METAL = 0xFF7D97B0, GLYPH_GOLD = 0xFFD9B23A, GLYPH_GUNMETAL = 0xFF2E343D, GLYPH_DARK = 0xFF14181E, GLYPH_LIGHT = 0xFF5A6270, GLYPH_GLASS = 0xFF8AE8DC, GLYPH_LAPIS = 0xFF2A4AC8, GLYPH_RED = 0xFFE03A3A, GLYPH_GEM = 0xFF6AF0E8, GLYPH_PAPER = 0xFFE8DDBF;
     private static final int TABS_X = 133, TABS_Y = 5, TAB_W = 40, TAB_STEP = 41, TAB_H = 12;
     private static final int LIST_X = 6, LIST_Y = 24, LIST_W = 124, LIST_H = 122, ROW_X = 10, ROW_Y = 29, ROW_W = 114, ROW_H = 11, ROWS = 10, BAR_X = 126, BAR_Y = 26, BAR_H = 118;
     private static final int RIGHT_X = 134, NAME_W = 150, NEEDS_Y = 38, GHOST_X = 166, NEED_TEXT_X = 202, NEED_W = 84;
@@ -57,7 +57,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
     /** The gap between a held job's percentage and the word "held", narrower than a space so both fit the bar clear of its frame. */
     private static final int HELD_GAP = 2;
     private static final int GAUGE_X = 290, GAUGE_Y = 24, GAUGE_W = 8, GAUGE_H = 40;
-    private static final int MAKE_X = 134, MAKE_Y = 100, MAKE_W = 40, KEY_H = 14, PRICE_X = 180, ODDS_Y = 116, STATUS_Y = 126, STATUS_ROW = 10, STATUS_ROWS = 2, STATUS_W = 162, LABEL_W = 46;
+    private static final int MAKE_X = 134, MAKE_Y = 100, MAKE_W = 40, KEY_H = 14, PRICE_X = 200, ODDS_Y = 116, STATUS_Y = 126, STATUS_ROW = 10, STATUS_ROWS = 2, STATUS_W = 162, LABEL_W = 46;
     private static final String[] SLOT_KEYS = {"material", "roll", "extra", "out"};
     private final ItemStackHandler items;
     private final Object[] lastTags = new Object[Fabricating.SLOTS];
@@ -69,6 +69,10 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
     private Job.Tab tab = Job.Tab.PARTS;
     private int scroll, lastEnergy = -1, lastChosen = -2, lastLeft = -1, lastTotal = -1, lastCycle = -1, lastScroll = -1, chosenRow = -1;
     private Job.Tab lastTab;
+    /** What the key under the slots does (R3): MAKE with no card, WRITE with a blank card, AUTO with a written one (written again once wiped blank, D656). */
+    private static final int KEY_MAKE = 0, KEY_WRITE = 1, KEY_AUTO = 2;
+    private int keyMode;
+    private String writeLabel = "", autoLabel = "", idleText = "";
     private boolean first = true, canMake, statusBad, working, rolls, held, lastHeld, statusHeld, lastStopped;
     private String heldWord = "";
     private String title = "", makeLabel = "", feLabel = "", needsLabel = "", nameText = "", priceText = "", oddsText = "", progressText = "", need1Text = "", need2Text = "", need1Count = "", need2Count = "";
@@ -100,6 +104,8 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         inventoryLabelX = -1000;
         title = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".fabricator.title"), TABS_X - 10);
         makeLabel = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".fabricator.make"), MAKE_W - 6);
+        writeLabel = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".fabricator.write"), MAKE_W - 6);
+        autoLabel = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".fabricator.auto"), MAKE_W - 6);
         feLabel = Component.translatable("gui." + BspWeapons.MODID + ".fabricator.fe").getString();
         needsLabel = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".fabricator.needs"), GHOST_X - RIGHT_X - 2);
         for (Job.Tab t : Job.Tab.values()) tabLabels[t.ordinal()] = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".fabricator.tab." + t.id()), TAB_W - 4);
@@ -168,12 +174,13 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         }
         statusHeld = false;
         boolean engram = job != null && tab == Job.Tab.ENGRAM;
-        for (int i = 0; i < Fabricating.SLOTS; i++) slotLabels[i] = Text.cut(font, Component.translatable("slot." + BspWeapons.MODID + "." + (i == Fabricating.EXTRA && engram ? "blank" : SLOT_KEYS[i])), LABEL_W);
+        for (int i = 0; i < SLOT_KEYS.length; i++) slotLabels[i] = Text.cut(font, Component.translatable("slot." + BspWeapons.MODID + "." + (i == Fabricating.EXTRA && engram ? "blank" : SLOT_KEYS[i])), LABEL_W);
+        slotLabels[Fabricating.CARD] = ""; // CARD has no label: empty, it shows a faint card (R2)
         rolls = job != null && job.rolls();
         oddsText = "";
         if (job == null) {
             nameText = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".fabricator.nothing_chosen"), NAME_W);
-            need1Glyph = need2Glyph = outGlyph = ""; need1Text = need2Text = need1Count = need2Count = ""; cycle = List.of(); priceText = "";
+            need1Glyph = need2Glyph = outGlyph = ""; need1Text = need2Text = need1Count = need2Count = ""; cycle = List.of(); priceText = ""; idleText = "";
             canMake = false; statusBad = lastStopped;
             status = wrap(lastStopped ? Component.translatable("fabricate." + BspWeapons.MODID + ".stopped") : Component.translatable("gui." + BspWeapons.MODID + ".fabricator.no_job"));
         } else {
@@ -183,7 +190,9 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
             else if (job.kind() == Job.Kind.CHIP) { Augment a = WeaponData.augment(job.id()); outGlyph = "chip"; outTint = a == null ? GLYPH_METAL : 0xFF000000 | a.colour(); }
             else { FabricatingRecipe r = Fabricating.recipe(level, job.id()); Glyph g = r == null ? new Glyph("ingot", GLYPH_METAL) : glyphOfStack(r.result()); outGlyph = g.kind; outTint = g.tint; }
             int cost = Fabricating.cost(job, level);
-            priceText = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".fabricator.price", String.format(Locale.ROOT, "%,d", cost), String.format(Locale.ROOT, "%.0f", Fabricating.ticks() / 20.0)), PROGRESS_X - 4 - PRICE_X);
+            // the price right of CARD (R2): the charge alone, as the seconds do not fit beside it; they show in the idle progress bar
+            priceText = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".fabricator.price_short", String.format(Locale.ROOT, "%,d", cost)), PROGRESS_X - 4 - PRICE_X);
+            idleText = working ? "" : Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".fabricator.seconds", String.format(Locale.ROOT, "%.0f", Fabricating.ticks() / 20.0)), PROGRESS_W - 4);
             Catalyst c = rolls ? Fabricating.rollCatalyst(items) : null;
             if (c != null) {
                 int totalOdds = 0;
@@ -208,8 +217,22 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
                 status = wrap(canMake ? Component.translatable("gui." + BspWeapons.MODID + ".fabricator.cost", String.format(Locale.ROOT, "%,d", cost), spent(job, level)) : why);
             }
         }
+        // the card in CARD turns the key (R3): WRITE punches the chosen row's job on a blank card, AUTO stands for a written one
+        ItemStack card = items.getStackInSlot(Fabricating.CARD);
+        keyMode = !com.mrgregles.bsp_weapons.item.JobCardItem.isCard(card) ? KEY_MAKE : card.getItem() instanceof com.mrgregles.bsp_weapons.item.JobCardItem ? KEY_AUTO : KEY_WRITE;
+        if (keyMode == KEY_WRITE && !lastStopped && !working) { // a job under way keeps its line
+            canMake = false; statusHeld = false;
+            statusBad = job == null;
+            status = wrap(job == null ? Component.translatable("fabricate." + BspWeapons.MODID + ".no_row") : Component.translatable("gui." + BspWeapons.MODID + ".fabricator.write_line", Fabricating.name(job, level)));
+        }
+        if (keyMode != KEY_MAKE) canMake = false;
         lastCycle = cycleIndex;
         applyCycle(cycleIndex);
+    }
+
+    /** Whether WRITE is lit: a blank card in CARD, a row chosen, no EMP's stop. */
+    private boolean canWrite() {
+        return keyMode == KEY_WRITE && menu.chosenIndex() >= 0 && !lastStopped;
     }
 
     /** The status wrapped to its rows; a third row is dropped. */
@@ -397,6 +420,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
             g.fill(sx, sy, sx + 18, sy + 18, SLOT);
             frame(g, sx, sy, 18, 18, waitsHere && blink() ? AMBER : filled ? DIM : EMPTY);   // held: ROLL blinks amber, the Engram's ghost in it (D493)
             if (i == Fabricating.OUT && !filled && !outGlyph.isEmpty()) glyphFaint(g, outGlyph, sx + 5, sy + 5, outTint);
+            if (i == Fabricating.CARD && !filled) glyphFaint(g, "card", sx + 5, sy + 5, GLYPH_PAPER); // an empty CARD shows a faint card (R2)
             if (waitsHere && !filled) glyphFaint(g, "engram", sx + 5, sy + 5, GLYPH_METAL);
             g.drawString(font, slotLabels[i], sx, sy + 19, filled || i == Fabricating.OUT && menu.chosenIndex() >= 0 ? MUTED : FAINT, false);
         }
@@ -416,8 +440,9 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         for (int yy = y + GAUGE_Y + 8; yy < y + GAUGE_Y + GAUGE_H - 1; yy += 8) g.fill(x + GAUGE_X + 1, yy, x + GAUGE_X + GAUGE_W - 1, yy + 1, SLOT);
         g.drawString(font, feLabel, x + GAUGE_X - 1, y + GAUGE_Y + GAUGE_H + 2, gaugeFill > 0 ? GOLD : RED, false);
         // MAKE, its price, the odds, the status
-        key(g, x + MAKE_X, y + MAKE_Y, MAKE_W, makeLabel, canMake);
-        g.drawString(font, priceText, x + PRICE_X, y + MAKE_Y + 3, MUTED, false);
+        key(g, x + MAKE_X, y + MAKE_Y, MAKE_W, keyMode == KEY_WRITE ? writeLabel : keyMode == KEY_AUTO ? autoLabel : makeLabel, keyMode == KEY_WRITE ? canWrite() : keyMode == KEY_MAKE && canMake);
+        if (keyMode != KEY_WRITE) g.drawString(font, priceText, x + PRICE_X, y + MAKE_Y + 3, MUTED, false); // WRITE is for nothing (R3)
+        if (progressText.isEmpty() && !idleText.isEmpty()) g.drawString(font, idleText, x + PROGRESS_X + (PROGRESS_W - font.width(idleText)) / 2, y + PROGRESS_Y + 3, FAINT, false); // the job's time, in the idle bar
         if (!oddsText.isEmpty()) g.drawString(font, oddsText, x + RIGHT_X, y + ODDS_Y, VIOLET, false);
         for (int i = 0; i < status.size(); i++) g.drawString(font, status.get(i), x + RIGHT_X, y + STATUS_Y + i * STATUS_ROW, statusBad ? RED : statusHeld ? AMBER : MUTED, false);
     }
@@ -467,6 +492,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
             case "engram" -> { rect(g, x + 1, y, 6, 8, gun); rect(g, x + 2, y + 2, 4, 3, dark); rect(g, x + 3, y + 3, 2, 1, teal); rect(g, x + 2, y + 7, 1, 1, gold); rect(g, x + 4, y + 7, 1, 1, gold); rect(g, x + 6, y + 7, 1, 1, gold); }
             case "slate" -> { rect(g, x, y, 8, 8, gun); rect(g, x + 1, y + 1, 6, 6, dark); rect(g, x + 3, y + 1, 1, 6, light); rect(g, x + 1, y + 3, 6, 1, light); rect(g, x + 6, y + 6, 2, 2, gold); }
             case "catalyst" -> { rect(g, x + 2, y + 2, 4, 6, glass); rect(g, x + 3, y + 4, 2, 3, lapis); rect(g, x + 2, y, 4, 2, gold); rect(g, x + 4, y + 5, 1, 1, m == GLYPH_METAL ? red : m); }
+            case "card" -> { rect(g, x, y + 1, 8, 6, m); rect(g, x, y + 1, 1, 1, dark); rect(g, x + 2, y + 2, 1, 4, light); rect(g, x + 4, y + 2, 1, 4, light); rect(g, x + 6, y + 2, 1, 4, light); }
             case "chip" -> { rect(g, x + 1, y + 5, 6, 3, gun); rect(g, x + 1, y + 4, 6, 1, gold); rect(g, x + 2, y + 1, 4, 3, m); rect(g, x + 3, y, 2, 1, m); }
             case "core" -> { rect(g, x + 1, y + 1, 6, 6, gun); rect(g, x + 2, y + 2, 4, 4, m); rect(g, x, y + 1, 1, 6, gold); rect(g, x + 7, y + 1, 1, 6, gold); }
             case "round" -> { rect(g, x + 1, y + 3, 5, 2, gun); rect(g, x + 6, y + 3, 2, 2, teal); rect(g, x + 2, y + 3, 1, 2, gold); }
@@ -500,9 +526,9 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
                     return true;
                 }
             }
-            if (x >= MAKE_X && x < MAKE_X + MAKE_W && y >= MAKE_Y && y < MAKE_Y + KEY_H && canMake) {
-                send(FabricatorActionPacket.MAKE, 0);
-                return true;
+            if (x >= MAKE_X && x < MAKE_X + MAKE_W && y >= MAKE_Y && y < MAKE_Y + KEY_H) {
+                if (keyMode == KEY_MAKE && canMake) { send(FabricatorActionPacket.MAKE, 0); return true; }
+                if (canWrite()) { send(FabricatorActionPacket.WRITE, 0); return true; }
             }
         }
         return super.mouseClicked(mx, my, button);

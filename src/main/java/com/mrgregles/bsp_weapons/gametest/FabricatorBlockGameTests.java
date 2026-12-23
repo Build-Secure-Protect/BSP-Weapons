@@ -159,7 +159,7 @@ public class FabricatorBlockGameTests {
         h.assertTrue(side.extractEnergy(100, false) == 0 && be.energy().getMaxEnergyStored() == WeaponsConfig.FABRICATOR_CAPACITY.get(), "nothing comes out; the capacity is the config's");
         be.energy().set(be.energy().getMaxEnergyStored());
         IItemHandler west = be.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.WEST).orElse(null), below = be.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.DOWN).orElse(null), any = be.getCapability(ForgeCapabilities.ITEM_HANDLER, null).orElse(null);
-        h.assertTrue(west != null && below != null && any != null && west.getSlots() == Fabricating.SLOTS, "the item capability is on every side with the four slots");
+        h.assertTrue(west != null && below != null && any != null && west.getSlots() == Fabricating.SLOTS, "the item capability is on every side with the five slots");
         h.assertTrue(west.insertItem(Fabricating.MATERIAL, new ItemStack(Items.IRON_INGOT, 5), false).isEmpty() && be.items().getStackInSlot(Fabricating.MATERIAL).getCount() == 5, "a side pipe fills MATERIAL");
         h.assertTrue(west.insertItem(Fabricating.MATERIAL, new ItemStack(Items.STICK), false).getCount() == 1, "and not with a stick");
         h.assertTrue(west.insertItem(Fabricating.ROLL, new ItemStack(ModItems.CATALYST_ITEMS.get(1).get()), false).isEmpty(), "a side pipe fills ROLL with a catalyst");

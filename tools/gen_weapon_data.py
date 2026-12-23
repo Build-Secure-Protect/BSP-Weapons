@@ -396,6 +396,12 @@ def recipes():
         ("blank_engram", {"type": "minecraft:crafting_shapeless",
                           "ingredients": [{"tag": "forge:ingots/iron"}] * 4 + [{"tag": "forge:dusts/redstone"}, {"tag": "forge:glass_panes"}],
                           "result": {"item": "bsp_weapons:blank_engram", "count": 1}}),
+        # D651, R1: the Blank Job Card on the crafting table; D656: a Job Card alone comes back blank
+        ("blank_job_card", {"type": "minecraft:crafting_shapeless",
+                            "ingredients": [{"item": "minecraft:paper"}, {"tag": "forge:dusts/redstone"}, {"tag": "forge:nuggets/iron"}],
+                            "result": {"item": "bsp_weapons:blank_job_card", "count": 1}}),
+        ("job_card_wipe", {"type": "minecraft:crafting_shapeless", "ingredients": [{"item": "bsp_weapons:job_card"}],
+                           "result": {"item": "bsp_weapons:blank_job_card", "count": 1}}),
         # D306: the Test Dummy and the Range Target on the crafting table
         ("test_dummy", shaped([" H ", "IAI", " R "], {"H": {"item": "minecraft:hay_block"}, "A": {"item": "minecraft:armor_stand"}, "I": {"tag": "forge:ingots/iron"}, "R": {"tag": "forge:dusts/redstone"}}, "bsp_weapons:test_dummy")),
         ("range_target", shaped([" I ", "ITI", " R "], {"T": {"item": "minecraft:target"}, "I": {"tag": "forge:ingots/iron"}, "R": {"tag": "forge:dusts/redstone"}}, "bsp_weapons:range_target")),
@@ -451,6 +457,8 @@ UNLOCKS = {
     "damping_ring_2": [{"items": ["bsp_weapons:faraday_warden"]}],
     "damping_ring_3": [{"items": ["bsp_weapons:faraday_warden"]}],
     "blank_engram": [{"tag": "forge:ingots/iron"}, {"tag": "forge:dusts/redstone"}],
+    "blank_job_card": [{"items": ["minecraft:paper"]}],
+    "job_card_wipe": [{"items": ["bsp_weapons:job_card"]}],
     "rocket_casing": [{"tag": "forge:ingots/steel"}],
     "blast_powder": [{"items": ["minecraft:gunpowder"]}],
 }

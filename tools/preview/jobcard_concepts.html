@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Cards, Three Ways</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* WP-16, D645 and D651 to D653: a job card names the Weapon Fabricator's job, so it makes it by itself for a pattern provider. Three ways to show it. */
+  :root {
+    --board: #0B0F14; --panel: #10151C; --slot: #0C0E12; --dim: #2A2F3A; --muted: #9AA3B5; --text: #E6EBF2;
+    --teal: #19D3B0; --violet: #B58CFF; --gold: #FFD23A; --red: #FF6B5C;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { background: var(--board); color: var(--text); font-family: var(--body); font-size: 14px; line-height: 1.5; margin: 0;
+    padding: 18px max(16px, env(safe-area-inset-left, 0px)) 40px; overflow-x: clip; }
+  header, .option, .points { max-width: 1280px; margin: 0 auto 16px; }
+  header { display: grid; gap: 6px; }
+  h1 { font-family: var(--pixel); font-weight: 400; font-size: 40px; line-height: 1; margin: 0; color: var(--gold); }
+  header p { margin: 0; color: var(--muted); max-width: 90ch; }
+  .option { background: var(--panel); border: 1px solid var(--dim); }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 14px 4px; flex-wrap: wrap; }
+  .head h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; line-height: 1; margin: 0; color: var(--violet); }
+  .head small { font-family: var(--pixel); font-size: 17px; color: var(--muted); }
+  .body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; padding: 8px 14px; }
+  @media (max-width: 980px) { .body { grid-template-columns: 1fr; } }
+  .screen canvas { width: 100%; height: auto; image-rendering: pixelated; border: 1px solid var(--dim); display: block; }
+  .side { display: grid; gap: 10px; grid-template-rows: auto minmax(0, 1fr); }
+  .cards { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; background: var(--slot); border: 1px solid var(--dim); padding: 8px 10px; }
+  .cards figure { margin: 0; display: grid; justify-items: center; gap: 2px; }
+  .cards canvas { width: 64px; height: 64px; image-rendering: pixelated; }
+  .cards figcaption { font-family: var(--pixel); font-size: 16px; color: var(--muted); }
+  .stage { position: relative; background: var(--slot); border: 1px solid var(--dim); aspect-ratio: 4 / 3; min-height: 240px; }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 8px; align-items: center; }
+  button { font-family: var(--pixel); font-size: 18px; line-height: 1; color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 8px 10px; min-height: 36px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+  .blurb { margin: 0; padding: 0 14px 14px; color: var(--muted); max-width: 110ch; }
+  .blurb b { color: var(--text); font-weight: 500; }
+  .points { background: var(--panel); border: 1px solid var(--dim); padding: 10px 14px 14px; }
+  .points h2 { font-family: var(--pixel); font-weight: 400; font-size: 28px; margin: 0 0 6px; color: var(--violet); }
+  .points ol { margin: 0; padding-left: 22px; display: grid; gap: 5px; color: var(--muted); }
+  .points li::marker { color: var(--gold); font-family: var(--pixel); }
+  @media (prefers-reduced-motion: reduce) { .stage { animation: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Job cards, three ways</h1>
+  <p>A job card names one of the Weapon Fabricator's jobs. With a written card in, the Fabricator makes that job by itself whenever its inputs arrive and OUT is empty, so an AE2 pattern provider can push ingots in and an import bus take the part out from below (D645, D651 to D653). Each way below is the Fabricator's real screen (300 × 232, the slots where the menu puts them) beside the machine built from its own block model. Press the keys under each to put a blank card in, WRITE it, have a pattern push three ingots, and watch it work.</p>
+</header>
+<main id="ways"></main>
+<section class="points">
+  <h2>What stays the same in all three</h2>
+  <ol>
+    <li>A Blank Job Card is crafted at the table from paper, a redstone dust and an iron nugget, and written at the Fabricator with the row chosen (D651); a written card can be written again.</li>
+    <li>The card goes in by hand only; no pipe, bus or hopper reaches it (D652). With no card, a player chooses a row and presses MAKE as today.</li>
+    <li>A catalyst in ROLL is spent and sets the roll, as at MAKE, so a pattern can carry one; with none the part is Normal (D653). A job that needs a Fabricator Engram still needs it in ROLL.</li>
+    <li>The product leaves from below, as pipes and import buses take it today (D646).</li>
+  </ol>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  var DATA = {"fab": [[0, 0, 0, 32, 1, 16, 1316894], [0, 1, 0, 32, 5, 4, 3028029], [0, 1, 4, 1, 5, 5, 1316894], [0, 1, 5, 32, 5, 7, 3028029], [0, 1, 7, 1, 5, 8, 1316894], [0, 1, 8, 32, 5, 10, 3028029], [0, 1, 10, 1, 5, 11, 1316894], [0, 1, 11, 32, 5, 13, 3028029], [0, 1, 13, 1, 5, 14, 1316894], [0, 1, 14, 32, 5, 15, 3028029], [0, 1, 15, 8, 5, 16, 3028029], [0, 5, 0, 32, 6, 1, 14266938], [0, 5, 1, 1, 6, 16, 14266938], [0, 6, 0, 5, 7, 12, 5923440], [0, 7, 0, 5, 16, 3, 3028029], [0, 7, 3, 5, 8, 12, 3028029], [0, 8, 3, 1, 14, 4, 1316894], [0, 8, 4, 1, 9, 9, 1316894], [0, 8, 9, 5, 15, 12, 3028029], [0, 9, 4, 1, 13, 5, 1692592], [0, 9, 5, 1, 10, 8, 1692592], [0, 9, 8, 1, 14, 9, 1316894], [0, 10, 5, 5, 12, 7, 3028029], [0, 10, 7, 1, 13, 8, 1692592], [0, 12, 5, 1, 13, 7, 1692592], [0, 13, 4, 1, 14, 8, 1316894], [0, 14, 3, 5, 16, 5, 3028029], [0, 14, 5, 5, 15, 9, 3028029], [0, 15, 5, 6, 16, 6, 14266938], [0, 15, 6, 1, 16, 11, 14266938], [0, 15, 11, 5, 16, 12, 3028029], [1, 1, 4, 31, 5, 5, 3028029], [1, 1, 7, 31, 5, 8, 3028029], [1, 1, 10, 31, 5, 11, 3028029], [1, 1, 13, 31, 5, 14, 3028029], [1, 5, 1, 31, 6, 15, 5923440], [1, 5, 15, 32, 6, 16, 14266938], [1, 7, 12, 4, 8, 13, 1316894], [1, 8, 3, 5, 14, 5, 3028029], [1, 8, 5, 5, 10, 9, 3028029], [1, 8, 12, 4, 12, 13, 14266938], [1, 10, 7, 5, 14, 9, 3028029], [1, 12, 5, 5, 14, 7, 3028029], [1, 12, 12, 4, 15, 13, 1316894], [1, 15, 6, 4, 16, 7, 1316894], [1, 15, 7, 4, 16, 9, 11898111], [1, 15, 9, 4, 16, 10, 1316894], [1, 15, 10, 6, 16, 11, 14266938], [4, 15, 6, 6, 16, 10, 14266938], [5, 6, 2, 6, 15, 3, 3028029], [5, 6, 13, 6, 15, 14, 3028029], [5, 14, 3, 6, 15, 13, 5923440], [5, 15, 2, 6, 16, 5, 14266938], [5, 15, 11, 6, 16, 14, 14266938], [6, 6, 3, 26, 7, 5, 1316894], [6, 6, 5, 7, 7, 13, 1316894], [7, 6, 5, 8, 7, 6, 1692592], [7, 6, 6, 26, 7, 8, 1316894], [7, 6, 8, 8, 7, 9, 1692592], [7, 6, 9, 26, 7, 11, 1316894], [7, 6, 11, 8, 7, 12, 1692592], [7, 6, 12, 26, 7, 13, 1316894], [8, 1, 15, 9, 5, 16, 1316894], [8, 6, 5, 10, 7, 6, 1316894], [8, 6, 8, 10, 7, 9, 1316894], [8, 6, 11, 10, 7, 12, 1316894], [9, 1, 15, 11, 5, 16, 3028029], [10, 6, 5, 11, 7, 6, 1692592], [10, 6, 8, 11, 7, 9, 1692592], [10, 6, 11, 11, 7, 12, 1692592], [11, 1, 15, 12, 5, 16, 1316894], [11, 6, 5, 13, 7, 6, 1316894], [11, 6, 8, 13, 7, 9, 1316894], [11, 6, 11, 13, 7, 12, 1316894], [12, 1, 15, 14, 5, 16, 3028029], [13, 6, 5, 14, 7, 6, 1692592], [13, 6, 8, 14, 7, 9, 1692592], [13, 6, 11, 14, 7, 12, 1692592], [14, 1, 15, 15, 5, 16, 1316894], [14, 6, 5, 16, 7, 6, 1316894], [14, 6, 8, 16, 7, 9, 1316894], [14, 6, 11, 16, 7, 12, 1316894], [15, 1, 15, 17, 5, 16, 3028029], [16, 6, 5, 17, 7, 6, 1692592], [16, 6, 8, 17, 7, 9, 1692592], [16, 6, 11, 17, 7, 12, 1692592], [17, 1, 15, 18, 5, 16, 1316894], [17, 6, 5, 19, 7, 6, 1316894], [17, 6, 8, 19, 7, 9, 1316894], [17, 6, 11, 19, 7, 12, 1316894], [18, 1, 15, 20, 5, 16, 3028029], [19, 6, 5, 20, 7, 6, 1692592], [19, 6, 8, 20, 7, 9, 1692592], [19, 6, 11, 20, 7, 12, 1692592], [20, 1, 15, 21, 5, 16, 1316894], [20, 6, 5, 22, 7, 6, 1316894], [20, 6, 8, 22, 7, 9, 1316894], [20, 6, 11, 22, 7, 12, 1316894], [21, 1, 15, 23, 5, 16, 3028029], [22, 6, 5, 23, 7, 6, 1692592], [22, 6, 8, 23, 7, 9, 1692592], [22, 6, 11, 23, 7, 12, 1692592], [23, 1, 15, 24, 5, 16, 1316894], [23, 6, 5, 26, 7, 6, 1316894], [23, 6, 8, 26, 7, 9, 1316894], [23, 6, 11, 26, 7, 12, 1316894], [24, 1, 15, 26, 5, 16, 3028029], [26, 1, 15, 27, 5, 16, 1316894], [26, 6, 2, 32, 10, 3, 3028029], [26, 6, 13, 32, 8, 14, 3028029], [26, 8, 13, 27, 15, 14, 3028029], [26, 10, 2, 27, 15, 3, 3028029], [26, 14, 3, 27, 15, 13, 5923440], [26, 15, 2, 27, 16, 14, 14266938], [27, 1, 15, 29, 5, 16, 3028029], [27, 6, 0, 32, 10, 2, 3028029], [27, 6, 3, 32, 10, 5, 3028029], [27, 6, 9, 32, 9, 13, 3028029], [27, 6, 14, 32, 8, 16, 3028029], [27, 9, 14, 29, 10, 15, 14266938], [27, 10, 0, 32, 11, 1, 14266938], [27, 10, 1, 28, 11, 5, 14266938], [28, 8, 13, 31, 9, 16, 5923440], [28, 9, 9, 31, 10, 10, 1316894], [28, 9, 10, 29, 10, 13, 1316894], [28, 10, 1, 31, 11, 4, 1316894], [28, 10, 4, 32, 11, 5, 14266938], [29, 1, 15, 30, 5, 16, 1316894], [29, 9, 10, 30, 10, 12, 1692592], [29, 9, 12, 31, 10, 13, 1316894], [30, 1, 15, 32, 5, 16, 3028029], [30, 9, 10, 31, 10, 12, 1316894], [30, 9, 14, 31, 10, 15, 16739164], [31, 1, 4, 32, 5, 5, 1316894], [31, 1, 7, 32, 5, 8, 1316894], [31, 1, 10, 32, 5, 11, 1316894], [31, 1, 13, 32, 5, 14, 1316894], [31, 5, 1, 32, 6, 15, 14266938], [31, 8, 14, 32, 11, 15, 14266938], [31, 10, 1, 32, 11, 4, 14266938], [31, 11, 14, 32, 12, 15, 16739164]], "bridge": [[5, 12, 2, 6, 14, 3, 3028029], [5, 12, 3, 6, 13, 4, 3028029], [5, 13, 3, 27, 14, 4, 14266938], [6, 13, 2, 27, 14, 3, 3028029], [26, 12, 2, 27, 13, 4, 3028029]], "head": [[23, 9, 2, 25, 10, 4, 1692592], [23, 10, 2, 25, 13, 4, 3028029], [23, 13, 2, 25, 14, 4, 14266938]]};
+  var C = { PANEL: '#10151C', SLOT: '#0C0E12', DIM: '#2A2F3A', MUTED: '#9AA3B5', TEXT: '#E6EBF2', TEAL: '#19D3B0', GOLD: '#FFD23A', VIOLET: '#B58CFF', RED: '#FF6B5C', AMBER: '#FFB020', FAINT: '#3A4150', EMPTY: '#1A1F27', CHOSEN: '#15202A',
+    METAL: '#7D97B0', GGOLD: '#D9B23A', GUN: '#2E343D', DARK: '#14181E', LIGHT: '#5A6270', GLASS: '#8AE8DC', LAPIS: '#2A4AC8', PAPER: '#E8DDBF', PAPER2: '#C9BC98', INK: '#5B4A2E' };
+  var ROWS = [['barrel', 'Focused Barrel'], ['barrel', 'Scatter Barrel'], ['barrel', 'Thermal Barrel'], ['barrel', 'Pulse Barrel'], ['cell', 'Energy Cell'], ['cell', 'Overcharge Cell'], ['cell', 'EMP Cell'], ['cell', 'Magazine'], ['grip', 'Standard Grip'], ['grip', 'Light Grip']];
+  var JOB = 0, JOB_SECONDS = 4, NEEDS = 3;
+
+  // ---- pixel pictures ------------------------------------------------------------------------------------------------------------
+  function glyph(g, kind, x, y, s, m) { // the screen's eight-pixel glyphs, as WeaponFabricatorScreen draws them
+    function r(xx, yy, w, h, c) { g.fillStyle = c; g.fillRect((x + xx) * s, (y + yy) * s, w * s, h * s); }
+    if (kind === 'barrel') { r(0, 3, 8, 2, m); r(0, 2, 1, 4, C.GGOLD); r(7, 3, 1, 2, C.TEAL); }
+    if (kind === 'cell') { r(1, 1, 6, 6, m); r(2, 3, 1, 2, C.TEAL); r(5, 3, 1, 2, C.TEAL); r(1, 0, 6, 1, C.GGOLD); }
+    if (kind === 'grip') { r(2, 0, 4, 2, m); r(2, 2, 3, 2, m); r(1, 4, 3, 2, m); r(0, 6, 3, 2, m); }
+    if (kind === 'ingot') { r(0, 3, 8, 3, '#C8CFD8'); r(1, 2, 6, 1, '#E6EBF2'); r(0, 5, 8, 1, '#8A93A0'); }
+    if (kind === 'catalyst') { r(2, 2, 4, 6, C.GLASS); r(3, 4, 2, 3, C.LAPIS); r(2, 0, 4, 2, C.GGOLD); }
+  }
+  // the card itself, sixteen pixels, three looks; written shows the job
+  function cardIcon(way, written) {
+    var c = document.createElement('canvas'); c.width = 16; c.height = 16; var g = c.getContext('2d');
+    function r(x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); }
+    if (way === 0) { // a keycard: gunmetal, gold contacts, a stripe that lights teal once written
+      r(1, 3, 14, 10, C.GUN); r(1, 3, 14, 1, C.LIGHT); r(1, 12, 14, 1, C.DARK); r(2, 5, 3, 3, C.GGOLD); r(2, 6, 3, 1, '#A88A2A');
+      r(1, 9, 14, 2, written ? C.TEAL : C.DARK);
+      if (written) { r(8, 5, 6, 1, C.METAL); r(7, 4, 1, 3, C.GGOLD); r(13, 5, 1, 1, C.TEAL); }
+    } else if (way === 1) { // a punch card: paper, a cut corner, holes punched for the job
+      r(1, 3, 14, 10, C.PAPER); r(1, 3, 2, 1, '#0000'); g.clearRect(1, 3, 2, 1); g.clearRect(1, 4, 1, 1); r(1, 12, 14, 1, C.PAPER2);
+      for (var i = 0; i < 6; i++) r(3 + i * 2, 5, 1, 6, '#D9CDAA');
+      if (written) [[3, 6], [5, 8], [7, 5], [9, 9], [11, 7], [13, 6], [5, 10], [11, 10]].forEach(function (h) { r(h[0], h[1], 1, 1, C.INK); });
+      r(10, 11, 4, 1, written ? C.INK : C.PAPER2);
+    } else { // a job chip: a gold-framed cartridge with a violet crystal that glows once written
+      r(3, 2, 10, 12, C.GGOLD); r(4, 3, 8, 10, C.DARK); r(5, 4, 6, 6, written ? C.VIOLET : '#3A3050'); r(6, 5, 2, 2, written ? '#E8DCFF' : '#4A4060');
+      r(4, 11, 1, 2, C.GGOLD); r(6, 11, 1, 2, C.GGOLD); r(8, 11, 1, 2, C.GGOLD); r(10, 11, 1, 2, C.GGOLD); r(3, 14, 10, 1, '#A88A2A');
+    }
+    return c;
+  }
+
+  var WAYS = [
+    { name: 'A · The keycard reader', sub: 'a CARD slot and WRITE in the corner by the inventory; the card in the console',
+      blurb: '<b>The card</b> is a gunmetal keycard with gold contacts; written, its stripe lights teal and it carries the job\'s mark. <b>On the screen</b> the CARD slot and WRITE sit in the empty corner left of the inventory, the card\'s job named under them, and the row list shows that row framed teal with a lock. <b>On the machine</b> the card stands in a slot on the console\'s front, and the job lamp beside it glows teal while it waits for inputs, gold while it works.' },
+    { name: 'B · The punch card at MAKE', sub: 'the card beside MAKE, which reads WRITE or AUTO',
+      blurb: '<b>The card</b> is a paper punch card; written, its holes are punched for the job. <b>On the screen</b> the CARD slot sits right after MAKE, and MAKE itself changes: WRITE with a blank card in, AUTO (lit while it runs) with a written one, MAKE with none. <b>On the machine</b> the card stands upright in a reader on top of the console, its holes showing.' },
+    { name: 'C · The job chip', sub: 'a card bar across the top of the list; the chip in the tower\'s side',
+      blurb: '<b>The card</b> is a gold-framed cartridge whose violet crystal glows once written. <b>On the screen</b> a bar across the top of the list holds the CARD slot, the card\'s job and WRITE; the list below loses one row and greys out while a card is in. <b>On the machine</b> the chip sits in a socket on the tower\'s side, and a faint violet ghost of the job\'s part hangs over the bed while it waits.' }
+  ];
+
+  // ---- one way ---------------------------------------------------------------------------------------------------------------------
+  function Way(i) {
+    var self = this; this.i = i; this.def = WAYS[i];
+    var sec = document.createElement('section'); sec.className = 'option';
+    sec.innerHTML = '<div class="head"><h2></h2><small></small></div><div class="body"><div class="screen"><canvas width="900" height="696"></canvas></div><div class="side"><div class="cards"></div><div class="stage"><canvas></canvas></div></div></div><div class="controls"></div><p class="blurb"></p>';
+    sec.querySelector('h2').textContent = this.def.name; sec.querySelector('small').textContent = this.def.sub; sec.querySelector('.blurb').innerHTML = this.def.blurb;
+    document.getElementById('ways').appendChild(sec);
+    this.canvas = sec.querySelector('.screen canvas');
+    var cards = sec.querySelector('.cards');
+    [['blank', false], ['written', true]].forEach(function (p) {
+      var f = document.createElement('figure'), cv = document.createElement('canvas'); cv.width = 16; cv.height = 16;
+      cv.getContext('2d').drawImage(cardIcon(i, p[1]), 0, 0); f.appendChild(cv);
+      var cap = document.createElement('figcaption'); cap.textContent = p[1] ? 'Job Card: Focused Barrel' : 'Blank Job Card'; f.appendChild(cap); cards.appendChild(f);
+    });
+    var ctr = sec.querySelector('.controls');
+    [['Blank card in', function () { self.card = 'blank'; self.flash = ''; }], ['WRITE', function () { self.write(); }], ['Pattern pushes 3 ingots', function () { self.push(); }],
+     ['Card out', function () { self.card = null; }], ['Reset', function () { self.reset(); }]].forEach(function (b) {
+      var k = document.createElement('button'); k.type = 'button'; k.textContent = b[0]; k.addEventListener('click', b[1]); ctr.appendChild(k);
+    });
+    this.reset();
+    this.stage(sec.querySelector('.stage canvas'));
+  }
+  Way.prototype.reset = function () { this.card = null; this.ingots = 0; this.work = -1; this.out = 0; this.outAt = -1; this.made = 0; this.flash = ''; };
+  Way.prototype.write = function () { if (this.card === 'blank' || this.card === 'written') { this.card = 'written'; this.flash = 'written'; } };
+  Way.prototype.push = function () { if (this.ingots < 64) this.ingots += NEEDS; };
+  Way.prototype.tick = function (t) {
+    if (this.card === 'written' && this.work < 0 && this.ingots >= NEEDS && this.out === 0) { this.ingots -= NEEDS; this.work = t; }
+    if (this.work >= 0 && t - this.work >= JOB_SECONDS) { this.work = -1; this.out = 1; this.outAt = t; }
+    if (this.out && t - this.outAt > 1.2) { this.out = 0; this.made++; } // an import bus below takes it
+  };
+  Way.prototype.status = function (t) {
+    if (this.work >= 0) return ['Making Focused Barrel: ' + Math.max(1, Math.ceil(JOB_SECONDS - (t - this.work))) + ' s left.', C.MUTED];
+    if (this.card === 'blank') return ['WRITE: this card makes Focused Barrel.', C.MUTED];
+    if (this.card === 'written') return this.ingots >= NEEDS ? ['AUTO: starting Focused Barrel.', C.TEAL] : ['AUTO: Focused Barrel when 3 ingots are in.', C.TEAL];
+    return ['MAKE: 800 FE, 4 s.', C.MUTED];
+  };
+
+  Way.prototype.draw = function (t) {
+    var g = this.canvas.getContext('2d'), S = 3, way = this.i, self = this;
+    function fill(x, y, w, h, c) { g.fillStyle = c; g.fillRect(x * S, y * S, w * S, h * S); }
+    function frame(x, y, w, h, c) { fill(x, y, w, 1, c); fill(x, y + h - 1, w, 1, c); fill(x, y, 1, h, c); fill(x + w - 1, y, 1, h, c); }
+    function text(s, x, y, c) { g.fillStyle = c; g.font = (10 * S) + 'px VT323'; g.textBaseline = 'top'; g.fillText(s, x * S, (y - 1) * S); }
+    function slot(x, y, filled, label, ring) { fill(x, y, 18, 18, C.SLOT); frame(x, y, 18, 18, ring || (filled ? C.DIM : C.EMPTY)); if (label) text(label, x, y + 19, filled ? C.MUTED : C.FAINT); }
+    function key(x, y, w, label, lit) { fill(x, y, w, 14, C.SLOT); frame(x, y, w, 14, lit ? C.TEAL : C.FAINT); g.font = (10 * S) + 'px VT323'; var tw = g.measureText(label).width / S; text(label, x + (w - tw) / 2, y + 3, lit ? C.TEAL : C.FAINT); }
+    function icon(img, x, y) { g.imageSmoothingEnabled = false; g.drawImage(img, (x + 1) * S, (y + 1) * S, 16 * S, 16 * S); }
+    function itemGlyph(kind, x, y, count) { glyph(g, kind, x + 5, y + 5, S, C.METAL); if (count > 1) text(String(count), x + 11, y + 10, C.TEXT); }
+    var busy = this.work >= 0, carded = !!this.card, written = this.card === 'written', blank = this.card === 'blank';
+    var CARD = cardIcon(way, written);
+    fill(0, 0, 300, 232, C.PANEL); frame(0, 0, 300, 232, C.DIM);
+    text('WEAPON FABRICATOR', 6, 6, C.GOLD); fill(6, 20, 288, 1, C.DIM);
+    ['PARTS', 'CHIPS', 'ENGRAM', 'MORE'].forEach(function (n, k) { var tx = 133 + k * 41, on = k === 0; if (on) fill(tx, 5, 40, 12, C.SLOT); frame(tx, 5, 40, 12, on ? C.TEAL : C.DIM); text(n, tx + 2, 7, on ? C.TEAL : C.FAINT); });
+    // the list: C gives its top to the card bar
+    var listTop = 24, rowTop = 29, rows = 10;
+    fill(6, 24, 124, 122, C.SLOT); frame(6, 24, 124, 122, C.DIM);
+    if (way === 2) {
+      fill(7, 25, 122, 21, carded ? '#171327' : C.SLOT); fill(7, 46, 122, 1, C.DIM);
+      slot(9, 26, carded, null, carded ? C.VIOLET : null); if (carded) icon(CARD, 9, 26);
+      text(written ? 'Focused Barrel' : blank ? 'blank card' : 'no card', 31, 28, written ? C.VIOLET : C.FAINT);
+      text(written ? (busy ? 'AUTO, making' : 'AUTO') : 'CARD', 31, 37, written ? C.TEAL : C.FAINT);
+      key(90, 29, 36, 'WRITE', blank || written);
+      rowTop = 50; rows = 8;
+    }
+    var locked = written;
+    for (var r = 0; r < rows; r++) {
+      var rx = 10, ry = rowTop + r * 11, on = r === JOB;
+      if (on) { fill(rx - 2, ry - 1, 114, 11, C.CHOSEN); frame(rx - 2, ry - 1, 114, 11, way === 2 && locked ? C.VIOLET : C.TEAL); }
+      glyph(g, ROWS[r][0], rx, ry, S, way === 2 && locked && !on ? '#45505F' : C.METAL);
+      text(ROWS[r][1], rx + 11, ry, on ? C.TEXT : way === 2 && locked ? C.FAINT : C.MUTED);
+      if (on && locked && way === 0) { fill(rx + 102, ry + 2, 5, 4, C.TEAL); frame(rx + 103, ry, 3, 3, C.TEAL); } // the lock
+    }
+    fill(126, 26, 2, 118, C.DIM);
+    // the job, its needs, the slots
+    text('Focused Barrel', 134, 24, C.TEXT);
+    text('needs', 134, 38, C.MUTED);
+    fill(166, 37, 12, 12, C.SLOT); frame(166, 37, 12, 12, C.FAINT); glyph(g, 'ingot', 168, 39, S, C.METAL); text('×3', 180, 39, C.MUTED); text('any ingot', 202, 39, C.FAINT);
+    fill(166, 50, 12, 12, C.SLOT); frame(166, 50, 12, 12, C.FAINT); glyph(g, 'catalyst', 168, 52, S, C.METAL); text('×1', 180, 52, C.MUTED); text('optional, roll', 202, 52, C.FAINT);
+    var labels = ['MATERIAL', 'ROLL', 'EXTRA', 'OUT'], xs = [134, 182, 230, 278];
+    xs.forEach(function (x, k) {
+      var filled = (k === 0 && self.ingots > 0) || (k === 3 && self.out > 0);
+      slot(x, 70, filled, labels[k]);
+      if (k === 0 && self.ingots > 0) itemGlyph('ingot', x, 70, self.ingots);
+      if (k === 3 && self.out > 0) itemGlyph('barrel', x, 70, 1);
+      if (k === 3 && !filled) { g.globalAlpha = 0.35; glyph(g, 'barrel', x + 5, 75, S, C.METAL); g.globalAlpha = 1; }
+    });
+    // the progress bar and the gauge
+    var p = busy ? Math.min(1, (t - this.work) / JOB_SECONDS) : 0;
+    fill(252, 100, 44, 14, C.SLOT); frame(252, 100, 44, 14, busy ? C.TEAL : C.DIM); if (p > 0) fill(253, 101, Math.round(42 * p), 12, 'rgba(25,211,176,0.56)');
+    if (busy) text(Math.round(p * 100) + '%', 266, 103, C.TEXT);
+    fill(290, 24, 8, 40, C.SLOT); frame(290, 24, 8, 40, C.DIM); fill(291, 41, 6, 22, C.GOLD); for (var yy = 32; yy < 63; yy += 8) fill(291, yy, 6, 1, C.SLOT); text('FE', 289, 66, C.GOLD);
+    // MAKE, and where each way puts the card
+    var st = this.status(t);
+    if (way === 1) {
+      key(134, 100, 40, written ? 'AUTO' : blank ? 'WRITE' : 'MAKE', written ? true : blank ? true : false);
+      slot(178, 98, carded, null, written ? C.TEAL : null); if (carded) icon(CARD, 178, 98);
+      text('CARD', 198, 103, carded ? C.MUTED : C.FAINT);
+      text('800 FE · 4 s', 134, 116, C.MUTED);
+    } else {
+      key(134, 100, 40, 'MAKE', !carded);
+      text('800 FE · 4 s', 180, 103, C.MUTED);
+    }
+    text(st[0], 134, 126, st[1]);
+    if (written) text(way === 1 ? 'MAKE is the card\'s now.' : 'The card names the job.', 134, 136, C.FAINT);
+    // way A: the CARD slot, WRITE and the card's job in the corner left of the inventory
+    if (way === 0) {
+      text('CARD', 8, 150, carded ? C.MUTED : C.FAINT);
+      slot(24, 160, carded, null, written ? C.TEAL : null); if (carded) icon(CARD, 24, 160);
+      key(8, 184, 52, 'WRITE', blank || written);
+      text(written ? 'AUTO' : '', 8, 202, C.TEAL); text(written ? 'Focused' : '', 8, 211, C.MUTED); text(written ? 'Barrel' : '', 8, 220, C.MUTED);
+    }
+    // the inventory
+    for (var row = 0; row < 3; row++) for (var col = 0; col < 9; col++) { var ix = 69 + col * 18, iy = 150 + row * 18; fill(ix, iy, 18, 18, C.SLOT); frame(ix, iy, 18, 18, C.EMPTY); }
+    for (col = 0; col < 9; col++) { ix = 69 + col * 18; fill(ix, 208, 18, 18, C.SLOT); frame(ix, 208, 18, 18, C.EMPTY); }
+    if (!carded) icon(cardIcon(way, false), 69, 208);
+    itemGlyph('ingot', 87, 208, 61); itemGlyph('catalyst', 105, 208, 4);
+    if (this.made) { itemGlyph('barrel', 69, 150, Math.min(this.made, 16)); text('from the bus', 87, 155, C.FAINT); }
+  };
+
+  // ---- the machine --------------------------------------------------------------------------------------------------------------
+  Way.prototype.stage = function (canvas) {
+    var T = THREE, self = this, way = this.i;
+    var renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true }); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    var scene = new T.Scene(); scene.background = new T.Color('#0C0E12');
+    var cam = new T.PerspectiveCamera(32, 4 / 3, 1, 400);
+    scene.add(new T.HemisphereLight(0xdfe8ff, 0x1a1f27, 0.75)); var sun = new T.DirectionalLight(0xffffff, 0.7); sun.position.set(-30, 50, 40); scene.add(sun);
+    var root = new T.Group(); scene.add(root);
+    var mats = {};
+    function mat(c, glow) { var k = c + (glow ? 'g' : ''); if (!mats[k]) mats[k] = glow ? new T.MeshBasicMaterial({ color: c }) : new T.MeshLambertMaterial({ color: c }); return mats[k]; }
+    function box(b, parent, glow) { var m = new T.Mesh(new T.BoxGeometry(b[3] - b[0], b[4] - b[1], b[5] - b[2]), mat(b[6], glow || b[6] === 0x19D3B0 || b[6] === 0xB58CFF)); m.position.set((b[0] + b[3]) / 2 - 16, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2 - 8); (parent || root).add(m); return m; }
+    DATA.fab.forEach(function (b) { box(b); });
+    var bridge = new T.Group(); root.add(bridge); DATA.bridge.forEach(function (b) { box(b, bridge); });
+    var head = new T.Group(); bridge.add(head); DATA.head.forEach(function (b) { box(b, head); });
+    // the floor
+    var floor = new T.Mesh(new T.PlaneGeometry(90, 70), new T.MeshLambertMaterial({ color: 0x151a21 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.01; root.add(floor);
+    // the card, where this way puts it
+    var cardTex = new T.CanvasTexture(cardIcon(way, true)); cardTex.magFilter = T.NearestFilter; cardTex.minFilter = T.NearestFilter;
+    var blankTex = new T.CanvasTexture(cardIcon(way, false)); blankTex.magFilter = T.NearestFilter; blankTex.minFilter = T.NearestFilter;
+    var cardMat = new T.MeshBasicMaterial({ map: cardTex, transparent: true, side: T.DoubleSide });
+    var card = new T.Mesh(new T.PlaneGeometry(4, 4), cardMat); root.add(card);
+    var lamp = null, ghost = null;
+    if (way === 0) { // a slot in the console's front face, the card standing out of it
+      box([27.5, 7.2, 15.6, 30.5, 7.8, 16.05, 0x14181E], root); card.position.set(29 - 16, 8.6, 16.2 - 8); card.scale.set(0.8, 0.8, 1);
+      lamp = box([26.7, 8.6, 14.6, 27.3, 9.4, 15.3, 0x3A4150], root);
+    } else if (way === 1) { // a reader on top of the console, the card upright in it
+      box([27.6, 10, 9.6, 30.4, 11, 11, 0x2E343D], root); box([27.8, 11, 10.1, 30.2, 11.2, 10.5, 0x14181E], root);
+      card.position.set(29 - 16, 12.8, 10.3 - 8); card.scale.set(0.75, 0.75, 1);
+      lamp = box([30.6, 10.1, 10.0, 31.0, 10.6, 10.6, 0x3A4150], root);
+    } else { // a socket in the tower's side, the chip in it; a ghost of the part over the bed
+      box([-0.6, 9, 6.5, 0, 13, 10.5, 0xD9B23A], root); box([-0.7, 9.6, 7.1, -0.5, 12.4, 9.9, 0x14181E], root);
+      card.position.set(-0.75 - 16, 11, 8.5 - 8); card.rotation.y = -Math.PI / 2; card.scale.set(0.7, 0.7, 1);
+      ghost = new T.Mesh(new T.BoxGeometry(8, 1, 1), new T.MeshBasicMaterial({ color: 0xB58CFF, transparent: true, opacity: 0.25 })); ghost.position.set(0, 9, 0); root.add(ghost);
+    }
+    // the part being printed on the bed
+    var part = new T.Group(); root.add(part); part.position.set(0, 7.1, 0.5);
+    var partBody = new T.Mesh(new T.BoxGeometry(8, 1, 1), new T.MeshLambertMaterial({ color: 0x7D97B0 })); part.add(partBody);
+    var partTip = new T.Mesh(new T.BoxGeometry(1, 1.4, 1.4), new T.MeshLambertMaterial({ color: 0xD9B23A })); partTip.position.x = -4; part.add(partTip);
+    var ingots = new T.Group(); root.add(ingots); // ingots in the hopper on the tower
+    for (var n = 0; n < 3; n++) { var ig = new T.Mesh(new T.BoxGeometry(2, 0.6, 1), new T.MeshLambertMaterial({ color: 0xC8CFD8 })); ig.position.set(2 - 16, 16.3 + n * 0.6, 8.5 - 8 + (n - 1) * 0.3); ingots.add(ig); }
+    function resize() { var w = canvas.clientWidth || 400, h = canvas.clientHeight || 300; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+    var ro = new ResizeObserver(resize); ro.observe(canvas); resize();
+    var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.render3d = function (t) {
+      var a = still ? 0.5 : Math.sin(t * 0.22) * 0.95; // swings from the tower's side to the console's
+      cam.position.set(Math.sin(a) * 58, 30, Math.cos(a) * 58); cam.lookAt(0, 6, 0);
+      card.visible = !!self.card; cardMat.map = self.card === 'written' ? cardTex : blankTex;
+      var busy = self.work >= 0, p = busy ? Math.min(1, (t - self.work) / JOB_SECONDS) : 0;
+      if (lamp) lamp.material = mat(busy ? 0xFFD23A : self.card === 'written' ? 0x19D3B0 : 0x3A4150, busy || self.card === 'written');
+      if (ghost) { ghost.visible = self.card === 'written' && !busy && !self.out; ghost.material.opacity = 0.18 + 0.12 * Math.sin(t * 3); }
+      ingots.visible = self.ingots >= NEEDS;
+      // the bridge runs over the bed while it prints, the head back and forth along it
+      var bz = busy ? Math.sin(p * Math.PI * 6) * 4 + 4 : 0, hx = busy ? Math.sin(p * Math.PI * 18) * 8 - 8 : 0;
+      bridge.position.z = bz; head.position.x = hx;
+      part.visible = busy || self.out > 0; part.scale.set(busy ? Math.max(0.05, p) : 1, 1, 1);
+      renderer.render(scene, cam);
+    };
+  };
+
+  var ways = [0, 1, 2].map(function (i) { return new Way(i); });
+  var t0 = performance.now();
+  function frame(now) {
+    var t = (now - t0) / 1000;
+    ways.forEach(function (w) { w.tick(t); w.draw(t); w.render3d(t); });
+    requestAnimationFrame(frame);
+  }
+  document.fonts && document.fonts.ready ? document.fonts.ready.then(function () { requestAnimationFrame(frame); }) : requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
