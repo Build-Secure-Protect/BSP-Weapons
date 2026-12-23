@@ -1682,3 +1682,24 @@ Each fails with its rule taken out. Untested headless: the drawing itself (card,
 - [ ] The lamp on the reader's front, seen from two to eight blocks ahead: teal while it waits, gold while a part is made, red with the charge run out. Take the card out: the reader is empty and dark.
 - [ ] Walk away until the machine is out of view and back: the card and the lamp are there, with no dip and no click.
 - [ ] While a finished part flies to the tray it does not pass through the card.
+
+## 2026-12-23: Applied Energistics 2 (WP-16d, unreleased)
+
+`./gradlew runGameTestServer -PwithAe2` loads AE2 15.4.11 (from modmaven.dev, once) and the GuideME it needs, which is taken from `libs/guideme-20.1.15.jar`: copy it there from the pack's mods folder; the build says so if it is missing.
+
+Headless: 384 required GameTests in all, with AE2 and without. Those of the `ae2` batch look at AE2 only with the flag:
+- a powered pattern provider on a Fabricator with a card in feeds it, a Heavy Slug's Tetrium first, and what comes out is the very item the pattern names; a rolled part is another item to AE2;
+- a burst on one drive of two: it is off, its items gone from the network, the other's still there, and back by themselves as a machine's stop ends;
+- an import bus takes nothing while stopped and takes again afterwards, untouched, nothing lost; a bare cable is no device;
+- a stopped provider pushes nothing and pushes again after; an energy cell and a controller lose a tenth;
+- a charger, which never asks AE2 whether it has power, does nothing while stopped and works again after; a crafting CPU of two blocks is one device and stops whole;
+- seventy-five drives in a burst do not keep it from a Fabricator behind them.
+
+Each fails with its rule taken out. Not stopped, by how AE2 is made: an ME Chest's own screen, a quantum bridge's link, an ME Interface as another network's storage bus sees it. Untested headless: a terminal's screen as it goes off, an ME tunnel, a Faraday Warden or a protected region over an AE2 block, a crafting job under way through a burst, a network with a controller, addons' blocks, and the AE2 15.4.12 of the pack instance.
+
+- [ ] Fire an Arc Disruptor at a base's drives with a terminal open out of reach: the items of the drives in reach vanish from it and come back after ten seconds; the lights of the drives go out and on.
+- [ ] A burst on the terminal: it closes or shows offline, and works again after. On the controller: the rest of the network goes on.
+- [ ] A crafting job under way when its provider or its crafting CPU is hit: it stands still, then goes on; nothing is lost.
+- [ ] An ME P2P tunnel with a burst on one end: what is behind it goes dark, and is back after the stop with nothing touched.
+- [ ] A Faraday Warden beside the drives: they are back sooner and the Warden is a charge down.
+- [ ] Autocraft a barrel at a Fabricator with its card in, without a catalyst in the pattern: it completes. With one it may wait for ever, since the roll makes another item.

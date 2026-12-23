@@ -78,6 +78,12 @@ repositories {
         url = 'https://modmaven.dev/'
         content { includeGroup 'mekanism' }
     }
+    // Applied Energistics 2 (the same Maven mirrors it).
+    maven {
+        name = 'AE2'
+        url = 'https://modmaven.dev/'
+        content { includeGroup 'appeng' }
+    }
     // JEI's api (the same Maven mirrors it).
     maven {
         name = 'JEI'
@@ -99,6 +105,7 @@ repositories {
 mixin {
     add sourceSets.main, 'bsp_weapons.refmap.json'
     config 'bsp_weapons.mixins.json'
+    config 'bsp_weapons.ae2.mixins.json' // Applied Energistics 2's own node, and only where AE2 is loaded (D664)
 }
 
 dependencies {
@@ -136,6 +143,18 @@ dependencies {
         runtimeOnly fg.deobf("mekanism:Mekanism:${mekanism_version}")
     }
 
+    // Applied Energistics 2: optional, compile only (an EMP and its blocks, compat/Ae2). -PwithAe2 on a run loads it, with GuideME,
+    // which it cannot start without: the pack's own jar, copied to libs/ (never shipped, never committed).
+    compileOnly(fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")) { transitive = false }
+    if (project.hasProperty('withAe2')) {
+        runtimeOnly(fg.deobf("appeng:appliedenergistics2-forge:${ae2_version}")) { transitive = false }
+        if (file("libs/guideme-${guideme_version}.jar").exists()) {
+            runtimeOnly fg.deobf("blank:guideme:${guideme_version}")
+        } else {
+            logger.warn("-PwithAe2: libs/guideme-${guideme_version}.jar is missing, so AE2 will not start: copy it there from the pack's mods folder")
+        }
+    }
+
     // Curios: optional, compile only (the Grounding Charm's slot, compat/Curios). -PwithCurios on a run loads it.
     compileOnly fg.deobf("curse.maven:${curios_curse}")
     if (project.hasProperty('withCurios')) {
@@ -165,6 +184,7 @@ tasks.named('processResources', ProcessResources).configure {
             mekanism_version_range: mekanism_version_range,
             jei_version_range: jei_version_range,
             curios_version_range: curios_version_range,
+            ae2_version_range: ae2_version_range,
     ]
     inputs.properties replaceProperties
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
@@ -182,7 +202,7 @@ tasks.named('jar', Jar).configure {
                 'Implementation-Version'  : project.jar.archiveVersion,
                 'Implementation-Vendor'   : mod_authors,
                 'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
-                'MixinConfigs'            : 'bsp_weapons.mixins.json',
+                'MixinConfigs'            : 'bsp_weapons.mixins.json,bsp_weapons.ae2.mixins.json',
         ])
     }
     finalizedBy 'reobfJar'

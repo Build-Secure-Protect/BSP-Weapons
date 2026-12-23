@@ -2,6 +2,7 @@ package com.mrgregles.bsp_weapons.machine;
 
 import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.WeaponsConfig;
+import com.mrgregles.bsp_weapons.compat.Ae2;
 import com.mrgregles.bsp_weapons.compat.Mekanism;
 import com.mrgregles.bsp_weapons.compat.RegionGuard;
 import com.mrgregles.bsp_weapons.enhancer.MachineEnergy;
@@ -58,6 +59,8 @@ public final class EmpMachines {
     public static final TagKey<Block> CABLES = TagKey.create(Registries.BLOCK, new ResourceLocation(BspWeapons.MODID, "cables"));
     /** The most machines one burst acts on. */
     public static final int MAX_BLOCKS = 64;
+    /** The most Applied Energistics 2 devices one burst turns off, on top of its machines, so a wall of them hides no generator (D488's reason). */
+    public static final int MAX_AE2 = 64;
     /** The most cables one burst stops, on top of its machines (D488). */
     public static final int MAX_CABLES = 256;
 
@@ -87,13 +90,13 @@ public final class EmpMachines {
         return found;
     }
 
-    /** Whether the block is a machine an EMP acts on: one that holds energy or is one of this mod's machines, and is no cable, no Warden, no Range Target and no machine's second block. */
+    /** Whether the block is a machine an EMP acts on: one that holds energy, is one of this mod's machines or is a device on an Applied Energistics 2 network (D649), and is no cable, no Warden, no Range Target and no machine's second block. */
     public static boolean isMachine(BlockEntity be) {
         BlockState state = be.getBlockState();
         if (state.is(PROOF) || be instanceof FaradayWardenBlockEntity || be instanceof MachinePartBlockEntity) return false; // a machine's second block holds nothing: its main block is the machine
         if (be instanceof com.mrgregles.bsp_weapons.target.RangeTargetBlockEntity) return false; // it holds no energy and does no work a stop would halt (D510)
         if (isCable(be)) return false;
-        return ours(state) || Mekanism.holdsEnergy(be) || !stores(be).isEmpty();
+        return ours(state) || Mekanism.holdsEnergy(be) || !stores(be).isEmpty() || Ae2.isDevice(be);
     }
 
     /** Whether the block is an energy cable an EMP stops but never drains (D484, D485): a Mekanism Universal Cable, or a block in the tag that offers energy. */
@@ -117,6 +120,7 @@ public final class EmpMachines {
         double mek = Mekanism.drain(be, share);
         if (mek > 0) any = true;
         if (mek >= 0) return any; // Mekanism's own: its Forge side would give nothing more
+        if (Ae2.drain(be, share) > 0) any = true; // AE power, which its Forge side never gives
         Set<IEnergyStorage> stores = stores(be);
         long holds = 0;
         for (IEnergyStorage s : stores) holds = Math.max(holds, s.getEnergyStored()); // the sides of one block mostly show one store
@@ -169,12 +173,14 @@ public final class EmpMachines {
             }
         }
         near.sort(Comparator.comparingDouble(be -> distance(at, be.getBlockPos())));
-        int acted = 0, tried = 0, cables = 0, cablesTried = 0;
+        int acted = 0, tried = 0, cables = 0, cablesTried = 0, devices = 0, devicesTried = 0;
+        Set<Object> wholes = java.util.Collections.newSetFromMap(new IdentityHashMap<>()); // crafting CPUs already stopped by one of their blocks
         Set<FaradayWardenBlockEntity> answered = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
         Shared shared = new Shared();
         for (BlockEntity be : near) {
             boolean machinesDone = acted >= MAX_BLOCKS || tried >= MAX_BLOCKS * 4, cablesDone = cables >= MAX_CABLES || cablesTried >= MAX_CABLES * 4;
-            if (machinesDone && cablesDone) break;
+            boolean devicesDone = devices >= MAX_AE2 || devicesTried >= MAX_AE2 * 4;
+            if (machinesDone && cablesDone && (devicesDone || !Ae2.isLoaded())) break;
             if (cableKind(be)) { // on top of the machines, never drained (D484, D487); a block of a cable's kind is never a machine
                 if (cablesDone || !isCable(be)) continue;
                 cablesTried++;
@@ -185,15 +191,22 @@ public final class EmpMachines {
                 EmpStops.stop(level, pos, warden != null && warden.stopTicks() < ticks ? warden.stopTicks() : ticks); // a Warden shortens it and is paid nothing for it (D489)
                 continue;
             }
-            if (machinesDone || !isMachine(be)) continue;
-            tried++;
+            boolean device = Ae2.isDevice(be) && stores(be).isEmpty(); // AE2's own allowance; what also takes Forge energy is a machine like any other
+            if (device ? devicesDone : machinesDone) continue;
+            if (!isMachine(be)) continue;
+            Object whole = Ae2.whole(be);
+            if (whole != null && wholes.contains(whole)) continue;
+            if (device) devicesTried++; else tried++;
             BlockPos pos = be.getBlockPos();
             if (!allowed(level, pos, shooter)) continue; // a machine the shooter may not touch uses up nothing of the burst
-            acted++;
+            if (device) devices++; else acted++;
+            if (whole != null) wholes.add(whole);
             FaradayWardenBlockEntity warden = wardens.isEmpty() ? null : Warding.answering(wardens, pos);
             if (warden != null && warden.stopTicks() >= ticks) warden = null; // it would shorten nothing here: it does not answer, and pays nothing
             if (warden != null) answered.add(warden);
-            EmpStops.stop(level, pos, warden == null ? ticks : warden.stopTicks());
+            int stop = warden == null ? ticks : warden.stopTicks();
+            EmpStops.stop(level, pos, stop);
+            Ae2.stop(be, stop); // its devices work in their network's ticks, not the block's
             BlockState state = be.getBlockState();
             boolean battery = state.is(BATTERIES);
             // the blocks of one multiblock battery show one store: it loses its tenth once a burst, not once a block (D407)

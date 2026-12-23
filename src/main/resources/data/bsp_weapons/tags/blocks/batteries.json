@@ -170,6 +170,10 @@
       "required": false
     },
     {
+      "id": "ae2:controller",
+      "required": false
+    },
+    {
       "id": "megacells:mega_energy_cell",
       "required": false
     },
