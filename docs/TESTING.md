@@ -1768,3 +1768,15 @@ How it is drawn and how it sounds run in no headless test. To try in a client:
 - [ ] Two pools side by side meet without flickering. Set a block in one: the plasma there goes and the rest stays.
 - [ ] The same on Fast, Fancy and Fabulous graphics, by day on snow and under water's surface.
 - [ ] The Arc Grenade in a slot, in the hand and thrown looks as it did.
+
+## 2026-12-27: the Plasma Grenade's texts, JEI page and loot, and the rocket's whistle (WP-17e, unreleased)
+
+Headless: 426 required GameTests in all. In the `grenade_text` batch: the Plasma Grenade's tooltip tells how it is thrown, its fuse and reach, the damage of its own Damage level (6 plain, 6.3 at level 1, 9 at level 10), its pool's eight seconds and its wait, each figure read from the grenade's own. In the `engram_loot` batch: the Plasma Grenade Engram is in both loot rules, 1 in the rare chests and 0 in the ordinary ones, and of 3,000 engrams from the rare chests about as many are the Plasma Grenade's as the Arc Grenade's. In the `job_card` batch: the JEI pages of the Weapon Fabricator and the cards tell of the cell to leave out of a pattern, of the one that leaves from below and of Damage, and the Plasma Grenade's page of its figures. In the `test_ground` batch: a block of the test world's gravel that is half way through the shelter's roof as it goes up stays out of a test's area too. Each fails with its rule taken out. That JEI shows the Plasma Grenade's page at all is seen only in a client. `tools/gen_sounds.py` refuses a sound file it names itself that has more than one channel, since the game does not quieten one with distance.
+
+How the texts look and how the whistle sounds run in no headless test. To try in a client:
+- [ ] Hover a plain Plasma Grenade: "Hold to wind up, let go to throw", "Bursts 3 s after it leaves the hand, reaching 4 blocks", "6 damage at its centre, then a pool that burns for 8 s", and "20 s before you can throw another" in a darker grey. One made from a cell with Damage V reads 7.5 damage, with its level in blue under it.
+- [ ] The Arc Grenade's tooltip reads as it did.
+- [ ] In JEI, press the information key on the Plasma Grenade and on its Engram: one page tells both, and its text fits. The Weapon Fabricator's and the job cards' pages tell of plasma jobs.
+- [ ] Autocraft Plasma Grenades from an Applied Energistics 2 pattern of four Charged Magnatite and four grenades, the Engram and an unstamped, full Power Cell I put in by hand: the job completes, and the emptied cell can be piped out from below.
+- [ ] Open stronghold, bastion and end city chests: a Plasma Grenade Engram turns up once in a while, and never in a dungeon's or a village's.
+- [ ] Fire a Siege Launcher rocket past another player: its whistle comes from the rocket, rises in pitch, grows quieter as it flies away and is gone past about 32 blocks.

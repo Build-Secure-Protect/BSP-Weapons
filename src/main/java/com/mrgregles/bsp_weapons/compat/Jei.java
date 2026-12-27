@@ -105,6 +105,9 @@ public final class Jei implements IModPlugin {
         // the Arc Grenade and its Engram (WP-12)
         registration.addIngredientInfo(java.util.List.of(new net.minecraft.world.item.ItemStack(ModItems.ARC_GRENADE.get()), new net.minecraft.world.item.ItemStack(ModItems.ARC_GRENADE_ENGRAM.get())),
                 mezz.jei.api.constants.VanillaTypes.ITEM_STACK, info("arc_grenade"));
+        // the Plasma Grenade and its Engram (WP-17)
+        registration.addIngredientInfo(java.util.List.of(new net.minecraft.world.item.ItemStack(ModItems.PLASMA_GRENADE.get()), new net.minecraft.world.item.ItemStack(ModItems.PLASMA_GRENADE_ENGRAM.get())),
+                mezz.jei.api.constants.VanillaTypes.ITEM_STACK, info("plasma_grenade"));
     }
 
     /** The weapon classes with a page of their own. */

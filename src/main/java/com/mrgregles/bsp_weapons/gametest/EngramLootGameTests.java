@@ -58,10 +58,11 @@ public class EngramLootGameTests {
     public void the_two_modifiers_load_and_name_the_right_tables(GameTestHelper h) {
         EngramLootModifier common = modifier(h, false), rare = modifier(h, true);
         for (EngramLootModifier m : List.of(common, rare)) {
-            h.assertTrue(m.engrams().size() == ModItems.ENGRAMS.size() + 1 && m.weight(0) == 2 && m.weight(1) == 1, "a modifier draws from every engram, the pistol's twice as likely as the rifle's (D191), got " + m.engrams());
+            h.assertTrue(m.engrams().size() == ModItems.ENGRAMS.size() + 2 && m.weight(0) == 2 && m.weight(1) == 1, "a modifier draws from every engram, the pistol's twice as likely as the rifle's (D191), got " + m.engrams());
             h.assertTrue(m.engrams().get(5) == ModItems.ENGRAMS.get(5).get() && m.weight(5) == (m.rare() ? 1 : 0), "the Siege Launcher's Engram counts 1 in the rare chests and 0 in the ordinary ones (D530), got " + m.weight(5));
             h.assertTrue(m.weight(ModItems.ENGRAMS.size()) == (m.rare() ? 1 : 0), "the Arc Grenade's Engram counts 1 in the rare chests and 0 in the ordinary ones (D460), got " + m.weight(ModItems.ENGRAMS.size()));
             h.assertTrue(m.engrams().get(ModItems.ENGRAMS.size()) == ModItems.ARC_GRENADE_ENGRAM.get(), "the Arc Grenade's Engram comes after the weapons' (D460)");
+            h.assertTrue(m.engrams().get(ModItems.ENGRAMS.size() + 1) == ModItems.PLASMA_GRENADE_ENGRAM.get() && m.weight(ModItems.ENGRAMS.size() + 1) == (m.rare() ? 1 : 0), "and the Plasma Grenade's after it, 1 in the rare chests and 0 in the ordinary ones (D671), got " + m.weight(ModItems.ENGRAMS.size() + 1));
             h.assertTrue(m.engrams().stream().allMatch(i -> i instanceof EngramItem || i instanceof FabricatorEngramItem), "and from nothing else");
         }
         for (String t : List.of("minecraft:chests/simple_dungeon", "minecraft:chests/abandoned_mineshaft", "minecraft:chests/village/village_weaponsmith", "minecraft:chests/ancient_city",
@@ -92,7 +93,7 @@ public class EngramLootGameTests {
             boolean one = common.add(dungeon, loot, random, true, 0.5);
             h.assertTrue(loot.size() == (one ? 2 : 1) && loot.get(0).is(Items.BREAD) && loot.get(0).getCount() == 3, "the chest's own loot is kept and at most one stack is added");
             if (one) {
-                h.assertTrue(loot.get(1).getItem() instanceof EngramItem && loot.get(1).getCount() == 1, "what is added is one weapon engram (the ordinary chests hold no Arc Grenade Engram), got " + loot.get(1));
+                h.assertTrue(loot.get(1).getItem() instanceof EngramItem && loot.get(1).getCount() == 1, "what is added is one weapon engram (the ordinary chests hold no grenade's Engram), got " + loot.get(1));
                 added++;
             }
         }
@@ -105,12 +106,21 @@ public class EngramLootGameTests {
             else if (one.is(ModItems.ENGRAMS.get(1).get())) rifles++;
         }
         h.assertTrue(pistols + rifles == 3000 && rifles > 900 && rifles < 1100, "of 3,000 engrams about a third are the rifle's, got " + rifles + " and " + pistols + " pistol's");
+        // the rare chests' own: the two grenades' Engrams as often as each other, one in nine each (D460, D671)
+        EngramLootModifier rare = modifier(h, true);
+        int arcs = 0, plasmas = 0;
+        for (int i = 0; i < 3000; i++) {
+            ItemStack one = rare.roll(random, 1.0);
+            if (one.is(ModItems.ARC_GRENADE_ENGRAM.get())) arcs++;
+            else if (one.is(ModItems.PLASMA_GRENADE_ENGRAM.get())) plasmas++;
+        }
+        h.assertTrue(arcs > 260 && arcs < 410 && plasmas > 260 && plasmas < 410, "of 3,000 engrams from the rare chests about 333 are the Arc Grenade's and as many the Plasma Grenade's, got " + arcs + " and " + plasmas);
         // weights as data: none written counts 1 each; nothing but noughts gives nothing
         EngramLootModifier even = new EngramLootModifier(new net.minecraft.world.level.storage.loot.predicates.LootItemCondition[0], false, "chests/", List.of(), List.of(), common.engrams());
-        EngramLootModifier none = new EngramLootModifier(new net.minecraft.world.level.storage.loot.predicates.LootItemCondition[0], false, "chests/", List.of(), List.of(), common.engrams(), List.of(0, -4, 0, 0, 0, 0, 0));
+        EngramLootModifier none = new EngramLootModifier(new net.minecraft.world.level.storage.loot.predicates.LootItemCondition[0], false, "chests/", List.of(), List.of(), common.engrams(), List.of(0, -4, 0, 0, 0, 0, 0, 0));
         int evenRifles = 0;
         for (int i = 0; i < 2000; i++) if (even.roll(random, 1.0).is(ModItems.ENGRAMS.get(1).get())) evenRifles++;
-        h.assertTrue(common.engrams().size() == 7 && evenRifles > 220 && evenRifles < 360 && none.roll(random, 1.0).isEmpty() && none.weight(1) == 0, "no weights: each of the seven as likely as the next (" + evenRifles + " of 2,000); all nought: nothing");
+        h.assertTrue(common.engrams().size() == 8 && evenRifles > 190 && evenRifles < 310 && none.roll(random, 1.0).isEmpty() && none.weight(1) == 0, "no weights: each of the eight as likely as the next (" + evenRifles + " of 2,000); all nought: nothing");
         for (int i = 0; i < 200; i++) {
             List<ItemStack> loot = new ArrayList<>();
             h.assertTrue(!common.add(dungeon, loot, random, true, 0.0) && loot.isEmpty(), "a chance of nothing adds nothing");

@@ -1,15 +1,22 @@
 package com.mrgregles.bsp_weapons.item;
 
+import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.weapon.GrenadeThrow;
 import com.mrgregles.bsp_weapons.weapon.ThrownGrenade;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
+
+import javax.annotation.Nullable;
+import java.util.List;
 
 /**
  * A grenade in the hand (D449 to D463): held, the use button winds it up with the arm drawn back over the shoulder (D467), and
@@ -34,6 +41,17 @@ public abstract class GrenadeItem extends Item {
 
     /** The grenade that leaves the hand, this player's, not yet in the world. */
     public abstract ThrownGrenade thrownBy(Level level, Player player);
+
+    /** The tooltip's lines on what this kind does once thrown, its figures the grenade's own. */
+    protected abstract void describe(ItemStack stack, List<Component> lines);
+
+    /** How it is thrown, what it does, and the wait after it. */
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+        lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".grenade_throw").withStyle(ChatFormatting.GRAY));
+        describe(stack, lines);
+        lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".grenade_wait", GrenadeThrow.WAIT_TICKS / 20).withStyle(ChatFormatting.DARK_GRAY));
+    }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {

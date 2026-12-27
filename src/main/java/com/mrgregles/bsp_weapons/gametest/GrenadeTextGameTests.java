@@ -1,10 +1,13 @@
 package com.mrgregles.bsp_weapons.gametest;
 
 import com.mrgregles.bsp_weapons.BspWeapons;
+import com.mrgregles.bsp_weapons.item.PlasmaGrenadeItem;
 import com.mrgregles.bsp_weapons.registry.ModItems;
 import com.mrgregles.bsp_weapons.registry.ModSounds;
 import com.mrgregles.bsp_weapons.weapon.ArcGrenadeEntity;
 import com.mrgregles.bsp_weapons.weapon.GrenadeThrow;
+import com.mrgregles.bsp_weapons.weapon.PlasmaGrenadeEntity;
+import com.mrgregles.bsp_weapons.weapon.PlasmaPoolEntity;
 import com.mrgregles.bsp_weapons.weapon.PulseEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -27,7 +30,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * WP-12e, the Arc Grenade's texts and the burst sound (D481): the tooltip tells how it is thrown, its fuse, its reach and the wait,
+ * WP-12e and WP-17e, the grenades' texts and the Arc Grenade's burst sound (D481): the tooltip tells how it is thrown, its fuse, its reach and the wait,
  * the figures read from the grenade's own; a thrown grenade is heard leaving the hand and bursting, and the Arc Disruptor's ball is
  * heard bursting with the same sound. How any of it reads or sounds on a client is not tested here.
  */
@@ -69,12 +72,36 @@ public class GrenadeTextGameTests {
             ItemStack grenade = new ItemStack(ModItems.ARC_GRENADE.get());
             grenade.getItem().appendHoverText(grenade, h.getLevel(), lines, TooltipFlag.NORMAL);
             String mod = "tooltip." + BspWeapons.MODID + ".";
-            h.assertTrue(lines.size() == 3 && key(lines.get(0)).equals(mod + "arc_grenade_throw"), "how it is thrown, first: " + lines);
+            h.assertTrue(lines.size() == 3 && key(lines.get(0)).equals(mod + "grenade_throw"), "how it is thrown, first: " + lines);
             h.assertTrue(key(lines.get(1)).equals(mod + "arc_grenade_burst") && args(lines.get(1)).equals(List.of(String.valueOf(ArcGrenadeEntity.FUSE_TICKS / 20), String.valueOf((int) ArcGrenadeEntity.BURST))), "then its fuse and reach, from the grenade's own figures: " + args(lines.get(1)));
-            h.assertTrue(key(lines.get(2)).equals(mod + "arc_grenade_wait") && args(lines.get(2)).equals(List.of(String.valueOf(GrenadeThrow.WAIT_TICKS / 20))), "and the wait: " + args(lines.get(2)));
+            h.assertTrue(key(lines.get(2)).equals(mod + "grenade_wait") && args(lines.get(2)).equals(List.of(String.valueOf(GrenadeThrow.WAIT_TICKS / 20))), "and the wait: " + args(lines.get(2)));
             h.assertTrue(args(lines.get(1)).equals(List.of("3", "4")) && args(lines.get(2)).equals(List.of("20")), "three seconds, four blocks, twenty seconds (D455, D457, D459)");
             h.succeed();
         });
+    }
+
+    /** A Plasma Grenade's tooltip lines at a Damage level, each a key's tail and its arguments. */
+    private static List<String> plasma(GameTestHelper h, int level) {
+        ItemStack grenade = new ItemStack(ModItems.PLASMA_GRENADE.get());
+        PlasmaGrenadeItem.setPower(grenade, level);
+        List<Component> lines = new ArrayList<>();
+        grenade.getItem().appendHoverText(grenade, h.getLevel(), lines, TooltipFlag.NORMAL);
+        String mod = "tooltip." + BspWeapons.MODID + ".";
+        return lines.stream().map(c -> key(c).replace(mod, "") + args(c)).toList();
+    }
+
+    @GameTest(template = EMPTY, batch = "grenade_text")
+    public void the_plasma_grenades_tooltip_tells_the_same_and_the_damage_of_its_own_level(GameTestHelper h) {
+        String fuse = String.valueOf(PlasmaGrenadeEntity.FUSE_TICKS / 20), reach = String.valueOf((int) PlasmaGrenadeEntity.BURST), pool = String.valueOf(PlasmaPoolEntity.LASTS / 20), wait = String.valueOf(GrenadeThrow.WAIT_TICKS / 20);
+        h.assertTrue(List.of(fuse, reach, pool, wait).equals(List.of("3", "4", "8", "20")), "three seconds, four blocks, eight seconds, twenty seconds (D672, D673, D677)");
+        List<String> plain = plasma(h, 0);
+        h.assertTrue(plain.equals(List.of("grenade_throw[]", "plasma_grenade_burst[" + fuse + ", " + reach + "]", "plasma_grenade_damage[6, " + pool + "]", "grenade_wait[" + wait + "]")), "a plain one: the throw, the fuse and reach, the damage and the pool, the wait: " + plain);
+        String[] damage = {"6", "6.3", "6.6", "6.9", "7.2", "7.5", "7.8", "8.1", "8.4", "8.7", "9"};
+        for (int level = 1; level <= PlasmaGrenadeItem.MAX_POWER; level++) {
+            List<String> strong = plasma(h, level);
+            h.assertTrue(strong.size() == 5 && strong.get(2).equals("plasma_grenade_damage[" + damage[level] + ", " + pool + "]") && strong.get(3).equals("plasma_grenade_power[" + level + ", " + 5 * level + "]"), "one of level " + level + " tells the damage it deals (D681), then its level: " + strong);
+        }
+        h.succeed();
     }
 
     @GameTest(template = EMPTY, batch = "grenade_text", timeoutTicks = 200)

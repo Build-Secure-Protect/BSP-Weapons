@@ -40,8 +40,13 @@
           "weight": 1
         },
         {
+          "type": "minecraft:item",
+          "name": "bsp_weapons:plasma_grenade_engram",
+          "weight": 1
+        },
+        {
           "type": "minecraft:empty",
-          "weight": 72
+          "weight": 81
         }
       ]
     }

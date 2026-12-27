@@ -2,6 +2,7 @@ package com.mrgregles.bsp_weapons.item;
 
 import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.weapon.PlasmaGrenadeEntity;
+import com.mrgregles.bsp_weapons.weapon.PlasmaPoolEntity;
 import com.mrgregles.bsp_weapons.weapon.ThrownGrenade;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -9,11 +10,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.Nullable;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The Plasma Grenade (D667 to D692), thrown as every {@link GrenadeItem} is and made at the Weapon Fabricator from Wave Plasma. One made from a Power Cell stamped with
@@ -55,10 +55,18 @@ public class PlasmaGrenadeItem extends GrenadeItem {
         return DAMAGE * (1 + SHARE_PER_LEVEL * Mth.clamp(level, 0, MAX_POWER));
     }
 
-    /** A stronger grenade says so, since two that differ only in this do not stack. */
+    /** Its fuse and reach; the damage of a grenade of this one's level and how long the plasma lies; and a stronger grenade says so, since two that differ only in this do not stack. */
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+    protected void describe(ItemStack stack, List<Component> lines) {
         int power = powerOf(stack);
+        lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".plasma_grenade_burst", ThrownGrenade.FUSE_TICKS / 20, (int) PlasmaGrenadeEntity.BURST).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".plasma_grenade_damage", figure(burstDamage(power)), PlasmaPoolEntity.LASTS / 20).withStyle(ChatFormatting.GRAY));
         if (power > 0) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".plasma_grenade_power", power, (int) Math.round(power * SHARE_PER_LEVEL * 100)).withStyle(ChatFormatting.AQUA));
+    }
+
+    /** 6, 6.3, 9: a tenth only where there is one. */
+    private static String figure(double damage) {
+        String s = String.format(Locale.ROOT, "%.1f", damage);
+        return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
     }
 }

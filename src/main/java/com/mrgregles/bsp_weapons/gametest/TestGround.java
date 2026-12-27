@@ -61,7 +61,8 @@ public final class TestGround {
             }
         }
         BlockPos a = h.absolutePos(new BlockPos(0, 1, 0)), b = h.absolutePos(new BlockPos(SIZE - 1, ROOF - 1, SIZE - 1));
-        level.getEntitiesOfClass(net.minecraft.world.entity.item.FallingBlockEntity.class, new net.minecraft.world.phys.AABB(a, b).inflate(1)).forEach(net.minecraft.world.entity.Entity::discard);
+        // the roof's own layer too: a block that is already part way through it when the barriers go in is not stopped by them
+        level.getEntitiesOfClass(net.minecraft.world.entity.item.FallingBlockEntity.class, new net.minecraft.world.phys.AABB(a, b).inflate(1).expandTowards(0, 1, 0)).forEach(net.minecraft.world.entity.Entity::discard);
         for (BlockPos at : BlockPos.betweenClosed(a, b)) if (loose(level.getBlockState(at))) level.setBlock(at, air, 2);
     }
 

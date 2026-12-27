@@ -6,6 +6,7 @@ tools/gen_lang.py writes the subtitles from the same table.
   python3 tools/gen_sounds.py && python3 tools/gen_lang.py
 """
 import json
+import sys
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "src/main/resources/assets/bsp_weapons/sounds.json"
@@ -37,17 +38,36 @@ SOUNDS = {
     # the Siege Launcher (D549): a thump at launch heard to 48 blocks; a rising whistle in flight within 32 (the client raises
     # its pitch as it flies); a boom at the burst heard to 96; a click and a clunk for each rocket a reload takes in. A sound
     # heard further than the game's sixteen blocks names the game's sound files itself: a distance set on an entry that only
-    # points at another event is not used
+    # points at another event is not used, and each must be mono (mono() below)
     "launcher_fire": (["minecraft:fireworks/launch1"], 1.0, 0.55, "Siege Launcher thumps", 48),
-    "rocket_whistle": (["minecraft:item/elytra/elytra_loop"], 0.6, 1.4, "Rocket whistles", 32),
+    "rocket_whistle": (["minecraft:mob/guardian/attack_loop"], 1.0, 1.4, "Rocket whistles", 32),
     "blast_boom": (["minecraft:random/explode1", "minecraft:random/explode2", "minecraft:random/explode3", "minecraft:random/explode4"], 1.0, 0.7, "Blast booms", 96),
     "launcher_click": ("minecraft:block.lever.click", 0.6, 1.4, "Rocket clicks into the drum"),
     "launcher_clunk": ("minecraft:item.crossbow.loading_end", 0.7, 0.8, "Drum clunks round"),
 }
 
 
+ASSETS = Path.home() / ".gradle/caches/forge_gradle/assets"  # the game's own sounds, where the build keeps them
+
+
+def mono(files):
+    """The game quietens a sound with distance, and places it, only if its file has one channel: refuses any other. Says so when the files are not here to read."""
+    indexes = sorted(ASSETS.glob("indexes/*.json"))
+    if not indexes:
+        print("not checked for one channel: the game's sounds are not in", ASSETS)
+        return
+    objects = json.loads(indexes[-1].read_text())["objects"]
+    for f in files:
+        digest = objects[f"minecraft/sounds/{f.removeprefix('minecraft:')}.ogg"]["hash"]
+        head = (ASSETS / "objects" / digest[:2] / digest).read_bytes()[:256]
+        channels = head[head.index(b"\x01vorbis") + 11]  # the identification header: its type and "vorbis", four bytes of version, then the channels
+        if channels != 1:
+            sys.exit(f"{f} has {channels} channels: it would be as loud at any distance")
+
+
 def main():
     data = {}
+    mono([f for sample, *_ in SOUNDS.values() if isinstance(sample, list) for f in sample])
     for name, (sample, volume, pitch, _, *reach) in SOUNDS.items():
         assert isinstance(sample, list) == bool(reach), f"{name}: a sound heard further names files and its distance, and only such a sound does"
         if isinstance(sample, list):  # the game's own files, heard as far as given

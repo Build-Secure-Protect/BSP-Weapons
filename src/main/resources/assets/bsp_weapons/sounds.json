@@ -219,8 +219,8 @@
     "subtitle": "subtitles.bsp_weapons.rocket_whistle",
     "sounds": [
       {
-        "name": "minecraft:item/elytra/elytra_loop",
-        "volume": 0.6,
+        "name": "minecraft:mob/guardian/attack_loop",
+        "volume": 1.0,
         "pitch": 1.4,
         "attenuation_distance": 32
       }
