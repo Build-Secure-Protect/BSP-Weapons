@@ -35,6 +35,9 @@ public final class ClientSetup {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(BlastLook::onRenderLevel);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, RocketWhistle::onJoin);
         com.mrgregles.bsp_weapons.network.BlastPacket.SHOWN = BlastLook::show;
+        com.mrgregles.bsp_weapons.weapon.PlasmaGrenadeEntity.SHOWN = PlasmaBloom::show;
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(PlasmaBloom::onRenderLevel);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, PlasmaWhine::onJoin);
         com.mrgregles.bsp_weapons.network.MotionPacket.SHOWN = WeaponMotion::seen; // a weapon's moves, for the motion (WP-14)
         com.mrgregles.bsp_weapons.network.HitPacket.SHOWN = HitShow::marked; // the hit marker and the sparks (D599)
         com.mrgregles.bsp_weapons.network.StrikePacket.SHOWN = HitShow::struck;
@@ -53,8 +56,8 @@ public final class ClientSetup {
             e.registerEntityRenderer(ModEntities.BLAST_ROCKET.get(), RocketRenderer::new);
             e.registerEntityRenderer(ModEntities.TEST_DUMMY.get(), TestDummyRenderer::new);
             e.registerEntityRenderer(ModEntities.ARC_GRENADE.get(), ArcGrenadeRenderer::new);
-            e.registerEntityRenderer(ModEntities.PLASMA_GRENADE.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
-            e.registerEntityRenderer(ModEntities.PLASMA_POOL.get(), net.minecraft.client.renderer.entity.NoopRenderer::new); // its motes are its own (PlasmaPoolEntity)
+            e.registerEntityRenderer(ModEntities.PLASMA_GRENADE.get(), PlasmaGrenadeRenderer::new);
+            e.registerEntityRenderer(ModEntities.PLASMA_POOL.get(), PlasmaPoolRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_FABRICATOR_ENTITY.get(), WeaponFabricatorRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.RANGE_TARGET_ENTITY.get(), RangeTargetRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_ENHANCER_ENTITY.get(), WeaponEnhancerRenderer::new);
@@ -77,7 +80,7 @@ public final class ClientSetup {
             charged = full;
         });
         ScopeClient.CHARGE = () -> { var player = net.minecraft.client.Minecraft.getInstance().player; return player == null ? 0 : WeaponItem.chargeShare(player); };
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> { PlanTab.forget(); com.mrgregles.bsp_weapons.weapon.BackCarry.forget(); BlastLook.forget(); WeaponMotion.forget(); HitShow.forget(); });
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> { PlanTab.forget(); com.mrgregles.bsp_weapons.weapon.BackCarry.forget(); BlastLook.forget(); PlasmaBloom.forget(); WeaponMotion.forget(); HitShow.forget(); });
         // the Siege Launcher's weight slows the walk (D536, D537) but does not narrow the view, as a slower walk otherwise does
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ComputeFovModifierEvent e) -> {
             var speed = e.getPlayer().getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);

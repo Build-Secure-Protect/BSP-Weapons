@@ -14,7 +14,7 @@ import org.joml.Matrix4f;
 import java.util.List;
 
 /**
- * The thrower's arc (D468): while the player here winds up an Arc Grenade, a faint dotted teal line runs from a little in front of
+ * The thrower's arc (D468): while the player here winds up a grenade, a faint dotted line in its colour runs from a little in front of
  * them to where the grenade would first meet a block if let go now, with a small ring there. Worked out by the same rules the
  * server throws by ({@link GrenadeThrow#launchVelocity}, {@link GrenadeThrow#predict}), so with no scatter the grenade lands where
  * the ring is. Only the thrower sees it; nothing is sent to anyone.
@@ -40,11 +40,12 @@ public final class GrenadeArc {
         Matrix4f m = pose.last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer v = buffers.getBuffer(GlowType.GLOW);
-        dots(v, m, path.points());
+        boolean plasma = player.getUseItem().getItem() instanceof com.mrgregles.bsp_weapons.item.PlasmaGrenadeItem; // each in its own colour
+        dots(v, m, path.points(), plasma ? PlasmaGrenadeRenderer.BLUE : ArcGrenadeRenderer.TEAL);
         if (path.landing() != null) {
             pose.pushPose();
             pose.translate(path.landing().x, path.landing().y, path.landing().z);
-            ArcGrenadeRenderer.ring(v, pose.last().pose(), 0.4f, 0.03f);
+            GrenadeRenderer.ring(v, pose.last().pose(), 0.4f, 0.03f, plasma ? PlasmaGrenadeRenderer.BLUE : ArcGrenadeRenderer.RING);
             pose.popPose();
         }
         buffers.endBatch(GlowType.GLOW);
@@ -52,7 +53,7 @@ public final class GrenadeArc {
     }
 
     /** A small dot every {@link #STEP} blocks along the path, after the first {@link #CLEAR}. */
-    private static void dots(VertexConsumer v, Matrix4f m, List<Vec3> points) {
+    private static void dots(VertexConsumer v, Matrix4f m, List<Vec3> points, GrenadeRenderer.Tint c) {
         double along = 0, next = CLEAR;
         float h = 0.035f;
         for (int i = 1; i < points.size(); i++) {
@@ -60,7 +61,7 @@ public final class GrenadeArc {
             double len = a.distanceTo(b);
             while (len > 0 && next <= along + len) {
                 Vec3 p = a.lerp(b, (next - along) / len);
-                ArcGrenadeRenderer.box(v, m, (float) p.x - h, (float) p.y - h, (float) p.z - h, (float) p.x + h, (float) p.y + h, (float) p.z + h, 0.49f, 1f, 0.9f, 0.6f);
+                GrenadeRenderer.box(v, m, (float) p.x - h, (float) p.y - h, (float) p.z - h, (float) p.x + h, (float) p.y + h, (float) p.z + h, c.r(), c.g(), c.b(), 0.6f);
                 next += STEP;
             }
             along += len;

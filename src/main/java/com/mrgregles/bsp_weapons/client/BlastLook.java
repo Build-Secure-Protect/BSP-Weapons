@@ -92,7 +92,7 @@ public final class BlastLook {
     }
 
     /** The top of the first solid ground under the burst, down to its radius; the burst's own height where there is none that near. */
-    private static double groundBelow(ClientLevel level, Vec3 at, float r) {
+    static double groundBelow(ClientLevel level, Vec3 at, float r) {
         BlockPos.MutableBlockPos p = BlockPos.containing(at).mutable();
         for (int i = 0; i <= Math.ceil(r); i++, p.move(Direction.DOWN)) {
             var shape = level.getBlockState(p).getCollisionShape(level, p);

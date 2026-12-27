@@ -3,7 +3,9 @@ package com.mrgregles.bsp_weapons.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mrgregles.bsp_weapons.BspWeapons;
+import com.mrgregles.bsp_weapons.item.PlasmaGrenadeItem;
 import com.mrgregles.bsp_weapons.weapon.ArcGrenadeEntity;
+import com.mrgregles.bsp_weapons.weapon.PlasmaLook;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
@@ -22,7 +24,9 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * Draws the Arc Grenade wherever the game draws it as an item (D472, D473): the body with its tab shut, then the ball as a model of
+ * Draws the grenades wherever the game draws them as items: the Plasma Grenade by {@link PlasmaFlask}, and the Arc Grenade here.
+ * <p>
+ * The Arc Grenade wherever the game draws it as an item (D472, D473): the body with its tab shut, then the ball as a model of
  * its own, turned about its middle on a tilted axis a quarter turn a second, full bright. A piece of an ordinary item model cannot
  * move, which is why the grenade has a renderer. The thrown grenade's renderer uses the same pieces and the same turning.
  */
@@ -50,6 +54,7 @@ public final class GrenadeItemRenderer extends BlockEntityWithoutLevelRenderer {
     /** The pieces are no item's own models, so the game is told to load them. */
     public static void registerModels(ModelEvent.RegisterAdditional event) {
         for (ResourceLocation id : new ResourceLocation[]{BODY, BALL, BALL_OFF, THROWN_ON, THROWN_OFF}) event.register(id);
+        PlasmaFlask.registerModels(event);
     }
 
     /** The models have been made afresh (a resource reload): the ball's middle is measured again. */
@@ -98,8 +103,12 @@ public final class GrenadeItemRenderer extends BlockEntityWithoutLevelRenderer {
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         VertexConsumer out = ItemRenderer.getFoilBufferDirect(buffers, ItemBlockRenderTypes.getRenderType(stack, true), true, stack.hasFoil());
-        Minecraft.getInstance().getItemRenderer().renderModelLists(model(BODY), stack, light, overlay, pose, out);
         double seconds = (System.currentTimeMillis() % 3_600_000L) / 1000.0;
+        if (stack.getItem() instanceof PlasmaGrenadeItem) {
+            PlasmaFlask.draw(stack, PlasmaLook.Look.REST, PlasmaLook.turned(seconds, false), 0, pose, out, out, light, overlay);
+            return;
+        }
+        Minecraft.getInstance().getItemRenderer().renderModelLists(model(BODY), stack, light, overlay, pose, out);
         drawBall(pose, BALL, ArcGrenadeEntity.ballTurns(seconds, false), stack, LightTexture.FULL_BRIGHT, overlay, out);
     }
 }

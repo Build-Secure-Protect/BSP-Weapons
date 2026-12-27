@@ -145,7 +145,7 @@ public abstract class ThrownGrenade extends ThrowableItemProjectile {
     public void tick() {
         if (level().isClientSide) {
             double now = seconds(0);
-            if (blinkOn(now) && !blinkOn(now - 0.05) && now < FUSE_TICKS / 20.0) {
+            if (beeps() && blinkOn(now) && !blinkOn(now - 0.05) && now < FUSE_TICKS / 20.0) {
                 // a beep as each blink lights, higher as the fuse runs; the game's own range for a sound at this volume is sixteen blocks
                 float pitch = (float) (0.8 + 0.8 * Math.min(1, now * 20 / FUSE_TICKS));
                 level().playLocalSound(getX(), getY(), getZ(), com.mrgregles.bsp_weapons.registry.ModSounds.GRENADE_BEEP.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 1f, pitch, false);
@@ -282,8 +282,18 @@ public abstract class ThrownGrenade extends ThrowableItemProjectile {
         if (!(level() instanceof ServerLevel sl) || isRemoved() || bursting) return;
         bursting = true; // something the burst sets off cannot set it off again
         goOff(sl, position().add(0, getBbHeight() / 2, 0), thrower());
-        level().broadcastEntityEvent(this, (byte) 3);
+        level().broadcastEntityEvent(this, shown());
         discard();
+    }
+
+    /** The event a client is told of the burst by: 3, or a kind's own for a burst that did nothing. */
+    protected byte shown() {
+        return 3;
+    }
+
+    /** Whether it beeps as it blinks. */
+    public boolean beeps() {
+        return true;
     }
 
     /** What this grenade's burst does at {@code at}, on the server; {@code thrower} is null for a burst that is nobody's. */

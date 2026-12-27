@@ -109,7 +109,7 @@ public class RocketRenderer extends EntityRenderer<RocketEntity> {
         VertexConsumer v = mc.renderBuffers().bufferSource().getBuffer(GlowType.GLOW);
         beam(v, m, a, b, Vec3.ZERO, 0.012f, 0.1f, 0.83f, 0.69f, 0.55f);
         float d = (float) Math.max(0.05, Math.min(0.25, to.distanceTo(eye) * 0.01));
-        ArcGrenadeRenderer.box(v, m, (float) b.x - d, (float) b.y - d, (float) b.z - d, (float) b.x + d, (float) b.y + d, (float) b.z + d, 0.49f, 1f, 0.9f, 0.8f);
+        GrenadeRenderer.box(v, m, (float) b.x - d, (float) b.y - d, (float) b.z - d, (float) b.x + d, (float) b.y + d, (float) b.z + d, 0.49f, 1f, 0.9f, 0.8f);
         mc.renderBuffers().bufferSource().endBatch(GlowType.GLOW);
     }
 

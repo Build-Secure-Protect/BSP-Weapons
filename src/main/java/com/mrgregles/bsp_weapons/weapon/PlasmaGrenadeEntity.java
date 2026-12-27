@@ -3,6 +3,7 @@ package com.mrgregles.bsp_weapons.weapon;
 import com.mrgregles.bsp_weapons.item.PlasmaGrenadeItem;
 import com.mrgregles.bsp_weapons.registry.ModEntities;
 import com.mrgregles.bsp_weapons.registry.ModItems;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,6 +23,10 @@ import javax.annotation.Nullable;
 public class PlasmaGrenadeEntity extends ThrownGrenade {
     /** D672: how far it reaches; D674: the Block damage a block it does not break outright takes at its centre. */
     public static final double BURST = 4, BLOCK_DAMAGE = 10;
+
+    private static final byte FIZZLED = 4;
+    /** BSP-Core's plasma blue. */
+    private static final DustParticleOptions MOTE = new DustParticleOptions(new org.joml.Vector3f(0.31f, 0.72f, 1f), 1.2f);
 
     @Nullable
     private Blast.Result blast;
@@ -63,16 +68,35 @@ public class PlasmaGrenadeEntity extends ThrownGrenade {
         blast = Blast.detonate(level, at, BURST, this, thrower, PlasmaGrenadeItem.burstDamage(PlasmaGrenadeItem.powerOf(getItem())), BLOCK_DAMAGE, Damage.PLASMA);
         if (blast.stopped()) return;
         pool = PlasmaPoolEntity.spill(level, at, BURST, this, thrower, blast.hurt());
-        level.playSound(null, at.x, at.y, at.z, com.mrgregles.bsp_weapons.registry.ModSounds.BLAST_BOOM.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 1f);
+        level.playSound(null, at.x, at.y, at.z, com.mrgregles.bsp_weapons.registry.ModSounds.PLASMA_BURST.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 1f); // a deep thump, heard to 64 blocks (D678)
     }
 
-    /** The burst: a shell of blue motes out to its reach. The client only. */
+    /** Its whine tells of its fuse instead ({@code client/PlasmaWhine}). */
+    @Override
+    public boolean beeps() {
+        return false;
+    }
+
+    /** The client's Bloom (D684), set by the client; it is given where the burst was. */
+    public static java.util.function.Consumer<Vec3> SHOWN = at -> { };
+
     @Override
     protected void showBurst() {
-        double cy = getY() + getBbHeight() / 2;
-        for (int i = 0; i < 120; i++) { // points spread evenly over a sphere
-            double y = 1 - 2 * (i + 0.5) / 120, ring = Math.sqrt(1 - y * y), a = i * 2.399963;
-            level().addParticle(PlasmaPoolEntity.MOTE, true, getX() + Math.cos(a) * ring * BURST, cy + y * BURST, getZ() + Math.sin(a) * ring * BURST, 0, 0, 0);
+        SHOWN.accept(position().add(0, getBbHeight() / 2, 0));
+    }
+
+    /** A burst that was stopped where it went off did nothing, so no dome says it did: a few motes where it was, as every shot ends with. */
+    @Override
+    protected byte shown() {
+        return blast != null && blast.stopped() ? FIZZLED : super.shown();
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id != FIZZLED) {
+            super.handleEntityEvent(id);
+            return;
         }
+        for (int i = 0; i < 12; i++) level().addParticle(MOTE, true, getX() + (random.nextDouble() - 0.5) * 0.5, getY() + random.nextDouble() * 0.5, getZ() + (random.nextDouble() - 0.5) * 0.5, 0, 0, 0);
     }
 }

@@ -46,6 +46,10 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> GRENADE_BEEP = sound("grenade_beep");
     /** An EMP burst: the Arc Grenade's and the Arc Disruptor's ball's (D479, D481). */
     public static final RegistryObject<SoundEvent> EMP_BURST = sound("emp_burst");
+    /** The Plasma Grenade (D678): a whine that rises with its fuse and its pool's crackle, both heard within sixteen blocks, and the burst's deep thump, heard to 64. */
+    public static final RegistryObject<SoundEvent> PLASMA_WHINE = sound("plasma_whine");
+    public static final RegistryObject<SoundEvent> PLASMA_BURST = sound("plasma_burst", 64);
+    public static final RegistryObject<SoundEvent> PLASMA_CRACKLE = sound("plasma_crackle");
     /** The Siege Launcher (D549): a thump at launch heard to 48 blocks, a whistle in flight within 32, a boom at the burst to 96, a click and a clunk for each rocket a reload takes in. */
     public static final RegistryObject<SoundEvent> LAUNCHER_FIRE = sound("launcher_fire", 48);
     public static final RegistryObject<SoundEvent> ROCKET_WHISTLE = sound("rocket_whistle", 32);

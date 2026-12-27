@@ -153,6 +153,57 @@
       }
     ]
   },
+  "plasma_whine": {
+    "subtitle": "subtitles.bsp_weapons.plasma_whine",
+    "sounds": [
+      {
+        "name": "minecraft:entity.guardian.attack",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "plasma_burst": {
+    "subtitle": "subtitles.bsp_weapons.plasma_burst",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/sonic_boom1",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:mob/warden/sonic_boom2",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:mob/warden/sonic_boom3",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "minecraft:mob/warden/sonic_boom4",
+        "volume": 1.0,
+        "pitch": 0.7,
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "plasma_crackle": {
+    "subtitle": "subtitles.bsp_weapons.plasma_crackle",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.ambient",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 1.4
+      }
+    ]
+  },
   "launcher_fire": {
     "subtitle": "subtitles.bsp_weapons.launcher_fire",
     "sounds": [

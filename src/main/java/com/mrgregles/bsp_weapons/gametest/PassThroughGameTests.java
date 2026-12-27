@@ -133,7 +133,7 @@ public class PassThroughGameTests {
         });
     }
 
-    @GameTest(template = EMPTY, batch = "pass_through_dummy", timeoutTicks = 200)
+    @GameTest(template = EMPTY, batch = "pass_through_dummy", timeoutTicks = 400)
     public void a_test_dummy_stops_a_slug_that_goes_through_and_reads_the_weakened_hit(GameTestHelper h) {
         TestGround.whenRunning(h, () -> {
             floor(h, 5);

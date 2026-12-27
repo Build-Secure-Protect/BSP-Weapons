@@ -28,6 +28,12 @@ SOUNDS = {
     "grenade_arm": ("minecraft:block.tripwire.click_on", 0.8, 1.6, "Grenade armed"),
     "grenade_beep": ("minecraft:block.note_block.bit", 0.6, 1.0, "Grenade beeps"),
     "emp_burst": ("minecraft:block.respawn_anchor.deplete", 1.0, 1.3, "EMP bursts"),
+    # the Plasma Grenade (D678): a whine the client raises as the fuse runs, a deep thump heard to 64 blocks, and the pool's
+    # crackle, played over and over from one place in it after another. All three samples are mono: the game does not quieten a
+    # stereo one with distance
+    "plasma_whine": ("minecraft:entity.guardian.attack", 1.0, 1.0, "Plasma Grenade whines"),
+    "plasma_burst": (["minecraft:mob/warden/sonic_boom1", "minecraft:mob/warden/sonic_boom2", "minecraft:mob/warden/sonic_boom3", "minecraft:mob/warden/sonic_boom4"], 1.0, 0.7, "Plasma bursts", 64),
+    "plasma_crackle": ("minecraft:block.fire.ambient", 1.0, 1.4, "Plasma crackles"),
     # the Siege Launcher (D549): a thump at launch heard to 48 blocks; a rising whistle in flight within 32 (the client raises
     # its pitch as it flies); a boom at the burst heard to 96; a click and a clunk for each rocket a reload takes in. A sound
     # heard further than the game's sixteen blocks names the game's sound files itself: a distance set on an entry that only

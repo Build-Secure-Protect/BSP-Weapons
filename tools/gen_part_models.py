@@ -58,13 +58,19 @@ TEXTURES = {  # name: (base colour, the three pixel shades as factors)
     "part_plasma": (0x4FB8FF, (1.0, 0.92, 1.0)),
     "part_plasma_hot": (0xFFFFFF, (1.0, 0.94, 1.0)),
     "part_power_off": (0x2B2719, (1.0, 0.9, 0.8)),
+    # the same as it blinks (D686): lit, nearly white in the fuse's last second, and dark between; a power lamp that is lit
+    "part_plasma_lit": (0xA6DCFF, (1.0, 0.94, 1.0)),
+    "part_plasma_white": (0xE6F5FF, (1.0, 0.96, 1.0)),
+    "part_plasma_dark": (0x173E5E, (1.0, 0.9, 0.8)),
+    "part_plasma_hot_dark": (0x4F86AD, (1.0, 0.94, 1.0)),
+    "part_power_on": (0xFFE27A, (1.0, 0.94, 1.0)),
 }
-GLASS_TEXTURES = [("part_glass", 0x8AE8DC, 120), ("part_plasma_glass", 0x4FB8FF, 66)]  # translucent
+GLASS_TEXTURES = [("part_glass", 0x8AE8DC, 120), ("part_plasma_glass", 0x4FB8FF, 66), ("part_plasma_glass_lit", 0xA6DCFF, 66)]  # translucent
 ROLE_TEXTURE = {MAT: "part_metal", GLOW: "part_glow", GUNMETAL: "part_gunmetal", GOLD: "part_gold", DARK: "part_dark",
                 TEAL: "part_teal", RED: "part_red", VIOLET: "part_violet", LIGHT: "part_light", GLASS: "part_glass", LAPIS: "part_lapis", ING: "part_glow"}
 for _r in ("paper", "paper_edge", "paper_rule", "ink"):
     ROLE_TEXTURE[_r] = "part_" + _r
-for _r in ("plasma", "plasma_hot", "power_off", "plasma_glass"):
+for _r in ("plasma", "plasma_hot", "power_off", "plasma_glass", "plasma_lit", "plasma_white", "plasma_dark", "plasma_hot_dark", "power_on", "plasma_glass_lit"):
     ROLE_TEXTURE[_r] = "part_" + _r
 for i, r in enumerate(MAT_SLOT):
     ROLE_TEXTURE[r] = "part_metal"
@@ -545,38 +551,63 @@ def arc_grenade_ball(name="arc_grenade_ball", role=TEAL):
     return p
 
 
-def plasma_grenade(name="plasma_grenade"):
-    """D683, D685: the Cell Flask, 15 voxels tall. Two dark caps with gunmetal rings edged in gold, a tube of plasma glass between
-    them with a white-hot thread and two spirals of plasma inside, four gunmetal struts, five power lamps up the front strut and
-    five up the back, a lit stud on top and a gold lever down one side. Standing still here; its turning is the renderer's (WP-17d)."""
-    p = Part(name)
+# the Plasma Grenade's plasma and its thread in each look (D686): carried, blinked on, blinked off, and on in the last second
+PLASMA_LOOKS = {"rest": ("plasma", "plasma_hot"), "lit": ("plasma_lit", "plasma_hot"), "dark": ("plasma_dark", "plasma_hot_dark"), "white": ("plasma_white", "plasma_hot")}
 
-    def disc(y, r, r0, role):
+
+def plasma_grenade():
+    """D683, D685, D686: the Cell Flask, 15 voxels tall. Two dark caps with gunmetal rings edged in gold, a tube of plasma glass
+    between them with a white-hot thread and two spirals of plasma inside, four gunmetal struts, five power lamps up the front
+    strut and five up the back, a lit stud on top and a gold lever down one side. Returns the whole, which only places the
+    others, and the pieces client/PlasmaFlask draws: the frame, the lever, the glass (plain and lit), the plasma that turns and
+    the stud in each look, and the lamps with none to all five lit."""
+    pieces = {}
+
+    def piece(name):
+        return pieces.setdefault(name, Part(f"plasma_grenade_{name}"))
+
+    def disc(p, y, r, r0, role):
         for x in range(-5, 5):
             for z in range(-5, 5):
                 if r0 <= math.hypot(x + 0.5, z + 0.5) <= r:
                     p.fill(x, y, z, x, y, z, role)
-    disc(0, 2.9, 0, DARK)
-    disc(1, 3.7, 0, GUNMETAL)
-    disc(1, 3.7, 3.0, GOLD)
-    disc(2, 3.3, 0, DARK)
-    for y in range(3, 11):
-        disc(y, 3.1, 2.2, "plasma_glass")
-        disc(y, 0.9, 0, "plasma_hot")
-    for i in range(41):  # the two spirals, a turn and a half each
-        for a in range(2):
-            w = i / 40 * math.pi * 3 + a * math.pi
-            x, y, z = math.floor(1.7 * math.cos(w)), 3 + math.floor(i / 40 * 7 + 0.5), math.floor(1.7 * math.sin(w))
-            p.fill(x, y, z, x, y, z, "plasma")
-    p.fill(-1, 3, 3, 0, 10, 3, GUNMETAL).fill(-1, 3, -4, 0, 10, -4, GUNMETAL).fill(3, 3, -1, 3, 10, 0, GUNMETAL).fill(-4, 3, -1, -4, 10, 0, GUNMETAL)
-    disc(11, 3.3, 0, DARK)
-    disc(12, 3.7, 0, GUNMETAL)
-    disc(12, 3.7, 3.0, GOLD)
-    disc(13, 2.4, 0, DARK)
-    disc(14, 1.2, 0, "plasma")
-    for y in range(2, 11, 2):
-        p.fill(-1, y, 3, 0, y, 3, "power_off").fill(-1, y, -4, 0, y, -4, "power_off")
-    return p.fill(2, 13, -1, 4, 13, 0, GOLD).fill(4, 9, -1, 4, 12, 0, GOLD)
+    f = piece("frame")
+    disc(f, 0, 2.9, 0, DARK)
+    disc(f, 1, 3.7, 0, GUNMETAL)
+    disc(f, 1, 3.7, 3.0, GOLD)
+    disc(f, 2, 3.3, 0, DARK)
+    f.fill(-1, 3, 3, 0, 10, 3, GUNMETAL).fill(-1, 3, -4, 0, 10, -4, GUNMETAL).fill(3, 3, -1, 3, 10, 0, GUNMETAL).fill(-4, 3, -1, -4, 10, 0, GUNMETAL)
+    disc(f, 11, 3.3, 0, DARK)
+    disc(f, 12, 3.7, 0, GUNMETAL)
+    disc(f, 12, 3.7, 3.0, GOLD)
+    disc(f, 13, 2.4, 0, DARK)
+    for y in range(2, 11, 2):  # the lamps' places
+        f.cut(-1, y, 3, 0, y, 3).cut(-1, y, -4, 0, y, -4)
+    for lit in range(6):
+        for k, y in enumerate(range(2, 11, 2)):
+            role = "power_on" if k < lit else "power_off"
+            piece(f"lamps_{lit}").fill(-1, y, 3, 0, y, 3, role).fill(-1, y, -4, 0, y, -4, role)
+    for name in ("glass", "glass_lit"):
+        for y in range(3, 11):
+            disc(piece(name), y, 3.1, 2.2, "plasma_" + name)
+        for at in list(piece(name).cubes):  # the struts stand in the glass
+            if at in f.cubes or at in piece("lamps_0").cubes:
+                del piece(name).cubes[at]
+    for look, (plasma, hot) in PLASMA_LOOKS.items():
+        core = piece(f"core_{look}")
+        for y in range(3, 11):
+            disc(core, y, 0.9, 0, hot)
+        for i in range(41):  # the two spirals, a turn and a half each
+            for a in range(2):
+                w = i / 40 * math.pi * 3 + a * math.pi
+                x, y, z = math.floor(1.7 * math.cos(w)), 3 + math.floor(i / 40 * 7 + 0.5), math.floor(1.7 * math.sin(w))
+                core.fill(x, y, z, x, y, z, plasma)
+        disc(piece(f"stud_{look}"), 14, 1.2, 0, plasma)
+    piece("lever").fill(2, 13, -1, 4, 13, 0, GOLD).fill(4, 9, -1, 4, 12, 0, GOLD)
+    whole = Part("plasma_grenade")
+    for name in ("frame", "lamps_0", "glass", "core_rest", "stud_rest", "lever"):
+        whole.cubes.update(pieces[name].cubes)
+    return whole, list(pieces.values())
 
 
 def blank_engram():
@@ -678,7 +709,7 @@ ROLE_TEXTURE["core_glow"] = "part_glow"
 TINT["core_glow"] = TINT_CORE_IN_WEAPON
 ROLE_TEXTURE["weapon_teal"] = "part_glow"
 TINT["weapon_teal"] = 5
-LIT = set(WARDEN_LIT) | {"plasma", "plasma_hot"}  # roles drawn at full brightness whatever the light
+LIT = set(WARDEN_LIT) | {"plasma", "plasma_hot", "plasma_lit", "plasma_white", "plasma_hot_dark", "power_on"}  # roles drawn at full brightness whatever the light
 for i in range(len(LAMPS)):
     ROLE_TEXTURE[f"lamp{i}"] = "part_glow"
     TINT[f"lamp{i}"] = TINT_LAMP + i
@@ -1428,7 +1459,7 @@ def main():
     for emitter_part in (arc_emitter("flood_cage", 1), arc_emitter("needle_coil", 2)):
         all_parts.append(emitter_part)
         by_name[emitter_part.name] = emitter_part
-    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), engram("mag_driver_engram", hammer=True), engram("arc_disruptor_engram", cage=True), engram("arc_grenade_engram", throw=True), engram("plasma_grenade_engram", dome=True), plasma_grenade(), engram("siege_launcher_engram", tube=True), blast_rocket(), rocket_casing(), blast_powder(), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram(), job_card(False), job_card(True), test_dummy(), damping_ring(1), damping_ring(2), damping_ring(3)]:
+    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), engram("mag_driver_engram", hammer=True), engram("arc_disruptor_engram", cage=True), engram("arc_grenade_engram", throw=True), engram("plasma_grenade_engram", dome=True), engram("siege_launcher_engram", tube=True), blast_rocket(), rocket_casing(), blast_powder(), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram(), job_card(False), job_card(True), test_dummy(), damping_ring(1), damping_ring(2), damping_ring(3)]:
         data, n = model(part)
         if part.name in ("blank_job_card", "job_card"):
             card_display(data)
@@ -1445,6 +1476,14 @@ def main():
         pdata, _ = model(piece, data["display"], 1.0, whole)
         (models_dir / f"{piece.name}.json").write_text(json.dumps(pdata, separators=(",", ":")) + "\n")
     print(f"arc_grenade: {len(whole.cubes)} voxels -> {n} cubes, drawn by code from five pieces")
+    # the Plasma Grenade (D683 to D686), drawn by code in the same way (client/PlasmaFlask)
+    whole, pieces = plasma_grenade()
+    data, n = model(whole)
+    (models_dir / "plasma_grenade.json").write_text(json.dumps({"parent": "builtin/entity", "gui_light": "side", "textures": {"particle": "bsp_weapons:item/part_plasma"}, "display": data["display"]}, indent=2) + "\n")
+    for piece in pieces:
+        pdata, _ = model(piece, data["display"], 1.0, whole)
+        (models_dir / f"{piece.name}.json").write_text(json.dumps(pdata, separators=(",", ":")) + "\n")
+    print(f"plasma_grenade: {len(whole.cubes)} voxels -> {n} cubes, drawn by code from {len(pieces)} pieces")
     # the Grounding Charm: its bead dims as it wears, by the game's own "damage" property (the share of its points gone)
     fresh = grounding_charm()
     data, n = model(fresh)

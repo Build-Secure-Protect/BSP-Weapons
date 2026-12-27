@@ -1742,9 +1742,9 @@ The throw and the burst are in the section after this one; its moving parts, lam
 
 Headless: 418 required GameTests in all. Fourteen in the `plasma_throw`, `plasma_burst`, `plasma_pool`, `plasma_burn`, `plasma_burn_players` and `plasma_region` batches: a throw takes one grenade, which carries its Damage level, and starts a wait of its own beside the Arc Grenade's, each outlasting death and leaving; it bursts three seconds after the throw, or at once when struck where it lies; the burst's damage at the centre and near the edge for levels 0 and 10, its thrower's half, the push, armour and the death line; stone and planks break and drop, obsidian takes 10 Block damage, a machine keeps its charge and runs on, a burst another mod stops does nothing, and a Range Target names the grenade, by its burst and by a bounce; the pool lies on every floor within four blocks, past a wall the burst broke, over a chest, a slab and a carpet, round the foot of a pane and a fence and all over the floor of its own hole, and not behind an obsidian wall, in water or on a slab under water; plasma whose floor is dug away, flooded or built over by a slab or more is gone, a pane, a fence or a carpet set in it does not put it out, and a pool is never saved; a pig caught by the burst and a husk in enchanted netherite who steps in later are each burnt eight times, a heart each time, a second apart; two pools on one spot burn as one; the thrower is burnt in full, another player only while PvP lets it (with `-PwithBsp` a region with PvP denied is drawn while the pool lies); with the thrower dead or gone the pool and a burst harm hostile creatures only; a burn neither shields its victim from the next blow nor lets a second heavy one through; with `-PwithBsp`, none of it lies or burns where a region denies `other-explosion`; a Test Dummy names the pool; and a client is sent where the plasma lies.
 
-The grenade in flight is its plain picture, and the burst and the pool are blue motes: their looks and sounds are the next task's. To try in a client:
-- [ ] Throw one in the open: the arc, the bounces and the beeps are the Arc Grenade's, and an Arc Grenade can be thrown while the Plasma Grenade's slot still cools down.
-- [ ] On grass or stone it digs a hole about four blocks deep, the drops lie in it, and motes rise from the hole's floor for eight seconds.
+To try in a client:
+- [ ] Throw one in the open: the throw and the bounces are the Arc Grenade's, and an Arc Grenade can be thrown while the Plasma Grenade's slot still cools down.
+- [ ] On grass or stone it digs a hole about four blocks deep, the drops lie in it, and plasma covers the hole's floor for eight seconds.
 - [ ] Stand in the pool in full armour: a heart a second, no fire, no push, and none once you step out; a ladder or a carpet set in it does not help, a slab does.
 - [ ] Two players, one behind an obsidian wall: the wall shelters them from the pool.
 - [ ] Beside a fortified Shatter Totem, some blocks in the burst stand and the totem is never touched.
@@ -1756,3 +1756,15 @@ Headless: 419 required GameTests in all, on BSP-Core 1.36.0, the least version a
 To try in a client:
 - [ ] Fire a Siege Launcher at a wall beside an enemy's totem with Fortify: many of its blocks stand. Press the Siege key and fire again: the wall goes as one away from any totem.
 - [ ] The same with a Plasma Grenade; a teammate without a Siege still leaves many blocks standing.
+
+## 2026-12-27: the Plasma Grenade's look and sounds (WP-17d, unreleased)
+
+Headless: 425 required GameTests in all. One in the `test_ground` batch: the test world's own gravel and water stay out of a test's area (`TestGround.shelter`). Five in the `plasma_look` batch: over the fuse the flask is lit and dark with the blink, nearly white only in the last second, dark from further off than sixteen blocks, turns faster and faster and springs its lever, and a lamp is lit for every two Damage levels; every piece's model is there, the plasma turns about the tube's axis and the lamps' models have as many lit as their name says; the dome's size reaches the burst's and falls before it is gone, and every patch of the pool is there from a second after the burst until its last moments, never deeper than it burns; a client told of a pool two seconds late sees it two seconds old, sixteen patches a block, none past its edge, none where a block covers it, on top of snow and soul sand; the pool is drawn to 96 blocks off; and the burst shows its dome and thumps once, not as the Siege Launcher's, while one that was stopped is silent and shows none.
+
+How it is drawn and how it sounds run in no headless test. To try in a client:
+- [ ] In a slot, in the hand and on the ground the plasma turns inside the glass, and the lever hangs shut. One made from a cell with Damage X has all five lamps lit gold, front and back.
+- [ ] Wind one up: the arc and its ring are plasma blue. Throw it: the lever stands open, the plasma blinks, spins up and turns nearly white in the last second, and one whine climbs to the burst with no beeps, quieter as you walk away.
+- [ ] The burst is a dome out to the ring, which falls into the hole, and one deep thump. The pool follows it, heaving and sparking and crackling, and dries from its edge.
+- [ ] Two pools side by side meet without flickering. Set a block in one: the plasma there goes and the rest stays.
+- [ ] The same on Fast, Fancy and Fabulous graphics, by day on snow and under water's surface.
+- [ ] The Arc Grenade in a slot, in the hand and thrown looks as it did.

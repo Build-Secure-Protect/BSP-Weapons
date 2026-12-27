@@ -74,7 +74,7 @@ public class PlasmaGrenadeBurstGameTests {
     /** How often plasma tried to hurt each of them, let land or not. */
     private static final Map<UUID, Integer> TRIED = new ConcurrentHashMap<>();
     /** Where a burst is stopped, as a region forbidding such explosions would. */
-    private static final Set<BlockPos> STOP_AT = ConcurrentHashMap.newKeySet();
+    static final Set<BlockPos> STOP_AT = ConcurrentHashMap.newKeySet();
 
     static {
         MinecraftForge.EVENT_BUS.addListener((LivingDamageEvent e) -> {
@@ -111,7 +111,7 @@ public class PlasmaGrenadeBurstGameTests {
      * Clears what an earlier, failed run left and lays a floor no burst breaks at y = 1. The ground about a test is the world's
      * own: barriers round and over the test keep its gravel and water from falling and running in, which would put plasma out.
      */
-    private static void hardFloor(GameTestHelper h) {
+    static void hardFloor(GameTestHelper h) {
         TestPlayers.removeMobs(h);
         fill(h, 9, 9, Blocks.BARRIER);
         for (int y = 2; y < 9; y++) for (int i = 0; i < 24; i++) for (BlockPos side : List.of(new BlockPos(i, y, 0), new BlockPos(i, y, 23), new BlockPos(0, y, i), new BlockPos(23, y, i))) h.setBlock(side, Blocks.BARRIER);
@@ -129,7 +129,7 @@ public class PlasmaGrenadeBurstGameTests {
         return out;
     }
 
-    private static void tidy(GameTestHelper h, Entity... gone) {
+    static void tidy(GameTestHelper h, Entity... gone) {
         for (Entity e : gone) {
             HITS.remove(e.getUUID());
             TRIED.remove(e.getUUID());
@@ -141,7 +141,7 @@ public class PlasmaGrenadeBurstGameTests {
     }
 
     /** A test's player in the level, in this mode, past a new player's first safe seconds. */
-    private static ServerPlayer player(GameTestHelper h, Vec3 at, GameType mode) {
+    static ServerPlayer player(GameTestHelper h, Vec3 at, GameType mode) {
         ServerPlayer p = TestPlayers.mockServerPlayer(h);
         Vec3 abs = h.absoluteVec(at);
         p.moveTo(abs.x, abs.y, abs.z, 0, 0);
@@ -166,7 +166,7 @@ public class PlasmaGrenadeBurstGameTests {
     }
 
     /** A grenade of this level lying here, this thrower's or nobody's, not yet burst. */
-    private static PlasmaGrenadeEntity lay(GameTestHelper h, LivingEntity thrower, Vec3 at, int level) {
+    static PlasmaGrenadeEntity lay(GameTestHelper h, LivingEntity thrower, Vec3 at, int level) {
         PlasmaGrenadeEntity g = thrower == null ? new PlasmaGrenadeEntity(ModEntities.PLASMA_GRENADE.get(), h.getLevel()) : new PlasmaGrenadeEntity(h.getLevel(), thrower);
         ItemStack stack = new ItemStack(ModItems.PLASMA_GRENADE.get());
         PlasmaGrenadeItem.setPower(stack, level);
@@ -178,7 +178,7 @@ public class PlasmaGrenadeBurstGameTests {
         return g;
     }
 
-    private static PlasmaPoolEntity burst(GameTestHelper h, LivingEntity thrower, Vec3 at) {
+    static PlasmaPoolEntity burst(GameTestHelper h, LivingEntity thrower, Vec3 at) {
         PlasmaGrenadeEntity g = lay(h, thrower, at, 0);
         g.burst();
         h.assertTrue(g.pool() != null, "the burst left a pool");

@@ -5,7 +5,6 @@ import com.mrgregles.bsp_weapons.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
@@ -59,8 +58,6 @@ public class PlasmaPoolEntity extends Entity implements IEntityAdditionalSpawnDa
     private static final int RETRY = 10;
     /** The most it burns in one tick, players first: a bounded cost. */
     private static final int MAX_TARGETS = 64;
-    /** BSP-Core's plasma blue. */
-    public static final DustParticleOptions MOTE = new DustParticleOptions(new org.joml.Vector3f(0.31f, 0.72f, 1f), 1.2f);
     /** When each living thing was last burnt by any pool, by the game's clock. The server's thread only. */
     private static final Map<LivingEntity, Long> BURNT = new WeakHashMap<>();
 
@@ -80,6 +77,17 @@ public class PlasmaPoolEntity extends Entity implements IEntityAdditionalSpawnDa
     @Nullable
     private LivingEntity thrownBy;
     private final Map<LivingEntity, Long> refused = new HashMap<>();
+    /** The client only: how old it was when this client was told of it, its patches, and the height each spot is seen at. */
+    private int age;
+    private List<Patch> patches = List.of();
+    private double[] seen = {};
+
+    /**
+     * A quarter of a block's width of plasma, as it is drawn: the spot it is on, where its middle is, how far that is from the burst as a
+     * share of the radius, its own chance, and the patches beside it on the same floor to the east, south, west and north, -1 for none.
+     */
+    public record Patch(int spot, double x, double z, double away, float roll, int[] beside) {
+    }
 
     public PlasmaPoolEntity(EntityType<? extends PlasmaPoolEntity> type, Level level) {
         super(type, level);
@@ -232,7 +240,7 @@ public class PlasmaPoolEntity extends Entity implements IEntityAdditionalSpawnDa
     @Override
     public void tick() {
         if (level().isClientSide) {
-            motes();
+            seenTick();
             return;
         }
         long now = level().getGameTime();
@@ -261,20 +269,86 @@ public class PlasmaPoolEntity extends Entity implements IEntityAdditionalSpawnDa
         return Damage.burn(target, Damage.pool(level, this, thrower), DAMAGE);
     }
 
-    /** Blue motes rising off it. The client only. */
-    private void motes() {
-        if (spots.isEmpty()) return;
-        for (int i = 0; i <= spots.size() / 6; i++) {
-            Spot s = spots.get(random.nextInt(spots.size()));
-            double x = s.space().getX() + random.nextDouble(), z = s.space().getZ() + random.nextDouble();
-            if (Math.hypot(x - getX(), z - getZ()) <= radius && lies(s))
-                level().addParticle(MOTE, true, x, s.floor() + 0.05 + random.nextDouble() * 0.1, z, 0, 0.02, 0);
+    // ---- as it is seen ----
+
+    /** Seconds since the burst, whenever this client was told of it. The client only. */
+    public double seconds(float partial) {
+        return (age + tickCount + partial) / 20;
+    }
+
+    /** What it is drawn as. The client only. */
+    public List<Patch> patches() {
+        return patches;
+    }
+
+    /** The height the plasma on a spot is drawn at, or NaN where it lies no longer. The client only. */
+    public double seenAt(int spot) {
+        return seen[spot];
+    }
+
+    /** A client's tick: where it still lies is looked at every fifth of a second, and it crackles now here, now there. */
+    private void seenTick() {
+        if (tickCount % 4 == 0) look();
+        int old = age + tickCount;
+        // the sample lasts up to a second and a half, so none starts in the pool's last
+        if (spots.isEmpty() || old < 4 || LASTS - old < 30 || (old + getId()) % 14 != 0) return;
+        int at = random.nextInt(spots.size());
+        if (Double.isNaN(seen[at])) return;
+        BlockPos space = spots.get(at).space();
+        level().playLocalSound(space.getX() + 0.5, seen[at], space.getZ() + 0.5, com.mrgregles.bsp_weapons.registry.ModSounds.PLASMA_CRACKLE.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 0.9f + random.nextFloat() * 0.3f, false);
+    }
+
+    private void look() {
+        double[] now = new double[spots.size()];
+        for (int i = 0; i < now.length; i++) now[i] = lies(spots.get(i)) ? seenFloor(level(), spots.get(i)) : Double.NaN;
+        seen = now;
+    }
+
+    /** The floor's height as it looks: a block that things sink into (soul sand, mud, snow) is drawn a little higher than what stands on it. */
+    public static double seenFloor(Level level, Spot spot) {
+        double y = spot.floor();
+        for (BlockPos at : new BlockPos[]{spot.space().below(), spot.space()}) {
+            VoxelShape shape = level.getBlockState(at).getShape(level, at);
+            if (!covers(shape)) continue;
+            double top = at.getY() + shape.max(Direction.Axis.Y);
+            if (top > y && top - y < 0.2) y = top;
         }
+        return y;
+    }
+
+    /** The patches of a pool on these spots, sixteen a block, none whose middle is further out than the pool lies. */
+    public static List<Patch> patches(List<Spot> spots, Vec3 burst, double radius) {
+        record At(int x, int z, long floor) {
+        }
+        Map<At, Integer> index = new HashMap<>();
+        List<At> places = new ArrayList<>();
+        List<Patch> out = new ArrayList<>();
+        for (int s = 0; s < spots.size(); s++) {
+            Spot spot = spots.get(s);
+            for (int i = 0; i < 16; i++) {
+                At at = new At(spot.space().getX() * 4 + i % 4, spot.space().getZ() * 4 + i / 4, Math.round(spot.floor() * 1000));
+                double x = (at.x() + 0.5) / 4, z = (at.z() + 0.5) / 4, away = Math.hypot(x - burst.x, z - burst.z);
+                if (away > radius) continue;
+                index.put(at, out.size());
+                places.add(at);
+                out.add(new Patch(s, x, z, away / radius, PlasmaLook.roll(at.x(), 3, at.z()), new int[4]));
+            }
+        }
+        for (int i = 0; i < out.size(); i++) {
+            At at = places.get(i);
+            int[] beside = out.get(i).beside();
+            beside[0] = index.getOrDefault(new At(at.x() + 1, at.z(), at.floor()), -1);
+            beside[1] = index.getOrDefault(new At(at.x(), at.z() + 1, at.floor()), -1);
+            beside[2] = index.getOrDefault(new At(at.x() - 1, at.z(), at.floor()), -1);
+            beside[3] = index.getOrDefault(new At(at.x(), at.z() - 1, at.floor()), -1);
+        }
+        return List.copyOf(out);
     }
 
     @Override
     public void writeSpawnData(FriendlyByteBuf buf) {
         buf.writeFloat((float) radius);
+        buf.writeVarInt((int) Math.max(0, Math.min(LASTS, LASTS - (ends - level().getGameTime()))));
         buf.writeCollection(spots, (b, s) -> {
             b.writeBlockPos(s.space());
             b.writeDouble(s.floor());
@@ -284,7 +358,10 @@ public class PlasmaPoolEntity extends Entity implements IEntityAdditionalSpawnDa
     @Override
     public void readSpawnData(FriendlyByteBuf buf) {
         float reach = buf.readFloat();
+        age = buf.readVarInt();
         lay(buf.readList(b -> new Spot(b.readBlockPos(), b.readDouble())), Float.isFinite(reach) ? reach : 0);
+        patches = patches(spots, position(), this.radius);
+        look();
     }
 
     @Override
@@ -294,7 +371,14 @@ public class PlasmaPoolEntity extends Entity implements IEntityAdditionalSpawnDa
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return bounds;
+        return bounds.expandTowards(0, 1, 0); // its sparks fly up
+    }
+
+    /** Drawn from as far as clients are told of it: by the game's own rule so small an entity would be seen from six blocks. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        double far = 96 * getViewScale();
+        return distance < far * far;
     }
 
     @Override

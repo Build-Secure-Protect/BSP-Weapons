@@ -27,15 +27,4 @@ public class ArcGrenadeItem extends GrenadeItem {
         lines.add(net.minecraft.network.chat.Component.translatable("tooltip." + BspWeapons.MODID + ".arc_grenade_wait",
                 com.mrgregles.bsp_weapons.weapon.GrenadeThrow.WAIT_TICKS / 20).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
     }
-
-    /** Drawn by code, so its ball turns (D473); the client only. */
-    @Override
-    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
-        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
-            @Override
-            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                return com.mrgregles.bsp_weapons.client.GrenadeItemRenderer.instance();
-            }
-        });
-    }
 }

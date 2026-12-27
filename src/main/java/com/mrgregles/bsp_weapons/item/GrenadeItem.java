@@ -57,4 +57,15 @@ public abstract class GrenadeItem extends Item {
     public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
         if (entity instanceof Player player) GrenadeThrow.release(player, stack, USE_TICKS - timeLeft);
     }
+
+    /** Drawn by code, so its ball or its plasma turns (D473, D686); the client only. */
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
+            @Override
+            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return com.mrgregles.bsp_weapons.client.GrenadeItemRenderer.instance();
+            }
+        });
+    }
 }
