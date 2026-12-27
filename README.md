@@ -16,7 +16,7 @@ The mod is in development. Built so far: the part system and the part items; the
 ## Requirements
 
 - Minecraft 1.20.1 with Forge 47 (built on 47.4.10; the network runs 47.4.23).
-- BSP-Core 1.35.0 or newer and GeckoLib 4.7.3 or newer (both required).
+- BSP-Core 1.36.0 or newer and GeckoLib 4.7.3 or newer (both required).
 - Optional: BSP-Region Guard 0.7.0 (region rules for firing, block damage and turrets), BSP-RankUp 0.6.0 (kills count for ranks), BSP-InventorySync 0.8.0 (weapons follow players between servers), Mekanism 10.4 (an EMP drains its gear and machines), Curios 5.10 (the Grounding Charm's slot), Applied Energistics 2 15.4 (an EMP turns its blocks off; a pattern provider can feed the Weapon Fabricator), JEI 15.20 (recipe pages).
 
 ## Building

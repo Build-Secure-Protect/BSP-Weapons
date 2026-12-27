@@ -12,6 +12,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -74,7 +75,8 @@ public class GrenadeLookGameTests {
             h.succeedWhen(() -> {
                 h.assertTrue(g.firstLanding() != null, "the grenade lands");
                 double off = g.firstLanding().distanceTo(path.landing());
-                h.assertTrue(off < 0.05, "where the arc's ring is (D468): " + off + " blocks off");
+                h.assertTrue(off < 0.05, "where the arc's ring is (D468): " + off + " blocks off, " + h.relativeVec(g.firstLanding()) + " and not " + h.relativeVec(path.landing()) + ", among " + BlockPos.betweenClosedStream(new AABB(g.position(), path.landing()).inflate(2))
+                        .map(at -> h.getLevel().getBlockState(at)).filter(b -> !b.isAir()).map(b -> b.getBlock().getDescriptionId()).distinct().toList());
                 h.assertTrue(g.landed() && g.getBoundingBoxForCulling().getXsize() > 2 * ArcGrenadeEntity.BURST, "landed, it is drawn whenever any of its four-block ring may be seen");
                 g.discard();
                 for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.AIR);

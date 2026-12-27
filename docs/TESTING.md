@@ -7,7 +7,7 @@ Headless checks run with `./gradlew runGameTestServer`. The sections below are t
 Headless: 1 GameTest passes (`mod_is_loaded_with_its_required_mods_and_a_mock_player_can_be_made`).
 
 In game:
-- [ ] Put `bsp-weapons-0.1.0.jar` in a client's and a server's `mods` folder beside BSP-Core 1.35.0 and GeckoLib 4.7.3. The game and the server start, and the mod list shows "BSP-Weapons 0.1.0".
+- [ ] Put `bsp-weapons-0.1.0.jar` in a client's and a server's `mods` folder beside BSP-Core 1.36.0 and GeckoLib 4.7.3. The game and the server start, and the mod list shows "BSP-Weapons 0.1.0".
 - [ ] Remove BSP-Core or GeckoLib from a test server: Forge refuses to start with a message naming the missing mod (both are required).
 - [ ] On a Mohist server, the log shows "BSP-Weapons loaded".
 - [ ] In the pack's client (295 mods), the game reaches the title screen with the mod in the list.
@@ -578,7 +578,7 @@ Not run headless: a real BSP-Core totem with Fortify or Ward. The tests stand in
 - [ ] The raider presses the Siege key and shoots: the wall goes at the usual rate until Siege ends.
 - [ ] Stand inside a stranger's Ward (the Weakness icon shows) and shoot a zombie with a pistol: it takes more shots than outside the Ward.
 
-The dev build compiles and runs against the sibling mods' current jars (BSP-Core 1.35.0, BSP-Region Guard 0.11.2, BSP-InventorySync 0.8.4); BSP-RankUp is held at 0.6.0 for dev runs (the comment in `gradle.properties` says why). At run time the mod asks for BSP-Core 1.35.0 or later; what it asks of the others is unchanged.
+The dev build compiles and runs against the sibling mods' current jars (BSP-Core 1.36.0, BSP-Region Guard 0.11.2, BSP-InventorySync 0.8.4); BSP-RankUp is held at 0.6.0 for dev runs (the comment in `gradle.properties` says why). At run time the mod asks for BSP-Core 1.36.0 or later; what it asks of the others is unchanged.
 
 ## 2026-12-05: the PLAN tab as a workbench (unreleased)
 
@@ -1748,3 +1748,11 @@ The grenade in flight is its plain picture, and the burst and the pool are blue 
 - [ ] Stand in the pool in full armour: a heart a second, no fire, no push, and none once you step out; a ladder or a carpet set in it does not help, a slab does.
 - [ ] Two players, one behind an obsidian wall: the wall shelters them from the pool.
 - [ ] Beside a fortified Shatter Totem, some blocks in the burst stand and the totem is never touched.
+
+## 2026-12-27: a raider's blasts under Siege, on BSP-Core 1.36.0 (unreleased)
+
+Headless: 419 required GameTests in all, on BSP-Core 1.36.0, the least version accepted. One in the `siege_blast` batch, beside a real Shatter Totem with Fortify X: a rocket and a Plasma Grenade in the midst of five blocks of stone break none of them without a Siege, all of them while the raider who fired runs one, none for another player meanwhile, none for the raider beside a totem of their own, and none once the Siege is over.
+
+To try in a client:
+- [ ] Fire a Siege Launcher at a wall beside an enemy's totem with Fortify: many of its blocks stand. Press the Siege key and fire again: the wall goes as one away from any totem.
+- [ ] The same with a Plasma Grenade; a teammate without a Siege still leaves many blocks standing.
