@@ -155,7 +155,7 @@ public class GrenadeAuditGameTests {
         try {
             ItemStack stack = new ItemStack(ModItems.ARC_GRENADE.get(), 2);
             stack.releaseUsing(h.getLevel(), player, ArcGrenadeItem.USE_TICKS - 20);
-            h.assertTrue(stack.getCount() == 2 && !GrenadeThrow.waiting(player) && !player.getCooldowns().isOnCooldown(ModItems.ARC_GRENADE.get()), "refused, no grenade is used and no wait starts (S3)");
+            h.assertTrue(stack.getCount() == 2 && !GrenadeThrow.waiting(player, ModItems.ARC_GRENADE.get()) && !player.getCooldowns().isOnCooldown(ModItems.ARC_GRENADE.get()), "refused, no grenade is used and no wait starts (S3)");
         } finally {
             REFUSED.remove(player.getUUID());
         }

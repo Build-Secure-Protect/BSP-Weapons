@@ -596,11 +596,18 @@ def main():
         (dt / f"{name}.json").write_text(json.dumps({"message_id": f"bsp_weapons.{name}", "exhaustion": 0.1, "scaling": "when_caused_by_living_non_player"}, indent=2) + "\n")
     # D11, D523: the Siege Launcher's blast. Armour counts against it whole and Blast Protection softens it, as for any explosion
     (dt / "blast.json").write_text(json.dumps({"message_id": "bsp_weapons.blast", "exhaustion": 0.1, "scaling": "when_caused_by_living_non_player"}, indent=2) + "\n")
+    # D11, D680, D689: a Plasma Grenade's burst, a blast under its own name; its pool, which nothing worn counts against and which does
+    # not push whoever it burns; and a pool whose thrower has gone
+    for name in ("plasma", "plasma_pool", "plasma_spill"):
+        (dt / f"{name}.json").write_text(json.dumps({"message_id": f"bsp_weapons.{name}", "exhaustion": 0.1, "scaling": "when_caused_by_living_non_player"}, indent=2) + "\n")
+    pools = ["bsp_weapons:plasma_pool", "bsp_weapons:plasma_spill"]
+    for tag in ("bypasses_enchantments", "no_impact"):
+        (tags / f"{tag}.json").write_text(json.dumps({"replace": False, "values": pools}, indent=2) + "\n")
     for tag in ("bypasses_armor", "is_projectile", "bypasses_cooldown"):
         # an EMP's two kinds are told from a refused hit by whether they hurt, so they too land whatever was hit a moment before; so does a blast
-        values = ["bsp_weapons:laser", "bsp_weapons:slug", "bsp_weapons:rail"] + (["bsp_weapons:emp", "bsp_weapons:emp_shock", "bsp_weapons:blast"] if tag == "bypasses_cooldown" else [])
+        values = ["bsp_weapons:laser", "bsp_weapons:slug", "bsp_weapons:rail"] + (["bsp_weapons:emp", "bsp_weapons:emp_shock", "bsp_weapons:blast", "bsp_weapons:plasma"] + pools if tag == "bypasses_cooldown" else pools if tag == "bypasses_armor" else [])
         (tags / f"{tag}.json").write_text(json.dumps({"replace": False, "values": values}, indent=2) + "\n")
-    (tags / "is_explosion.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:blast"]}, indent=2) + "\n")
+    (tags / "is_explosion.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:blast", "bsp_weapons:plasma"]}, indent=2) + "\n")
     # D379: what an EMP grounds or empties on a Disrupted player. Other mods' items are optional entries, so the tags load without them
     item_tags = OUT.parent / "tags" / "items"
     item_tags.mkdir(parents=True, exist_ok=True)
@@ -622,7 +629,7 @@ def main():
     curio_tags = OUT.parent.parent / "curios" / "tags" / "items"
     curio_tags.mkdir(parents=True, exist_ok=True)
     (curio_tags / "charm.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:grounding_charm"]}, indent=2) + "\n")
-    print("damage_type: 6 (+4 tags, +4 item tags); curios: 1 slot file, 1 tag")
+    print("damage_type: 9 (+6 tags, +4 item tags); curios: 1 slot file, 1 tag")
     # D26: blocks no shot ever breaks, whatever the regions say; a datapack can add to it. BSP-Core's are named as optional
     # entries, so the tag loads without that mod's blocks too
     proof = Path(__file__).resolve().parent.parent / "src/main/resources/data/bsp_weapons/tags/blocks"

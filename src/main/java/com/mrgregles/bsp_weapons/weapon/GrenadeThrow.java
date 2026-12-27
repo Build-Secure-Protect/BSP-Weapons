@@ -1,10 +1,10 @@
 package com.mrgregles.bsp_weapons.weapon;
 
+import com.mrgregles.bsp_weapons.item.GrenadeItem;
 import com.mrgregles.bsp_weapons.registry.ModItems;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -19,9 +19,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Throwing an Arc Grenade (D453, D457): the use button held winds it up, from a tap (about six blocks on a level throw) to a
+ * Throwing a grenade (D453, D457): the use button held winds it up, from a tap (about six blocks on a level throw) to a
  * full second (about twenty); it leaves the hand twenty degrees above where its thrower looks, and after a throw that player
- * cannot throw another for twenty seconds. The wait is kept in the player's saved data as the game time it ends, so leaving and
+ * cannot throw another of the same kind for twenty seconds (D677: each kind its own wait). The wait is kept in the player's saved data as the game time it ends, so leaving and
  * coming back, or dying, does not end it; the game's own item cooldown shows it on the hotbar. One grenade is taken from the
  * stack, none in creative. No client classes here, so GameTests run it as it is.
  */
@@ -34,8 +34,6 @@ public final class GrenadeThrow {
     public static final float LIFT = -20f;
     /** D457: the wait after a throw, twenty seconds. */
     public static final int WAIT_TICKS = 400;
-    /** In the player's own saved data: the game time their next grenade may be thrown. */
-    public static final String READY_AT = "bsp_weapons:grenade_ready_at";
 
     private GrenadeThrow() {
     }
@@ -51,15 +49,20 @@ public final class GrenadeThrow {
         return Math.sqrt(TAP_SPEED * TAP_SPEED + (FULL_SPEED * FULL_SPEED - TAP_SPEED * TAP_SPEED) * w);
     }
 
-    /** Ticks this player still waits before their next throw; 0 when they may throw. */
-    public static int waitLeft(Player player) {
-        long readyAt = player.getPersistentData().getLong(READY_AT), now = player.level().getGameTime();
+    /** Every kind of grenade there is. */
+    private static List<GrenadeItem> kinds() {
+        return List.of(ModItems.ARC_GRENADE.get(), ModItems.PLASMA_GRENADE.get());
+    }
+
+    /** Ticks this player still waits before their next throw of this kind; 0 when they may throw. */
+    public static int waitLeft(Player player, GrenadeItem kind) {
+        long readyAt = player.getPersistentData().getLong(kind.readyAt()), now = player.level().getGameTime();
         // a saved time further off than one wait (another server's clock, an edited save) is no wait at all
         return readyAt > now && readyAt - now <= WAIT_TICKS ? (int) (readyAt - now) : 0;
     }
 
-    public static boolean waiting(Player player) {
-        return waitLeft(player) > 0;
+    public static boolean waiting(Player player, GrenadeItem kind) {
+        return waitLeft(player, kind) > 0;
     }
 
     /**
@@ -68,17 +71,17 @@ public final class GrenadeThrow {
      * grenade, or null.
      */
     @Nullable
-    public static ArcGrenadeEntity release(Player player, ItemStack stack, int heldTicks) {
+    public static ThrownGrenade release(Player player, ItemStack stack, int heldTicks) {
         Level level = player.level();
-        if (level.isClientSide || stack.isEmpty() || !stack.is(ModItems.ARC_GRENADE.get()) || waiting(player)) return null;
-        ArcGrenadeEntity grenade = new ArcGrenadeEntity(level, player);
+        if (level.isClientSide || stack.isEmpty() || !(stack.getItem() instanceof GrenadeItem kind) || waiting(player, kind)) return null;
+        ThrownGrenade grenade = kind.thrownBy(level, player);
         grenade.setItem(stack.copyWithCount(1));
         Vec3 v = launchVelocity(player, wind(heldTicks));
         grenade.shoot(v.x, v.y, v.z, (float) v.length(), 0f); // the same speed the thrower's arc was drawn with
         // another mod or a server plugin may refuse it (spawn or claim protection): then nothing is thrown, used up or waited for
         if (!level.addFreshEntity(grenade)) return null;
         level.playSound(null, player.getX(), player.getEyeY(), player.getZ(), com.mrgregles.bsp_weapons.registry.ModSounds.GRENADE_ARM.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1f, 1f);
-        startWait(player, WAIT_TICKS);
+        startWait(player, kind, WAIT_TICKS);
         player.awardStat(Stats.ITEM_USED.get(stack.getItem()));
         if (!player.getAbilities().instabuild) stack.shrink(1);
         return grenade;
@@ -126,31 +129,31 @@ public final class GrenadeThrow {
         return new Path(points, null);
     }
 
-    /** Starts (or restarts) a player's wait for this many ticks, shown on their hotbar as the item's cooldown. */
-    public static void startWait(Player player, int ticks) {
+    /** Starts (or restarts) a player's wait for this kind for this many ticks, shown on their hotbar as the item's cooldown. */
+    public static void startWait(Player player, GrenadeItem kind, int ticks) {
         if (ticks <= 0) return;
-        player.getPersistentData().putLong(READY_AT, player.level().getGameTime() + ticks);
-        player.getCooldowns().addCooldown(grenadeItem(), ticks);
-    }
-
-    private static Item grenadeItem() {
-        return ModItems.ARC_GRENADE.get();
+        player.getPersistentData().putLong(kind.readyAt(), player.level().getGameTime() + ticks);
+        player.getCooldowns().addCooldown(kind, ticks);
     }
 
     /** A player who left while waiting waits out what is left when they come back. */
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         Player player = event.getEntity();
-        int left = waitLeft(player);
-        if (left > 0) player.getCooldowns().addCooldown(grenadeItem(), left);
-        else player.getPersistentData().remove(READY_AT);
+        for (GrenadeItem kind : kinds()) {
+            int left = waitLeft(player, kind);
+            if (left > 0) player.getCooldowns().addCooldown(kind, left);
+            else player.getPersistentData().remove(kind.readyAt());
+        }
     }
 
     /** Dying does not end the wait: the new player is given what was left of the old one's. */
     public static void onClone(PlayerEvent.Clone event) {
         Player old = event.getOriginal(), now = event.getEntity();
-        if (!old.getPersistentData().contains(READY_AT)) return;
-        now.getPersistentData().putLong(READY_AT, old.getPersistentData().getLong(READY_AT));
-        int left = waitLeft(now);
-        if (left > 0) now.getCooldowns().addCooldown(grenadeItem(), left);
+        for (GrenadeItem kind : kinds()) {
+            if (!old.getPersistentData().contains(kind.readyAt())) continue;
+            now.getPersistentData().putLong(kind.readyAt(), old.getPersistentData().getLong(kind.readyAt()));
+            int left = waitLeft(now, kind);
+            if (left > 0) now.getCooldowns().addCooldown(kind, left);
+        }
     }
 }

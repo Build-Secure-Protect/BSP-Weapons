@@ -231,8 +231,10 @@ public class TestDummyEntity extends LivingEntity {
         return new Vec3(net.minecraft.util.Mth.clamp(from.x, box.minX, box.maxX), net.minecraft.util.Mth.clamp(from.y, box.minY, box.maxY), net.minecraft.util.Mth.clamp(from.z, box.minZ, box.maxZ));
     }
 
-    /** The item in the attacker's hand, or the attacker, or the thing that struck, or the kind of damage (D303). */
+    /** The item in the attacker's hand, or the attacker, or the thing that struck, or the kind of damage (D303); a thrown grenade and its pool by their own names, since the hand holds something else by then. */
     public static Component nameOf(DamageSource source) {
+        if (source.getDirectEntity() instanceof com.mrgregles.bsp_weapons.weapon.ThrownGrenade grenade) return grenade.getItem().getHoverName();
+        if (source.getDirectEntity() instanceof com.mrgregles.bsp_weapons.weapon.PlasmaPoolEntity pool) return pool.getType().getDescription();
         if (source.getEntity() instanceof LivingEntity attacker) {
             ItemStack held = attacker.getMainHandItem();
             return held.isEmpty() ? attacker.getName() : held.getHoverName();

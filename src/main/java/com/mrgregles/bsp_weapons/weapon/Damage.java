@@ -36,6 +36,15 @@ public final class Damage {
     /** The Siege Launcher's blast (D11, D523): armour counts against it whole, and Blast Protection softens it, as for any explosion. */
     public static final ResourceKey<DamageType> BLAST = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "blast"));
 
+    /** A Plasma Grenade's burst (D11, D680): a blast's rules under its own name. */
+    public static final ResourceKey<DamageType> PLASMA = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "plasma"));
+
+    /** The pool it leaves (D689): nothing worn counts against it, neither armour nor its enchantments; Resistance does. */
+    public static final ResourceKey<DamageType> PLASMA_POOL = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "plasma_pool"));
+
+    /** A pool whose thrower has gone: the same, nobody's, with a death line that names nobody. */
+    public static final ResourceKey<DamageType> PLASMA_SPILL = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "plasma_spill"));
+
     /** A shock whose shooter has gone: nobody's hit, with a death line that names nobody. */
     public static final ResourceKey<DamageType> EMP_SHOCK = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "emp_shock"));
 
@@ -74,6 +83,22 @@ public final class Damage {
         }
     }
 
+    /**
+     * A burn that comes on top of whatever else hits: no push, and no part in the half second in which the game weighs one hit
+     * against the last. It would otherwise shield its victim from a blow that follows, or let a second heavy one through.
+     */
+    public static boolean burn(LivingEntity target, DamageSource source, float amount) {
+        int left = target.invulnerableTime;
+        var last = target instanceof com.mrgregles.bsp_weapons.mixin.LastHurtAccess access ? access : null;
+        float weighed = last == null ? 0 : last.bsp_weapons$lastHurt();
+        try {
+            return hurtWithoutPush(target, source, amount);
+        } finally {
+            target.invulnerableTime = left;
+            if (last != null) last.bsp_weapons$lastHurt(weighed);
+        }
+    }
+
     /** The game's push from a hit dealt by {@link #hurtWithoutPush} is cancelled. */
     public static void onKnockBack(net.minecraftforge.event.entity.living.LivingKnockBackEvent event) {
         if (QUIET.get()[0] > 0) event.setCanceled(true);
@@ -86,8 +111,19 @@ public final class Damage {
 
     /** A blast's hit: its shooter's, by their rocket; a blast whose shooter is gone is the game's own explosion, its death line naming nobody. */
     public static DamageSource blast(Level level, @Nullable Entity rocket, @Nullable Entity shooter) {
+        return blast(level, BLAST, rocket, shooter);
+    }
+
+    /** The same, as another kind of blast (a Plasma Grenade's). */
+    public static DamageSource blast(Level level, ResourceKey<DamageType> type, @Nullable Entity rocket, @Nullable Entity shooter) {
         if (shooter == null) return level.damageSources().explosion(null, null);
-        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(BLAST), rocket, shooter);
+        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type), rocket, shooter);
+    }
+
+    /** A plasma pool's burn: its thrower's, or nobody's once they have gone. */
+    public static DamageSource pool(Level level, Entity pool, @Nullable Entity thrower) {
+        var types = level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
+        return thrower == null ? new DamageSource(types.getHolderOrThrow(PLASMA_SPILL)) : new DamageSource(types.getHolderOrThrow(PLASMA_POOL), pool, thrower);
     }
 
     public static DamageSource laser(Level level, @Nullable Entity bolt, @Nullable Entity shooter) {

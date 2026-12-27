@@ -2,7 +2,7 @@ package com.mrgregles.bsp_weapons.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mrgregles.bsp_weapons.item.ArcGrenadeItem;
+import com.mrgregles.bsp_weapons.item.GrenadeItem;
 import com.mrgregles.bsp_weapons.weapon.GrenadeThrow;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -30,7 +30,7 @@ public final class GrenadeArc {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null || mc.level == null || !player.isUsingItem() || !(player.getUseItem().getItem() instanceof ArcGrenadeItem)) return;
+        if (player == null || mc.level == null || !player.isUsingItem() || !(player.getUseItem().getItem() instanceof GrenadeItem)) return;
         double wind = GrenadeThrow.wind(player.getTicksUsingItem());
         GrenadeThrow.Path path = GrenadeThrow.predict(mc.level, GrenadeThrow.launchPoint(player), GrenadeThrow.launchVelocity(player, wind), 200, player);
         PoseStack pose = event.getPoseStack();

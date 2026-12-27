@@ -142,7 +142,7 @@ public class RocketEntity extends LaserBoltEntity implements net.minecraftforge.
     @Override
     protected void onHitEntity(EntityHitResult hit) {
         Entity e = hit.getEntity();
-        if (e instanceof ArcGrenadeEntity grenade) grenade.struckBy(this);
+        if (e instanceof ThrownGrenade grenade) grenade.struckBy(this);
         if (e instanceof RocketEntity rocket) rocket.struckBy(this);
         Vec3 from = position();
         burst(e.getBoundingBox().inflate(0.3).clip(from, from.add(getDeltaMovement())).orElse(from));

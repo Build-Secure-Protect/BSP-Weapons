@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "bsp_weapons:blast"
+    "bsp_weapons:blast",
+    "bsp_weapons:plasma"
   ]
 }

@@ -124,7 +124,7 @@ public class RegionGuardGameTests {
     }
 
     /** Region Guard's own classes, for a run that has them. */
-    private static final class Rg {
+    static final class Rg {
         private static com.mrgregles.bsp_region_guard.api.RegionGuardApi api() {
             return com.mrgregles.bsp_region_guard.api.RegionGuardApi.get();
         }

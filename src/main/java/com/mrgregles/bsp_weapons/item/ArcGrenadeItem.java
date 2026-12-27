@@ -1,45 +1,21 @@
 package com.mrgregles.bsp_weapons.item;
 
 import com.mrgregles.bsp_weapons.BspWeapons;
-import com.mrgregles.bsp_weapons.weapon.GrenadeThrow;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.LivingEntity;
+import com.mrgregles.bsp_weapons.weapon.ArcGrenadeEntity;
+import com.mrgregles.bsp_weapons.weapon.ThrownGrenade;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
-/**
- * The Arc Grenade (D449 to D463): held, the use button winds it up with the arm drawn back over the shoulder (D467), and letting
- * go throws it ({@link GrenadeThrow}). Changing items while winding throws nothing. While its thrower waits after a throw it
- * cannot be wound up at all.
- */
-public class ArcGrenadeItem extends Item {
-    /** Held this long, a wind-up is simply full: there is no cooking (D455). */
-    public static final int USE_TICKS = 72000;
-
+/** The Arc Grenade (D449 to D463): an EMP thrown by hand as every {@link GrenadeItem} is. */
+public class ArcGrenadeItem extends GrenadeItem {
     public ArcGrenadeItem(Properties properties) {
-        super(properties);
+        super(properties, "bsp_weapons:grenade_ready_at");
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (GrenadeThrow.waiting(player) || player.getCooldowns().isOnCooldown(this)) return InteractionResultHolder.fail(stack);
-        player.startUsingItem(hand);
-        return InteractionResultHolder.consume(stack);
-    }
-
-    @Override
-    public int getUseDuration(ItemStack stack) {
-        return USE_TICKS;
-    }
-
-    @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.SPEAR;
+    public ThrownGrenade thrownBy(Level level, Player player) {
+        return new ArcGrenadeEntity(level, player);
     }
 
     /** How it is thrown, and what it does: the fuse and the reach from the grenade's own figures. */
@@ -61,10 +37,5 @@ public class ArcGrenadeItem extends Item {
                 return com.mrgregles.bsp_weapons.client.GrenadeItemRenderer.instance();
             }
         });
-    }
-
-    @Override
-    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
-        if (entity instanceof Player player) GrenadeThrow.release(player, stack, USE_TICKS - timeLeft);
     }
 }

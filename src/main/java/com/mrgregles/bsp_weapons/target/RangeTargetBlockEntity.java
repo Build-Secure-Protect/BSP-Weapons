@@ -153,14 +153,15 @@ public class RangeTargetBlockEntity extends BlockEntity {
             read = false;
         }
         ItemStack held = owner instanceof LivingEntity living ? living.getMainHandItem() : ItemStack.EMPTY;
-        record(amount, critical, block, hit.getLocation(), hit.getDirection(), owner, held.isEmpty() ? projectile.getType().getDescription() : held.getHoverName(), read);
+        record(amount, critical, block, hit.getLocation(), hit.getDirection(), owner, projectile instanceof com.mrgregles.bsp_weapons.weapon.ThrownGrenade grenade ? grenade.getItem().getHoverName() : held.isEmpty() ? projectile.getType().getDescription() : held.getHoverName(), read);
     }
 
-    /** A Siege Launcher's blast that reached it (D523): it reads what the blast deals here, on its face towards the burst. */
+    /** A blast that reached it (D523), a Siege Launcher's or a Plasma Grenade's: it reads what the blast deals here, on its face towards the burst. */
     public void blasted(float amount, float block, Vec3 at, Direction face, @Nullable Entity shooter, @Nullable Entity rocket) {
         if (!(level instanceof ServerLevel)) return;
         ItemStack held = shooter instanceof LivingEntity living ? living.getMainHandItem() : ItemStack.EMPTY;
-        Component name = !held.isEmpty() ? held.getHoverName() : rocket != null ? rocket.getType().getDescription() : Component.empty();
+        Component name = rocket instanceof com.mrgregles.bsp_weapons.weapon.ThrownGrenade grenade ? grenade.getItem().getHoverName() // thrown: what is in the hand now is not what burst
+                : !held.isEmpty() ? held.getHoverName() : rocket != null ? rocket.getType().getDescription() : Component.empty();
         record(Float.isFinite(amount) ? Math.max(0, amount) : 0, false, Float.isFinite(block) ? Math.max(0, block) : 0, at, face, shooter, name, true);
     }
 

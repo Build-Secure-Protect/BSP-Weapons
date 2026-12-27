@@ -115,27 +115,27 @@ public class GrenadeThrowGameTests {
             ServerPlayer player = thrower(h, 3.5, 3.5);
             ItemStack stack = new ItemStack(ModItems.ARC_GRENADE.get(), 4);
             player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-            h.assertTrue(!GrenadeThrow.waiting(player) && stack.use(h.getLevel(), player, InteractionHand.MAIN_HAND).getResult() == InteractionResult.CONSUME && player.isUsingItem(), "before a throw the use button winds it up");
+            h.assertTrue(!GrenadeThrow.waiting(player, ModItems.ARC_GRENADE.get()) && stack.use(h.getLevel(), player, InteractionHand.MAIN_HAND).getResult() == InteractionResult.CONSUME && player.isUsingItem(), "before a throw the use button winds it up");
             player.stopUsingItem();
             letGo(player, stack, 10);
             h.assertTrue(stack.getCount() == 3 && grenadesOf(h, player).size() == 1, "a throw takes one grenade from the stack and puts one in the world");
-            int left = GrenadeThrow.waitLeft(player);
+            int left = GrenadeThrow.waitLeft(player, ModItems.ARC_GRENADE.get());
             h.assertTrue(left == GrenadeThrow.WAIT_TICKS && player.getCooldowns().isOnCooldown(ModItems.ARC_GRENADE.get()), "the twenty-second wait starts, shown as the item's cooldown (D457, D471), got " + left);
             h.assertTrue(stack.use(h.getLevel(), player, InteractionHand.MAIN_HAND).getResult() == InteractionResult.FAIL && !player.isUsingItem(), "while it lasts the grenade cannot be wound up");
             letGo(player, stack, 20);
             h.assertTrue(stack.getCount() == 3 && grenadesOf(h, player).size() == 1, "and a release that slips through throws nothing");
             // the wait ends: the next throw goes, and starts a new wait
-            player.getPersistentData().putLong(GrenadeThrow.READY_AT, h.getLevel().getGameTime());
+            player.getPersistentData().putLong(ModItems.ARC_GRENADE.get().readyAt(), h.getLevel().getGameTime());
             player.getCooldowns().removeCooldown(ModItems.ARC_GRENADE.get());
             letGo(player, stack, 20);
-            h.assertTrue(stack.getCount() == 2 && grenadesOf(h, player).size() == 2 && GrenadeThrow.waitLeft(player) == GrenadeThrow.WAIT_TICKS, "after the wait the next throw goes and the wait starts again");
+            h.assertTrue(stack.getCount() == 2 && grenadesOf(h, player).size() == 2 && GrenadeThrow.waitLeft(player, ModItems.ARC_GRENADE.get()) == GrenadeThrow.WAIT_TICKS, "after the wait the next throw goes and the wait starts again");
             // creative: nothing taken, the wait all the same
             ServerPlayer builder = thrower(h, 5.5, 3.5);
             TestPlayers.setMode(builder, GameType.CREATIVE);
             ItemStack free = new ItemStack(ModItems.ARC_GRENADE.get(), 1);
             letGo(builder, free, 10);
-            h.assertTrue(free.getCount() == 1 && grenadesOf(h, builder).size() == 1 && GrenadeThrow.waiting(builder), "in creative the grenade is not used up, and the wait still starts");
-            h.assertTrue(GrenadeThrow.release(builder, new ItemStack(Items.SNOWBALL), 10) == null, "nothing but an Arc Grenade is thrown this way");
+            h.assertTrue(free.getCount() == 1 && grenadesOf(h, builder).size() == 1 && GrenadeThrow.waiting(builder, ModItems.ARC_GRENADE.get()), "in creative the grenade is not used up, and the wait still starts");
+            h.assertTrue(GrenadeThrow.release(builder, new ItemStack(Items.SNOWBALL), 10) == null, "nothing but a grenade is thrown this way");
             grenadesOf(h, player).forEach(ArcGrenadeEntity::discard);
             grenadesOf(h, builder).forEach(ArcGrenadeEntity::discard);
             h.succeed();
@@ -147,16 +147,16 @@ public class GrenadeThrowGameTests {
         TestPlayers.removeMobs(h); // the test world is kept between runs: a mob an earlier, failed run left here would stand in the way
         ServerPlayer player = thrower(h, 3.5, 3.5);
         long now = h.getLevel().getGameTime();
-        player.getPersistentData().putLong(GrenadeThrow.READY_AT, now + 300);
+        player.getPersistentData().putLong(ModItems.ARC_GRENADE.get().readyAt(), now + 300);
         GrenadeThrow.onLogin(new PlayerEvent.PlayerLoggedInEvent(player));
-        h.assertTrue(GrenadeThrow.waitLeft(player) == 300 && player.getCooldowns().isOnCooldown(ModItems.ARC_GRENADE.get()), "a player who left while waiting comes back still waiting, the hotbar showing it");
+        h.assertTrue(GrenadeThrow.waitLeft(player, ModItems.ARC_GRENADE.get()) == 300 && player.getCooldowns().isOnCooldown(ModItems.ARC_GRENADE.get()), "a player who left while waiting comes back still waiting, the hotbar showing it");
         ServerPlayer reborn = thrower(h, 4.5, 3.5);
         GrenadeThrow.onClone(new PlayerEvent.Clone(reborn, player, true));
-        h.assertTrue(GrenadeThrow.waitLeft(reborn) == 300 && reborn.getCooldowns().isOnCooldown(ModItems.ARC_GRENADE.get()), "dying does not end the wait");
+        h.assertTrue(GrenadeThrow.waitLeft(reborn, ModItems.ARC_GRENADE.get()) == 300 && reborn.getCooldowns().isOnCooldown(ModItems.ARC_GRENADE.get()), "dying does not end the wait");
         ServerPlayer stale = thrower(h, 5.5, 3.5);
-        stale.getPersistentData().putLong(GrenadeThrow.READY_AT, now + GrenadeThrow.WAIT_TICKS * 10L);
+        stale.getPersistentData().putLong(ModItems.ARC_GRENADE.get().readyAt(), now + GrenadeThrow.WAIT_TICKS * 10L);
         GrenadeThrow.onLogin(new PlayerEvent.PlayerLoggedInEvent(stale));
-        h.assertTrue(!GrenadeThrow.waiting(stale) && !stale.getPersistentData().contains(GrenadeThrow.READY_AT), "a saved time further off than one wait (another server's clock) is no wait and is cleared");
+        h.assertTrue(!GrenadeThrow.waiting(stale, ModItems.ARC_GRENADE.get()) && !stale.getPersistentData().contains(ModItems.ARC_GRENADE.get().readyAt()), "a saved time further off than one wait (another server's clock) is no wait and is cleared");
         h.succeed();
     }
 

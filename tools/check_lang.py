@@ -48,7 +48,8 @@ def main():
         needed.add(f"slot.{MOD}.{kind}")
     for block in ("weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "range_target", "faraday_warden"):
         needed.add(f"block.{MOD}.{block}")
-    for key in ("laser", "laser.item", "laser.player", "slug", "slug.item", "slug.player", "rail", "rail.item", "rail.player", "emp", "emp.item", "emp.player", "emp_shock", "emp_shock.player", "blast", "blast.item", "blast.player"):
+    for key in ("laser", "laser.item", "laser.player", "slug", "slug.item", "slug.player", "rail", "rail.item", "rail.player", "emp", "emp.item", "emp.player", "emp_shock", "emp_shock.player", "blast", "blast.item", "blast.player",
+                "plasma", "plasma.item", "plasma.player", "plasma_pool", "plasma_pool.item", "plasma_pool.player", "plasma_spill", "plasma_spill.player"):
         needed.add(f"death.attack.{MOD}.{key}")
     for key in ("disrupted", "shocked"):
         needed.add(f"effect.{MOD}.{key}")
@@ -57,7 +58,7 @@ def main():
     needed.add(f"item.{MOD}.blast_rocket")
     needed.add(f"item.{MOD}.rocket_casing")
     needed.add(f"item.{MOD}.blast_powder")
-    for shot in ("heavy_slug", "laser_bolt"):
+    for shot in ("heavy_slug", "laser_bolt", "plasma_grenade", "plasma_pool"):
         needed.add(f"entity.{MOD}.{shot}")  # a kill whose shooter has gone names the shot
     for key in (f"item.{MOD}.test_dummy", f"entity.{MOD}.test_dummy", f"message.{MOD}.dummy_limit", f"source.{MOD}.inFire", f"source.{MOD}.magic",
                 f"plate.{MOD}.idle", f"plate.{MOD}.hit", f"plate.{MOD}.hits", f"plate.{MOD}.in_all", f"plate.{MOD}.down", f"plate.{MOD}.unarmoured", f"plate.{MOD}.per_second",

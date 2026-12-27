@@ -12,7 +12,7 @@ import net.minecraftforge.fml.ModList;
  */
 public final class RegionGuard {
     private static final boolean LOADED = ModList.get().isLoaded("bsp_region_guard");
-    private static boolean pvpBroken, blockBroken, empBroken;
+    private static boolean pvpBroken, blockBroken, empBroken, explosionBroken;
 
     private RegionGuard() {
     }
@@ -23,7 +23,7 @@ public final class RegionGuard {
 
     /** Whether Region Guard is here but could not be asked: its api was not the one this build knows. For the tests that run with it loaded. */
     public static boolean failed() {
-        return pvpBroken || blockBroken;
+        return pvpBroken || blockBroken || explosionBroken;
     }
 
     /** Whether the mod is installed at all, asked or not. */
@@ -81,6 +81,22 @@ public final class RegionGuard {
         }
     }
 
+    /** Whether a blast may act at {@code pos}: the {@code other-explosion} flag there, which Region Guard itself asks for a burst. Answers as {@link #blockBreakAllowed} does. */
+    public static boolean explosionAllowed(ServerLevel level, BlockPos pos) {
+        if (!LOADED) return true;
+        if (explosionBroken) return false;
+        try {
+            return Api.explosion(level, pos);
+        } catch (LinkageError e) {
+            explosionBroken = true;
+            com.mrgregles.bsp_weapons.BspWeapons.LOGGER.error("BSP-Weapons: Region Guard's api is not the one this build knows; a burst leaves no plasma while it is loaded ({})", e.toString());
+            return false;
+        } catch (RuntimeException e) {
+            com.mrgregles.bsp_weapons.BspWeapons.LOGGER.warn("BSP-Weapons: Region Guard refused an explosion check, no plasma lies there ({})", e.toString());
+            return false;
+        }
+    }
+
     /** Registers this mod's own flag, {@code emp} (D387). Called once as the mod sets up; nothing happens without Region Guard. */
     public static void registerFlags() {
         if (!LOADED) return;
@@ -123,6 +139,10 @@ public final class RegionGuard {
         static boolean emp(ServerLevel level, BlockPos pos, Player player) {
             if (emp == null) register();
             return com.mrgregles.bsp_region_guard.api.RegionGuardApi.get().regions().allows(level, pos, emp, player);
+        }
+
+        static boolean explosion(ServerLevel level, BlockPos pos) {
+            return com.mrgregles.bsp_region_guard.api.RegionGuardApi.get().regions().allows(level, pos, com.mrgregles.bsp_region_guard.flag.Flags.OTHER_EXPLOSION, null);
         }
 
         static boolean blockPlace(ServerLevel level, BlockPos pos, Player player) {

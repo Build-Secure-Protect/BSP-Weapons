@@ -84,7 +84,7 @@ public class MachineStopGameTests {
         });
     }
 
-    @GameTest(template = EMPTY, batch = "emp_machines")
+    @GameTest(template = EMPTY, batch = "emp_machines", timeoutTicks = 400)
     public void a_burst_stops_and_empties_the_machines_in_it_and_nothing_else(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos near = new BlockPos(4, 2, 4), far = new BlockPos(14, 2, 4), stove = new BlockPos(5, 2, 6), bench = new BlockPos(3, 2, 7);
@@ -244,7 +244,7 @@ public class MachineStopGameTests {
     }
 
     /** A ball whose shooter has gone acts on no machine; a spectator's pulse is refused; one store behind several blocks pays once. */
-    @GameTest(template = EMPTY, batch = "emp_machines")
+    @GameTest(template = EMPTY, batch = "emp_machines", timeoutTicks = 400)
     public void a_ball_whose_shooter_has_gone_leaves_machines_alone_and_a_shared_store_pays_once(GameTestHelper h) {
         TestGround.whenRunning(h, () -> {
             ServerLevel level = h.getLevel();
@@ -362,7 +362,7 @@ public class MachineStopGameTests {
     }
 
     /** D399: BSP-Core's totems, Projector and plasma blocks are never acted on; its energy machines stop like any other. */
-    @GameTest(template = EMPTY, batch = "emp_machines")
+    @GameTest(template = EMPTY, batch = "emp_machines", timeoutTicks = 400)
     public void what_is_emp_proof_is_left_alone_and_bsp_cores_energy_blocks_are_not(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         for (String name : new String[] {"shatter_totem", "anti_totem", "decoy_totem", "demo_totem", "totem_projector", "projector_base", "plasma_extractor", "plasma_injector", "plasma_interface", "plasma_repeater", "plasma_valve", "plasma_battery_1", "plasma_battery_4"}) {

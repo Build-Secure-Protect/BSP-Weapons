@@ -236,7 +236,7 @@ public class LaserBoltEntity extends Projectile {
             discard();
             return;
         }
-        if (target instanceof ArcGrenadeEntity grenade) { // D458: a grenade lying on the ground is set off by the shot, which ends there
+        if (target instanceof ThrownGrenade grenade) { // D458: a grenade lying on the ground is set off by the shot, which ends there
             grenade.struckBy(this);
             discard();
             return;

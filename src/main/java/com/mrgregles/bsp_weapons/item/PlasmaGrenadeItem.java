@@ -1,11 +1,13 @@
 package com.mrgregles.bsp_weapons.item;
 
 import com.mrgregles.bsp_weapons.BspWeapons;
+import com.mrgregles.bsp_weapons.weapon.PlasmaGrenadeEntity;
+import com.mrgregles.bsp_weapons.weapon.ThrownGrenade;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
@@ -14,12 +16,12 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 /**
- * The Plasma Grenade (D667 to D692), made at the Weapon Fabricator from Wave Plasma. One made from a Power Cell stamped with
+ * The Plasma Grenade (D667 to D692), thrown as every {@link GrenadeItem} is and made at the Weapon Fabricator from Wave Plasma. One made from a Power Cell stamped with
  * Damage carries that level (D670), a twentieth more burst damage for each (D681), and stacks only with grenades of its own level;
  * a plain one has no tag at all, so plain ones stack whatever they were made from. The level in the tag is held to 0 to
  * {@link #MAX_POWER} each time it is read, and the damage is worked out from it here, never stored.
  */
-public class PlasmaGrenadeItem extends Item {
+public class PlasmaGrenadeItem extends GrenadeItem {
     /** The tag a stronger grenade's level is under. */
     public static final String POWER = "PlasmaDamage";
     public static final int MAX_POWER = 10;
@@ -27,7 +29,12 @@ public class PlasmaGrenadeItem extends Item {
     public static final double DAMAGE = 6, SHARE_PER_LEVEL = 0.05;
 
     public PlasmaGrenadeItem(Properties properties) {
-        super(properties);
+        super(properties, "bsp_weapons:plasma_grenade_ready_at");
+    }
+
+    @Override
+    public ThrownGrenade thrownBy(Level level, Player player) {
+        return new PlasmaGrenadeEntity(level, player);
     }
 
     /** The grenade's Damage level, 0 for a plain one and for anything else. */

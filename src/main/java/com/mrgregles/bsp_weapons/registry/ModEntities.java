@@ -33,6 +33,14 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<com.mrgregles.bsp_weapons.weapon.ArcGrenadeEntity>> ARC_GRENADE = ENTITIES.register("arc_grenade",
             () -> EntityType.Builder.<com.mrgregles.bsp_weapons.weapon.ArcGrenadeEntity>of(com.mrgregles.bsp_weapons.weapon.ArcGrenadeEntity::new, MobCategory.MISC).sized(0.25f, 0.25f).clientTrackingRange(4).updateInterval(2).build("arc_grenade"));
 
+    /** A thrown Plasma Grenade (WP-17c), as small and seen from as far as the Arc Grenade. */
+    public static final RegistryObject<EntityType<com.mrgregles.bsp_weapons.weapon.PlasmaGrenadeEntity>> PLASMA_GRENADE = ENTITIES.register("plasma_grenade",
+            () -> EntityType.Builder.<com.mrgregles.bsp_weapons.weapon.PlasmaGrenadeEntity>of(com.mrgregles.bsp_weapons.weapon.PlasmaGrenadeEntity::new, MobCategory.MISC).sized(0.25f, 0.25f).clientTrackingRange(4).updateInterval(2).build("plasma_grenade"));
+
+    /** The pool a Plasma Grenade leaves (D673): it never moves, is never saved, and only a burst makes one. */
+    public static final RegistryObject<EntityType<com.mrgregles.bsp_weapons.weapon.PlasmaPoolEntity>> PLASMA_POOL = ENTITIES.register("plasma_pool",
+            () -> EntityType.Builder.<com.mrgregles.bsp_weapons.weapon.PlasmaPoolEntity>of(com.mrgregles.bsp_weapons.weapon.PlasmaPoolEntity::new, MobCategory.MISC).sized(0.1f, 0.1f).clientTrackingRange(6).updateInterval(20).fireImmune().noSave().noSummon().build("plasma_pool"));
+
     /** The Test Dummy (D280, D297): a player's height and width. */
     public static final RegistryObject<EntityType<TestDummyEntity>> TEST_DUMMY = ENTITIES.register("test_dummy",
             () -> EntityType.Builder.<TestDummyEntity>of(TestDummyEntity::new, MobCategory.MISC).sized(0.6f, 1.8f).clientTrackingRange(8).updateInterval(3).build("test_dummy"));

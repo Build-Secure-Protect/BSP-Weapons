@@ -53,6 +53,8 @@ public final class ClientSetup {
             e.registerEntityRenderer(ModEntities.BLAST_ROCKET.get(), RocketRenderer::new);
             e.registerEntityRenderer(ModEntities.TEST_DUMMY.get(), TestDummyRenderer::new);
             e.registerEntityRenderer(ModEntities.ARC_GRENADE.get(), ArcGrenadeRenderer::new);
+            e.registerEntityRenderer(ModEntities.PLASMA_GRENADE.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+            e.registerEntityRenderer(ModEntities.PLASMA_POOL.get(), net.minecraft.client.renderer.entity.NoopRenderer::new); // its motes are its own (PlasmaPoolEntity)
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_FABRICATOR_ENTITY.get(), WeaponFabricatorRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.RANGE_TARGET_ENTITY.get(), RangeTargetRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_ENHANCER_ENTITY.get(), WeaponEnhancerRenderer::new);

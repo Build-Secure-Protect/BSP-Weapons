@@ -32,7 +32,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * The Siege Launcher's blast (D522 to D528, D515), set off where its rocket bursts. It is put to the game and every mod as
+ * The Siege Launcher's blast (D522 to D528, D515), set off where its rocket bursts, and a Plasma Grenade's (D672 to D676). It is put to the game and every mod as
  * an explosion first: one stopped where it goes off (Region Guard's {@code other-explosion}) does nothing at all, and what
  * the others take out of it (Region Guard's regions, BSP-Core's Fortify and frozen ground) it leaves alone.
  * <ul>
@@ -94,6 +94,12 @@ public final class Blast {
      * are its figures at the burst.
      */
     public static Result detonate(ServerLevel level, Vec3 at, double radius, @Nullable Entity rocket, @Nullable LivingEntity shooter, double damage, double blockDamage) {
+        return detonate(level, at, radius, rocket, shooter, damage, blockDamage, Damage.BLAST);
+    }
+
+    /** The same, its hits dealt as this kind of damage. */
+    public static Result detonate(ServerLevel level, Vec3 at, double radius, @Nullable Entity rocket, @Nullable LivingEntity shooter, double damage, double blockDamage,
+                                  net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> type) {
         if (!(radius > 0) || Double.isNaN(damage) || Double.isNaN(blockDamage)) return Result.none(false);
         double r = Math.min(com.mrgregles.bsp_weapons.parts.Pattern.Blast.MAX_RADIUS, radius);
         // it breaks blocks, and every mod is told so, though the game's own explosion code never runs for it
@@ -127,19 +133,20 @@ public final class Blast {
         level.gameEvent(rocket, GameEvent.EXPLODE, at); // heard as an explosion is, by sculk and wardens
         java.util.Set<BlockPos> left = new java.util.HashSet<>(reached);
         for (BlockPos t : targets) if (left.contains(t)) read(level, t, at, r, rocket, shooter, damage, blockDamage); // one a mod took out reads nothing
-        List<LivingEntity> hurt = hurt(level, at, r, near, rocket, shooter, damage);
+        List<LivingEntity> hurt = hurt(level, at, r, near, rocket, shooter, damage, type);
         List<BlockPos> broken = new ArrayList<>(), damaged = new ArrayList<>();
         blocks(level, at, r, List.copyOf(reached), explosion, shooter, blockDamage, broken, damaged);
         return new Result(hurt, broken, damaged, false);
     }
 
-    private static List<LivingEntity> hurt(ServerLevel level, Vec3 at, double r, List<Entity> near, @Nullable Entity rocket, @Nullable LivingEntity shooter, double damage) {
+    private static List<LivingEntity> hurt(ServerLevel level, Vec3 at, double r, List<Entity> near, @Nullable Entity rocket, @Nullable LivingEntity shooter, double damage,
+                                           net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> type) {
         List<LivingEntity> hurt = new ArrayList<>();
         List<LivingEntity> living = new ArrayList<>();
         for (Entity e : near) if (e instanceof LivingEntity l && l.isAlive()) living.add(l);
         // players first, then the nearest: the most it hurts never runs out on creatures before it reaches a player
         living.sort(Comparator.<LivingEntity>comparingInt(e -> e instanceof Player ? 0 : 1).thenComparingDouble(e -> EmpBurst.distance(at, e)));
-        DamageSource source = Damage.blast(level, rocket, shooter);
+        DamageSource source = Damage.blast(level, type, rocket, shooter);
         int tried = 0;
         for (LivingEntity target : living) {
             if (hurt.size() >= MAX_TARGETS || ++tried > MAX_TARGETS * 4) break;
