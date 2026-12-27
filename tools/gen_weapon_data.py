@@ -365,11 +365,13 @@ CATALYSTS = {
 
 
 # ---- the Weapon Fabricator's fixed recipes (D102 to D104, D112 to D117): recipe type bsp_weapons:fabricating; "kind" picks
-# the charge in the config; "material" goes in MATERIAL, "extra" in the second slot (D113) ---------------------------------
-def fabricating(kind, material, result, extra=None):
+# the charge in the config; "material" goes in MATERIAL, "extra" in the second slot (D113), "plasma" is mB from a cell there (D667) ---------------------------------
+def fabricating(kind, material, result, extra=None, plasma=0):
     r = {"type": "bsp_weapons:fabricating", "kind": kind, "material": material, "result": result}
     if extra:
         r["extra"] = extra
+    if plasma:
+        r["plasma"] = plasma
     return r
 
 
@@ -440,6 +442,9 @@ def recipes():
     out.append(("arc_grenade", {**fabricating("grenade", need("forge:ingots/charged_magnatite", 4), {"item": "bsp_weapons:arc_grenade", "count": 4}, need("forge:dusts/redstone", 4)), "engram": "bsp_weapons:arc_grenade_engram"}))
     # D478: its Engram is written like a weapon's, from a Blank Engram and four Charged Magnatite
     out.append(("arc_grenade_engram", fabricating("engram", need("forge:ingots/charged_magnatite", 4), {"item": "bsp_weapons:arc_grenade_engram"}, need("bsp_weapons:blank_engram", 1))))
+    # D671: four Plasma Grenades from four Charged Magnatite and 8,000 mB of plasma, with their own Engram in the catalyst slot, kept; the Engram as the Arc Grenade's
+    out.append(("plasma_grenade", {**fabricating("grenade", need("forge:ingots/charged_magnatite", 4), {"item": "bsp_weapons:plasma_grenade", "count": 4}, plasma=8000), "engram": "bsp_weapons:plasma_grenade_engram"}))
+    out.append(("plasma_grenade_engram", fabricating("engram", need("forge:ingots/charged_magnatite", 4), {"item": "bsp_weapons:plasma_grenade_engram"}, need("bsp_weapons:blank_engram", 1))))
     return out
 
 

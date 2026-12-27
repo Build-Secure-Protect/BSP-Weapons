@@ -54,11 +54,17 @@ TEXTURES = {  # name: (base colour, the three pixel shades as factors)
     # the Siege Launcher (D542): its exhaust's ember and its guide screen's reticle
     "part_ember": (0xFF8A3C, (1.0, 0.85, 1.0)),
     "part_reticle": (0x7CFFE6, (1.0, 0.9, 1.0)),
+    # the Plasma Grenade (D678, D683, D685): BSP-Core's plasma blue, its white-hot thread and a power lamp that is not lit
+    "part_plasma": (0x4FB8FF, (1.0, 0.92, 1.0)),
+    "part_plasma_hot": (0xFFFFFF, (1.0, 0.94, 1.0)),
+    "part_power_off": (0x2B2719, (1.0, 0.9, 0.8)),
 }
-GLASS_TEXTURE = ("part_glass", 0x8AE8DC, 120)  # translucent
+GLASS_TEXTURES = [("part_glass", 0x8AE8DC, 120), ("part_plasma_glass", 0x4FB8FF, 66)]  # translucent
 ROLE_TEXTURE = {MAT: "part_metal", GLOW: "part_glow", GUNMETAL: "part_gunmetal", GOLD: "part_gold", DARK: "part_dark",
                 TEAL: "part_teal", RED: "part_red", VIOLET: "part_violet", LIGHT: "part_light", GLASS: "part_glass", LAPIS: "part_lapis", ING: "part_glow"}
 for _r in ("paper", "paper_edge", "paper_rule", "ink"):
+    ROLE_TEXTURE[_r] = "part_" + _r
+for _r in ("plasma", "plasma_hot", "power_off", "plasma_glass"):
     ROLE_TEXTURE[_r] = "part_" + _r
 for i, r in enumerate(MAT_SLOT):
     ROLE_TEXTURE[r] = "part_metal"
@@ -451,7 +457,7 @@ def disc_y(p, y0, y1, r, role, r0=0.0):
     return p
 
 
-def engram(name="laser_pistol_engram", twin=False, prongs=False, hammer=False, cage=False, throw=False, tube=False):
+def engram(name="laser_pistol_engram", twin=False, prongs=False, hammer=False, cage=False, throw=False, tube=False, dome=False):
     """D61: the Data Chip. A gunmetal cartridge, gold contacts along one end, a notch, a teal glyph window; the rifle's glyph is
     two bars, the Longshot Lance's two prongs running the other way with a node between them (D252)."""
     p = Part(name).fill(0, 0, 0, 7, 1, 9, GUNMETAL).cut(0, 0, 0, 0, 1, 0).fill(1, 1, 1, 6, 1, 8, LIGHT)
@@ -460,6 +466,8 @@ def engram(name="laser_pistol_engram", twin=False, prongs=False, hammer=False, c
     p.fill(2, 2, 2, 5, 2, 5, DARK).fill(2, 1, 6, 5, 1, 6, GOLD)
     if throw:  # the Arc Grenade's (D476): the arc of a throw from the lower left to a gold dot where it lands
         p.fill(2, 2, 4, 2, 2, 5, TEAL).fill(2, 2, 3, 2, 2, 3, TEAL).fill(3, 2, 2, 4, 2, 2, TEAL).fill(5, 2, 3, 5, 2, 3, TEAL).fill(5, 2, 5, 5, 2, 5, GOLD)
+    elif dome:  # the Plasma Grenade's (D692): a dome over a pool, with a gold heart
+        p.fill(3, 2, 2, 4, 2, 2, TEAL).fill(2, 2, 3, 2, 2, 3, TEAL).fill(5, 2, 3, 5, 2, 3, TEAL).fill(3, 2, 4, 4, 2, 4, GOLD).fill(2, 2, 5, 5, 2, 5, TEAL)
     elif cage:  # the Arc Disruptor's (D439): a cage round a dot
         p.fill(2, 2, 2, 5, 2, 5, TEAL).fill(3, 2, 3, 4, 2, 4, DARK).fill(3, 2, 3, 3, 2, 3, GOLD)
     elif hammer:  # the Mag Driver's: a beam with a hammer head
@@ -535,6 +543,40 @@ def arc_grenade_ball(name="arc_grenade_ball", role=TEAL):
                 if d <= 2.7:  # two darker bands show it turning
                     p.fill(5 + x, y, 5 + z, 5 + x, y, 5 + z, role if role != TEAL or not ((x == -1 or z == 0) and d > 1.8) else "lamp_on")
     return p
+
+
+def plasma_grenade(name="plasma_grenade"):
+    """D683, D685: the Cell Flask, 15 voxels tall. Two dark caps with gunmetal rings edged in gold, a tube of plasma glass between
+    them with a white-hot thread and two spirals of plasma inside, four gunmetal struts, five power lamps up the front strut and
+    five up the back, a lit stud on top and a gold lever down one side. Standing still here; its turning is the renderer's (WP-17d)."""
+    p = Part(name)
+
+    def disc(y, r, r0, role):
+        for x in range(-5, 5):
+            for z in range(-5, 5):
+                if r0 <= math.hypot(x + 0.5, z + 0.5) <= r:
+                    p.fill(x, y, z, x, y, z, role)
+    disc(0, 2.9, 0, DARK)
+    disc(1, 3.7, 0, GUNMETAL)
+    disc(1, 3.7, 3.0, GOLD)
+    disc(2, 3.3, 0, DARK)
+    for y in range(3, 11):
+        disc(y, 3.1, 2.2, "plasma_glass")
+        disc(y, 0.9, 0, "plasma_hot")
+    for i in range(41):  # the two spirals, a turn and a half each
+        for a in range(2):
+            w = i / 40 * math.pi * 3 + a * math.pi
+            x, y, z = math.floor(1.7 * math.cos(w)), 3 + math.floor(i / 40 * 7 + 0.5), math.floor(1.7 * math.sin(w))
+            p.fill(x, y, z, x, y, z, "plasma")
+    p.fill(-1, 3, 3, 0, 10, 3, GUNMETAL).fill(-1, 3, -4, 0, 10, -4, GUNMETAL).fill(3, 3, -1, 3, 10, 0, GUNMETAL).fill(-4, 3, -1, -4, 10, 0, GUNMETAL)
+    disc(11, 3.3, 0, DARK)
+    disc(12, 3.7, 0, GUNMETAL)
+    disc(12, 3.7, 3.0, GOLD)
+    disc(13, 2.4, 0, DARK)
+    disc(14, 1.2, 0, "plasma")
+    for y in range(2, 11, 2):
+        p.fill(-1, y, 3, 0, y, 3, "power_off").fill(-1, y, -4, 0, y, -4, "power_off")
+    return p.fill(2, 13, -1, 4, 13, 0, GOLD).fill(4, 9, -1, 4, 12, 0, GOLD)
 
 
 def blank_engram():
@@ -636,7 +678,7 @@ ROLE_TEXTURE["core_glow"] = "part_glow"
 TINT["core_glow"] = TINT_CORE_IN_WEAPON
 ROLE_TEXTURE["weapon_teal"] = "part_glow"
 TINT["weapon_teal"] = 5
-LIT = set(WARDEN_LIT)  # roles drawn at full brightness whatever the light
+LIT = set(WARDEN_LIT) | {"plasma", "plasma_hot"}  # roles drawn at full brightness whatever the light
 for i in range(len(LAMPS)):
     ROLE_TEXTURE[f"lamp{i}"] = "part_glow"
     TINT[f"lamp{i}"] = TINT_LAMP + i
@@ -1377,15 +1419,16 @@ def main():
             old.unlink()
     for name, (colour, shades) in TEXTURES.items():
         (textures_dir / f"{name}.png").write_bytes(texture(colour, shades))
-    (textures_dir / f"{GLASS_TEXTURE[0]}.png").write_bytes(texture(GLASS_TEXTURE[1], (1.0, 0.9, 1.0), GLASS_TEXTURE[2]))
-    print(f"textures: {len(TEXTURES) + 1}")
+    for name, colour, alpha in GLASS_TEXTURES:
+        (textures_dir / f"{name}.png").write_bytes(texture(colour, (1.0, 0.9, 1.0), alpha))
+    print(f"textures: {len(TEXTURES) + len(GLASS_TEXTURES)}")
     all_parts = parts()
     by_name = {p.name: p for p in all_parts}
     # the Arc Disruptor's two emitters (D438)
     for emitter_part in (arc_emitter("flood_cage", 1), arc_emitter("needle_coil", 2)):
         all_parts.append(emitter_part)
         by_name[emitter_part.name] = emitter_part
-    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), engram("mag_driver_engram", hammer=True), engram("arc_disruptor_engram", cage=True), engram("arc_grenade_engram", throw=True), engram("siege_launcher_engram", tube=True), blast_rocket(), rocket_casing(), blast_powder(), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram(), job_card(False), job_card(True), test_dummy(), damping_ring(1), damping_ring(2), damping_ring(3)]:
+    for part in all_parts + [engram(), engram("pulse_repeater_rifle_engram", twin=True), engram("longshot_lance_engram", prongs=True), engram("mag_driver_engram", hammer=True), engram("arc_disruptor_engram", cage=True), engram("arc_grenade_engram", throw=True), engram("plasma_grenade_engram", dome=True), plasma_grenade(), engram("siege_launcher_engram", tube=True), blast_rocket(), rocket_casing(), blast_powder(), catalyst(), energy_round(), heavy_slug(), augment_chip(), blank_engram(), job_card(False), job_card(True), test_dummy(), damping_ring(1), damping_ring(2), damping_ring(3)]:
         data, n = model(part)
         if part.name in ("blank_job_card", "job_card"):
             card_display(data)

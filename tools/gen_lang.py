@@ -207,6 +207,10 @@ KEYS = {
     # WP-12a: the Arc Grenade and its Engram (D460, D461, D477, D478)
     f"item.{MOD}.arc_grenade": "Arc Grenade",
     f"item.{MOD}.arc_grenade_engram": "Arc Grenade Engram",
+    # WP-17b: the Plasma Grenade and its Engram (D670, D671, D679, D681)
+    f"item.{MOD}.plasma_grenade": "Plasma Grenade",
+    f"item.{MOD}.plasma_grenade_engram": "Plasma Grenade Engram",
+    f"tooltip.{MOD}.plasma_grenade_power": "Damage %s: its burst deals %s%% more",
     f"tooltip.{MOD}.fabricator_engram": "In a Weapon Fabricator's ROLL slot, opens the %s job; never used up",
     f"fabricate.{MOD}.need_engram": "Needs the %s in ROLL.",
     f"fabricate.{MOD}.stopped": "Stopped by an EMP.",

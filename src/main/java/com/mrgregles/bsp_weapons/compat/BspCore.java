@@ -10,7 +10,7 @@ import java.util.function.Supplier;
 
 /**
  * BSP-Core, which this mod requires: what its api says is a Shatter Totem, and the Wave Plasma in its Power Cells and
- * Plasma Batteries (WP-R7). Every call to the api stays in the nested classes; if a BSP-Core without that call is ever
+ * Plasma Batteries with the powers stamped there (WP-R7, WP-R10). Every call to the api stays in the nested classes; if a BSP-Core without that call is ever
  * loaded, the totem is known by its block's name instead, so the rule that no weapon breaks a totem never depends on one
  * method, and nothing holds plasma, so no job that asks for it is offered or starts.
  */
@@ -55,6 +55,11 @@ public final class BspCore {
         return canDrain(stack, mB) && plasma(() -> Plasma.drain(stack, mB, false), 0) == mB;
     }
 
+    /** The level of the Damage power stamped in the cell (WP-R10), 0 for none, for a battery, which cannot hold it, and for anything else. */
+    public static int damageOn(ItemStack stack) {
+        return stack.isEmpty() ? 0 : plasma(() -> Plasma.damage(stack), 0);
+    }
+
     /** Whether any cell or battery holds {@code mB} on this server, by its config. Asked often: it makes no stacks. */
     public static boolean canHold(int mB) {
         return plasma(() -> Plasma.canHold(mB), false);
@@ -87,6 +92,10 @@ public final class BspCore {
 
         static int stored(ItemStack stack) {
             return com.mrgregles.bsp_core.api.BspPlasma.stored(stack);
+        }
+
+        static int damage(ItemStack stack) {
+            return com.mrgregles.bsp_core.api.BspPlasma.power(stack, com.mrgregles.bsp_core.api.BspTotems.upgrade("DAMAGE"));
         }
 
         static int drain(ItemStack stack, int mB, boolean simulate) {

@@ -103,6 +103,11 @@ public final class ModItems {
     /** Lets a Weapon Fabricator make Arc Grenades from the catalyst slot, never used up (D460, D477, D478). */
     public static final RegistryObject<com.mrgregles.bsp_weapons.item.FabricatorEngramItem> ARC_GRENADE_ENGRAM = ITEMS.register("arc_grenade_engram",
             () -> new com.mrgregles.bsp_weapons.item.FabricatorEngramItem(BspWeapons.MODID + ":arc_grenade", new Item.Properties().stacksTo(1)));
+    /** The Plasma Grenade (D667 to D692): made at the Weapon Fabricator from Wave Plasma, four to a slot and used up. */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.item.PlasmaGrenadeItem> PLASMA_GRENADE = ITEMS.register("plasma_grenade", () -> new com.mrgregles.bsp_weapons.item.PlasmaGrenadeItem(new Item.Properties().stacksTo(4)));
+    /** Lets a Weapon Fabricator make Plasma Grenades from the catalyst slot, never used up (D671). */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.item.FabricatorEngramItem> PLASMA_GRENADE_ENGRAM = ITEMS.register("plasma_grenade_engram",
+            () -> new com.mrgregles.bsp_weapons.item.FabricatorEngramItem(BspWeapons.MODID + ":plasma_grenade", new Item.Properties().stacksTo(1)));
     /** Places a Test Dummy (D280, D291). */
     public static final RegistryObject<com.mrgregles.bsp_weapons.item.TestDummyItem> TEST_DUMMY = ITEMS.register("test_dummy", () -> new com.mrgregles.bsp_weapons.item.TestDummyItem(new Item.Properties().stacksTo(16)));
     /** The one chip item, named and tinted by the augment in its tag (D71, D86). */
@@ -175,6 +180,7 @@ public final class ModItems {
                     output.accept(BLANK_JOB_CARD.get());
                     for (RegistryObject<EngramItem> e : ENGRAMS) output.accept(e.get());
                     output.accept(ARC_GRENADE_ENGRAM.get());
+                    output.accept(PLASMA_GRENADE_ENGRAM.get());
                     for (RegistryObject<CatalystItem> c : CATALYST_ITEMS) output.accept(c.get());
                     output.accept(ENERGY_ROUND.get());
                     output.accept(HEAVY_SLUG.get());
@@ -182,6 +188,7 @@ public final class ModItems {
                     output.accept(BLAST_POWDER.get());
                     output.accept(BLAST_ROCKET.get());
                     output.accept(ARC_GRENADE.get());
+                    output.accept(PLASMA_GRENADE.get());
                     // one chip per available augment (D73), Normal roll, in id order
                     WeaponData.augments().values().stream().filter(Augment::available).sorted(java.util.Comparator.comparing(a -> a.id().toString()))
                             .forEach(a -> output.accept(AUGMENT_CHIP.get().of(a.id(), Rarity.NORMAL)));

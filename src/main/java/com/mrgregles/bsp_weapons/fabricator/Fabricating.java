@@ -10,6 +10,7 @@ import com.mrgregles.bsp_weapons.item.CatalystItem;
 import com.mrgregles.bsp_weapons.item.CoreItem;
 import com.mrgregles.bsp_weapons.item.FabricatorEngramItem;
 import com.mrgregles.bsp_weapons.item.PartItem;
+import com.mrgregles.bsp_weapons.item.PlasmaGrenadeItem;
 import com.mrgregles.bsp_weapons.parts.Augment;
 import com.mrgregles.bsp_weapons.parts.Catalyst;
 import com.mrgregles.bsp_weapons.parts.Need;
@@ -333,7 +334,7 @@ public final class Fabricating {
         Component why = cannotMake(job, inv, energy, state, level);
         if (why != null) return why;
         ItemStack material = inv.getStackInSlot(MATERIAL), extra = inv.getStackInSlot(EXTRA);
-        int plasma = plasmaNeed(job, level);
+        int plasma = plasmaNeed(job, level), power = plasma > 0 ? BspCore.damageOn(extra) : 0; // the cell's Damage as the job starts (D670)
         if (plasma > 0 && !BspCore.drain(extra, plasma)) return cannot("need_plasma", mB(plasma)); // first, so nothing else is spent and nothing is made without it
         ItemStack made;
         switch (job.kind()) {
@@ -353,6 +354,7 @@ public final class Fabricating {
             default -> {
                 FabricatingRecipe r = recipe(level, job.id());
                 made = r.result().copy();
+                if (power > 0) PlasmaGrenadeItem.setPower(made, power);
                 material.shrink(r.material().count());
                 if (r.extra() != null) extra.shrink(r.extra().count());
             }
