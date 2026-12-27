@@ -1,6 +1,7 @@
 package com.mrgregles.bsp_weapons.fabricator;
 
 import com.google.gson.JsonObject;
+import com.mrgregles.bsp_weapons.compat.BspCore;
 import com.mrgregles.bsp_weapons.parts.Need;
 import com.mrgregles.bsp_weapons.registry.ModRecipes;
 import net.minecraft.core.NonNullList;
@@ -28,15 +29,22 @@ import javax.annotation.Nullable;
  * and JEI see it like any machine's recipe. {@code kind} names the charge the job draws (D114): {@code engram},
  * {@code core} (per tier of the Core made), {@code catalyst}, {@code round}, or anything else for the plain charge.
  * {@code material} goes in the machine's MATERIAL slot and {@code extra}, if any, in its second slot (D113). {@code engram},
- * if any, is an item id that must sit in the catalyst slot while the job runs and is never used up (D477). Parts and chips are
- * not recipes: they come from the part-type and augment data.
+ * if any, is an item id that must sit in the catalyst slot while the job runs and is never used up (D477). {@code plasma}, if
+ * any, is how many mB of BSP-Core's Wave Plasma the job takes from the Power Cell or Plasma Battery in the second slot, which
+ * stays there (D667, D669); such a recipe has no {@code extra}. Parts and chips are not recipes: they come from the part-type and augment data.
  */
-public record FabricatingRecipe(ResourceLocation id, String kind, Need material, @Nullable Need extra, ItemStack result, @Nullable ResourceLocation engram) implements Recipe<Container> {
+public record FabricatingRecipe(ResourceLocation id, String kind, Need material, @Nullable Need extra, ItemStack result, @Nullable ResourceLocation engram, int plasma) implements Recipe<Container> {
     public static final String ENGRAM = "engram", CORE = "core", CATALYST = "catalyst", ROUND = "round";
+    public static final int MAX_PLASMA = 10_000_000;
 
-    /** Whether this server has the items the recipe asks for and makes (D122), its Engram included. */
+    public FabricatingRecipe {
+        if (plasma < 0 || plasma > MAX_PLASMA) throw new IllegalArgumentException(id + ": plasma must be 0 to " + MAX_PLASMA + " mB, not " + plasma);
+        if (plasma > 0 && extra != null) throw new IllegalArgumentException(id + ": plasma comes from a cell in the second slot, so a recipe has plasma or an extra, not both");
+    }
+
+    /** Whether this server has the items the recipe asks for and makes (D122), its Engram and a cell or battery that holds its plasma included. */
     public boolean obtainable() {
-        return material.obtainable() && (extra == null || extra.obtainable()) && !result.isEmpty() && (engram == null || engramItem() != null);
+        return material.obtainable() && (extra == null || extra.obtainable()) && !result.isEmpty() && (engram == null || engramItem() != null) && (plasma == 0 || BspCore.canHold(plasma));
     }
 
     /** The item that must sit in the catalyst slot for this job, or null when the job asks for none or names an item this server lacks. */
@@ -47,11 +55,12 @@ public record FabricatingRecipe(ResourceLocation id, String kind, Need material,
         return item == null || item == Items.AIR ? null : item;
     }
 
-    /** The container's MATERIAL slot holds enough material, its second slot enough of the extra and its catalyst slot the Engram, where the recipe asks for them. */
+    /** The container's MATERIAL slot holds enough material, its second slot enough of the extra or the plasma and its catalyst slot the Engram, where the recipe asks for them. */
     @Override
     public boolean matches(Container container, Level level) {
         if (!material.satisfiedBy(container.getItem(Fabricating.MATERIAL))) return false;
         if (engram != null && (engramItem() == null || !container.getItem(Fabricating.ROLL).is(engramItem()))) return false;
+        if (plasma > 0) return BspCore.canDrain(container.getItem(Fabricating.EXTRA), plasma);
         return extra == null || extra.satisfiedBy(container.getItem(Fabricating.EXTRA));
     }
 
@@ -75,6 +84,7 @@ public record FabricatingRecipe(ResourceLocation id, String kind, Need material,
         NonNullList<Ingredient> list = NonNullList.create();
         list.add(material.ingredient());
         if (extra != null) list.add(extra.ingredient());
+        if (plasma > 0) list.add(Ingredient.of(BspCore.plasmaHolders(plasma).stream()));
         if (engramItem() != null) list.add(Ingredient.of(engramItem()));
         return list;
     }
@@ -109,7 +119,7 @@ public record FabricatingRecipe(ResourceLocation id, String kind, Need material,
             ItemStack result = ShapedRecipe.itemStackFromJson(GsonHelper.getAsJsonObject(json, "result"));
             if (result.isEmpty()) throw new IllegalArgumentException(id + ": the result is empty");
             ResourceLocation engram = json.has("engram") ? new ResourceLocation(GsonHelper.getAsString(json, "engram")) : null;
-            return new FabricatingRecipe(id, kind, material, extra, result, engram);
+            return new FabricatingRecipe(id, kind, material, extra, result, engram, GsonHelper.getAsInt(json, "plasma", 0));
         }
 
         @Override
@@ -119,7 +129,7 @@ public record FabricatingRecipe(ResourceLocation id, String kind, Need material,
             Need extra = buf.readBoolean() ? Need.read(buf) : null;
             ItemStack result = buf.readItem();
             ResourceLocation engram = buf.readBoolean() ? buf.readResourceLocation() : null;
-            return new FabricatingRecipe(id, kind, material, extra, result, engram);
+            return new FabricatingRecipe(id, kind, material, extra, result, engram, buf.readVarInt());
         }
 
         @Override
@@ -131,6 +141,7 @@ public record FabricatingRecipe(ResourceLocation id, String kind, Need material,
             buf.writeItem(recipe.result);
             buf.writeBoolean(recipe.engram != null);
             if (recipe.engram != null) buf.writeResourceLocation(recipe.engram);
+            buf.writeVarInt(recipe.plasma);
         }
     }
 }

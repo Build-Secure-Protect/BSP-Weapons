@@ -36,7 +36,7 @@ import javax.annotation.Nullable;
  * The fabricator's inventory (see {@link Fabricating} for the slots), its Forge Energy store (D99, D114; capacity and
  * intake from the config, on every side, never giving charge out), its {@link Fabrication} (the chosen row and the job
  * under way, saved with the block, R30) and its item capability for pipes (D105): inputs go in from any side into their
- * slots, the product comes out of OUT from below. The server ticks the job; clients hear the charge at every twentieth and,
+ * slots, the product comes out of OUT from below, and so does a cell too low for another batch (D667). The server ticks the job; clients hear the charge at every twentieth and,
  * for the look (R25, R26), whether the machine is working, on what and for how long: they run the job's motion from that
  * by their own clock, and show the product on the tray for a moment when the work stops.
  */
@@ -425,7 +425,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
         return new WeaponFabricatorMenu(windowId, inventory, this);
     }
 
-    /** The slots as a pipe sees them from one side (D105, D506): inputs may go into MATERIAL, ROLL and the second slot, with a written card in only where its job wants them; only the product may come out of OUT; CARD is the player's alone (D652). */
+    /** The slots as a pipe sees them from one side (D105, D506): inputs may go into MATERIAL, ROLL and the second slot, with a written card in only where its job wants them; only the product may come out of OUT, and a cell or battery out of the second slot once it holds too little plasma for the job (D667); CARD is the player's alone (D652). */
     private final class Sided implements IItemHandler {
         private final boolean in, out;
 
@@ -446,13 +446,13 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (!in || !Fabricating.pipeFits(slot, stack, items, level)) return stack;
+            if (!in || !Fabricating.pipeFits(slot, stack, items, state, level)) return stack;
             return items.insertItem(slot, stack, simulate);
         }
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (!out || slot != Fabricating.OUT) return ItemStack.EMPTY;
+            if (!out || slot != Fabricating.OUT && !(slot == Fabricating.EXTRA && Fabricating.spentCell(items, state, level))) return ItemStack.EMPTY;
             return items.extractItem(slot, amount, simulate);
         }
 
@@ -463,7 +463,7 @@ public class WeaponFabricatorBlockEntity extends BlockEntity implements MenuProv
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return in && Fabricating.pipeFits(slot, stack, items, level);
+            return in && Fabricating.pipeFits(slot, stack, items, state, level);
         }
     }
 

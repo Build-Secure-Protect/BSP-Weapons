@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plasma Grenade Refined</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* The picked grenade large beside its parts list, then its burst on a range (from the side or through the thrower's eyes, with the
+     hotbar's two waits), its slot, tooltips and Engram mark, and the points to confirm. Pixel type for names, Inter for reading. */
+  :root {
+    --board: #0A0F16; --panel: #101722; --slot: #0B1018; --dim: #28313F; --muted: #A3ADBD; --text: #E8EEF6;
+    --plasma: #4FB8FF; --gold: #FFD23A;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--board); color: var(--text); font: 15px/1.5 var(--body); padding: 20px 16px 48px; overflow-x: clip; }
+  header, section { max-width: 1320px; margin: 0 auto 18px; }
+  h1 { font: 400 44px/1 var(--pixel); margin: 0 0 6px; color: var(--plasma); }
+  h2 { font: 400 30px/1 var(--pixel); margin: 0; }
+  p { margin: 0; color: var(--muted); max-width: 88ch; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 1000px) { .three { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--panel); border: 1px solid var(--dim); }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 12px 14px 8px; flex-wrap: wrap; }
+  .head small { font: 18px/1 var(--pixel); color: var(--muted); }
+  .stage { position: relative; background: radial-gradient(circle at 50% 45%, #16202E, var(--slot) 70%); aspect-ratio: 4 / 3; overflow: hidden; cursor: grab; touch-action: pan-y; }
+  .stage.range { aspect-ratio: 2 / 1; background: linear-gradient(#16263A, #0B1018 75%); }
+  @media (max-width: 700px) { .stage.range { aspect-ratio: 1 / 1; } }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .tag { position: absolute; transform: translate(-50%, -100%); font: 17px/1 var(--pixel); color: var(--text); background: rgba(10, 14, 20, 0.85); border: 1px solid var(--dim); padding: 3px 7px; pointer-events: none; white-space: nowrap; }
+  .switches { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 12px 0; }
+  .range + .switches { padding: 12px 14px; }
+  .group { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+  .group span { font: 18px/1 var(--pixel); color: var(--muted); margin-right: 3px; }
+  button { font: 18px/1 var(--pixel); color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 9px 11px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  button[aria-pressed="true"] { border-color: var(--plasma); color: var(--plasma); }
+  input[type=range] { accent-color: var(--plasma); width: min(320px, 60vw); height: 34px; }
+  .text { padding: 12px 14px 16px; display: grid; gap: 8px; color: var(--muted); }
+  .text b { color: var(--text); font-weight: 600; }
+  ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; color: var(--muted); max-width: 92ch; }
+  ol b { color: var(--text); font-weight: 600; }
+  .big { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .big .stage { aspect-ratio: 4 / 3; } .big .text { align-content: center; gap: 14px; }
+  @media (max-width: 900px) { .big { grid-template-columns: minmax(0, 1fr); } }
+  .hotbar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 3px; pointer-events: none; }
+  .slot { position: relative; width: 44px; height: 44px; background: #8B8B8B; border: 2px solid; border-color: #373737 #FFF #FFF #373737; flex: none; }
+  .hotbar .slot { background: rgba(20, 24, 30, 0.8); border-color: #59616E; } .hotbar .slot.sel { border-color: #FFF; }
+  .slot img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  .slot b { position: absolute; right: 2px; bottom: 0; font: 20px/1 var(--pixel); color: #FFF; text-shadow: 2px 2px #3F3F3F; }
+  .slot i { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.55); }
+  .slot.large { width: 108px; height: 108px; } .slot.large b { font-size: 36px; }
+  .shelf { display: flex; flex-wrap: wrap; gap: 18px 26px; padding: 4px 14px 16px; align-items: flex-end; }
+  figure { margin: 0; display: grid; gap: 6px; justify-items: center; } figcaption { font: 17px/1.1 var(--pixel); color: var(--muted); }
+  .chip { width: 72px; height: 90px; image-rendering: pixelated; }
+  .tip { background: #140A1E; border: 2px solid #2C0A63; padding: 8px 10px; font: 19px/1.2 var(--pixel); color: #A9B0BC; max-width: 380px; }
+  .tip b { display: block; font-weight: 400; color: #FFF; } .tip em { display: block; font-style: normal; color: var(--gold); }
+  .shots { counter-reset: none; } ol ul { margin: 4px 0 0; padding-left: 0; list-style: none; display: grid; gap: 2px; }
+  #fail { display: none; padding: 14px; border: 1px solid var(--gold); color: var(--gold); }
+</style>
+</head>
+<body>
+<header>
+  <h1>The Plasma Grenade, refined</h1>
+  <p>The Cell Flask with the Bloom burst, as you picked them. It is thrown like the Arc Grenade: the same wind-up, three bounces and three-second fuse.</p>
+  <div class="switches" id="sw-top"></div>
+  <div id="fail">The 3D pictures could not start: the three.js library did not load.</div>
+</header>
+<section class="card big">
+  <div class="stage" id="model"></div>
+  <div class="text">
+    <p><b>The tube.</b> Glass between two dark caps with gold rims. The plasma and its white-hot thread turn slowly inside, and faster as the fuse runs.</p>
+    <p><b>The fuse.</b> The plasma blinks faster and faster, and in the last second it turns almost white.</p>
+    <p><b>The lever.</b> The gold lever lies against the cap while you carry it and springs open as it leaves your hand, so a live grenade never looks like a dropped one.</p>
+    <p><b>The lamps.</b> Five lamps climb the front and back struts. One lights for every two levels of Damage on the cell; a plain grenade has none lit.</p>
+    <p id="figures"></p>
+  </div>
+</section>
+<section class="card">
+  <div class="head"><h2>The burst and its pool</h2><small id="phase"></small></div>
+  <div class="stage range" id="range"><div class="hotbar" id="hotbar"></div></div>
+  <div class="switches" id="sw-range"></div>
+  <div class="text" id="burst-text"></div>
+</section>
+<section class="card">
+  <div class="head"><h2>Its slot, tooltip and Engram</h2></div>
+  <div class="shelf" id="slots"></div>
+  <div class="shelf" id="marks"></div>
+</section>
+<section>
+  <h2 style="margin-bottom:10px">Points to confirm (A is the default)</h2>
+  <ol>
+    <li><b>The look.</b><ul><li>A. As drawn: the plasma turns in the tube and whitens as the fuse runs.</li><li>B. As drawn, but the plasma stays still and only blinks.</li></ul></li>
+    <li><b>How it comes to rest.</b><ul><li>A. It stands up on its foot, like the Arc Grenade.</li><li>B. It lies on its side where it stops.</li></ul></li>
+    <li><b>Where the pool lies.</b><ul><li>A. On every floor within four blocks that the burst had a clear line to, so a wall that still stands shelters you.</li><li>B. On every floor within four blocks, behind walls too.</li></ul></li>
+    <li><b>Armour and the pool.</b><ul><li>A. The pool takes a full heart a second whatever you wear. Armour still counts against the burst.</li><li>B. Armour counts against the pool too.</li></ul></li>
+    <li><b>Two pools on the same spot.</b><ul><li>A. They burn as one: never more than a heart a second.</li><li>B. Each pool burns by itself.</li></ul></li>
+    <li><b>The thrower in their own pool.</b><ul><li>A. It burns them like anyone else; only the burst is halved for them.</li><li>B. It burns them for half a heart a second.</li></ul></li>
+    <li><b>The Engram's mark.</b><ul><li>A. A dome over a pool, with a gold heart.</li><li>B. An upright flask with gold caps.</li></ul></li>
+  </ol>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var T = window.THREE;
+  if (!T) { document.getElementById('fail').style.display = 'block'; return; }
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var GUN = 0x3A4350, GOLD = 0xD9B23A, DARK = 0x171C24, STEEL = 0x7F8A99, PLASMA = 0x4FB8FF;
+  var state = { show: 2, fuse: 0, cell: 0, burst: 0, eyes: 0, play: !still, t: still ? 5 : 0 };
+  var clock = 0;
+  function hash(x, y, z) { var h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; }
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+
+  // ---- voxels: a role is a plain colour or a light. 'L' plasma and 'W' its heart blink with the fuse, 'T' is the Arc Grenade's teal,
+  // 'G' see-through glass, 'd1'..'d5' the lamps of a stronger grenade.
+  function Vox() { this.c = {}; }
+  Vox.prototype.fill = function (x0, y0, z0, x1, y1, z1, r) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) this.c[x + ',' + y + ',' + z] = r; return this; };
+  Vox.prototype.cut = function (x0, y0, z0, x1, y1, z1) { for (var x = x0; x <= x1; x++) for (var y = y0; y <= y1; y++) for (var z = z0; z <= z1; z++) delete this.c[x + ',' + y + ',' + z]; return this; };
+  Vox.prototype.disc = function (y, r, r0, role) {
+    var R = Math.ceil(r) + 1;
+    for (var x = -R; x < R; x++) for (var z = -R; z < R; z++) { var d = Math.hypot(x + 0.5, z + 0.5); if (d <= r && d >= r0) this.fill(x, y, z, x, y, z, role); }
+    return this;
+  };
+  function colour(role, look) {
+    var lit = state.cell;
+    switch (role) {
+      case 'L': return look === 3 ? [0xE6F5FF, 1] : look === 1 ? [0xA6DCFF, 1] : look === 2 ? [0x173E5E, 0] : [PLASMA, 1];
+      case 'W': return look === 2 ? [0x4F86AD, 1] : [0xFFFFFF, 1];
+      case 'T': return look === 1 ? [0xCFFFF6, 1] : look === 2 ? [0x123B36, 0] : [0x1FA48C, 1];
+      case 'G': return [look === 1 ? 0xA6DCFF : PLASMA, 2];
+    }
+    if (typeof role === 'string') return +role[1] <= lit ? [0xFFE27A, 1] : [0x2B2719, 0];
+    return [role, 0];
+  }
+  var cube = new T.BoxGeometry(1, 1, 1);
+  Vox.prototype.group = function (look) {
+    var g = new T.Group(), self = this, parts = [[], [], []], m = new T.Matrix4(), col = new T.Color();
+    Object.keys(this.c).forEach(function (k) { parts[colour(self.c[k], look)[1]].push(k); });
+    [new T.MeshLambertMaterial(), new T.MeshBasicMaterial(), new T.MeshBasicMaterial({ transparent: true, opacity: 0.26, depthWrite: false })].forEach(function (mat, n) {
+      if (!parts[n].length) return;
+      var mesh = new T.InstancedMesh(cube, mat, parts[n].length);
+      parts[n].forEach(function (k, i) {
+        var p = k.split(',').map(Number), h = hash(p[0], p[1], p[2]);
+        mesh.setMatrixAt(i, m.makeTranslation(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5));
+        mesh.setColorAt(i, col.setHex(colour(self.c[k], look)[0]).multiplyScalar(n ? 0.9 + h * 0.1 : 0.84 + h * 0.3));
+      });
+      if (n === 2) mesh.renderOrder = 2;
+      g.add(mesh);
+    });
+    return g;
+  };
+  Vox.prototype.box = function () { var b = new T.Box3(), v = new T.Vector3(); Object.keys(this.c).forEach(function (k) { var p = k.split(',').map(Number); b.expandByPoint(v.set(p[0], p[1], p[2])); b.expandByPoint(v.set(p[0] + 1, p[1] + 1, p[2] + 1)); }); return b; };
+
+  // ---- the three shapes -------------------------------------------------------------------------------------------------------------
+  function flask() {                                        // three parts: the frame, the plasma that turns, the lever
+    var v = new Vox(), core = new Vox(), lever = new Vox(), i, a;
+    v.disc(0, 2.9, 0, DARK).disc(1, 3.7, 0, GUN).disc(1, 3.7, 3.0, GOLD).disc(2, 3.3, 0, DARK);
+    for (i = 3; i <= 10; i++) { v.disc(i, 3.1, 2.2, 'G'); core.disc(i, 0.9, 0, 'W'); }
+    for (i = 0; i <= 40; i++) for (a = 0; a < 2; a++) { var q = i / 40, w = q * Math.PI * 3 + a * Math.PI, X = Math.floor(1.7 * Math.cos(w)), Z = Math.floor(1.7 * Math.sin(w)), Y = 3 + Math.round(q * 7); core.fill(X, Y, Z, X, Y, Z, 'L'); }
+    v.fill(-1, 3, 3, 0, 10, 3, GUN).fill(-1, 3, -4, 0, 10, -4, GUN).fill(3, 3, -1, 3, 10, 0, GUN).fill(-4, 3, -1, -4, 10, 0, GUN);
+    for (i = 0; i < 5; i++) v.fill(-1, 2 + i * 2, 3, 0, 2 + i * 2, 3, 'd' + (i + 1)).fill(-1, 2 + i * 2, -4, 0, 2 + i * 2, -4, 'd' + (i + 1));
+    v.disc(11, 3.3, 0, DARK).disc(12, 3.7, 0, GUN).disc(12, 3.7, 3.0, GOLD).disc(13, 2.4, 0, DARK).disc(14, 1.2, 0, 'L');
+    lever.fill(2, 13, -1, 4, 13, 0, GOLD).fill(4, 9, -1, 4, 12, 0, GOLD);
+    return [v, core, lever];
+  }
+  function cageOrb() {                                      // the Arc Grenade as built
+    var v = new Vox(), i, a;
+    v.disc(0, 2.4, 0, DARK).disc(1, 2.9, 2.0, GOLD).disc(1, 2.0, 0, DARK);
+    for (var x = -3; x < 3; x++) for (var y = 0; y < 6; y++) for (var z = -3; z < 3; z++) if (Math.hypot(x + 0.5, y - 2.5, z + 0.5) <= 2.7) v.fill(x, 3 + y, z, x, 3 + y, z, 'T');
+    for (i = 0; i <= 24; i++) for (a = 0; a < 4; a++) { var t = i / 24, Y = Math.round(2 + 8 * t), r = 2 + 2.4 * Math.sin(Math.PI * t), w = Math.PI / 4 + a * Math.PI / 2, X = Math.floor(r * Math.cos(w)), Z = Math.floor(r * Math.sin(w)); v.fill(X, Y, Z, X, Y, Z, GUN); }
+    v.disc(6, 4.7, 3.9, GOLD).disc(10, 2.2, 0, GUN).disc(10, 2.2, 1.6, GOLD).disc(11, 1.4, 0, DARK).fill(-1, 12, -1, 0, 12, 0, 'T').fill(1, 11, -3, 1, 12, -2, GOLD);
+    return [v];
+  }
+  function model(make) {                                    // one grenade in four looks (0 resting, 1 lit, 2 dark, 3 white-hot), standing on the origin
+    var vs = make(), g = new T.Group(), u = g.userData; u.looks = [[], [], [], []]; u.core = null; u.lever = null;
+    vs.forEach(function (v, i) {
+      var part = new T.Group(); g.add(part);
+      if (i === 1) u.core = part;
+      if (i === 2) { part.position.set(2, 13.5, 0); u.lever = part; }
+      for (var l = 0; l < 4; l++) { var x = v.group(l); if (i === 2) x.position.set(-2, -13.5, 0); part.add(x); u.looks[l].push(x); }
+    });
+    u.box = vs.reduce(function (b, v) { return b.union(v.box()); }, new T.Box3());
+    setLook(g, 0); return g;
+  }
+  // u: seconds since it left the hand, or below 0 while it is carried
+  function setLook(g, l) { g.userData.looks.forEach(function (x, i) { x.forEach(function (o) { o.visible = i === l; }); }); }
+  function live(g, u) {
+    setLook(g, u < 0 ? 0 : !blinkOn(u) ? 2 : u > 2 ? 3 : 1);
+    if (g.userData.core) g.userData.core.rotation.y = u < 0 ? clock * 1.2 : 1.2 * u + 1.4 * u * u;
+    if (g.userData.lever) g.userData.lever.rotation.z = u < 0 ? 0 : 1.9 * Math.min(1, u / 0.15);
+  }
+  function blinkOn(u) { var p = 2 * u + u * u; return p - Math.floor(p) < 0.5; }
+
+  // ---- shared stage parts -----------------------------------------------------------------------------------------------------------
+  function lights(s, dim) { dim = dim || 1; s.add(new T.HemisphereLight(0xD5E2F2, 0x1A222D, 0.9 * dim)); var k = new T.DirectionalLight(0xFFF3DC, 0.8 * dim); k.position.set(30, 50, 40); s.add(k); }
+  function renderer(el) { var r = new T.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); el.appendChild(r.domElement); return r; }
+  function mount(el, st) {
+    st.on = true; st.r = renderer(el);
+    function size() { var b = el.getBoundingClientRect(); if (b.width < 2) return; st.r.setSize(b.width, b.height, false); st.cam.aspect = b.width / b.height; st.cam.updateProjectionMatrix(); }
+    new ResizeObserver(size).observe(el); size();
+    new IntersectionObserver(function (e) { st.on = e[e.length - 1].isIntersecting; }).observe(el);
+    var last = null;
+    el.addEventListener('pointerdown', function (e) { last = e.clientX; el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointermove', function (e) { if (last === null) return; st.yaw += (e.clientX - last) * 0.01; last = e.clientX; });
+    ['pointerup', 'pointercancel'].forEach(function (n) { el.addEventListener(n, function () { last = null; }); });
+    st.held = function () { return last !== null; };
+  }
+  var tv = new T.Vector3();
+  function tag(el) { var e = document.createElement('div'); e.className = 'tag'; e.hidden = true; el.appendChild(e); return e; }
+  function place(e, cam, x, y, z, text) { e.hidden = !text; if (!text) return; tv.set(x, y, z).project(cam); if (e.textContent !== text) e.textContent = text; e.style.left = clamp((tv.x + 1) * 50, 8, 92) + '%'; e.style.top = clamp((1 - tv.y) * 50, 6, 98) + '%'; }
+
+  // ---- a plain player: 32 pixels tall, 3.7 voxels a pixel, the right arm's shoulder over x = 0 ---------------------------------------
+  var P = 3.7;
+  function player(right) {
+    var g = new T.Group(), M = function (c) { return new T.MeshLambertMaterial({ color: c }); }, body = M(0x39424F), dark = M(0x232830), skin = M(0x566173), cx = 6 * P;
+    function part(w, h, d, x, y, m, to) { var b = new T.Mesh(new T.BoxGeometry(w * P, h * P, d * P), m); b.position.set(x, y, 0); (to || g).add(b); return b; }
+    part(8, 12, 4, cx, -4 * P, body); part(8, 8, 8, cx, 6 * P, skin); part(4, 12, 4, cx - 2 * P, -16 * P, dark); part(4, 12, 4, cx + 2 * P, -16 * P, dark);
+    var visor = new T.Mesh(new T.BoxGeometry(5 * P, 1.4 * P, 0.4), new T.MeshBasicMaterial({ color: PLASMA })); visor.position.set(cx, 6.4 * P, 4 * P + 0.3); g.add(visor);
+    [[0, right], [12 * P, 0]].forEach(function (a) { var p = new T.Group(); p.position.x = a[0]; p.rotation.x = a[1]; part(4, 12, 4, 0, -4 * P, body, p); g.add(p); });
+    return g;
+  }
+
+  // ---- the three cards --------------------------------------------------------------------------------------------------------------
+  var modelEl = document.getElementById('model'), main = { yaw: 0.45, scene: new T.Scene(), cam: new T.PerspectiveCamera(32, 4 / 3, 1, 2000), hold: new T.Group() };
+  lights(main.scene); main.scene.add(main.hold); mount(modelEl, main);
+  var mtags = [tag(modelEl), tag(modelEl)];
+  main.build = function () {
+    while (main.hold.children.length) main.hold.remove(main.hold.children[0]);
+    main.items = [];
+    function add(make, x) { var m = model(make), c = new T.Vector3(0, 7, 0), h = new T.Group(); m.position.copy(c).negate(); h.add(m); h.position.x = x; main.items.push(m); return h; }
+    var show = state.show; main.pair = show === 3;
+    if (show < 2) {
+      var ang = show ? 2.55 : -1.0, reach = 11 * P, one = add(flask, 0);
+      one.position.set(0, -reach * Math.cos(ang), -reach * Math.sin(ang)); one.rotation.x = ang + Math.PI;
+      main.hold.add(player(ang)); main.hold.add(one); main.at = show ? [8, 14, -8] : [6, -14, 18]; main.dist = show ? 165 : 110;
+    } else if (show === 2) { main.hold.add(add(flask, 0)); main.at = [0, 1.6, 0]; main.dist = 40; }
+    else { main.hold.add(add(flask, -10)); main.hold.add(add(cageOrb, 10)); main.at = [0, 0, 0]; main.dist = 50; }
+  };
+  main.frame = function (dt) {
+    if (state.play && !main.held() && !main.pair) main.yaw += dt * 0.4;
+    var y = main.pair ? 0.3 : main.yaw, u = clock % 3.6;
+    main.cam.position.set(main.at[0] + Math.sin(y) * main.dist, main.at[1] + main.dist * 0.25, main.at[2] + Math.cos(y) * main.dist); main.cam.lookAt(main.at[0], main.at[1], main.at[2]); main.cam.updateMatrixWorld();
+    main.items.forEach(function (m) { live(m, state.fuse ? Math.min(u, 3) : -1); });
+    place(mtags[0], main.cam, -10, 11, 0, main.pair ? 'Plasma Grenade' : ''); place(mtags[1], main.cam, 10, 11, 0, main.pair ? 'Arc Grenade' : '');
+    main.r.render(main.scene, main.cam);
+  };
+
+  // ---- the range, in blocks: the grenade bursts at the origin, on ground whose top is y = 0 ------------------------------------------
+  var R = 4, BURST = 3, POOL = 8, END = 12.6;
+  function texture(base, kind) {
+    var c = document.createElement('canvas'); c.width = c.height = 16; var g = c.getContext('2d'), col = new T.Color(base);
+    for (var x = 0; x < 16; x++) for (var y = 0; y < 16; y++) {
+      var k = 0.86 + hash(x, y, base) * 0.26;
+      if (kind === 'brick' && (y % 8 === 7 || (x + (y < 8 ? 0 : 8)) % 16 === 15)) k = 0.6;
+      if (kind === 'chest' && (x === 0 || y === 0 || x === 15 || y === 15 || y === 5)) k = 0.45;
+      if (kind === 'machine' && (x < 2 || y < 2 || x > 13 || y > 13)) k = 0.6;
+      g.fillStyle = 'rgb(' + [col.r, col.g, col.b].map(function (v) { return Math.min(255, Math.round(v * 255 * k)); }).join() + ')'; g.fillRect(x, y, 1, 1);
+    }
+    if (kind === 'chest') { g.fillStyle = '#C9CED6'; g.fillRect(7, 4, 2, 4); }
+    if (kind === 'machine') { g.fillStyle = '#7CFFE6'; g.fillRect(5, 5, 6, 3); g.fillStyle = '#20262F'; g.fillRect(4, 10, 8, 3); }
+    var t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.minFilter = T.NearestFilter; return t;
+  }
+  var KIND = { grass: [0x5E8F45], dirt: [0x7A5A3C], stone: [0x84878C], wall: [0x9A948A, 'brick'], obsidian: [0x2A2038], chest: [0xA5722F, 'chest'], machine: [0x566070, 'machine'] };
+  var KEEP = { obsidian: 1, chest: 1, machine: 1 }, world = {}, x, y, z;
+  function put(X, Y, Z, k) { world[X + ',' + Y + ',' + Z] = k; }
+  for (x = -11; x < 10; x++) for (z = -8; z < 8; z++) for (y = -5; y < 0; y++) put(x, y, z, y === -1 ? 'grass' : y > -4 ? 'dirt' : 'stone');
+  for (z = -7; z < 6; z++) for (y = 0; y < 3; y++) put(3, y, z, 'wall');
+  put(2, 0, -3, 'machine'); put(-2, 0, -4, 'chest'); put(-4, 0, 0, 'obsidian'); put(-4, 1, 0, 'obsidian');
+  function dist(p) { return Math.hypot(p[0] + 0.5, p[1] + 0.4, p[2] + 0.5); }
+  var rng = { yaw: -0.3, scene: new T.Scene(), cam: new T.PerspectiveCamera(36, 2, 0.1, 200) }, rangeEl = document.getElementById('range');
+  lights(rng.scene, 0.6); mount(rangeEl, rng);
+  var glow = new T.PointLight(PLASMA, 0, 14); glow.position.set(0, 1.2, 0); rng.scene.add(glow);
+  var broken = [], cracked = [], breakable = [], M4 = new T.Matrix4(), NONE = new T.Matrix4().makeScale(0, 0, 0);
+  Object.keys(KIND).forEach(function (k) {
+    var ps = Object.keys(world).filter(function (q) { return world[q] === k; }).map(function (q) { return q.split(',').map(Number); });
+    var face = new T.MeshLambertMaterial({ map: texture(KIND[k][0], KIND[k][1]) }), side = k === 'grass' ? new T.MeshLambertMaterial({ map: texture(KIND.dirt[0]) }) : face;
+    var mesh = new T.InstancedMesh(cube, [side, side, face, side, side, side], ps.length);
+    mesh.frustumCulled = false; // an instanced mesh is culled by one cube's bounds
+    ps.forEach(function (p, i) { mesh.setMatrixAt(i, M4.makeTranslation(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5)); if (dist(p) <= R) { if (KEEP[k]) cracked.push(p); else { broken.push(p); breakable.push([mesh, i, p, KIND[k][0]]); } } });
+    rng.scene.add(mesh);
+  });
+  var isBroken = {}; broken.forEach(function (p) { isBroken[p.join()] = 1; });
+  function floorAt(X, Z, after, from) { for (var Y = from === undefined ? 2 : from; Y >= -5; Y--) { var q = X + ',' + Y + ',' + Z; if (world[q] && !(after && isBroken[q])) return Y + 1; } return -5; }
+  // the cracks on what stays
+  var crackT = (function () { var c = document.createElement('canvas'); c.width = c.height = 16; var g = c.getContext('2d'); g.fillStyle = 'rgba(0,0,0,0.75)'; [[7, 0], [7, 1], [6, 2], [6, 3], [7, 4], [8, 5], [8, 6], [7, 7], [6, 8], [5, 9], [4, 9], [3, 10], [2, 11], [1, 11], [8, 7], [9, 8], [10, 9], [11, 9], [12, 10], [13, 11], [14, 11], [9, 6], [10, 5], [11, 4], [12, 3], [13, 3], [7, 9], [7, 10], [8, 11], [8, 12], [7, 13], [7, 14], [5, 5], [4, 4], [3, 4]].forEach(function (p) { g.fillRect(p[0], p[1], 1, 1); }); var t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; return t; })();
+  var cracks = new T.Group(); cracked.forEach(function (p) { var b = new T.Mesh(new T.BoxGeometry(1.01, 1.01, 1.01), new T.MeshBasicMaterial({ map: crackT, transparent: true })); b.position.set(p[0] + 0.5, p[1] + 0.5, p[2] + 0.5); cracks.add(b); }); rng.scene.add(cracks);
+  // the broken blocks' drops: a few stacks, thrown up and settling on the floor below
+  var drops = breakable.filter(function (b, i) { return i % 9 === 4; }).map(function (b, i) { var m = new T.Mesh(new T.BoxGeometry(0.25, 0.25, 0.25), new T.MeshLambertMaterial({ color: b[3] })), p = b[2]; rng.scene.add(m); return { m: m, x: p[0] + 0.5, y: p[1] + 0.5, z: p[2] + 0.5, vy: 3 + hash(i, 2, 5) * 2, end: floorAt(p[0], p[2], true, p[1]) + 0.3 }; });
+  // glowing cubes, one mesh for the burst and one for the pool
+  function cubes(n, add) { var m = new T.InstancedMesh(cube, new T.MeshBasicMaterial({ transparent: true, opacity: add ? 0.78 : 0.95, depthWrite: !add }), n); m.frustumCulled = false; m.setColorAt(0, new T.Color(1, 1, 1)); m.n = 0; rng.scene.add(m); return m; }
+  var burstM = cubes(1100, true), poolM = cubes(1700, false), C = new T.Color(), WHITE = new T.Color(0xFFFFFF), BLUE = new T.Color(PLASMA), DEEP = new T.Color(0x1C56C8);
+  function add(m, X, Y, Z, sx, sy, sz, c) { if (m.n >= m.instanceMatrix.count || sx <= 0) return; M4.makeScale(sx, sy, sz).setPosition(X, Y, Z); m.setMatrixAt(m.n, M4); m.setColorAt(m.n++, c); }
+  function done(m) { m.count = m.n; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; m.n = 0; }
+  // the pool's tiles: a quarter of a block each, on whatever floor the burst left under the four blocks
+  var tiles = [];
+  for (x = -16; x < 16; x++) for (z = -16; z < 16; z++) { var tx = (x + 0.5) / 4, tz = (z + 0.5) / 4, d = Math.hypot(tx, tz); if (d > R) continue; var f = floorAt(Math.floor(tx), Math.floor(tz), true); if (f < 0.5) tiles.push([tx, f, tz, d, hash(x + 40, 3, z + 40), x, z]); }
+  // splash: where each gob lands
+  var gobs = []; for (x = 0; x < 150; x++) { var a = x * 2.39996, r = R * 0.96 * Math.sqrt((x + 0.5) / 150); gobs.push([Math.cos(a) * r, Math.sin(a) * r, 0.35 + 0.45 * hash(x, 1, 1)]); }
+  // people
+  function person(c) { var g = new T.Group(), mats = []; [[0.5, 0.75, 0.25, 0, 1.125, c], [0.5, 0.5, 0.5, 0, 1.75, 0xB98C6B], [0.24, 0.75, 0.25, -0.125, 0.375, 0x2B3340], [0.24, 0.75, 0.25, 0.125, 0.375, 0x2B3340], [0.25, 0.75, 0.25, -0.375, 1.125, c], [0.25, 0.75, 0.25, 0.375, 1.125, c]].forEach(function (p) { var m = new T.MeshLambertMaterial({ color: p[5] }); mats.push(m); var b = new T.Mesh(new T.BoxGeometry(p[0], p[1], p[2]), m); b.position.set(p[3], p[4], 0); g.add(b); }); g.red = function (on) { mats.forEach(function (m) { m.emissive.setHex(on ? 0x992222 : 0); }); }; rng.scene.add(g); return g; }
+  var raider = person(0xA8453C), defender = person(0x3E8E88); raider.position.set(-9, 0, 4); raider.rotation.y = 1.9;
+  var nade = null, nadeHold = new T.Group(); rng.scene.add(nadeHold); nadeHold.scale.setScalar(1 / 58);
+  rng.build = function () { if (nade) nadeHold.remove(nade); nade = model(flask); nade.position.set(0, -7, 0); nadeHold.add(nade); };
+  function hop(t, t0, t1, a, b, h) { var q = (t - t0) / (t1 - t0); return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q + 4 * h * q * (1 - q), a[2] + (b[2] - a[2]) * q]; }
+  function flight(t) { if (t < 1.1) return hop(t, 0, 1.1, [-8.6, 1.7, 3.8], [-2.4, 0.13, 1.06], 1.5); if (t < 1.7) return hop(t, 1.1, 1.7, [-2.4, 0.13, 1.06], [-0.8, 0.13, 0.35], 0.5); if (t < 2.1) return hop(t, 1.7, 2.1, [-0.8, 0.13, 0.35], [-0.2, 0.13, 0.09], 0.16); if (t < 2.4) return hop(t, 2.1, 2.4, [-0.2, 0.13, 0.09], [0, 0.13, 0], 0); return [0, 0.13, 0]; }
+
+  function drawBurst(b) {                                   // b: seconds since the burst
+    var i, k = state.burst, y, ring, a, e, q;
+    if (b < 0) { done(burstM); return; }
+    if (b < 0.18) { var s = 0.5 + b * 9; for (i = 0; i < 3; i++) add(burstM, 0, 0.3, 0, s * (1 - i * 0.2), s * (0.6 + i * 0.2), s * (1 - i * 0.2), WHITE); }
+    if (k === 0 && b < 1.0) {                               // Bloom: a dome that swells to the reach, then falls flat
+      var grow = 1 - Math.pow(1 - clamp(b / 0.3, 0, 1), 3), fall = clamp((b - 0.35) / 0.6, 0, 1);
+      for (i = 0; i < 700; i++) { y = (i + 0.5) / 700; ring = Math.sqrt(1 - y * y); a = i * 2.39996; q = 0.3 * (1 - 0.6 * fall) * (0.45 + hash(i, 4, 4) * 0.6); C.copy(BLUE).lerp(WHITE, Math.pow(hash(i, Math.floor(b * 24), 1), 3) * (1 - fall)); add(burstM, Math.cos(a) * ring * R * grow, y * R * grow * (1 - fall * fall), Math.sin(a) * ring * R * grow, q, q, q, C); }
+    }
+    if (k === 1 && b < 0.85) gobs.forEach(function (g, n) { // Splash: gobs thrown up and out, each landing as a patch
+      if (b > g[2]) return; q = b / g[2]; var h = 1.2 + 2.6 * hash(n, 7, 7);
+      for (var j = 0; j < 4; j++) { var u = q - j * 0.05; if (u < 0) continue; var sz = 0.36 - j * 0.07; C.copy(j ? BLUE : WHITE); add(burstM, g[0] * u, 0.2 + 4 * h * u * (1 - u), g[1] * u, sz, sz, sz, C); }
+    });
+    if (k === 2 && b < 0.7) {                               // Ring Wave: a wall of plasma running out along the ground from a white column
+      e = R * clamp(b / 0.55, 0, 1); var up = 1.5 * (1 - 0.6 * b / 0.7);
+      for (i = 0; i < 150; i++) for (var l = 0; l < 6; l++) { a = i / 150 * Math.PI * 2; var lean = e - l * l * 0.03, hgt = up * (l + 0.5) / 6 * (0.75 + 0.5 * hash(i, Math.floor(b * 20), 2)); C.copy(l > 3 ? WHITE : BLUE); add(burstM, Math.cos(a) * lean, hgt, Math.sin(a) * lean, 0.19, 0.25, 0.19, C); }
+      for (i = 0; i < 24; i++) add(burstM, 0, i * 0.22, 0, 0.5 * (1 - b / 0.7), 0.22, 0.5 * (1 - b / 0.7), WHITE);
+    }
+    if (b > 0.6 && b < POOL) for (i = 0; i < 26; i++) {     // the pool spits sparks
+      var life = 0.55, ph = b / life + hash(i, 9, 9), cyc = Math.floor(ph), u2 = ph - cyc, tl = tiles[Math.floor(hash(i, cyc, 3) * tiles.length)]; add(burstM, tl[0], tl[1] + 0.1 + u2 * 0.9, tl[2], 0.08 * (1 - u2), 0.2 * (1 - u2), 0.08 * (1 - u2), u2 < 0.4 ? WHITE : BLUE);
+    }
+    done(burstM);
+  }
+  function drawPool(b) {
+    if (b > 0.05 && b < POOL) {
+      var left = POOL - b, tick = Math.floor(b * 8);
+      tiles.forEach(function (t) {
+        var d = t[3], k = state.burst, from = k === 0 ? 0.55 + 0.35 * t[4] : k === 1 ? 0.35 + 0.5 * t[4] : d / R * 0.55;
+        if (b < from || left < 1.6 * (1 - d / R * 0.6) * t[4] + (d / R) * 0.5) return;
+        var w = k === 0 ? Math.sin(t[0] * 2.6 + b * 1.7) + Math.sin(t[2] * 2.9 - b * 1.3) + Math.sin((t[0] + t[2]) * 1.9 + b) : k === 1 ? 3 * hash(Math.floor((t[5] + 40) / 3), 5, Math.floor((t[6] + 40) / 3)) - 1.5 + Math.sin(b * 2.4 + t[4] * 6) * 0.6 : 2.2 * Math.sin(d * 5 - b * 4.5);
+        C.copy(DEEP).lerp(BLUE, clamp((w + 1.8) / 2.6, 0, 1)); if (w > 1.5 || hash(t[5], tick, t[6]) > 0.988) C.copy(WHITE);
+        var h = 0.05 + 0.05 * clamp(w / 2 + 0.5, 0, 1); add(poolM, t[0], t[1] + h / 2, t[2], 0.25, h, 0.25, C);
+      });
+    }
+    done(poolM);
+  }
+  var tags = { who: tag(rangeEl), nade: tag(rangeEl), def: tag(rangeEl), mach: tag(rangeEl) }, wasBroken = null, phase = document.getElementById('phase');
+  function dealt(d) { return (6 * (1 + state.cell * 0.1) * (1 - 0.75 * clamp((d - 1) / 3, 0, 1))).toFixed(1).replace('.0', ''); }
+  rng.frame = function () {
+    var t = state.t, b = t - BURST, p = flight(t), i, broke = b >= 0.05;
+    if (broke !== wasBroken) { wasBroken = broke; breakable.forEach(function (o) { var q = o[2]; o[0].setMatrixAt(o[1], broke ? NONE : M4.makeTranslation(q[0] + 0.5, q[1] + 0.5, q[2] + 0.5)); o[0].instanceMatrix.needsUpdate = true; }); }
+    cracks.visible = broke;
+    drops.forEach(function (o) { o.m.visible = broke; if (!broke) return; o.m.position.set(o.x, Math.max(o.end, o.y + o.vy * b - 8 * b * b) + 0.04 * Math.sin(clock * 3 + o.x), o.z); o.m.rotation.y = clock * 1.5; });
+    nadeHold.visible = b < 0; nadeHold.position.set(p[0], p[1], p[2]); nadeHold.rotation.set(0, 0, t < 2.4 ? -t * 9 * (1 - t / 2.6) : 0); live(nade, Math.min(t, 3));
+    drawBurst(b); drawPool(b);
+    if (t > 1.1 && b < 0) { for (i = 0; i < 90; i++) { var a = i / 90 * Math.PI * 2; add(burstM, p[0] + Math.cos(a) * R, 0.04, p[2] + Math.sin(a) * R, 0.1, 0.03, 0.1, blinkOn(t) ? BLUE : DEEP); } add(burstM, p[0], p[1], p[2], 0.3, 0.3, 0.3, blinkOn(t) ? BLUE : DEEP); done(burstM); }
+    glow.intensity = b < 0 ? (t > 1.1 && blinkOn(t) ? 0.4 : 0) : b < 0.5 ? 1.6 : b < POOL ? 0.7 + 0.1 * Math.sin(clock * 9) : 0;
+    // the defender is thrown clear, walks back to the pool's edge and burns, once a second, until they step out
+    var dx = -0.6, dz = 2.2, dy = 0, burning = false, say = '';
+    if (b >= 0) { var q2 = clamp(b / 0.55, 0, 1); dz = 2.2 + 2.4 * q2; dy = 1.6 * q2 * (1 - q2) * 2; if (b < 1.6) { burning = b < 0.35; say = 'takes ' + dealt(2.3) + ', thrown back'; } }
+    if (b > 2 && b < 7) { var inn = b < 3 ? b - 2 : b < 6 ? 1 : 7 - b; dz = 4.6 - 1.3 * inn; if (dz < 4) { dy = floorAt(-1, Math.floor(dz), true); burning = (b % 1) < 0.3; say = 'burning: a heart a second'; } }
+    defender.position.set(dx, dy, dz); defender.rotation.y = Math.PI; defender.red(burning);
+    raider.children[4].rotation.x = t < 0.3 ? -2 * (1 - t / 0.3) : 0;
+    var y0 = rng.yaw, eyes = state.eyes === 1; raider.visible = !eyes;
+    if (rng.cam.fov !== (eyes ? 62 : 36)) { rng.cam.fov = eyes ? 62 : 36; rng.cam.updateProjectionMatrix(); }
+    if (eyes) { rng.cam.position.set(-9, 1.62, 4); rng.cam.lookAt(0, 0.4, 0); } else { rng.cam.position.set(Math.sin(y0) * 15.5, 9.5, Math.cos(y0) * 15.5); rng.cam.lookAt(-1.6, -0.6, 0.4); }
+    waits(t); rng.cam.updateMatrixWorld();
+    place(tags.who, rng.cam, -9, 2.4, 4, eyes ? '' : 'thrower'); place(tags.nade, rng.cam, p[0], p[1] + 0.5, p[2], b < 0 ? 'fuse ' + Math.max(0, -b).toFixed(1) + ' s' : '');
+    place(tags.def, rng.cam, dx, dy + 2.4, dz, say || 'defender'); place(tags.mach, rng.cam, 2.5, 1.4, -2.5, broke ? 'machine: cracked, still running' : 'machine');
+    phase.textContent = b < 0 ? 'fuse: ' + (-b).toFixed(1) + ' s' : b < 0.6 ? 'burst' : b < POOL ? 'pool: ' + (POOL - b).toFixed(1) + ' s left' : 'after';
+    rng.r.render(rng.scene, rng.cam);
+  };
+
+  // ---- switches ---------------------------------------------------------------------------------------------------------------------
+  // ---- pictures of the item, drawn from the model -----------------------------------------------------------------------------------
+  function picture(make, px, cell) {
+    var keep = state.cell; state.cell = cell; var r = new T.WebGLRenderer({ alpha: true, antialias: px > 32, preserveDrawingBuffer: true }), sc = new T.Scene(), cam = new T.OrthographicCamera(-8.4, 8.4, 8.4, -8.4, 1, 200), m = model(make);
+    r.setSize(px, px, false); lights(sc, 1.25); m.position.y = -7; sc.add(m); cam.position.set(14, 11, 30); cam.lookAt(0, 0, 0); r.render(sc, cam); state.cell = keep;
+    var url = r.domElement.toDataURL(); r.dispose(); if (r.forceContextLoss) r.forceContextLoss(); return url;
+  }
+  var PIC = { plain: picture(flask, 32, 0), strong: picture(flask, 32, 5), arc: picture(cageOrb, 32, 0), big: picture(flask, 96, 0), bigStrong: picture(flask, 96, 5) };
+  function slot(src, n, cls) { return '<div class="slot ' + (cls || '') + '"><img alt="" src="' + src + '"><b>' + n + '</b></div>'; }
+  function fig(inner, cap) { return '<figure>' + inner + '<figcaption>' + cap + '</figcaption></figure>'; }
+  function tip(level) { return '<div class="tip"><b>Plasma Grenade</b>Hold to wind up, let go to throw<br>Bursts 3 s after it leaves the hand, reaching 4 blocks<br>' + (6 + level * 0.3) + ' damage, then a pool that burns for 8 s' + (level ? '<em>Damage ' + level + ': its burst deals ' + level * 5 + ' % more</em>' : '<br>') + '20 s before you can throw another</div>'; }
+  document.getElementById('slots').innerHTML = fig(slot(PIC.big, 4, 'large'), 'plain') + fig(slot(PIC.bigStrong, 4, 'large'), 'Damage 10') + fig(slot(PIC.plain, 4), 'game size') + tip(0) + tip(10);
+  (function () {
+    var G = { gm: '#2E343D', light: '#8C949F', dark: '#14181E', gold: '#D9B23A', teal: '#19D3B0' }, box = document.getElementById('marks');
+    [['Arc Grenade, as built', [['teal', 2, 3, 2, 5], ['teal', 3, 2, 4, 2], ['teal', 5, 3, 5, 3], ['gold', 5, 5, 5, 5]]],
+     ['A. dome and pool', [['teal', 3, 2, 4, 2], ['teal', 2, 3, 2, 3], ['teal', 5, 3, 5, 3], ['gold', 3, 4, 4, 4], ['teal', 2, 5, 5, 5]]],
+     ['B. flask', [['gold', 3, 2, 4, 2], ['teal', 3, 3, 4, 4], ['gold', 3, 5, 4, 5]]]].forEach(function (m) {
+      var f = document.createElement('figure'), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 8; c.height = 10; c.className = 'chip';
+      function px(col, a, b, d, e) { x.fillStyle = G[col]; x.fillRect(a, b, d - a + 1, e - b + 1); }
+      px('gm', 0, 0, 7, 9); px('light', 1, 1, 6, 8); [1, 3, 5].forEach(function (k) { px('gold', k, 8, k, 9); }); px('dark', 2, 2, 5, 5); px('gold', 2, 6, 5, 6);
+      m[1].forEach(function (q) { px.apply(null, q); }); f.appendChild(c); var cap = document.createElement('figcaption'); cap.textContent = m[0]; f.appendChild(cap); box.appendChild(f);
+    });
+  })();
+  var bar = document.getElementById('hotbar'), cells = [];
+  for (var hb = 0; hb < 5; hb++) { var sl = document.createElement('div'); sl.className = 'slot' + (hb ? '' : ' sel'); if (hb < 2) sl.innerHTML = '<img alt=""><b></b><i></i>'; bar.appendChild(sl); cells.push(sl); }
+  // the plasma grenade's own wait runs from the throw; the Arc Grenade beside it, thrown a while before, runs out by itself
+  function waits(t) {
+    cells[0].children[0].src = state.cell ? PIC.strong : PIC.plain; cells[1].children[0].src = PIC.arc; cells[0].children[1].textContent = 3; cells[1].children[1].textContent = 2;
+    cells[0].children[2].style.height = (1 - t / 20) * 100 + '%'; cells[1].children[2].style.height = Math.max(0, 0.3 - t / 20) * 100 + '%';
+  }
+
+  // ---- a sketch of the sounds: a whine that rises for three seconds, a thump, the pool's crackle ----------------------------------------
+  var audio = null, heardFrom = 0;
+  function hush() { if (audio) audio.close(); audio = null; }
+  function hear() {
+    try {
+      hush(); var A = audio = new (window.AudioContext || window.webkitAudioContext)(), t0 = heardFrom = A.currentTime + 0.05, out = A.createGain(); out.gain.value = 0.35; out.connect(A.destination);
+      var o = A.createOscillator(), g = A.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(220, t0); o.frequency.exponentialRampToValueAtTime(1500, t0 + 3); g.gain.setValueAtTime(0.03, t0); g.gain.linearRampToValueAtTime(0.3, t0 + 2.95); g.gain.linearRampToValueAtTime(0, t0 + 3); o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + 3);
+      var o2 = A.createOscillator(), g2 = A.createGain(); o2.frequency.setValueAtTime(130, t0 + 3); o2.frequency.exponentialRampToValueAtTime(32, t0 + 3.5); g2.gain.setValueAtTime(1.4, t0 + 3); g2.gain.exponentialRampToValueAtTime(0.001, t0 + 3.9); o2.connect(g2); g2.connect(out); o2.start(t0 + 3); o2.stop(t0 + 4);
+      var n = A.sampleRate * 8, buf = A.createBuffer(1, n, A.sampleRate), d = buf.getChannelData(0), pop = 0; for (var i = 0; i < n; i++) { if (Math.random() < 14 / A.sampleRate) pop = 0.4 + Math.random() * 0.6; pop *= 0.9975; var u = i / A.sampleRate; d[i] = (Math.random() * 2 - 1) * (pop * 0.7 + 0.05 + 0.8 * Math.exp(-u * 9)) * Math.min(1, (8 - u) / 1.5); }
+      var b = A.createBufferSource(), f = A.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = 0.6; b.buffer = buf; b.connect(f); f.connect(out); b.start(t0 + 3);
+    } catch (e) { audio = null; }
+    state.t = 0; state.play = true; sync();
+  }
+
+  // ---- switches ---------------------------------------------------------------------------------------------------------------------
+  var syncs = [];
+  function rebuild() { main.build(); rng.build(); }
+  function group(to, name, labels, key, after) {
+    var g = document.createElement('div'); g.className = 'group'; g.innerHTML = '<span>' + name + '</span>'; document.getElementById(to).appendChild(g);
+    labels.forEach(function (l, i) { var b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.onclick = function () { state[key] = i; if (after) after(); sync(); }; g.appendChild(b); syncs.push(function () { b.setAttribute('aria-pressed', String(state[key] === i)); }); });
+  }
+  var slider, playB;
+  function sync() { syncs.forEach(function (f) { f(); }); document.getElementById('burst-text').innerHTML = '<p><b>The burst</b> deals ' + dealt(0) + ' at its centre and ' + dealt(4) + ' at the edge, four blocks out, before armour. The thrower takes half. Everyone caught is thrown back, 3.5 blocks near the middle and 1 at the edge.</p><p><b>The pool</b> lies where the burst reached for eight seconds and burns for a heart a second, with no fire. It shrinks from the edge in its last second and a half.</p><p><b>The blocks.</b> On open ground it digs a bowl, because grass, dirt and stone all break and drop. The chest, the machine and the obsidian only crack, and the machine keeps running.</p>'; document.getElementById('figures').innerHTML = '<b>This one:</b> ' + (state.cell ? 'made from a Damage ' + state.cell * 2 + ' cell, its burst deals ' + dealt(0) + ' in place of 6.' : 'made from a cell without Damage, its burst deals 6.'); playB.textContent = state.play ? 'PAUSE' : 'PLAY'; }
+  group('sw-top', 'SHOW', ['IN THE HAND', 'WOUND UP', 'ALONE', 'BESIDE THE ARC GRENADE'], 'show', rebuild);
+  group('sw-top', 'FUSE', ['CARRIED', 'THROWN'], 'fuse');
+  group('sw-top', 'DAMAGE ON THE CELL', ['0', '2', '4', '6', '8', '10'], 'cell', rebuild);
+  group('sw-range', 'SEEN', ['FROM THE SIDE', "THROUGH THE THROWER'S EYES"], 'eyes');
+  (function () {
+    var g = document.createElement('div'); g.className = 'group'; playB = document.createElement('button'); playB.type = 'button'; playB.id = 'play'; playB.onclick = function () { hush(); state.play = !state.play; sync(); };
+    slider = document.createElement('input'); slider.type = 'range'; slider.id = 'time'; slider.min = 0; slider.max = END; slider.step = 0.05; slider.setAttribute('aria-label', 'Time'); slider.oninput = function () { hush(); state.t = +slider.value; state.play = false; sync(); };
+    var hb2 = document.createElement('button'); hb2.type = 'button'; hb2.textContent = 'PLAY WITH SOUND'; hb2.onclick = hear; g.appendChild(playB); g.appendChild(hb2); g.appendChild(slider); document.getElementById('sw-range').appendChild(g);
+  })();
+  rebuild(); sync();
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (state.play) { clock += dt; if (audio && audio.state === 'running') { state.t = Math.max(0, audio.currentTime - heardFrom); if (state.t >= END) { hush(); state.t = 0; } } else if (rng.on) state.t = (state.t + dt) % END; }
+    if (document.activeElement !== slider || state.play) slider.value = state.t;
+    if (main.on) main.frame(dt); if (rng.on) rng.frame();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

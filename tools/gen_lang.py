@@ -360,6 +360,16 @@ KEYS = {
     f"fabricate.{MOD}.need_material": "Needs %s × %s in MATERIAL.",
     f"fabricate.{MOD}.need_extra": "Also needs %s × %s.",
     f"fabricate.{MOD}.no_power": "Not enough charge: %s of %s FE.",
+    # WP-17a: a job's plasma, from the Power Cell or Plasma Battery in the second slot (D667, D669)
+    f"fabricate.{MOD}.need_plasma": "Needs %s mB in a Power Cell or Plasma Battery.",
+    f"fabricate.{MOD}.low_plasma": "Not enough plasma: %s of %s mB.",
+    f"fabricate.{MOD}.one_cell": "One cell or battery at a time.",
+    f"fabricate.{MOD}.kit_plasma": "A raid kit's plasma cannot be used here.",
+    f"fabricate.{MOD}.auto_plasma": "AUTO waits: %s of %s mB of plasma there.",
+    f"gui.{MOD}.fabricator.plasma": "%s mB plasma",
+    f"gui.{MOD}.fabricator.mb": "%s mB",
+    f"slot.{MOD}.plasma": "PLASMA",
+    f"jei.{MOD}.plasma": "Gives %s mB of plasma and stays, with its powers",
     # WP-7c: the Weapon Fabricator block (D97, D108, R24) and its stand-in screen
     f"block.{MOD}.weapon_fabricator": "Weapon Fabricator",
     f"block.{MOD}.weapon_fabricator_console": "Weapon Fabricator",

@@ -28,9 +28,10 @@ import java.util.Locale;
  * allows, and {@code outputs} holds the part in that same material at the same index, at a Normal roll, so a viewer can
  * cycle the two in step and pin both to one material; every other page has one output. {@code catalysts} holds the job's
  * Engram where the job needs one in the catalyst slot (D477), and is otherwise empty for a
- * job that rolls nothing (D121, D128). Built from the synced data alone, with no screen or viewer class.
+ * job that rolls nothing (D121, D128). {@code plasma} is the mB a job takes from the cell or battery in the second slot, which
+ * {@code extras} then lists, each full (D667); 0 for none. Built from the synced data alone, with no screen or viewer class.
  */
-public record RecipePage(Job job, List<ItemStack> materials, List<ItemStack> extras, List<ItemStack> catalysts, List<ItemStack> outputs, int charge, int ticks) {
+public record RecipePage(Job job, List<ItemStack> materials, List<ItemStack> extras, List<ItemStack> catalysts, List<ItemStack> outputs, int charge, int ticks, int plasma) {
 
     public RecipePage {
         materials = List.copyOf(materials);
@@ -98,12 +99,13 @@ public record RecipePage(Job job, List<ItemStack> materials, List<ItemStack> ext
                 if (r == null) return null;
                 materials.addAll(r.material().stacks());
                 if (r.extra() != null) extras.addAll(r.extra().stacks());
+                if (r.plasma() > 0) extras.addAll(com.mrgregles.bsp_weapons.compat.BspCore.plasmaHolders(r.plasma()));
                 outputs.add(r.result().copy());
                 if (r.engramItem() != null) roll = List.of(new ItemStack(r.engramItem()));   // D477: the job's Engram sits where a catalyst would
             }
         }
         if (materials.isEmpty() || outputs.isEmpty()) return null;
-        return new RecipePage(job, materials, extras, roll, outputs, Fabricating.cost(job, level), Fabricating.ticks());
+        return new RecipePage(job, materials, extras, roll, outputs, Fabricating.cost(job, level), Fabricating.ticks(), Fabricating.plasmaNeed(job, level));
     }
 
     /** The catalysts a player on this server can come by: those a listed job makes, in the items' order. */

@@ -276,11 +276,11 @@ public class AutoJobGameTests {
                 if (Fabricating.extraNeed(job, h.getLevel()) != null) extras.addAll(Fabricating.extraNeed(job, h.getLevel()).stacks());
             }
             for (ItemStack s : materials) {
-                h.assertTrue(Fabricating.fits(Fabricating.MATERIAL, s) && Fabricating.pipeFits(Fabricating.MATERIAL, s, inv, h.getLevel()), job + ": " + s + " goes in MATERIAL");
+                h.assertTrue(Fabricating.fits(Fabricating.MATERIAL, s) && Fabricating.pipeFits(Fabricating.MATERIAL, s, inv, null, h.getLevel()), job + ": " + s + " goes in MATERIAL");
                 checked++;
             }
             for (ItemStack s : extras) {
-                h.assertTrue(Fabricating.fits(Fabricating.EXTRA, s) && Fabricating.pipeFits(Fabricating.EXTRA, s, inv, h.getLevel()), job + ": " + s + " goes in the second slot");
+                h.assertTrue(Fabricating.fits(Fabricating.EXTRA, s) && Fabricating.pipeFits(Fabricating.EXTRA, s, inv, null, h.getLevel()), job + ": " + s + " goes in the second slot");
                 checked++;
             }
         }

@@ -7,7 +7,7 @@ Headless checks run with `./gradlew runGameTestServer`. The sections below are t
 Headless: 1 GameTest passes (`mod_is_loaded_with_its_required_mods_and_a_mock_player_can_be_made`).
 
 In game:
-- [ ] Put `bsp-weapons-0.1.0.jar` in a client's and a server's `mods` folder beside BSP-Core 1.17.1 and GeckoLib 4.7.3. The game and the server start, and the mod list shows "BSP-Weapons 0.1.0".
+- [ ] Put `bsp-weapons-0.1.0.jar` in a client's and a server's `mods` folder beside BSP-Core 1.35.0 and GeckoLib 4.7.3. The game and the server start, and the mod list shows "BSP-Weapons 0.1.0".
 - [ ] Remove BSP-Core or GeckoLib from a test server: Forge refuses to start with a message naming the missing mod (both are required).
 - [ ] On a Mohist server, the log shows "BSP-Weapons loaded".
 - [ ] In the pack's client (295 mods), the game reaches the title screen with the mod in the list.
@@ -578,7 +578,7 @@ Not run headless: a real BSP-Core totem with Fortify or Ward. The tests stand in
 - [ ] The raider presses the Siege key and shoots: the wall goes at the usual rate until Siege ends.
 - [ ] Stand inside a stranger's Ward (the Weakness icon shows) and shoot a zombie with a pistol: it takes more shots than outside the Ward.
 
-The dev build compiles and runs against the sibling mods' current jars (BSP-Core 1.29.1, BSP-Region Guard 0.9.0, BSP-InventorySync 0.8.4); BSP-RankUp is held at 0.6.0 for dev runs (the comment in `gradle.properties` says why). The versions the mod asks of them at run time are unchanged.
+The dev build compiles and runs against the sibling mods' current jars (BSP-Core 1.35.0, BSP-Region Guard 0.11.2, BSP-InventorySync 0.8.4); BSP-RankUp is held at 0.6.0 for dev runs (the comment in `gradle.properties` says why). At run time the mod asks for BSP-Core 1.35.0 or later; what it asks of the others is unchanged.
 
 ## 2026-12-05: the PLAN tab as a workbench (unreleased)
 
@@ -1723,3 +1723,7 @@ Headless: 391 required GameTests in all. The AE2 ones are listed above. Besides 
 - [ ] Put a card for a part far down PARTS (a stock or a warhead) in CARD: the list jumps to its row, framed.
 - [ ] AUTO's word is grey while it waits and teal while the job runs, and so is the frame of the CARD slot.
 - [ ] With a hopper under the machine and a stack of ingots in, each finished part flies to the tray and lies there while the next one starts.
+
+## 2026-12-27: jobs that take plasma (WP-17a, unreleased)
+
+Headless: the `plasma_job` batch (six tests), on a recipe of the tests' own. They check that a job takes its plasma once, as it starts, and leaves the cell and its powers; that a cell too low, an empty one, two at once, a raid kit's, no cell or no charge refuse the job with nothing spent; that every cell and battery works with exactly one batch in it; that a pipe brings a cell only with enough plasma for the machine's job and takes one from below only when it is too low for it; that a full raid kit's cell stays for its player; a shift-click of a cell in and out and MAKE itself; that a job for more plasma than any battery holds is not offered; a line with a Job Card fed cells by pipes; and the recipe's `plasma` read, sent to a client and on its JEI page. Not run headless: the screen and the JEI page as drawn, and real pipes. No job of the mod itself takes plasma until the Plasma Grenade's recipe is in, so there is nothing to try in a client yet.

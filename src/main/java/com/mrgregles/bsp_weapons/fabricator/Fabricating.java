@@ -2,6 +2,7 @@ package com.mrgregles.bsp_weapons.fabricator;
 
 import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.WeaponsConfig;
+import com.mrgregles.bsp_weapons.compat.BspCore;
 import com.mrgregles.bsp_weapons.data.WeaponData;
 import com.mrgregles.bsp_weapons.enhancer.MachineEnergy;
 import com.mrgregles.bsp_weapons.item.BlankEngramItem;
@@ -42,7 +43,7 @@ import java.util.Optional;
  * The Weapon Fabricator's rules on an inventory, a charge and a {@link Fabrication} (D99 to D104, D112 to D122; R27 to R30),
  * with no block, player or screen, so GameTests run them as they are. Slots: 0 MATERIAL (the ingots or gems, or a Rocket Casing), 1 ROLL (an
  * optional catalyst for a part's or chip's roll), 2 the second slot (the Blank Engram on the ENGRAM tab, otherwise a job's
- * second ingredient: the screen labels it after the job, D113), 3 OUT, 4 CARD (a Job Card, blank or written, by hand only:
+ * second ingredient, or the Power Cell or Plasma Battery its plasma is taken from, D667: the screen labels it after the job, D113), 3 OUT, 4 CARD (a Job Card, blank or written, by hand only:
  * D652, R2). A job spends its inputs and charge when it starts
  * and rolls then (D119); the product waits in the {@link Fabrication} for the config's ticks and then goes to OUT.
  */
@@ -135,12 +136,12 @@ public final class Fabricating {
     public static final TagKey<net.minecraft.world.item.Item> MATERIALS = TagKey.create(Registries.ITEM, new ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "fabricator_materials")),
             EXTRAS = TagKey.create(Registries.ITEM, new ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "fabricator_extras"));
 
-    /** What each slot takes: ingots, gems, the {@link #MATERIALS} tag and every weapon material; a catalyst or a job's Engram (D477); a second ingredient (dust, ingot, gem, Blank Engram or the {@link #EXTRAS} tag); nothing (OUT is taken from). */
+    /** What each slot takes: ingots, gems, the {@link #MATERIALS} tag and every weapon material; a catalyst or a job's Engram (D477); a second ingredient (dust, ingot, gem, Blank Engram or the {@link #EXTRAS} tag) or a cell or battery of plasma (D667); nothing (OUT is taken from). */
     public static boolean fits(int slot, ItemStack stack) {
         return switch (slot) {
             case MATERIAL -> stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS) || stack.is(MATERIALS) || materialOf(stack) != null; // many mods' ingots are in their own forge:ingots/ tag alone
             case ROLL -> stack.getItem() instanceof CatalystItem || stack.getItem() instanceof FabricatorEngramItem;
-            case EXTRA -> stack.is(Tags.Items.DUSTS) || stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS) || stack.getItem() instanceof BlankEngramItem || stack.is(EXTRAS);
+            case EXTRA -> stack.is(Tags.Items.DUSTS) || stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS) || stack.getItem() instanceof BlankEngramItem || stack.is(EXTRAS) || BspCore.holdsPlasma(stack);
             case CARD -> com.mrgregles.bsp_weapons.item.JobCardItem.isCard(stack);
             default -> false;
         };
@@ -197,6 +198,40 @@ public final class Fabricating {
                 yield r == null ? null : r.extra();
             }
         };
+    }
+
+    /** mB of plasma a job takes from the cell or battery in the second slot (D667, D669), 0 for none. */
+    public static int plasmaNeed(@Nullable Job job, Level level) {
+        if (job == null || job.kind() != Job.Kind.RECIPE) return 0;
+        FabricatingRecipe r = recipe(level, job.id());
+        return r == null ? 0 : r.plasma();
+    }
+
+    /**
+     * Whether the second slot holds a cell or battery the machine's job, the card's or the chosen row's, can take no more plasma
+     * from: only then may a pipe take it out (D667), so a line can bring a charged one. Under a job that takes no plasma it stays,
+     * and so does a raid kit's with plasma in it, which only a player puts there.
+     */
+    public static boolean spentCell(IItemHandler inv, Fabrication state, @Nullable Level level) {
+        ItemStack cell = inv.getStackInSlot(EXTRA);
+        if (level == null || !BspCore.holdsPlasma(cell)) return false;
+        int plasma = plasmaNeed(job(inv, state), level);
+        return plasma > 0 && BspCore.plasmaIn(cell) < plasma;
+    }
+
+    /** Why the job cannot have its plasma from the second slot, or null when it can. */
+    @Nullable
+    private static Component cannotDrain(ItemStack cell, int plasma) {
+        if (BspCore.canDrain(cell, plasma)) return null;
+        if (!BspCore.holdsPlasma(cell)) return cannot("need_plasma", mB(plasma));
+        if (cell.getCount() > 1) return cannot("one_cell");
+        int stored = BspCore.plasmaIn(cell);
+        return stored < plasma ? cannot("low_plasma", mB(stored), mB(plasma)) : cannot("kit_plasma");
+    }
+
+    /** An amount of plasma as the texts write it: "8,000". */
+    public static String mB(int amount) {
+        return String.format(Locale.ROOT, "%,d", amount);
     }
 
     /** The Engram a job needs in the catalyst slot (D477), or null when it needs none; never used up. */
@@ -278,6 +313,9 @@ public final class Fabricating {
             if (engram != null && !inv.getStackInSlot(ROLL).is(engram)) return cannot("need_engram", engram.getDescription());
             if (!needMaterial.satisfiedBy(material)) return cannot("need_material", needMaterial.count(), needMaterial.name());
             if (needExtra != null && !needExtra.satisfiedBy(extra)) return cannot("need_extra", needExtra.count(), needExtra.name());
+            int plasma = plasmaNeed(job, level);
+            Component dry = plasma > 0 ? cannotDrain(extra, plasma) : null;
+            if (dry != null) return dry;
         }
         int cost = cost(job, level);
         if (energy.getEnergyStored() < cost) return cannot("no_power", String.format(Locale.ROOT, "%,d", energy.getEnergyStored()), String.format(Locale.ROOT, "%,d", cost));
@@ -295,6 +333,8 @@ public final class Fabricating {
         Component why = cannotMake(job, inv, energy, state, level);
         if (why != null) return why;
         ItemStack material = inv.getStackInSlot(MATERIAL), extra = inv.getStackInSlot(EXTRA);
+        int plasma = plasmaNeed(job, level);
+        if (plasma > 0 && !BspCore.drain(extra, plasma)) return cannot("need_plasma", mB(plasma)); // first, so nothing else is spent and nothing is made without it
         ItemStack made;
         switch (job.kind()) {
             case PART -> {
@@ -391,9 +431,11 @@ public final class Fabricating {
      * Whether a pipe may put the stack in the slot. With no written card, what {@link #fits} says. With one, only what its job
      * takes there, so inputs that come in any order each find their own slot (the iron and the Tetrium of a Heavy Slug, which
      * MATERIAL and the second slot would both take) and nothing the job has no use for goes in; OUT and CARD never (D652).
+     * A cell or battery goes in only with enough plasma for the job at hand, the card's or the chosen row's (D667).
      */
-    public static boolean pipeFits(int slot, ItemStack stack, IItemHandler inv, @Nullable Level level) {
+    public static boolean pipeFits(int slot, ItemStack stack, IItemHandler inv, @Nullable Fabrication state, @Nullable Level level) {
         if (slot == OUT || slot == CARD || !fits(slot, stack)) return false;
+        if (slot == EXTRA && BspCore.holdsPlasma(stack) && !BspCore.canDrain(stack, level == null ? 0 : plasmaNeed(job(inv, state), level))) return false;
         if (level == null || !carded(inv)) return true;
         Job job = job(inv, null);
         return offered(job, level) && takes(job, slot, stack, level);
@@ -416,6 +458,8 @@ public final class Fabricating {
                 return engram != null ? stack.is(engram) : job.rolls() && stack.getItem() instanceof CatalystItem;
             }
             case EXTRA -> {
+                int plasma = plasmaNeed(job, level);
+                if (plasma > 0) return BspCore.canDrain(stack, plasma);
                 Need need = extraNeed(job, level);
                 return need != null && need.matches(stack);
             }
@@ -444,6 +488,12 @@ public final class Fabricating {
         ItemStack material = inv.getStackInSlot(MATERIAL), extra = inv.getStackInSlot(EXTRA);
         if (!material.isEmpty() && !takes(job, MATERIAL, material, level)) return new Auto(cannot("auto_wrong", material.getHoverName()), Mood.BAD);
         if (!extra.isEmpty() && extraNeed(job, level) != null && !takes(job, EXTRA, extra, level)) return new Auto(cannot("auto_wrong", extra.getHoverName()), Mood.BAD);
+        int plasma = plasmaNeed(job, level);
+        if (plasma > 0 && !extra.isEmpty() && !BspCore.canDrain(extra, plasma)) {
+            if (!BspCore.holdsPlasma(extra)) return new Auto(cannot("auto_wrong", extra.getHoverName()), Mood.BAD);
+            int stored = BspCore.plasmaIn(extra);
+            return stored < plasma ? new Auto(cannot("auto_plasma", mB(stored), mB(plasma)), Mood.WAITS) : new Auto(cannotDrain(extra, plasma), Mood.BAD);
+        }
         ItemStack roll = inv.getStackInSlot(ROLL);
         if (job.rolls() && !roll.isEmpty() && !takes(job, ROLL, roll, level)) return new Auto(cannot("auto_wrong", roll.getHoverName()), Mood.BAD); // an Engram left there keeps catalysts out
         return new Auto(cannot("auto_waits", name(job, level)), Mood.WAITS);

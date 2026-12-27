@@ -1,17 +1,22 @@
 package com.mrgregles.bsp_weapons.compat;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import java.util.List;
+import java.util.function.Supplier;
+
 /**
- * BSP-Core, which this mod requires: what its api says is a Shatter Totem. Every call to the api stays in the nested
- * class; if a BSP-Core without that call is ever loaded, the totem is known by its block's name instead, so the rule
- * that no weapon breaks a totem never depends on one method.
+ * BSP-Core, which this mod requires: what its api says is a Shatter Totem, and the Wave Plasma in its Power Cells and
+ * Plasma Batteries (WP-R7). Every call to the api stays in the nested classes; if a BSP-Core without that call is ever
+ * loaded, the totem is known by its block's name instead, so the rule that no weapon breaks a totem never depends on one
+ * method, and nothing holds plasma, so no job that asks for it is offered or starts.
  */
 public final class BspCore {
     private static final ResourceLocation TOTEM = new ResourceLocation("bsp_core", "shatter_totem");
-    private static boolean broken;
+    private static boolean broken, plasmaBroken, plasmaFailed;
 
     private BspCore() {
     }
@@ -28,6 +33,85 @@ public final class BspCore {
             }
         }
         return TOTEM.equals(ForgeRegistries.BLOCKS.getKey(state.getBlock()));
+    }
+
+    /** Whether the stack is a Power Cell or a Plasma Battery, charged or not. */
+    public static boolean holdsPlasma(ItemStack stack) {
+        return !stack.isEmpty() && plasma(() -> Plasma.isContainer(stack), false);
+    }
+
+    /** mB of plasma in the stack, 0 in anything but a cell or a battery. */
+    public static int plasmaIn(ItemStack stack) {
+        return stack.isEmpty() ? 0 : plasma(() -> Plasma.stored(stack), 0);
+    }
+
+    /** Whether all of {@code mB} can be taken from the stack: one cell or battery, holding that much, that is no raid kit's. Changes nothing. */
+    public static boolean canDrain(ItemStack stack, int mB) {
+        return mB > 0 && !stack.isEmpty() && plasma(() -> Plasma.drain(stack, mB, true), 0) == mB;
+    }
+
+    /** Takes {@code mB} from the stack, all or nothing, and returns whether it did. The powers stamped in it stay. On the server only; the caller tells the inventory. */
+    public static boolean drain(ItemStack stack, int mB) {
+        return canDrain(stack, mB) && plasma(() -> Plasma.drain(stack, mB, false), 0) == mB;
+    }
+
+    /** Whether any cell or battery holds {@code mB} on this server, by its config. Asked often: it makes no stacks. */
+    public static boolean canHold(int mB) {
+        return plasma(() -> Plasma.canHold(mB), false);
+    }
+
+    /** One full stack of every cell and battery that holds at least {@code mB} on this server, by its config; cells first. */
+    public static List<ItemStack> plasmaHolders(int mB) {
+        return plasma(() -> Plasma.full(mB), List.of());
+    }
+
+    /** A question to the plasma api; {@code none} when it has no answer, which is said once in the log. */
+    private static <T> T plasma(Supplier<T> ask, T none) {
+        if (plasmaBroken) return none;
+        try {
+            return ask.get();
+        } catch (LinkageError e) {
+            plasmaBroken = true;
+            com.mrgregles.bsp_weapons.BspWeapons.LOGGER.error("BSP-Weapons: BSP-Core's plasma api is not the one this build knows; no job that takes plasma can be made ({})", e.toString());
+        } catch (RuntimeException e) { // this question alone goes without its answer
+            if (!plasmaFailed) com.mrgregles.bsp_weapons.BspWeapons.LOGGER.error("BSP-Weapons: a question to BSP-Core's plasma api failed", e);
+            plasmaFailed = true;
+        }
+        return none;
+    }
+
+    private static final class Plasma {
+        static boolean isContainer(ItemStack stack) {
+            return com.mrgregles.bsp_core.api.BspPlasma.isContainer(stack);
+        }
+
+        static int stored(ItemStack stack) {
+            return com.mrgregles.bsp_core.api.BspPlasma.stored(stack);
+        }
+
+        static int drain(ItemStack stack, int mB, boolean simulate) {
+            return com.mrgregles.bsp_core.api.BspPlasma.drain(stack, mB, simulate);
+        }
+
+        /** An empty one of each, for their capacities alone; never handed out. */
+        private static List<ItemStack> kinds;
+
+        static boolean canHold(int mB) {
+            if (kinds == null) kinds = com.mrgregles.bsp_core.api.BspPlasma.containers();
+            for (ItemStack stack : kinds) if (com.mrgregles.bsp_core.api.BspPlasma.capacity(stack) >= mB) return true;
+            return false;
+        }
+
+        static List<ItemStack> full(int mB) {
+            List<ItemStack> out = new java.util.ArrayList<>();
+            for (ItemStack stack : com.mrgregles.bsp_core.api.BspPlasma.containers()) {
+                int capacity = com.mrgregles.bsp_core.api.BspPlasma.capacity(stack);
+                if (capacity < mB) continue;
+                com.mrgregles.bsp_core.api.BspPlasma.fill(stack, capacity, false);
+                out.add(stack);
+            }
+            return out;
+        }
     }
 
     private static final class Api {

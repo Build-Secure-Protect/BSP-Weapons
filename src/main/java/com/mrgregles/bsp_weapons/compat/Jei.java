@@ -180,7 +180,8 @@ public final class Jei implements IModPlugin {
                 builder.addSlot(RecipeIngredientRole.INPUT, ROLL_X, SLOT_Y).addItemStacks(page.catalysts())
                         .addRichTooltipCallback((view, tooltip) -> tooltip.add((page.engramInRoll() ? Component.translatable("jei." + BspWeapons.MODID + ".engram_kept") : Component.translatable("jei." + BspWeapons.MODID + ".roll")).withStyle(ChatFormatting.LIGHT_PURPLE)));
             }
-            if (!page.extras().isEmpty()) builder.addSlot(RecipeIngredientRole.INPUT, EXTRA_X, SLOT_Y).addItemStacks(page.extras());
+            if (!page.extras().isEmpty()) builder.addSlot(RecipeIngredientRole.INPUT, EXTRA_X, SLOT_Y).addItemStacks(page.extras())
+                    .addRichTooltipCallback((view, tooltip) -> { if (page.plasma() > 0) tooltip.add(Component.translatable("jei." + BspWeapons.MODID + ".plasma", Fabricating.mB(page.plasma())).withStyle(ChatFormatting.AQUA)); });
             IRecipeSlotBuilder out = builder.addSlot(RecipeIngredientRole.OUTPUT, OUT_X, SLOT_Y).addItemStacks(page.outputs());
             if (page.inStep() && page.materials().size() == page.outputs().size()) builder.createFocusLink(material, out);
         }

@@ -48,7 +48,7 @@ import java.util.Locale;
  */
 public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabricatorMenu> {
     private static final int PANEL = 0xFF10151C, SLOT = 0xFF0C0E12, DIM = 0xFF2A2F3A, MUTED = 0xFF9AA3B5, TEXT = 0xFFE6EBF2, TEAL = 0xFF19D3B0, GOLD = 0xFFFFD23A, VIOLET = 0xFFB58CFF, RED = 0xFFFF6B5C, AMBER = 0xFFFFB020, FAINT = 0xFF3A4150, EMPTY = 0xFF1A1F27, CHOSEN = 0xFF15202A;
-    private static final int GLYPH_METAL = 0xFF7D97B0, GLYPH_GOLD = 0xFFD9B23A, GLYPH_GUNMETAL = 0xFF2E343D, GLYPH_DARK = 0xFF14181E, GLYPH_LIGHT = 0xFF5A6270, GLYPH_GLASS = 0xFF8AE8DC, GLYPH_LAPIS = 0xFF2A4AC8, GLYPH_RED = 0xFFE03A3A, GLYPH_GEM = 0xFF6AF0E8, GLYPH_PAPER = 0xFFE8DDBF;
+    private static final int GLYPH_METAL = 0xFF7D97B0, GLYPH_GOLD = 0xFFD9B23A, GLYPH_GUNMETAL = 0xFF2E343D, GLYPH_DARK = 0xFF14181E, GLYPH_LIGHT = 0xFF5A6270, GLYPH_GLASS = 0xFF8AE8DC, GLYPH_LAPIS = 0xFF2A4AC8, GLYPH_RED = 0xFFE03A3A, GLYPH_GEM = 0xFF6AF0E8, GLYPH_PAPER = 0xFFE8DDBF, GLYPH_PLASMA = 0xFF4FB8FF;
     private static final int TABS_X = 133, TABS_Y = 5, TAB_W = 40, TAB_STEP = 41, TAB_H = 12;
     private static final int LIST_X = 6, LIST_Y = 24, LIST_W = 124, LIST_H = 122, ROW_X = 10, ROW_Y = 29, ROW_W = 114, ROW_H = 11, ROWS = 10, BAR_X = 126, BAR_Y = 26, BAR_H = 118;
     private static final int RIGHT_X = 134, NAME_W = 150, NEEDS_Y = 38, GHOST_X = 166, NEED_TEXT_X = 202, NEED_W = 84;
@@ -181,8 +181,8 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         }
         statusHeld = false;
         statusWaits = false;
-        boolean engram = job != null && tab == Job.Tab.ENGRAM;
-        for (int i = 0; i < SLOT_KEYS.length; i++) slotLabels[i] = Text.cut(font, Component.translatable("slot." + BspWeapons.MODID + "." + (i == Fabricating.EXTRA && engram ? "blank" : SLOT_KEYS[i])), LABEL_W);
+        boolean engram = job != null && tab == Job.Tab.ENGRAM, plasma = Fabricating.plasmaNeed(job, level) > 0;
+        for (int i = 0; i < SLOT_KEYS.length; i++) slotLabels[i] = Text.cut(font, Component.translatable("slot." + BspWeapons.MODID + "." + (i == Fabricating.EXTRA && plasma ? "plasma" : i == Fabricating.EXTRA && engram ? "blank" : SLOT_KEYS[i])), LABEL_W);
         slotLabels[Fabricating.CARD] = ""; // CARD has no label: empty, it shows a faint card (R2)
         rolls = job != null && job.rolls();
         oddsText = "";
@@ -285,6 +285,11 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
                 need2Glyph = glyphOfNeed(n2); need2Count = count(n2.count()); need2Tint = tintOfNeed(n2);
                 need2Text = Text.cut(font, n2.name(), NEED_W);
             }
+            int plasma = Fabricating.plasmaNeed(job, level);
+            if (plasma > 0) {
+                need2Glyph = "cell"; need2Count = count(1); need2Tint = GLYPH_PLASMA;
+                need2Text = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".fabricator.plasma", Fabricating.mB(plasma)), NEED_W);
+            }
         }
         if (need2Glyph.isEmpty() && job.rolls()) {
             need2Glyph = "catalyst"; need2Count = count(1); need2Tint = GLYPH_METAL;
@@ -340,6 +345,8 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
             Need n1 = Fabricating.materialNeed(job, level), n2 = Fabricating.extraNeed(job, level);
             if (n1 != null) parts.add(Component.translatable("gui." + BspWeapons.MODID + ".fabricator.count", n1.count(), material.getHoverName()).getString());
             if (n2 != null) parts.add(Component.translatable("gui." + BspWeapons.MODID + ".fabricator.count", n2.count(), extra.getHoverName()).getString());
+            int plasma = Fabricating.plasmaNeed(job, level);
+            if (plasma > 0) parts.add(Component.translatable("gui." + BspWeapons.MODID + ".fabricator.mb", Fabricating.mB(plasma)).getString());
         }
         return String.join(", ", parts);
     }
