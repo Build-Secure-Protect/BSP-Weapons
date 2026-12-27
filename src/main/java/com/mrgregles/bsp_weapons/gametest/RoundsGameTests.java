@@ -96,4 +96,45 @@ public class RoundsGameTests {
             h.succeed();
         });
     }
+
+    /** An empty weapon tried once with these rounds carried, its reload over at once: how many it loaded, -1 when no reload started. */
+    private static int loaded(GameTestHelper h, ServerPlayer p, ItemStack weapon, ItemStack... carried) {
+        p.getInventory().clearContent();
+        for (int i = 0; i < carried.length; i++) p.getInventory().setItem(i, carried[i].copy());
+        CompoundTag t = weapon.getOrCreateTag();
+        t.putInt(Firing.CHARGE, 0);
+        long now = h.getLevel().getGameTime();
+        h.assertTrue(Firing.check(weapon, now, p) == Firing.Refusal.EMPTY, "an empty weapon does not fire");
+        boolean started = Firing.reloading(weapon, now);
+        t.putLong(Firing.RELOAD_UNTIL, now); // over now, begun or not: a reload under way when its rounds go loads what is left
+        Firing.settle(weapon, now, p);
+        h.assertTrue(started || Firing.charge(weapon) == 0, "with no reload there was nothing to load");
+        return started ? Firing.charge(weapon) : -1;
+    }
+
+    @GameTest(template = EMPTY, batch = "rounds")
+    public void a_raid_kits_rounds_load_only_a_kits_own_weapon(GameTestHelper h) {
+        TestGround.whenRunning(h, () -> {
+            ServerPlayer p = player(h);
+            try {
+                for (ItemStack gun : new ItemStack[] {magazinePistol(), LanceGameTests.lance(), MagDriverGameTests.driver(), RocketGameTests.launcher()}) {
+                    String pattern = gun.getItem().toString();
+                    ItemStack kitGun = MachineSlotsGameTests.kit(gun), rounds = new ItemStack(Firing.roundOf(gun), 2), kitRounds = MachineSlotsGameTests.kit(rounds);
+                    h.assertTrue(loaded(h, p, gun, kitRounds) == -1, pattern + ": a kit's rounds start no reload");
+                    h.assertTrue(p.getInventory().getItem(0).getCount() == 2 && Firing.roundsCarried(p, gun) == 0 && Firing.roundsCarried(p, kitGun) == 2, pattern + ": they stay, and count for a kit's weapon only");
+                    h.assertTrue(loaded(h, p, gun, kitRounds, rounds) == 2 && p.getInventory().getItem(0).getCount() == 2 && p.getInventory().getItem(1).isEmpty(), pattern + ": beside a kit's, only its own rounds go in");
+                    h.assertTrue(loaded(h, p, kitGun, kitRounds) == 2 && p.getInventory().getItem(0).isEmpty(), pattern + ": a kit's own weapon loads them");
+                    h.assertTrue(loaded(h, p, kitGun, rounds) == 2, pattern + ": and a player's rounds, as before");
+                    int full = (int) Math.round(Firing.sheetOf(kitGun).get(Stat.CAPACITY));
+                    h.assertTrue(loaded(h, p, kitGun, rounds.copyWithCount(full), kitRounds.copyWithCount(full)) == full && p.getInventory().getItem(0).getCount() == full && p.getInventory().getItem(1).isEmpty(),
+                            pattern + ": a kit's first, wherever they lie: " + p.getInventory().getItem(0) + ", " + p.getInventory().getItem(1));
+                    h.assertTrue(loaded(h, p, kitGun, rounds.copyWithCount(full), kitRounds.copyWithCount(1)) == full && p.getInventory().getItem(0).getCount() == 1 && p.getInventory().getItem(1).isEmpty(), pattern + ": then the player's, for the rest");
+                }
+            } finally {
+                p.getInventory().clearContent();
+                p.discard();
+            }
+            h.succeed();
+        });
+    }
 }

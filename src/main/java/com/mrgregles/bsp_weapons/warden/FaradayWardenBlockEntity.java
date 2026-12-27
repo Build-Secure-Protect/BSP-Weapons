@@ -60,7 +60,7 @@ public class FaradayWardenBlockEntity extends BlockEntity implements MenuProvide
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return slot == 0 && Warding.isCharge(stack) ? items.insertItem(Warding.INGOTS, stack, simulate) : stack;
+            return slot == 0 && Warding.fits(Warding.INGOTS, stack) ? items.insertItem(Warding.INGOTS, stack, simulate) : stack;
         }
 
         @Override
@@ -75,7 +75,7 @@ public class FaradayWardenBlockEntity extends BlockEntity implements MenuProvide
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return slot == 0 && Warding.isCharge(stack);
+            return slot == 0 && Warding.fits(Warding.INGOTS, stack);
         }
     };
     private LazyOptional<IItemHandler> feedCap = LazyOptional.of(() -> feed);

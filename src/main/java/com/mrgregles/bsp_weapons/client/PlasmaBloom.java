@@ -6,6 +6,7 @@ import com.mrgregles.bsp_weapons.weapon.PlasmaLook;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
@@ -50,6 +51,10 @@ public final class PlasmaBloom {
         if (BLOOMS.isEmpty()) return;
         Vec3 camera = event.getCamera().getPosition();
         var buffers = mc.renderBuffers().bufferSource();
+        // the items held and lying about, and the patterns of banners and shields, which would otherwise come after the dome and be hidden whole behind it
+        buffers.endBatch(Sheets.translucentCullBlockSheet());
+        buffers.endBatch(Sheets.bannerSheet());
+        buffers.endBatch(Sheets.shieldSheet());
         VertexConsumer v = buffers.getBuffer(GlowType.PLASMA);
         for (Bloom b : BLOOMS) draw(v, event.getPoseStack().last().pose(), b, b.at().subtract(camera), (now - b.start()) / 1000.0);
         buffers.endBatch(GlowType.PLASMA);

@@ -46,6 +46,7 @@ public final class Enhancing {
 
     /** What each slot takes by hand: a weapon, a chip, a Core, an ingot, a gem or any weapon material, a plain Book (an Enchanted Book only comes out of BOOK, R2). */
     public static boolean fits(int slot, ItemStack stack) {
+        if (com.mrgregles.bsp_weapons.compat.BspCore.isKit(stack)) return false; // D693
         return switch (slot) {
             case WEAPON -> stack.getItem() instanceof WeaponItem;
             case CHIP_IN -> stack.getItem() instanceof AugmentChipItem;

@@ -139,6 +139,7 @@ public final class Fabricating {
 
     /** What each slot takes: ingots, gems, the {@link #MATERIALS} tag and every weapon material; a catalyst or a job's Engram (D477); a second ingredient (dust, ingot, gem, Blank Engram or the {@link #EXTRAS} tag) or a cell or battery of plasma (D667); nothing (OUT is taken from). */
     public static boolean fits(int slot, ItemStack stack) {
+        if (BspCore.isKit(stack)) return false; // D693
         return switch (slot) {
             case MATERIAL -> stack.is(Tags.Items.INGOTS) || stack.is(Tags.Items.GEMS) || stack.is(MATERIALS) || materialOf(stack) != null; // many mods' ingots are in their own forge:ingots/ tag alone
             case ROLL -> stack.getItem() instanceof CatalystItem || stack.getItem() instanceof FabricatorEngramItem;
@@ -211,11 +212,11 @@ public final class Fabricating {
     /**
      * Whether the second slot holds a cell or battery the machine's job, the card's or the chosen row's, can take no more plasma
      * from: only then may a pipe take it out (D667), so a line can bring a charged one. Under a job that takes no plasma it stays,
-     * and so does a raid kit's with plasma in it, which only a player puts there.
+     * and so does a raid kit's, whatever is in it, should one be there: no slot takes one (D693).
      */
     public static boolean spentCell(IItemHandler inv, Fabrication state, @Nullable Level level) {
         ItemStack cell = inv.getStackInSlot(EXTRA);
-        if (level == null || !BspCore.holdsPlasma(cell)) return false;
+        if (level == null || !BspCore.holdsPlasma(cell) || BspCore.kitCell(cell)) return false;
         int plasma = plasmaNeed(job(inv, state), level);
         return plasma > 0 && BspCore.plasmaIn(cell) < plasma;
     }
@@ -227,7 +228,7 @@ public final class Fabricating {
         if (!BspCore.holdsPlasma(cell)) return cannot("need_plasma", mB(plasma));
         if (cell.getCount() > 1) return cannot("one_cell");
         int stored = BspCore.plasmaIn(cell);
-        return stored < plasma ? cannot("low_plasma", mB(stored), mB(plasma)) : cannot("kit_plasma");
+        return stored < plasma && !BspCore.kitCell(cell) ? cannot("low_plasma", mB(stored), mB(plasma)) : cannot("kit_plasma"); // a kit's cell cannot be charged either
     }
 
     /** An amount of plasma as the texts write it: "8,000". */
@@ -494,7 +495,7 @@ public final class Fabricating {
         if (plasma > 0 && !extra.isEmpty() && !BspCore.canDrain(extra, plasma)) {
             if (!BspCore.holdsPlasma(extra)) return new Auto(cannot("auto_wrong", extra.getHoverName()), Mood.BAD);
             int stored = BspCore.plasmaIn(extra);
-            return stored < plasma ? new Auto(cannot("auto_plasma", mB(stored), mB(plasma)), Mood.WAITS) : new Auto(cannotDrain(extra, plasma), Mood.BAD);
+            return stored < plasma && !BspCore.kitCell(extra) ? new Auto(cannot("auto_plasma", mB(stored), mB(plasma)), Mood.WAITS) : new Auto(cannotDrain(extra, plasma), Mood.BAD);
         }
         ItemStack roll = inv.getStackInSlot(ROLL);
         if (job.rolls() && !roll.isEmpty() && !takes(job, ROLL, roll, level)) return new Auto(cannot("auto_wrong", roll.getHoverName()), Mood.BAD); // an Engram left there keeps catalysts out

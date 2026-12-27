@@ -66,7 +66,7 @@ public class PlasmaGrenadeBurstGameTests {
     private static final String EMPTY = SetupGameTests.EMPTY;
 
     /** A burn or a blast's hit that reached a living thing's health: when, how much, and as what. */
-    private record Hit(long at, float amount, String kind) {
+    record Hit(long at, float amount, String kind) {
     }
 
     /** The plasma hits taken by those the tests watch. */
@@ -90,16 +90,16 @@ public class PlasmaGrenadeBurstGameTests {
         });
     }
 
-    private static <E extends LivingEntity> E watched(E e) {
+    static <E extends LivingEntity> E watched(E e) {
         HITS.put(e.getUUID(), new ArrayList<>());
         return e;
     }
 
-    private static List<Hit> hits(LivingEntity e, String kind) {
+    static List<Hit> hits(LivingEntity e, String kind) {
         return HITS.get(e.getUUID()).stream().filter(x -> x.kind().equals("bsp_weapons." + kind)).toList();
     }
 
-    private static boolean near(double a, double b) {
+    static boolean near(double a, double b) {
         return Math.abs(a - b) < 1e-3;
     }
 
@@ -129,10 +129,14 @@ public class PlasmaGrenadeBurstGameTests {
         return out;
     }
 
+    static void forget(Entity watched) {
+        HITS.remove(watched.getUUID());
+        TRIED.remove(watched.getUUID());
+    }
+
     static void tidy(GameTestHelper h, Entity... gone) {
         for (Entity e : gone) {
-            HITS.remove(e.getUUID());
-            TRIED.remove(e.getUUID());
+            forget(e);
             e.discard();
         }
         everything(h).forEach(Entity::discard);
@@ -157,7 +161,7 @@ public class PlasmaGrenadeBurstGameTests {
         return watched(p);
     }
 
-    private static <M extends Mob> M mob(GameTestHelper h, EntityType<M> type, Vec3 at) {
+    static <M extends Mob> M mob(GameTestHelper h, EntityType<M> type, Vec3 at) {
         M mob = h.spawn(type, at);
         mob.setNoAi(true);
         mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);
@@ -185,8 +189,18 @@ public class PlasmaGrenadeBurstGameTests {
         return g.pool();
     }
 
+    /** The same, for a test that has changed the server's settings: they are put back should the burst leave no pool. */
+    private static PlasmaPoolEntity burst(GameTestHelper h, LivingEntity thrower, Vec3 at, Runnable putBack) {
+        try {
+            return burst(h, thrower, at);
+        } catch (RuntimeException e) {
+            putBack.run();
+            throw e;
+        }
+    }
+
     /** Runs a step with PvP on (the test server has it off, and a player hurts even themselves only where it is on). */
-    private static Runnable pvp(GameTestHelper h, Runnable body) {
+    static Runnable pvp(GameTestHelper h, Runnable body) {
         return () -> {
             var server = h.getLevel().getServer();
             boolean was = server.isPvpAllowed();
@@ -534,14 +548,14 @@ public class PlasmaGrenadeBurstGameTests {
             boolean guarded = RegionGuard.installed();
             if (guarded) RegionGuardGameTests.Rg.remove(level, region);
             ServerPlayer p = player(h, new Vec3(1.5, 2, 1.5), GameType.ADVENTURE), other = player(h, new Vec3(1.5, 2, 3.5), GameType.ADVENTURE);
-            level.getServer().setPvpAllowed(true);
             Runnable[] end = {() -> {
                 level.getServer().setPvpAllowed(was);
                 if (guarded) RegionGuardGameTests.Rg.remove(level, region);
             }};
             h.startSequence()
                     .thenExecute(() -> {
-                        burst(h, p, new Vec3(12.5, 2, 12.5));
+                        level.getServer().setPvpAllowed(true);
+                        burst(h, p, new Vec3(12.5, 2, 12.5), end[0]);
                         Vec3 a = h.absoluteVec(new Vec3(12.5, 2, 13.5)), b = h.absoluteVec(new Vec3(12.5, 2, 11.5));
                         p.moveTo(a.x, a.y, a.z);
                         other.moveTo(b.x, b.y, b.z);
@@ -590,10 +604,12 @@ public class PlasmaGrenadeBurstGameTests {
             PlasmaPoolEntity[] pool = new PlasmaPoolEntity[1];
             int[] before = new int[2];
             boolean was = h.getLevel().getServer().isPvpAllowed();
-            h.getLevel().getServer().setPvpAllowed(true);
             h.startSequence()
                     .thenWaitUntil(() -> h.assertTrue(husk.tickCount >= 2 && pig.tickCount >= 2, "they are ticking"))
-                    .thenExecute(() -> pool[0] = burst(h, p, new Vec3(12.5, 2, 12.5)))
+                    .thenExecute(() -> {
+                        h.getLevel().getServer().setPvpAllowed(true);
+                        pool[0] = burst(h, p, new Vec3(12.5, 2, 12.5), () -> h.getLevel().getServer().setPvpAllowed(was));
+                    })
                     .thenExecuteAfter(22, () -> {
                         before[0] = hits(pig, "plasma_pool").size();
                         before[1] = hits(other, "plasma_pool").size();

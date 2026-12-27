@@ -97,21 +97,20 @@ public class PlasmaPoolEntity extends Entity implements IEntityAdditionalSpawnDa
 
     /**
      * Leaves a pool where a burst at {@code at} reached a floor, or none where it reached none. {@code hurt} are those the burst
-     * itself has just hurt: that counts as this second's burn. Returns the pool, or null.
+     * itself has just hurt: that counts as this second's burn, in this pool or another. Returns the pool, or null.
      */
     @Nullable
     public static PlasmaPoolEntity spill(ServerLevel level, Vec3 at, double radius, Entity grenade, @Nullable LivingEntity thrower, Collection<? extends LivingEntity> hurt) {
+        long now = level.getGameTime();
+        for (LivingEntity e : hurt) if (due(e, now)) BURNT.put(e, now);
         List<Spot> spots = floors(level, at, radius, grenade);
         if (spots.isEmpty()) return null;
         PlasmaPoolEntity pool = new PlasmaPoolEntity(ModEntities.PLASMA_POOL.get(), level);
         pool.setPos(at.x, at.y, at.z);
         pool.lay(spots, radius);
         pool.thrownBy = thrower;
-        long now = level.getGameTime();
         pool.ends = now + LASTS;
-        if (!level.addFreshEntity(pool)) return null;
-        for (LivingEntity e : hurt) if (due(e, now)) BURNT.put(e, now);
-        return pool;
+        return level.addFreshEntity(pool) ? pool : null;
     }
 
     private void lay(List<Spot> on, double radius) {

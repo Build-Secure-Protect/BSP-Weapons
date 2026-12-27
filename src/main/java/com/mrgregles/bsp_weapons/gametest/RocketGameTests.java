@@ -43,7 +43,7 @@ public class RocketGameTests {
         return new ResourceLocation(BspWeapons.MODID, path);
     }
 
-    private static ItemStack launcher() {
+    static ItemStack launcher() {
         ResourceLocation iron = id("iron");
         return ModItems.weapon(LAUNCHER).of(new WeaponSpec(LAUNCHER, 1, List.of(new PartSpec(PartKind.BARREL, id("focused_barrel"), iron, Rarity.NORMAL),
                 new PartSpec(PartKind.CELL, id("magazine"), iron, Rarity.NORMAL), new PartSpec(PartKind.GRIP, id("standard_grip"), iron, Rarity.NORMAL),

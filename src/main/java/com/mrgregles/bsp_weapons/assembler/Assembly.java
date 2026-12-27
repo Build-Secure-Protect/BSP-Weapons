@@ -273,6 +273,7 @@ public final class Assembly {
 
     /** Whether a stack may go in a slot by hand, the menu's rule. No hopper or pipe reaches any slot (D620): a weapon in the output is put there by a player or made there. */
     public static boolean fits(int slot, ItemStack stack) {
+        if (com.mrgregles.bsp_weapons.compat.BspCore.isKit(stack)) return false; // D693
         if (slot == ENGRAM) return stack.getItem() instanceof EngramItem;
         if (slot == CORE) return stack.getItem() instanceof CoreItem;
         if (slot == ROLL) return stack.getItem() instanceof CatalystItem;

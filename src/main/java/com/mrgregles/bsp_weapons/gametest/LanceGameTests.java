@@ -72,6 +72,10 @@ public class LanceGameTests {
         return spec(tier, "focused_barrel", "iron", Rarity.NORMAL, "iron_sight", Rarity.NORMAL, List.of());
     }
 
+    static ItemStack lance() {
+        return ModItems.weapon(LANCE).of(plain(1));
+    }
+
     @GameTest(template = EMPTY, batch = "lance")
     public void the_lance_is_a_projectile_class_with_its_sheet_and_three_parts_of_its_own(GameTestHelper h) {
         Pattern p = WeaponData.pattern(LANCE);

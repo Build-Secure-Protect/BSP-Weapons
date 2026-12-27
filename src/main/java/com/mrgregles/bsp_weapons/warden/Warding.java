@@ -46,6 +46,7 @@ public final class Warding {
 
     /** Whether the slot takes the item: ingots of Charged Magnatite in the first, each ring only in its own. */
     public static boolean fits(int slot, ItemStack stack) {
+        if (com.mrgregles.bsp_weapons.compat.BspCore.isKit(stack)) return false; // D693
         if (slot == INGOTS) return isCharge(stack);
         return slot >= RING_1 && slot < SLOTS && ringTier(stack) == slot - RING_1 + 1;
     }

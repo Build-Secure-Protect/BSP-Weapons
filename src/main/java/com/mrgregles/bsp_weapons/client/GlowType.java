@@ -14,7 +14,7 @@ import net.minecraft.client.renderer.RenderType;
  * <p>
  * {@link #PLASMA}, the Plasma Grenade's dome and pool, is not light added but a thing of its own colour, so it shows against a bright
  * sky and snow. It writes depth, so what is in it, behind it and in front of it is drawn where it stands on every graphics setting;
- * for that it is drawn with the entities, before water and glass. Its colours are given already multiplied by their opacity: the
+ * for that it is drawn with the entities, before water and glass, which, but on Fabulous graphics, a part of it in front of them covers whole. Its colours are given already multiplied by their opacity: the
  * lightning shader fades all four in fog, and so the fog's own colour takes its place and not black.
  */
 public final class GlowType extends RenderType {

@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.resources.model.BakedModel;
@@ -105,7 +106,9 @@ public final class GrenadeItemRenderer extends BlockEntityWithoutLevelRenderer {
         VertexConsumer out = ItemRenderer.getFoilBufferDirect(buffers, ItemBlockRenderTypes.getRenderType(stack, true), true, stack.hasFoil());
         double seconds = (System.currentTimeMillis() % 3_600_000L) / 1000.0;
         if (stack.getItem() instanceof PlasmaGrenadeItem) {
-            PlasmaFlask.draw(stack, PlasmaLook.Look.REST, PlasmaLook.turned(seconds, false), 0, pose, out, out, light, overlay);
+            // what is solid on a sheet of its own, which the game draws first: on one sheet, sorted by each face's middle, the glass would come before some of the plasma behind it and hide it
+            VertexConsumer solid = ItemRenderer.getFoilBufferDirect(buffers, Sheets.cutoutBlockSheet(), true, stack.hasFoil());
+            PlasmaFlask.draw(stack, PlasmaLook.Look.REST, PlasmaLook.turned(seconds, false), 0, pose, solid, out, light, overlay);
             return;
         }
         Minecraft.getInstance().getItemRenderer().renderModelLists(model(BODY), stack, light, overlay, pose, out);

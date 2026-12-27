@@ -169,7 +169,7 @@ public final class Firing {
         if (t.getLong(RELOAD_UNTIL) <= now && t.getLong(RELOAD_UNTIL) > 0) {
             Sheet sheet = sheetOf(stack);
             int capacity = sheet == null ? 0 : (int) Math.round(sheet.get(Stat.CAPACITY));
-            t.putInt(CHARGE, holder instanceof net.minecraft.world.entity.player.Player player ? takeRounds(player, capacity, roundOf(stack)) : capacity);
+            t.putInt(CHARGE, holder instanceof net.minecraft.world.entity.player.Player player ? takeRounds(player, capacity, stack) : capacity);
             t.remove(RELOAD_UNTIL);
             t.remove(RELOAD_FOR);
         }
@@ -189,30 +189,31 @@ public final class Firing {
 
     /** Energy Rounds in a player's inventory. */
     public static int roundsCarried(net.minecraft.world.entity.player.Player player) {
-        return roundsCarried(player, com.mrgregles.bsp_weapons.registry.ModItems.ENERGY_ROUND.get());
+        int n = 0;
+        for (ItemStack s : player.getInventory().items) if (s.is(com.mrgregles.bsp_weapons.registry.ModItems.ENERGY_ROUND.get())) n += s.getCount();
+        return n;
+    }
+
+    /** Whether the weapon loads the stack: its own round, and a raid kit's only into a kit's own weapon (D694). Reads the two stacks alone, so client and server agree. */
+    private static boolean loads(ItemStack weapon, net.minecraft.world.item.Item round, ItemStack stack) {
+        return stack.is(round) && (!com.mrgregles.bsp_weapons.compat.BspCore.isKit(stack) || com.mrgregles.bsp_weapons.compat.BspCore.isKit(weapon));
     }
 
     /** The rounds this weapon loads that the player carries. */
     public static int roundsCarried(net.minecraft.world.entity.player.Player player, ItemStack weapon) {
-        return roundsCarried(player, roundOf(weapon));
-    }
-
-    private static int roundsCarried(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.Item round) {
+        net.minecraft.world.item.Item round = roundOf(weapon);
         int n = 0;
-        for (ItemStack s : player.getInventory().items) if (s.is(round)) n += s.getCount();
+        for (ItemStack s : player.getInventory().items) if (loads(weapon, round, s)) n += s.getCount();
         return n;
     }
 
-    static int takeRounds(net.minecraft.world.entity.player.Player player, int wanted) {
-        return takeRounds(player, wanted, com.mrgregles.bsp_weapons.registry.ModItems.ENERGY_ROUND.get());
-    }
-
-    /** Removes up to {@code wanted} of the round from the inventory and returns how many were taken. */
-    static int takeRounds(net.minecraft.world.entity.player.Player player, int wanted, net.minecraft.world.item.Item round) {
+    /** Removes up to {@code wanted} of the rounds the weapon loads from the inventory and returns how many were taken: a raid kit's first, as they go with the raid, then the player's own. */
+    private static int takeRounds(net.minecraft.world.entity.player.Player player, int wanted, ItemStack weapon) {
+        net.minecraft.world.item.Item round = roundOf(weapon);
         int taken = 0;
-        for (ItemStack s : player.getInventory().items) {
-            if (taken >= wanted) break;
-            if (!s.is(round)) continue;
+        for (boolean kits : new boolean[] {true, false}) for (ItemStack s : player.getInventory().items) {
+            if (taken >= wanted) return taken;
+            if (!loads(weapon, round, s) || com.mrgregles.bsp_weapons.compat.BspCore.isKit(s) != kits) continue;
             int n = Math.min(wanted - taken, s.getCount());
             s.shrink(n);
             taken += n;

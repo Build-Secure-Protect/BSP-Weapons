@@ -16,7 +16,7 @@ import java.util.function.Supplier;
  */
 public final class BspCore {
     private static final ResourceLocation TOTEM = new ResourceLocation("bsp_core", "shatter_totem");
-    private static boolean broken, plasmaBroken, plasmaFailed;
+    private static boolean broken, plasmaBroken, plasmaFailed, kitFailed;
 
     private BspCore() {
     }
@@ -48,6 +48,23 @@ public final class BspCore {
     /** Whether all of {@code mB} can be taken from the stack: one cell or battery, holding that much, that is no raid kit's. Changes nothing. */
     public static boolean canDrain(ItemStack stack, int mB) {
         return mB > 0 && !stack.isEmpty() && plasma(() -> Plasma.drain(stack, mB, true), 0) == mB;
+    }
+
+    /** Whether the stack is raid kit gear, marked so by BSP-Core: no slot of a machine takes it (D693), as no container of BSP-Core's does, and its rounds load only a kit's own weapon (D694). Safe on a client. Should the question ever fail, nothing is taken for it and the machines go on; that is said once in the log. */
+    public static boolean isKit(ItemStack stack) {
+        if (stack.isEmpty() || !stack.hasTag()) return false;
+        try {
+            return Plasma.isKit(stack);
+        } catch (LinkageError | RuntimeException e) {
+            if (!kitFailed) com.mrgregles.bsp_weapons.BspWeapons.LOGGER.error("BSP-Weapons: BSP-Core does not say what is raid kit gear; the machines take it and every weapon loads its rounds", e);
+            kitFailed = true;
+            return false;
+        }
+    }
+
+    /** The same of a cell or battery already in a machine: it gives no plasma and no pipe moves it. One that cannot be asked about is taken for one. */
+    public static boolean kitCell(ItemStack stack) {
+        return !stack.isEmpty() && plasma(() -> Plasma.isKit(stack), true);
     }
 
     /** Takes {@code mB} from the stack, all or nothing, and returns whether it did. The powers stamped in it stay. On the server only; the caller tells the inventory. */
@@ -92,6 +109,10 @@ public final class BspCore {
 
         static int stored(ItemStack stack) {
             return com.mrgregles.bsp_core.api.BspPlasma.stored(stack);
+        }
+
+        static boolean isKit(ItemStack stack) {
+            return com.mrgregles.bsp_core.api.BspRaidKits.isKitItem(stack);
         }
 
         static int damage(ItemStack stack) {

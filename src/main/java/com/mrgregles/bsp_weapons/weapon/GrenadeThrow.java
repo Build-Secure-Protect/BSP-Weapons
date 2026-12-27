@@ -146,6 +146,22 @@ public final class GrenadeThrow {
         }
     }
 
+    /** The client's own player is made afresh as they come back from the dead or go to another world, and what its hotbar showed is lost with the old one: it is told again. */
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        show(event.getEntity());
+    }
+
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        show(event.getEntity());
+    }
+
+    private static void show(Player player) {
+        for (GrenadeItem kind : kinds()) {
+            int left = waitLeft(player, kind);
+            if (left > 0) player.getCooldowns().addCooldown(kind, left);
+        }
+    }
+
     /** Dying does not end the wait: the new player is given what was left of the old one's. */
     public static void onClone(PlayerEvent.Clone event) {
         Player old = event.getOriginal(), now = event.getEntity();

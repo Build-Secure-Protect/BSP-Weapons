@@ -129,11 +129,15 @@ public class PlasmaJobGameTests {
             h.assertTrue(why == null && state.working(), "the job starts: " + key(why));
             ItemStack left = inv.getStackInSlot(Fabricating.EXTRA);
             h.assertTrue(BspPlasma.stored(left) == BATCH + 1, "8,000 mB are gone as it starts: " + BspPlasma.stored(left));
+            why = Fabricating.make(JOB, inv, energy, state, h.getLevel(), h.getLevel().random);
+            h.assertTrue(key(why).equals(line("busy")) && BspPlasma.stored(inv.getStackInSlot(Fabricating.EXTRA)) == BATCH + 1, "asked again while it runs, no more is: " + key(why));
             for (int i = 0; i < Fabricating.ticks(); i++) Fabricating.tick(state, inv);
             h.assertTrue(inv.getStackInSlot(Fabricating.OUT).getCount() == 4 && !state.working(), "four come out");
             left = inv.getStackInSlot(Fabricating.EXTRA);
             h.assertTrue(BspPlasma.stored(left) == BATCH + 1 && left.is(cell.getItem()) && left.getCount() == 1, "no more is taken as it runs or lands, and the cell stays");
             h.assertTrue(BspPlasma.power(left, damage) == 5, "with its powers");
+            why = Fabricating.make(JOB, inv, energy, state, h.getLevel(), h.getLevel().random);
+            h.assertTrue(key(why).equals(line("out_full")) && BspPlasma.stored(inv.getStackInSlot(Fabricating.EXTRA)) == BATCH + 1, "with four still in OUT none is taken: " + key(why));
             inv.setStackInSlot(Fabricating.OUT, ItemStack.EMPTY);
             h.assertTrue(Fabricating.make(JOB, inv, energy, state, h.getLevel(), h.getLevel().random) == null && BspPlasma.stored(inv.getStackInSlot(Fabricating.EXTRA)) == 1, "and gives a second batch");
             for (int i = 0; i < Fabricating.ticks(); i++) Fabricating.tick(state, inv);
@@ -153,6 +157,7 @@ public class PlasmaJobGameTests {
             refused(h, cell(h, 2, BATCH - 1), "low_plasma");
             refused(h, cell(h, 1, 24000).copyWithCount(2), "one_cell");
             refused(h, kit, "kit_plasma");
+            refused(h, kit(h, BATCH - 1), "kit_plasma"); // not "not enough": charging it would not help
             for (int i = 0; i < BspPlasma.containers().size(); i++) {
                 ItemStackHandler inv = stocked(cell(h, i, BATCH));
                 Fabrication state = new Fabrication();
@@ -212,8 +217,10 @@ public class PlasmaJobGameTests {
                 h.assertTrue(below.extractItem(Fabricating.EXTRA, 1, true).getCount() == 1 && !be.items().getStackInSlot(Fabricating.EXTRA).isEmpty(), "asked only, it is offered and stays");
                 ItemStack out = below.extractItem(Fabricating.EXTRA, 1, false);
                 h.assertTrue(BspPlasma.stored(out) == BATCH - 1 && be.items().getStackInSlot(Fabricating.EXTRA).isEmpty(), "it leaves from below, as it was: " + out);
-                be.items().setStackInSlot(Fabricating.EXTRA, kit(h, 24000));
-                h.assertTrue(below.extractItem(Fabricating.EXTRA, 1, false).isEmpty(), "a full raid kit's cell stays, though the job cannot use it");
+                for (int mB : new int[] {24000, BATCH, BATCH - 1, 0}) {
+                    be.items().setStackInSlot(Fabricating.EXTRA, kit(h, mB));
+                    h.assertTrue(below.extractItem(Fabricating.EXTRA, 1, false).isEmpty() && !be.items().getStackInSlot(Fabricating.EXTRA).isEmpty(), "a raid kit's cell stays for its player, though the job cannot use it, with " + mB + " mB in it");
+                }
                 be.items().setStackInSlot(Fabricating.EXTRA, new ItemStack(Items.REDSTONE, 5));
                 be.items().setStackInSlot(Fabricating.MATERIAL, new ItemStack(Items.IRON_INGOT, 5));
                 h.assertTrue(below.extractItem(Fabricating.EXTRA, 5, false).isEmpty() && below.extractItem(Fabricating.MATERIAL, 5, false).isEmpty(), "and nothing else leaves the inputs");
@@ -241,6 +248,10 @@ public class PlasmaJobGameTests {
                 h.assertTrue(ItemHandlerHelper.insertItem(in, cell(h, 1, 2 * BATCH), false).isEmpty(), "one with two batches goes in");
                 h.assertTrue(ItemHandlerHelper.insertItem(in, cell(h, 1, 2 * BATCH), false).getCount() == 1, "and one at a time");
                 h.assertTrue(!in.isItemValid(Fabricating.EXTRA, kit(h, 24000)), "never a raid kit's");
+                ItemStack mine = be.items().getStackInSlot(Fabricating.EXTRA);
+                be.items().setStackInSlot(Fabricating.EXTRA, kit(h, BATCH - 1));
+                expect(h, be, "kit_plasma", Fabricating.Mood.BAD);
+                be.items().setStackInSlot(Fabricating.EXTRA, mine);
                 ItemHandlerHelper.insertItem(in, new ItemStack(Items.IRON_INGOT, 12), false);
                 for (int batch = 1; batch <= 2; batch++) {
                     be.serverTick();

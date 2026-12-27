@@ -162,7 +162,7 @@ public class Ae2GameTests {
         });
     }
 
-    @GameTest(template = EMPTY, batch = "ae2", timeoutTicks = 700)
+    @GameTest(template = EMPTY, batch = "ae2", timeoutTicks = 1500)
     public void a_device_that_never_asks_for_power_stops_too_and_a_crafting_cpu_stops_whole(GameTestHelper h) {
         if (!loaded()) { h.succeed(); return; }
         TestGround.whenRunning(h, () -> {
@@ -181,7 +181,8 @@ public class Ae2GameTests {
                         Api.slot(h, charger).setItemDirect(0, new ItemStack(raw));
                     })
                     .thenExecuteAfter(EmpMachines.stopTicks() - 5, () -> h.assertTrue(Api.slot(h, charger).getStackInSlot(0).is(raw), "it charges nothing while it is stopped, the network's power beside it"))
-                    .thenExecuteAfter(200, () -> h.assertTrue(Api.slot(h, charger).getStackInSlot(0).is(charged) && Api.active(h, unit) && Api.active(h, storage), "and works again by itself, the CPU too: " + Api.slot(h, charger).getStackInSlot(0) + ", on: unit " + Api.active(h, unit) + ", storage " + Api.active(h, storage) + ", charger " + Api.active(h, charger)))
+                    // AE2's charger finishes a crystal by chance, one try in five, a try every ten ticks: no fixed wait is long enough every time
+                    .thenWaitUntil(() -> h.assertTrue(Api.slot(h, charger).getStackInSlot(0).is(charged) && Api.active(h, unit) && Api.active(h, storage), "and works again by itself, the CPU too: " + Api.slot(h, charger).getStackInSlot(0) + ", on: unit " + Api.active(h, unit) + ", storage " + Api.active(h, storage) + ", charger " + Api.active(h, charger)))
                     .thenExecute(() -> { for (BlockPos at : new BlockPos[] {charger, cell, unit, storage}) h.setBlock(at, net.minecraft.world.level.block.Blocks.AIR); })
                     .thenSucceed();
         });
