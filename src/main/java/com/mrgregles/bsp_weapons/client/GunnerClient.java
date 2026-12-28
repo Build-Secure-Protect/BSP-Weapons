@@ -1,0 +1,288 @@
+package com.mrgregles.bsp_weapons.client;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mrgregles.bsp_weapons.BspWeapons;
+import com.mrgregles.bsp_weapons.item.TurretItem;
+import com.mrgregles.bsp_weapons.network.GunnerPacket;
+import com.mrgregles.bsp_weapons.network.TurretPosePacket;
+import com.mrgregles.bsp_weapons.network.TurretTriggerPacket;
+import com.mrgregles.bsp_weapons.network.WeaponsNetwork;
+import com.mrgregles.bsp_weapons.parts.Stat;
+import com.mrgregles.bsp_weapons.registry.ModItems;
+import com.mrgregles.bsp_weapons.turret.TurretAim;
+import com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity;
+import com.mrgregles.bsp_weapons.turret.TurretMount;
+import com.mrgregles.bsp_weapons.turret.TurretSheet;
+import com.mrgregles.bsp_weapons.turret.TurretSpec;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.RenderHighlightEvent;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.client.gui.overlay.ForgeGui;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.IEventBus;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import javax.annotation.Nullable;
+import java.util.Set;
+
+/**
+ * Firing a turret by hand, as its gunner sees it (D702, D755, D756): the view from over the barrels, turned as freely as the mouse,
+ * the Sight Ring round the crosshair and the corners that show where the barrels point as they catch up. The player's body stays
+ * where it stood and stands still. The server turns the gun and fires it; nothing here decides anything.
+ */
+public final class GunnerClient {
+    private static final int GOLD = 0xFFC79A4A, TEXT = 0xFFECEAE4, SOFT = 0xFFA9ABAD, OFF = 0xFF55595D, TROUGH = 0xFF3A3D41, DARK = 0xCC0E0F10, WARM = 0xFFD98A3A, HOT = 0xFFE8622C, LOCKED = 0xFFFF4A2C, FAR = 0xFF8F9295, BRASS = 0xFFB08A46;
+    /** The ring's radius, the ticks of its heat and the seconds the way out is shown, in the gui's own pixels. */
+    private static final int RING = 40, TICKS = 22, TIP_TICKS = 100;
+    private static final Set<net.minecraft.resources.ResourceLocation> HIDDEN = Set.of(VanillaGuiOverlay.CROSSHAIR.id(), VanillaGuiOverlay.HOTBAR.id(), VanillaGuiOverlay.EXPERIENCE_BAR.id(), VanillaGuiOverlay.ITEM_NAME.id(), VanillaGuiOverlay.JUMP_BAR.id());
+
+    @Nullable
+    private static BlockPos at;
+    private static int rounds, charge, ticks;
+    /** Whether the trigger was last told to be down, and whether the click that took the controls has been let go. */
+    private static boolean pulled, ready;
+    private static double fov = 70;
+    @Nullable
+    private static TurretSheet sheet;
+    private static ItemStack sheetOf = ItemStack.EMPTY;
+    private static ItemStack round = ItemStack.EMPTY;
+
+    private GunnerClient() {
+    }
+
+    public static void register(IEventBus modBus) {
+        GunnerPacket.SHOWN = GunnerClient::told;
+        TurretPosePacket.SHOWN = p -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level != null && mc.level.isLoaded(p.pos()) && mc.level.getBlockEntity(p.pos()) instanceof TurretBaseBlockEntity base) base.gun().told(p.pose(), p.heat(), p.locked(), p.fired());
+        };
+        modBus.addListener((RegisterGuiOverlaysEvent e) -> e.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "gunner", GunnerClient::draw));
+        IEventBus bus = MinecraftForge.EVENT_BUS;
+        bus.addListener((TickEvent.ClientTickEvent e) -> { if (e.phase == TickEvent.Phase.END) tick(); });
+        bus.addListener(EventPriority.LOWEST, GunnerClient::still);
+        bus.addListener(EventPriority.HIGHEST, (InputEvent.InteractionKeyMappingTriggered e) -> {
+            if (at == null) return;
+            e.setCanceled(true);
+            e.setSwingHand(false);
+        });
+        bus.addListener((RenderHandEvent e) -> { if (at != null) e.setCanceled(true); });
+        bus.addListener((RenderHighlightEvent.Block e) -> { if (at != null) e.setCanceled(true); });
+        bus.addListener((RenderGuiOverlayEvent.Pre e) -> { if (at != null && HIDDEN.contains(e.getOverlay().id())) e.setCanceled(true); });
+        bus.addListener(EventPriority.LOWEST, (ViewportEvent.ComputeFov e) -> { if (at != null && e.usedConfiguredFov()) fov = e.getFOV(); });
+        bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> at = null);
+        bus.addListener((ClientPlayerNetworkEvent.Clone e) -> at = null);
+    }
+
+    /** Whether this player is firing a turret. */
+    public static boolean manning() {
+        return at != null;
+    }
+
+    /** Whether it is this turret they fire: what stands before their eyes is drawn fainter to them. */
+    static boolean manning(BlockPos base) {
+        return base.equals(at);
+    }
+
+    private static void told(GunnerPacket p) {
+        if (p.pos() != null && !p.pos().equals(at)) {
+            ticks = 0;
+            pulled = ready = false;
+        }
+        at = p.pos();
+        rounds = p.rounds();
+        charge = p.charge();
+    }
+
+    @Nullable
+    private static TurretBaseBlockEntity base() {
+        Minecraft mc = Minecraft.getInstance();
+        return at != null && mc.level != null && mc.player != null && mc.level.isLoaded(at) && mc.level.getBlockEntity(at) instanceof TurretBaseBlockEntity base && TurretItem.specOf(base.turret()) != null ? base : null;
+    }
+
+    /** Where the camera stands while a turret is fired, or null to leave it with the player. Asked by CameraMixin each frame. */
+    @Nullable
+    public static Vec3 eye() {
+        TurretBaseBlockEntity base = base();
+        return base == null ? null : TurretAim.eye(at, base.mount(), TurretItem.specOf(base.turret()), base.gun().shown());
+    }
+
+    private static void tick() {
+        Minecraft mc = Minecraft.getInstance();
+        if (at == null || mc.player == null) return;
+        ticks++;
+        boolean down = mc.screen == null && (mc.options.keyUse.isDown() || mc.options.keyAttack.isDown());
+        if (!down) ready = true; // the click that took the controls does not fire
+        boolean pull = down && ready;
+        if (pull != pulled && mc.getConnection() != null) WeaponsNetwork.CHANNEL.sendToServer(new TurretTriggerPacket(pull));
+        pulled = pull;
+    }
+
+    /** The body stands still. Sneaking is left alone: the server sees it and lets the gunner go. */
+    private static void still(MovementInputUpdateEvent e) {
+        if (at == null) return;
+        var in = e.getInput();
+        in.forwardImpulse = in.leftImpulse = 0;
+        in.up = in.down = in.left = in.right = in.jumping = false;
+    }
+
+    // ---- the Sight Ring
+
+    private static void draw(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
+        TurretBaseBlockEntity base = base();
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (base == null || player == null || mc.options.hideGui) return;
+        if (base.turret() != sheetOf) {
+            sheetOf = base.turret();
+            sheet = base.sheet();
+        }
+        if (sheet == null) return;
+        TurretSpec spec = TurretItem.specOf(base.turret());
+        TurretMount mount = base.mount();
+        TurretAim.Pose pose = base.gun().shown();
+        double heat = base.gun().heat(), cx = width / 2.0, cy = height / 2.0;
+        boolean locked = base.gun().locked(), fired = sheet.rounds() > 0;
+        long now = mc.level == null ? 0 : mc.level.getGameTime();
+
+        int heatColour = locked ? LOCKED : heat > 0.75 ? HOT : heat > 0.4 ? WARM : GOLD;
+        Fan fan = new Fan(g.pose().last().pose(), cx, cy);
+        for (int i = 0; i < TICKS; i++) {
+            double a = 200 + 140.0 * i / (TICKS - 1);
+            fan.spoke(a, RING - 4, RING + 4, 2, DARK);
+            fan.spoke(a, RING - 3, RING + 3, 1, i < heat * TICKS ? heatColour : OFF);
+        }
+        double left = fired ? (double) rounds / (TurretBaseBlockEntity.RACK * ModItems.TURRET_ROUND.get().getMaxStackSize()) : (double) charge / Math.max(1, base.energy().getMaxEnergyStored());
+        fan.arc(122, 172, RING - 3, RING + 3, DARK);
+        fan.arc(123, 171, RING - 1.5, RING + 1.5, TROUGH);
+        fan.arc(123, 123 + 48 * Mth.clamp(left, 0, 1), RING - 1.5, RING + 1.5, fired ? BRASS : 0xFF000000 | TurretItem.glowOf(base.turret()));
+
+        // where the barrels point, seen from where the gunner looks
+        Camera camera = mc.gameRenderer.getMainCamera();
+        Vec3 eye = camera.getPosition(), look = player.getViewVector(partial);
+        Vec3 pivot = TurretAim.pivot(at, mount, spec), under = TurretAim.sighted(player.level(), eye, look, at, mount, player), mark = TurretAim.sighted(player.level(), pivot, TurretAim.way(mount, pose), at, mount, player);
+        boolean on = TurretAim.way(mount, pose).dot(under.subtract(pivot).normalize()) > 0.99985, far = mark.distanceTo(pivot) > sheet.get(Stat.RANGE);
+        double[] p = project(camera, mark.subtract(eye), width, height);
+        fan.box(cx - 1, cy - 1, 2, 2, TEXT);
+        if (p != null) corners(fan, Mth.clamp(p[0], 14, width - 14), Mth.clamp(p[1], 14, height - 14), on ? 5 : 8, far ? FAR : GOLD);
+        fan.done();
+
+        var font = mc.font;
+        String count = fired ? String.format(java.util.Locale.ROOT, "%,d", rounds) : charge / 1000 + "k FE";
+        int tx = (int) cx - 40, ty = (int) cy + 34;
+        if (fired) {
+            if (round.isEmpty()) round = new ItemStack(ModItems.TURRET_ROUND.get());
+            g.renderItem(round, tx - 18, ty - 5);
+            g.drawString(font, count, tx, ty, rounds < sheet.rounds() ? HOT : TEXT, true);
+        } else g.drawString(font, count, tx - font.width(count) + 10, ty, TEXT, true);
+        if (locked) {
+            if (now / 4 % 2 == 0) middle(g, words("overheated"), cx, cy - 56, LOCKED);
+        } else if (fired ? rounds < sheet.rounds() : charge < sheet.energy()) middle(g, words(fired ? "no_rounds" : "no_power"), cx, cy - 56, HOT);
+        if (far) middle(g, words("too_far"), cx, cy + 16, FAR);
+        if (!mount.reaches(under.subtract(pivot), sheet.fullCircle())) middle(g, words("end_of_turn"), cx, cy + 50, GOLD);
+        if (ticks < TIP_TICKS) middle(g, Component.translatable("hud." + BspWeapons.MODID + ".gunner.let_go", mc.options.keyShift.getTranslatedKeyMessage()), cx, height - 64, SOFT);
+    }
+
+    private static Component words(String key) {
+        return Component.translatable("hud." + BspWeapons.MODID + ".gunner." + key);
+    }
+
+    private static void middle(GuiGraphics g, Component text, double x, double y, int colour) {
+        var font = Minecraft.getInstance().font;
+        g.drawString(font, text, (int) x - font.width(text) / 2, (int) y, colour, true);
+    }
+
+    /** Four corners round the place the barrels point at. */
+    private static void corners(Fan fan, double x, double y, int r, int colour) {
+        for (int sx = -1; sx <= 1; sx += 2) for (int sy = -1; sy <= 1; sy += 2) {
+            fan.box(x + sx * r - (sx > 0 ? 3 : 0), y + sy * r, 4, 1, colour);
+            fan.box(x + sx * r, y + sy * r - (sy > 0 ? 3 : 0), 1, 4, colour);
+        }
+    }
+
+    /** Where on the screen something {@code off} from the camera is seen, or null when it is behind it. */
+    @Nullable
+    private static double[] project(Camera camera, Vec3 off, int width, int height) {
+        Vector3f d = off.toVector3f(), ahead = camera.getLookVector(), up = camera.getUpVector(), left = camera.getLeftVector();
+        double deep = d.dot(ahead);
+        if (deep < 0.05) return null;
+        double k = height / 2.0 / Math.tan(Math.toRadians(fov) / 2) / deep;
+        return new double[]{width / 2.0 - d.dot(left) * k, height / 2.0 - d.dot(up) * k};
+    }
+
+    /** Plain coloured shapes about a centre, all in one draw. Angles are degrees, clockwise from the right. */
+    private static final class Fan {
+        private final BufferBuilder out = Tesselator.getInstance().getBuilder();
+        private final Matrix4f pose;
+        private final double cx, cy;
+
+        Fan(Matrix4f pose, double cx, double cy) {
+            this.pose = pose;
+            this.cx = cx;
+            this.cy = cy;
+            out.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        }
+
+        private void put(double x, double y, int c) {
+            out.vertex(pose, (float) x, (float) y, 0).color(c >> 16 & 255, c >> 8 & 255, c & 255, c >>> 24).endVertex();
+        }
+
+        void box(double x, double y, double w, double h, int c) {
+            put(x, y, c);
+            put(x, y + h, c);
+            put(x + w, y + h, c);
+            put(x + w, y, c);
+        }
+
+        void spoke(double degrees, double from, double to, double half, int c) {
+            double a = Math.toRadians(degrees), x = Math.cos(a), y = Math.sin(a);
+            put(cx + x * from + y * half, cy + y * from - x * half, c);
+            put(cx + x * from - y * half, cy + y * from + x * half, c);
+            put(cx + x * to - y * half, cy + y * to + x * half, c);
+            put(cx + x * to + y * half, cy + y * to - x * half, c);
+        }
+
+        void arc(double a, double b, double from, double to, int c) {
+            int n = (int) Math.ceil((b - a) / 6);
+            for (int i = 0; i < n; i++) {
+                double p = Math.toRadians(a + (b - a) * i / n), q = Math.toRadians(a + (b - a) * (i + 1) / n);
+                put(cx + Math.cos(p) * from, cy + Math.sin(p) * from, c);
+                put(cx + Math.cos(q) * from, cy + Math.sin(q) * from, c);
+                put(cx + Math.cos(q) * to, cy + Math.sin(q) * to, c);
+                put(cx + Math.cos(p) * to, cy + Math.sin(p) * to, c);
+            }
+        }
+
+        void done() {
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableCull();
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            BufferUploader.drawWithShader(out.end());
+            RenderSystem.enableCull();
+        }
+    }
+}

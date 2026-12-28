@@ -52,6 +52,7 @@ public final class ClientSetup {
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerEntityRenderer(ModEntities.LASER_BOLT.get(), LaserBoltRenderer::new);
             e.registerEntityRenderer(ModEntities.HEAVY_SLUG.get(), SlugRenderer::new);
+            e.registerEntityRenderer(ModEntities.TURRET_SHOT.get(), TurretShotRenderer::new);
             e.registerEntityRenderer(ModEntities.EMP_PULSE.get(), PulseRenderer::new);
             e.registerEntityRenderer(ModEntities.BLAST_ROCKET.get(), RocketRenderer::new);
             e.registerEntityRenderer(ModEntities.TEST_DUMMY.get(), TestDummyRenderer::new);
@@ -73,6 +74,7 @@ public final class ClientSetup {
         modBus.addListener(WeaponHud::register);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(WardenReach::onHighlight);
         ScopeClient.register(modBus);
+        GunnerClient.register(modBus);
         // the ready cue (D245): a click, for the one holding the weapon only, on the tick its charge becomes complete
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ClientTickEvent e) -> {
             if (e.phase != net.minecraftforge.event.TickEvent.Phase.END) return;

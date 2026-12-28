@@ -21,6 +21,10 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<SlugEntity>> HEAVY_SLUG = ENTITIES.register("heavy_slug",
             () -> EntityType.Builder.<SlugEntity>of(SlugEntity::new, MobCategory.MISC).sized(0.2f, 0.2f).clientTrackingRange(16).updateInterval(1).setShouldReceiveVelocityUpdates(false).build("heavy_slug"));
 
+    /** Everything a turret fires at one pull (D757): seen from as far as a slug, its flight told at the spawn. */
+    public static final RegistryObject<EntityType<com.mrgregles.bsp_weapons.weapon.TurretShotEntity>> TURRET_SHOT = ENTITIES.register("turret_shot",
+            () -> EntityType.Builder.<com.mrgregles.bsp_weapons.weapon.TurretShotEntity>of(com.mrgregles.bsp_weapons.weapon.TurretShotEntity::new, MobCategory.MISC).sized(0.2f, 0.2f).clientTrackingRange(16).updateInterval(Integer.MAX_VALUE).setShouldReceiveVelocityUpdates(false).build("turret_shot"));
+
     /** An EMP's ball (D377): slower than the lance and seen from as far as a slug. */
     public static final RegistryObject<EntityType<com.mrgregles.bsp_weapons.weapon.PulseEntity>> EMP_PULSE = ENTITIES.register("emp_pulse",
             () -> EntityType.Builder.<com.mrgregles.bsp_weapons.weapon.PulseEntity>of(com.mrgregles.bsp_weapons.weapon.PulseEntity::new, MobCategory.MISC).sized(0.4f, 0.4f).clientTrackingRange(16).updateInterval(1).build("emp_pulse"));

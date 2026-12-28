@@ -3,7 +3,7 @@
     "SPREAD": 1.5
   },
   "barrels": 2,
-  "damage_cap": 3,
+  "damage_cap": 4,
   "range_cap": 48,
   "toughness": [
     1,

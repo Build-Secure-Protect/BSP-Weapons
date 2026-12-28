@@ -23,6 +23,7 @@
   "cost": 4,
   "turret": {
     "weight": 15,
-    "rounds": 1
+    "rounds": 1,
+    "pellets": 7
   }
 }

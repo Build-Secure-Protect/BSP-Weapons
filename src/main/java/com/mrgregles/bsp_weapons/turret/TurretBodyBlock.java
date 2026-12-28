@@ -4,6 +4,8 @@ import com.mrgregles.bsp_weapons.machine.MachinePartBlockEntity;
 import com.mrgregles.bsp_weapons.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -26,7 +28,7 @@ import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.util.LazyOptional;
 import org.jetbrains.annotations.Nullable;
 
-/** The upper half of a turret, in the space before its base: it is there only while a turret stands, draws nothing itself, opens the base's screen and passes pipes and cables on to it. Mined, it lifts the turret off; the base stays. */
+/** The upper half of a turret, in the space before its base: it is there only while a turret stands, draws nothing itself, gives whoever clicks it the turret's controls (D758), or the base's screen if they sneak, and passes pipes and cables on to it. Mined, it lifts the turret off; the base stays. */
 public class TurretBodyBlock extends DirectionalBlock implements EntityBlock {
     private static final VoxelShape[] SHAPES = new VoxelShape[6];
 
@@ -70,7 +72,13 @@ public class TurretBodyBlock extends DirectionalBlock implements EntityBlock {
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         TurretBaseBlockEntity base = base(level, pos, state);
-        return base == null ? InteractionResult.PASS : base.getBlockState().use(level, player, hand, hit.withPosition(base.getBlockPos()));
+        if (base == null) return InteractionResult.PASS;
+        if (player.isSecondaryUseActive()) return base.getBlockState().use(level, player, hand, hit.withPosition(base.getBlockPos()));
+        if (player instanceof ServerPlayer gunner) {
+            Component why = base.gun().take(gunner);
+            if (why != null) player.displayClientMessage(why, true);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     /** Broken, it drops its turret from the base; cleared this tick by what copies or replaces blocks, it leaves the base to its own turn. */

@@ -11,7 +11,7 @@ Planned contents:
 - Machines: parts manufacturing, weapon assembly, weapon enhancement, turret base, turret remote, turret AI.
 - A test dummy and a target block that show the damage per hit and per second of any weapon.
 
-The mod is in development. Built so far: the part system and the part items; the Weapon Fabricator, Weapon Assembler and Weapon Enhancer; Engrams, catalysts and augment chips; six weapons (the Laser Pistol, the Pulse Repeater Rifle, the Longshot Lance, the Mag Driver, the Arc Disruptor and the Siege Launcher) and two grenades thrown by hand, the Arc Grenade (an EMP) and the Plasma Grenade; the Faraday Warden and the Grounding Charm against EMPs; the Test Dummy and the Range Target; the Turret Assembler, which builds the Anti-Personnel turret from its parts, and the Turret Base it stands on. Not yet: firing a turret.
+The mod is in development. Built so far: the part system and the part items; the Weapon Fabricator, Weapon Assembler and Weapon Enhancer; Engrams, catalysts and augment chips; six weapons (the Laser Pistol, the Pulse Repeater Rifle, the Longshot Lance, the Mag Driver, the Arc Disruptor and the Siege Launcher) and two grenades thrown by hand, the Arc Grenade (an EMP) and the Plasma Grenade; the Faraday Warden and the Grounding Charm against EMPs; the Test Dummy and the Range Target; the Turret Assembler, which builds the Anti-Personnel turret from its parts, and the Turret Base it stands on, where a player fires it by hand. Not yet: turrets that fire by themselves, and turret health.
 
 ## Requirements
 

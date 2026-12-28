@@ -23,11 +23,11 @@ public final class TurretLook {
     }
 
     /** Where a design's parts move: the height of its pivot, how far each of two barrels stands from the middle, how far a barrel reaches, and the belt's two ends and its bulge. */
-    private record Design(String name, float pivot, float apart, float reach, Vector3f from, Vector3f to, Vector3f bulge, float[][] rams) {
+    private record Design(String name, float pivot, float apart, float reach, Vector3f from, Vector3f to, Vector3f bulge, Vector3f eye, float[][] rams) {
     }
 
-    private static final Design YOKE = new Design("yoke.", 16.6f, 3, 16, new Vector3f(0, 14.6f, -9.2f), new Vector3f(0, 4.3f, -3.4f), new Vector3f(0, 24, -6), new float[0][]);
-    private static final Design MANTIS = new Design("mantis.", 17, 2, 16, new Vector3f(6.6f, 11.4f, -6.6f), new Vector3f(3.6f, 0.2f, -1), new Vector3f(8.6f, 17.4f, -6.4f),
+    private static final Design YOKE = new Design("yoke.", 16.6f, 3, 16, new Vector3f(0, 14.6f, -9.2f), new Vector3f(0, 4.3f, -3.4f), new Vector3f(0, 24, -6), new Vector3f(0, 5, 5.2f), new float[0][]);
+    private static final Design MANTIS = new Design("mantis.", 17, 2, 16, new Vector3f(6.6f, 11.4f, -6.6f), new Vector3f(3.6f, 0.2f, -1), new Vector3f(8.6f, 17.4f, -6.4f), new Vector3f(0, 4.7f, 3.6f),
             new float[][]{{-4.2f, 9.8f, 2.6f, -3.2f, -2.6f, 4.2f}, {4.2f, 9.8f, 2.6f, 3.2f, -2.6f, 4.2f}});
     /** The belt's links. */
     public static final int LINKS = 11;
@@ -48,7 +48,22 @@ public final class TurretLook {
         return (mantis(spec) ? MANTIS : YOKE).pivot / 16.0;
     }
 
-    private static Design of(TurretSpec spec) {
+    /** Where its gunner looks from, in its gun's frame. */
+    static Vector3f eye(@Nullable TurretSpec spec) {
+        return of(spec).eye;
+    }
+
+    /** How far each of two barrels stands from the middle, in sixteenths. */
+    static float apart(@Nullable TurretSpec spec) {
+        return of(spec).apart;
+    }
+
+    /** How far from the pivot a barrel ends, in blocks. */
+    public static double reach(@Nullable TurretSpec spec) {
+        return of(spec).reach / 16.0;
+    }
+
+    private static Design of(@Nullable TurretSpec spec) {
         return mantis(spec) ? MANTIS : YOKE;
     }
 
@@ -75,8 +90,13 @@ public final class TurretLook {
      * says whether the base is drawn under it. A build with no chassis is its base alone.
      */
     public static void compose(TurretSpec spec, double turn, double up, double spin, boolean far, boolean base, Out out) {
+        compose(spec, turn, up, spin, 0, far, base, out);
+    }
+
+    /** The same, its gun thrown back by a shot: {@code kick} is 1 at the furthest, straight back along the barrels, which slide further than the body that holds them. */
+    public static void compose(TurretSpec spec, double turn, double up, double spin, double kick, boolean far, boolean base, Out out) {
         Design d = of(spec);
-        Matrix4f yaw = yaw(turn), pitch = pitch(spec, turn, up);
+        Matrix4f yaw = yaw(turn), pitch = pitch(spec, turn, up).translate(0, 0, (float) (-0.45 * kick));
         String at = far ? d.name + "far." : d.name;
         if (base) out.piece(at + "base", new Matrix4f());
         if (spec.part(PartKind.CHASSIS) == null) return;
@@ -86,7 +106,7 @@ public final class TurretLook {
         boolean bore = spec.part(PartKind.BORE) != null;
         int guns = bore ? Math.min(1, barrels.size()) : Math.min(2, barrels.size());
         for (int i = 0; i < guns; i++) {
-            Matrix4f gun = new Matrix4f(pitch).translate(guns == 1 ? 0 : i == 0 ? -d.apart : d.apart, 0, 0);
+            Matrix4f gun = new Matrix4f(pitch).translate(guns == 1 ? 0 : i == 0 ? -d.apart : d.apart, 0, (float) (-2.6 * kick));
             if (far) out.piece(d.name + "far.barrel", bore ? gun.scale(1.7f, 1.7f, 1) : gun);
             else out.piece(d.name + (bore ? "bore." : guns == 2 ? "two." : "one.") + gun(barrels.get(i)), gun);
         }
@@ -123,6 +143,21 @@ public final class TurretLook {
                 out.piece(link, new Matrix4f(yaw).translate(belt(d, end, q)).rotate(new Quaternionf().rotationTo(new Vector3f(0, 0, 1), along)));
             }
         }
+    }
+
+    /** Whether a build's first barrel fires Turret Rounds. */
+    public static boolean firesRounds(TurretSpec spec) {
+        PartSpec barrel = spec.part(PartKind.TURRET_BARREL);
+        return barrel != null && gun(barrel).startsWith("cannon");
+    }
+
+    /** Where each barrel's shots leave it, with the barrel along z. */
+    public static List<Matrix4f> muzzles(TurretSpec spec, double turn, double up, double kick) {
+        Design d = of(spec);
+        int guns = spec.part(PartKind.BORE) != null ? 1 : Math.min(2, spec.all(PartKind.TURRET_BARREL).size());
+        List<Matrix4f> at = new java.util.ArrayList<>();
+        for (int i = 0; i < guns; i++) at.add(pitch(spec, turn, up).translate(guns == 1 ? 0 : i == 0 ? -d.apart : d.apart, 0, (float) (d.reach - 3.05 * kick)));
+        return at;
     }
 
     /** The belt's curve from the feed to the gun. */

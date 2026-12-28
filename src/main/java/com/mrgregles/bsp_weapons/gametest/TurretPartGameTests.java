@@ -205,11 +205,20 @@ public class TurretPartGameTests {
     }
 
     @GameTest(template = EMPTY, batch = "turret_parts")
-    public void damage_stops_at_three_times_the_plain_builds_and_reach_at_48(GameTestHelper h) {
+    public void damage_stops_at_four_times_the_plain_builds_and_reach_at_48(GameTestHelper h) {
         String best = metalOf(5);
-        for (String[] types : new String[][] {{YOKE, LASER}, {MANTIS, LASER}, {MANTIS, CANNON, CANNON}, {YOKE, CANNON, "turret_siege_bore"}, {MANTIS, "turret_scatter_autocannon_barrel"}}) {
+        for (String[] types : new String[][] {{MANTIS, LASER, "turret_siege_bore"}, {MANTIS, "turret_focused_autocannon_barrel", "turret_siege_bore"}}) {
             TurretSheet top = TurretCalculator.compute(build(5, best, Rarity.S, types)), plain = TurretCalculator.compute(iron(types));
-            is(h, top.get(Stat.DAMAGE), 3 * plain.get(Stat.DAMAGE), "the best " + String.join(" + ", types));
+            is(h, top.get(Stat.DAMAGE), 4 * plain.get(Stat.DAMAGE), "the best " + String.join(" + ", types));
+        }
+        // short of that limit, every better roll on the best barrels is more damage
+        for (String[] types : new String[][] {{YOKE, LASER}, {MANTIS, LASER}, {MANTIS, CANNON, CANNON}, {MANTIS, "turret_scatter_autocannon_barrel"}}) {
+            double was = 3 * TurretCalculator.compute(iron(types)).get(Stat.DAMAGE);
+            for (Rarity roll : Rarity.values()) {
+                double damage = TurretCalculator.compute(build(5, best, roll, types)).get(Stat.DAMAGE);
+                h.assertTrue(roll == Rarity.NORMAL || damage > was, roll + " on " + String.join(" + ", types) + " hits harder than the roll below it: " + damage + ", " + was);
+                was = damage;
+            }
         }
         TurretSheet far = TurretCalculator.compute(build(1, best, Rarity.NORMAL, YOKE, "turret_focused_laser_barrel", "turret_sensor"));
         is(h, far.get(Stat.RANGE), 48, "32 blocks, 58% further and a Sensor stop at 48");
@@ -362,9 +371,10 @@ public class TurretPartGameTests {
 
     @GameTest(template = EMPTY, batch = "turret_parts")
     public void a_data_file_with_figures_no_turret_can_have_is_refused(GameTestHelper h) {
-        TurretTraits fine = new TurretTraits(15, 0, Set.of(), 250, 0, 1, 0, false);
-        h.assertTrue(throwsBad(() -> new TurretTraits(-1, 0, Set.of(), 0, 0, 1, 0, false)) && throwsBad(() -> new TurretTraits(0, -1, Set.of(), 0, 0, 1, 0, false)) && throwsBad(() -> new TurretTraits(0, 0, Set.of(), -1, 0, 1, 0, false))
-                && throwsBad(() -> new TurretTraits(0, 0, Set.of(), 0, -1, 1, 0, false)) && throwsBad(() -> new TurretTraits(0, 0, Set.of(), 0, 0, 0, 0, false)) && throwsBad(() -> new TurretTraits(0, 0, Set.of(), 0, 0, 1, 361, false)), "a weight, a use or an arc out of bounds");
+        TurretTraits fine = new TurretTraits(15, 0, Set.of(), 250, 0, 1, 0, false, 1);
+        h.assertTrue(throwsBad(() -> new TurretTraits(-1, 0, Set.of(), 0, 0, 1, 0, false, 1)) && throwsBad(() -> new TurretTraits(0, -1, Set.of(), 0, 0, 1, 0, false, 1)) && throwsBad(() -> new TurretTraits(0, 0, Set.of(), -1, 0, 1, 0, false, 1))
+                && throwsBad(() -> new TurretTraits(0, 0, Set.of(), 0, -1, 1, 0, false, 1)) && throwsBad(() -> new TurretTraits(0, 0, Set.of(), 0, 0, 0, 0, false, 1)) && throwsBad(() -> new TurretTraits(0, 0, Set.of(), 0, 0, 1, 361, false, 1))
+                && throwsBad(() -> new TurretTraits(0, 0, Set.of(), 0, 0, 1, 0, false, 0)) && throwsBad(() -> new TurretTraits(0, 0, Set.of(), 0, 0, 1, 0, false, 17)), "a weight, a use, an arc or a count of bolts out of bounds");
         h.assertTrue(throwsBad(() -> new PartType(id("x"), PartKind.FEED, Modifiers.NONE, Set.of(), null, 1, 0, 0, null)), "a turret's part with no weight is refused");
         h.assertTrue(throwsBad(() -> new PartType(id("x"), PartKind.BARREL, Modifiers.NONE, Set.of(), null, 1, 0, 0, fine)), "and a gun's part with one");
         Sheet base = new Sheet();

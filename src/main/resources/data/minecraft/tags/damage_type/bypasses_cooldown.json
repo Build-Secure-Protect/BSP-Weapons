@@ -4,6 +4,7 @@
     "bsp_weapons:laser",
     "bsp_weapons:slug",
     "bsp_weapons:rail",
+    "bsp_weapons:turret",
     "bsp_weapons:emp",
     "bsp_weapons:emp_shock",
     "bsp_weapons:blast",

@@ -3,6 +3,7 @@ package com.mrgregles.bsp_weapons.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mrgregles.bsp_weapons.item.TurretItem;
+import com.mrgregles.bsp_weapons.turret.TurretAim;
 import com.mrgregles.bsp_weapons.turret.TurretBaseBlock;
 import com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity;
 import com.mrgregles.bsp_weapons.turret.TurretLook;
@@ -27,6 +28,31 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
     private static final float DROOP = -0.35f;
     /** As far as the longest a turret can shoot, so that what fires at a player can be seen. */
     private static final int SEEN = 128;
+
+    /** Seconds a muzzle flashes. */
+    private static final double FLASH = 0.07;
+
+    /** How far a shot has thrown the gun back, {@code s} seconds after it: straight back in a twentieth of a second, then a slower push home. */
+    static double kick(double s) {
+        return s < 0.05 ? s / 0.05 : s < 0.42 ? Math.pow(1 - (s - 0.05) / 0.37, 2) : 0;
+    }
+
+    /** A star of light before each muzzle; its gunner sees it small and faint, or it would hide what they fire at. */
+    private static void flash(PoseStack stack, VertexConsumer out, TurretSpec spec, double turn, double up, double kick, boolean heavy, boolean mine, int cell) {
+        boolean rounds = TurretLook.firesRounds(spec);
+        int c = rounds ? 0xFFC46A : cell;
+        float r = (c >> 16 & 255) / 255f, g = (c >> 8 & 255) / 255f, b = (c & 255) / 255f, size = (heavy ? 1.7f : 1) * (mine ? 0.5f : 1), a = mine ? 0.4f : 0.9f;
+        for (Matrix4f at : TurretLook.muzzles(spec, turn, up, kick)) {
+            Matrix4f m = new Matrix4f(stack.last().pose()).mul(at).scale(size);
+            for (int i = 0; i < 5; i++) {
+                float x = Mth.cos(i * Mth.PI / 5), y = Mth.sin(i * Mth.PI / 5);
+                out.vertex(m, 0, 0, 11).color(r, g, b, 0).endVertex();
+                out.vertex(m, x * 1.8f, y * 1.8f, 1.5f).color(r, g, b, a).endVertex();
+                out.vertex(m, 0, 0, 0).color(1, 1, 1, a).endVertex();
+                out.vertex(m, -x * 1.8f, -y * 1.8f, 1.5f).color(r, g, b, a).endVertex();
+            }
+        }
+    }
 
     public TurretBaseRenderer(BlockEntityRendererProvider.Context ctx) {
     }
@@ -59,10 +85,14 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
         brush.metalColour = TurretItem.colourOf(be.turret());
         brush.cellColour = live ? TurretAssemblerRenderer.mix(DARK, TurretItem.glowOf(be.turret()), 0.8f + 0.2f * Mth.sin(now * 2.2f)) : DARK;
         if (!live || chassis.isEmpty()) brush.eyeColour = EYE_OFF;
-        double up = live ? 0 : DROOP;
+        TurretAim.Pose pose = be.gun().shown();
+        boolean mine = GunnerClient.manning(be.getBlockPos()), heavy = spec.part(PartKind.BORE) != null;
+        double turn = pose.turn(), up = live ? pose.up() : DROOP, since = be.gun().sinceFired(), kick = kick(heavy ? since / 1.9 : since) * (heavy ? 1.45 : 1);
+        brush.heat = (float) be.gun().heat();
         VertexConsumer out = buffers.getBuffer(RenderType.solid());
-        TurretLook.compose(spec, 0, up, live ? now * 0.5 : 0, far, false, (shape, at) -> brush.draw(out, shape, at));
-        if (live && !far && spec.part(PartKind.SHIELD) != null) TurretAssemblerRenderer.shield(brush, buffers.getBuffer(Sheets.translucentCullBlockSheet()), spec, 0, up, now, new Matrix4f());
+        TurretLook.compose(spec, turn, up, live ? now * 0.5 : 0, kick, far, false, (shape, at) -> brush.draw(out, shape, at));
+        if (since < FLASH) flash(stack, buffers.getBuffer(GlowType.GLOW), spec, turn, up, kick, heavy, mine, TurretItem.glowOf(be.turret()));
+        if (live && !far && spec.part(PartKind.SHIELD) != null) TurretAssemblerRenderer.shield(brush, buffers.getBuffer(Sheets.translucentCullBlockSheet()), spec, turn, up, now, new Matrix4f(), mine ? 0.25f : 1);
         stack.popPose();
     }
 }

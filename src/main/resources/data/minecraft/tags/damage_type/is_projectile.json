@@ -3,6 +3,7 @@
   "values": [
     "bsp_weapons:laser",
     "bsp_weapons:slug",
-    "bsp_weapons:rail"
+    "bsp_weapons:rail",
+    "bsp_weapons:turret"
   ]
 }

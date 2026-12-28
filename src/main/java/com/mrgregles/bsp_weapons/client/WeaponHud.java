@@ -51,7 +51,7 @@ public final class WeaponHud {
 
     private static void draw(ForgeGui gui, GuiGraphics g, float partial, int width, int height) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.options.hideGui) return;
+        if (mc.player == null || mc.level == null || mc.options.hideGui || GunnerClient.manning()) return; // a gunner's hands are on the turret
         ItemStack stack = mc.player.getMainHandItem();
         if (!(stack.getItem() instanceof WeaponItem)) stack = mc.player.getOffhandItem();
         if (!(stack.getItem() instanceof WeaponItem)) return;

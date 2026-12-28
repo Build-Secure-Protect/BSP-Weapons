@@ -83,8 +83,8 @@ const ARMS = i => { const got = [], L1 = 8.4, L2 = 8.6; const src = cut('const a
   };
 }
 
-const TEX = ['part_turret_ink', 'part_turret_coal', 'part_turret_slate', 'part_turret_ash', 'part_turret_steel', 'part_turret_gold', 'part_turret_pale', 'part_turret_pipe', 'part_turret_brass', 'part_turret_void', 'part_metal', 'part_glow', 'part_ember'];
-const CELL = 11, EYE = 12, OF = new Map([[INK, 0], [COAL, 1], [SLATE, 2], [ASH, 3], [STEEL, 4], [GOLD, 5], [PALE, 6], [PIPE, 7], [BRASS, 8], [0x050506, 9], [0x08090A, 9], [0xB4B9BE, 10], ['E', CELL], ['S', EYE], ['H', 3]]);
+const TEX = ['part_turret_ink', 'part_turret_coal', 'part_turret_slate', 'part_turret_ash', 'part_turret_steel', 'part_turret_gold', 'part_turret_pale', 'part_turret_pipe', 'part_turret_brass', 'part_turret_void', 'part_metal', 'part_glow', 'part_ember', 'part_turret_ash'];
+const CELL = 11, EYE = 12, OF = new Map([[INK, 0], [COAL, 1], [SLATE, 2], [ASH, 3], [STEEL, 4], [GOLD, 5], [PALE, 6], [PIPE, 7], [BRASS, 8], [0x050506, 9], [0x08090A, 9], [0xB4B9BE, 10], ['E', CELL], ['S', EYE], ['H', 13]]), HEAT = 13; // the muzzles that glow as a gun heats, ash when cold
 /** Runs a shape and gives its seen faces, each no longer than a texture along any side. */
 function quads(f) {
   const s = new Shape(), out = []; f(s);
@@ -133,8 +133,8 @@ function field() {
 field();
 put('cube', s => s.box(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5, 0, 'E')); // a lamp, a bar or a spark, sized and coloured where it is drawn
 // how tall and how wide each part's own item is, in its model's units, so the claw takes it by its top
-const held = {}; for (const f of fs.readdirSync(path.join(ASSETS, 'models/item'))) if (/turret/.test(f) && !/assembler|engram|round|^anti/.test(f)) { const e = JSON.parse(fs.readFileSync(path.join(ASSETS, 'models/item', f))).elements, size = i => Math.max(...e.map(x => x.to[i])) - Math.min(...e.map(x => x.from[i])); held[f.slice(0, -5)] = [size(1), Math.max(size(0), size(1), size(2))]; }
-fs.writeFileSync(path.join(ASSETS, 'turret_shapes.json'), JSON.stringify({ textures: TEX, scale: 50, held, shapes: Object.fromEntries(Object.entries(shapes).map(([k, q]) => [k, [].concat(...q)])) }) + '\n');
+const held = {}; for (const f of fs.readdirSync(path.join(ASSETS, 'models/item'))) if (/turret/.test(f) && !/assembler|engram|round|_base|_body|^anti/.test(f)) { const e = JSON.parse(fs.readFileSync(path.join(ASSETS, 'models/item', f))).elements, size = i => Math.max(...e.map(x => x.to[i])) - Math.min(...e.map(x => x.from[i])); held[f.slice(0, -5)] = [size(1), Math.max(size(0), size(1), size(2))]; }
+fs.writeFileSync(path.join(ASSETS, 'turret_shapes.json'), JSON.stringify({ textures: TEX, scale: 50, heat: HEAT, held, shapes: Object.fromEntries(Object.entries(shapes).map(([k, q]) => [k, [].concat(...q)])) }) + '\n');
 
 // ---- the fixed frame, and the whole machine at rest for its item
 const FRAME = quads(frame), parked = FRAME.slice(), move = (list, m, to) => list.forEach(q => { const p = [q[0]]; for (let i = 0; i < 4; i++) { const v = V(q[1 + i * 3] / 50, q[2 + i * 3] / 50, q[3 + i * 3] / 50).applyMatrix4(m); p.push(v.x * 50, v.y * 50, v.z * 50); } to.push(p); });

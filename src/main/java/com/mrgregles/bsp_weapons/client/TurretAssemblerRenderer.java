@@ -117,11 +117,16 @@ public class TurretAssemblerRenderer implements BlockEntityRenderer<TurretAssemb
 
     /** The see-through shield, its panes breathing slowly. */
     static void shield(TurretShapes.Brush brush, VertexConsumer out, TurretSpec spec, double turn, double up, float now, Matrix4f place) {
+        shield(brush, out, spec, turn, up, now, place, 1);
+    }
+
+    /** The same at a share of its strength. */
+    static void shield(TurretShapes.Brush brush, VertexConsumer out, TurretSpec spec, double turn, double up, float now, Matrix4f place, float strength) {
         int glow = PartItem.glowOf(item(spec.part(PartKind.CHASSIS)));
         TurretLook.shield(spec, turn, up, (shape, at) -> {
             boolean front = shape.startsWith("front"), line = shape.endsWith("line");
             float alpha = front ? line ? 0.7f + 0.2f * Mth.sin(now * 2.2f + 1) : 0.22f + 0.05f * Mth.sin(now * 2.2f) : line ? 0.2f + 0.07f * Mth.sin(now * 2 + 1) : 0.08f + 0.04f * Mth.sin(now * 2);
-            brush.haze(out, shape, new Matrix4f(place).mul(at), glow, alpha);
+            brush.haze(out, shape, new Matrix4f(place).mul(at), glow, alpha * strength);
         });
     }
 

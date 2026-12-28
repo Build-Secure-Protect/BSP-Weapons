@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turret Gunner Concepts</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Firing the turret by hand: three displays, two ways of aiming, three Scatter shots, on a range that can be played. */
+  :root {
+    --board: #141516; --panel: #1D1F21; --slot: #101112; --dim: #3A3D41; --muted: #B0B2B4; --text: #F0EEE9; --gold: #D0A652;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--board); color: var(--text); font: 15px/1.5 var(--body); padding: 20px 16px 48px; overflow-x: clip; }
+  header, section { max-width: 1380px; margin: 0 auto 18px; }
+  h1 { font: 400 44px/1 var(--pixel); margin: 0 0 6px; color: var(--gold); }
+  h2 { font: 400 30px/1 var(--pixel); margin: 0; }
+  p { margin: 0; color: var(--muted); max-width: 88ch; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 980px) { .three { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--panel); border: 1px solid var(--dim); }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 10px; padding: 12px 14px 8px; flex-wrap: wrap; }
+  .head small { font: 18px/1 var(--pixel); color: var(--muted); }
+  .stage { position: relative; max-height: 640px; width: 100%; background: linear-gradient(#A9ACAD, #6F7375 70%, #5C6062); aspect-ratio: 1 / 1; overflow: hidden; cursor: grab; touch-action: pan-y; }
+  .stage.room { aspect-ratio: 2 / 1; background: #2A2C2E; }
+  @media (max-width: 700px) { .stage.room { aspect-ratio: 1 / 1; } }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .tag { position: absolute; transform: translate(-50%, 0); font: 17px/1 var(--pixel); color: var(--text); background: rgba(16, 17, 18, 0.85); padding: 4px 7px; pointer-events: none; white-space: nowrap; bottom: 12px; }
+  .cross { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px; pointer-events: none; border: 2px solid var(--gold); border-radius: 50%; }
+  .cross::after { content: ''; position: absolute; left: 9px; top: 9px; width: 4px; height: 4px; background: var(--gold); }
+  .cross[hidden], .tag[hidden] { display: none; }
+  .switches { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 12px 0; }
+  .room + .switches { padding: 12px 14px; }
+  .group { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+  .group span { font: 18px/1 var(--pixel); color: var(--muted); margin-right: 3px; }
+  button { font: 18px/1 var(--pixel); color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 10px 11px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+  .text { padding: 12px 14px 16px; display: grid; gap: 8px; color: var(--muted); }
+  .text b, ol b { color: var(--text); font-weight: 600; }
+  ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; color: var(--muted); max-width: 92ch; }
+  #fail { display: none; padding: 14px; border: 1px solid var(--gold); color: var(--gold); }
+  #stage { aspect-ratio: 16 / 9; max-height: min(78vh, 760px); cursor: crosshair; touch-action: none; background: #8E9599; user-select: none; -webkit-user-select: none; }
+  #stage:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  #stage canvas { position: absolute; inset: 0; }
+  #hud { image-rendering: pixelated; }
+  @media (max-width: 700px) { #stage { aspect-ratio: 4 / 3; } }
+  .card .switches { padding: 12px 14px; }
+  #sw-more { border-top: 1px solid var(--dim); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Firing a turret by hand</h1>
+  <p>Move over the picture to aim and hold the button to fire. Arrow keys and space work too. Leave it alone and it plays by itself.</p>
+  <div id="fail">The 3D picture could not start: the three.js library did not load.</div>
+</header>
+<section class="card">
+  <div class="switches" id="sw-pick"></div>
+  <div class="stage" id="stage" tabindex="0" role="application" aria-label="The view from the turret. Arrow keys aim, space fires."><canvas id="hud"></canvas></div>
+  <div class="text" id="note"></div>
+  <div class="switches" id="sw-more"></div>
+</section>
+<section>
+  <h2 style="margin-bottom:10px">Worth trying</h2>
+  <ol>
+    <li><b>Swing hard from one side to the other</b> with the Twin Yoke, then the Mantis. The Yoke turns at less than half the speed.</li>
+    <li><b>Hold fire for ten seconds.</b> It overheats, locks for five and loses 5% of its health.</li>
+    <li><b>Aim at the back wall with SCATTER.</b> The marker turns grey: that is too far for it.</li>
+    <li><b>Look from OUTSIDE.</b> Your body stands beside the turret the whole time, and the hearts on every display are yours.</li>
+  </ol>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const T = window.THREE;
+  if (!T) { document.getElementById('fail').style.display = 'block'; return; }
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  // near black, dark greys, worn steel, muted gold
+  const INK = 0x17181A, COAL = 0x232527, SLATE = 0x34373A, ASH = 0x4B4F53, STEEL = 0x6E7377, GOLD = 0x9A7434, PALE = 0xB8914A, PIPE = 0x4A4034, BRASS = 0x94713A;
+  const CELLS = [['ICE', 0x6FD0F2], ['AMBER', 0xFFA63D], ['RED', 0xFF5A44]];
+  const state = { hud: 0, steer: 0, fan: 0, which: 0, barrels: 2, sort: 0, round: 1, feed: 1, drive: 0, view: 0, armour: 1, mz: 2, shield: 0, sensor: 0, life: 0, cell: 0, show: 0, fire: 1, play: true };
+
+  // ---- shapes: units are pixels, sixteen to a block. A colour is a number, or 'E' an energy cell, 'S' a sensor lens, 'H' a muzzle that heats.
+  function Shape() { this.b = {}; this.quads = 0; this.m = null; this.q = []; this.hulls = []; }
+  Shape.prototype.solid = function (test) { this.hulls.push([this.m ? new T.Matrix4().copy(this.m).invert() : null, test]); };
+  Shape.prototype.finish = function () {
+    const mid = (a, b) => a.clone().add(b).multiplyScalar(0.5);
+    this.q.forEach(f => { const v = f[0], pts = v.concat(v.map((p, i) => mid(p, v[(i + 1) % v.length])), [mid(v[0], v[2])]);
+      if (!this.hulls.some(h => pts.every(p => h[1](h[0] ? p.clone().applyMatrix4(h[0]) : p)))) this.emit(v, f[1]); });
+    return this;
+  };
+  Shape.prototype.put = function (pts, col) { this.q.push([this.m ? pts.map(p => p.clone().applyMatrix4(this.m)) : pts, col]); };
+  Shape.prototype.emit = function (pts, col) {
+    const key = typeof col === 'string' ? col : 'solid', k = this.b[key] || (this.b[key] = { p: [], c: [], u: [] }), c = new T.Color(typeof col === 'string' ? 0xFFFFFF : col);
+    const n = pts[1].clone().sub(pts[0]).cross(pts[pts.length - 1].clone().sub(pts[0])), ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+    const order = pts.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2];
+    order.forEach(i => { const p = pts[i]; k.p.push(p.x, p.y, p.z); k.c.push(c.r, c.g, c.b); if (ax >= ay && ax >= az) k.u.push(p.z / 16, p.y / 16); else if (ay >= az) k.u.push(p.x / 16, p.z / 16); else k.u.push(p.x / 16, p.y / 16); });
+    this.quads++;
+  };
+  Shape.prototype.at = function (m, f) { const old = this.m; this.m = old ? old.clone().multiply(m) : m; f(this); this.m = old; return this; };
+  // a box with every edge cut away; the cuts carry the edge colour
+  Shape.prototype.box = function (x0, y0, z0, x1, y1, z1, h, face, edge) {
+    if (edge !== GOLD && h < 0.45) h = 0;
+    const c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], r = [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2];
+    this.solid(p => { const d = [Math.abs(p.x - c[0]) - r[0], Math.abs(p.y - c[1]) - r[1], Math.abs(p.z - c[2]) - r[2]]; return d[0] < -0.02 && d[1] < -0.02 && d[2] < -0.02 && d[0] + d[1] < -h - 0.02 && d[1] + d[2] < -h - 0.02 && d[0] + d[2] < -h - 0.02; });
+    const P = (s, full) => V(...[0, 1, 2].map(i => c[i] + s[i] * (r[i] - (i === full ? 0 : h))));
+    for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, d = (a + 2) % 3;
+      for (const s of [-1, 1]) {
+        const f = (p, q) => { const v = []; v[a] = s; v[b] = p; v[d] = q; return P(v, a); };
+        this.put([f(-1, -1), f(1, -1), f(1, 1), f(-1, 1)], face);
+        if (h > 0) for (const t of [-1, 1]) { const e = (q, w) => { const v = []; v[a] = s; v[b] = t; v[d] = q; return P(v, w); }; this.put([e(-1, a), e(1, a), e(1, b), e(-1, b)], edge === undefined ? face : edge); }
+      } }
+    if (h > 0) for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) this.put([P([i, j, k], 0), P([i, j, k], 1), P([i, j, k], 2)], edge === undefined ? face : edge);
+    return this;
+  };
+  // a side outline (z, y) pulled out along x, its two outlines cut away
+  Shape.prototype.plate = function (o, x0, x1, h, face, edge, rim) {
+    const n = o.length; let area = 0; o.forEach((p, i) => { const q = o[(i + 1) % n]; area += p[0] * q[1] - q[0] * p[1]; }); const w = area > 0 ? 1 : -1;
+    const ins = o.map((p, i) => { const a = o[(i + n - 1) % n], b = o[(i + 1) % n], N = (u, v) => { const x = v[0] - u[0], y = v[1] - u[1], l = Math.hypot(x, y); return [-y / l * w, x / l * w]; }, m = N(a, p), k = N(p, b), d = 1 + m[0] * k[0] + m[1] * k[1]; return [p[0] + h * (m[0] + k[0]) / d, p[1] + h * (m[1] + k[1]) / d]; });
+    this.solid(p => { if (p.x < x0 + 0.02 || p.x > x1 - 0.02) return false; let k = false, near = 9; for (let i = 0; i < n; i++) { const a = ins[i], b = ins[(i + 1) % n], ex = b[0] - a[0], ey = b[1] - a[1], t = clamp(((p.z - a[0]) * ex + (p.y - a[1]) * ey) / (ex * ex + ey * ey), 0, 1); near = Math.min(near, Math.hypot(p.z - a[0] - ex * t, p.y - a[1] - ey * t)); if ((a[1] > p.y) !== (b[1] > p.y) && p.z < ex * (p.y - a[1]) / ey + a[0]) k = !k; } return k && near > 0.02; });
+    const tris = T.ShapeUtils.triangulateShape(ins.map(p => new T.Vector2(p[0], p[1])), []);
+    o.forEach((p, i) => { const q = o[(i + 1) % n], j = (i + 1) % n;
+      this.put([V(x0 + h, p[1], p[0]), V(x0 + h, q[1], q[0]), V(x1 - h, q[1], q[0]), V(x1 - h, p[1], p[0])], rim === undefined ? face : rim);
+      if (h > 0) this.put([V(x0 + h, p[1], p[0]), V(x0 + h, q[1], q[0]), V(x0, ins[j][1], ins[j][0]), V(x0, ins[i][1], ins[i][0])], edge);
+      if (h > 0) this.put([V(x1 - h, p[1], p[0]), V(x1 - h, q[1], q[0]), V(x1, ins[j][1], ins[j][0]), V(x1, ins[i][1], ins[i][0])], edge); });
+    for (const x of [x0, x1]) tris.forEach(t => this.put(t.map(i => V(x, ins[i][1], ins[i][0])), face));
+    return this;
+  };
+  // a profile [radius, height, colour] turned round the y axis, whole or in part
+  Shape.prototype.turn = function (prof, n, a0, a1) {
+    a0 = a0 === undefined ? 0 : a0; a1 = a1 === undefined ? Math.PI * 2 : a1; if (a1 - a0 > 6) n = Math.min(n, 14);
+    const P = (r, y, i) => { const a = a0 + (a1 - a0) * i / n; return V(r * Math.sin(a), y, r * Math.cos(a)); };
+    for (let j = 1; j < prof.length; j++) { const a = prof[j - 1], b = prof[j], end = a[0] < 1e-6 ? b : b[0] < 1e-6 ? a : null;
+      if (end && a1 - a0 > 6 && n % 2 === 0 && Math.abs(a[1] - b[1]) < 1e-6) { for (let i = 1; i < n - 1; i += 2) this.put([P(end[0], end[1], 0), P(end[0], end[1], i), P(end[0], end[1], i + 1), P(end[0], end[1], i + 2)], b[2]); continue; }
+      for (let i = 0; i < n; i++) { const q = [P(a[0], a[1], i), P(a[0], a[1], i + 1), P(b[0], b[1], i + 1), P(b[0], b[1], i)]; if (a[0] < 1e-6) q.splice(0, 1); else if (b[0] < 1e-6) q.splice(3, 1); this.put(q, b[2]); } }
+    return this;
+  };
+  const AX = { x: new T.Matrix4().makeRotationZ(-Math.PI / 2), y: new T.Matrix4(), z: new T.Matrix4().makeRotationX(Math.PI / 2) };
+  Shape.prototype.rod = function (axis, x, y, z, r, len, n, col, end, h) { h = 0; n = Math.min(n, 8); end = end === undefined ? col : end; const p = h ? [[0, 0], [r - h, 0, end], [r, h, end], [r, len - h, col], [r - h, len, end], [0, len, end]] : [[0, 0], [r, 0, end], [r, len, col], [0, len, end]]; return this.at(new T.Matrix4().makeTranslation(x, y, z).multiply(AX[axis]), s => { s.solid(p => p.y > 0.02 && p.y < len - 0.02 && Math.hypot(p.x, p.z) < r * Math.cos(Math.PI / n) - 0.02); s.turn(p, n); }); };
+  Shape.prototype.ring = function (axis, x, y, z, r0, r1, len, n, col) { return this.at(new T.Matrix4().makeTranslation(x, y, z).multiply(AX[axis]), s => s.turn([[r0, 0], [r1, 0, col], [r1, len, col], [r0, len, col], [r0, 0, col]], n)); };
+  Shape.prototype.pipe = function (pts, r, col, seg, n) {
+    const c = new T.CatmullRomCurve3(pts.map(p => V(...p)), false, 'catmullrom', 0.3), N = seg || (pts.length - 1) * 2, S = n || 4, f = c.computeFrenetFrames(N, false), P = [];
+    for (let i = 0; i <= N; i++) { const o = c.getPointAt(i / N); P.push(Array.from({ length: S }, (_, k) => { const a = k / S * Math.PI * 2; return o.clone().addScaledVector(f.normals[i], Math.cos(a) * r).addScaledVector(f.binormals[i], Math.sin(a) * r); })); }
+    for (let i = 0; i < N; i++) for (let k = 0; k < S; k++) this.put([P[i][k], P[i][(k + 1) % S], P[i + 1][(k + 1) % S], P[i + 1][k]], col);
+    return this;
+  };
+  Shape.prototype.bolts = function (list, axis, r, len, col) { list.forEach(p => this.rod(axis, p[0], p[1], p[2], r, len, 6, col)); return this; };
+
+  // ---- one plain metal texture, sixteen pixels to a block, tinted by each face's own colour
+  function hash(x, y) { let h = (x * 73856093) ^ (y * 19349663); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; }
+  function pixels(n, f) { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) { g.fillStyle = f(x, y); g.fillRect(x, y, 1, 1); } const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.wrapS = t.wrapT = T.RepeatWrapping; return t; }
+  const grey = k => { const v = Math.round(clamp(k, 0, 1) * 255); return 'rgb(' + v + ',' + v + ',' + v + ')'; };
+  const METAL = pixels(16, (x, y) => grey(0.86 + hash(x, y) * 0.1 + (hash(x >> 2, y + 40) > 0.8 ? 0.05 : 0)));
+  const solid = new T.MeshLambertMaterial({ vertexColors: true, map: METAL, side: T.DoubleSide });
+  const lens = new T.MeshBasicMaterial({ color: 0xFF8A3C, side: T.DoubleSide });
+  function meshOf(s, mats) { const g = new T.Group(); Object.keys(s.b).forEach(k => { const b = s.b[k], q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(b.p, 3)); q.setAttribute('color', new T.Float32BufferAttribute(b.c, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(b.u, 2)); q.computeVertexNormals(); g.add(new T.Mesh(q, mats[k])); }); return g; }
+
+  // ---- barrels: a jacket with cooling slots, the bore, a muzzle with a gold collar. All lie on the pitch axis' own height, so they aim true.
+  Shape.prototype.turnRing = function (x, z, r, l) { return this.at(new T.Matrix4().makeTranslation(x, 0, z).multiply(AX.z), q => q.turn([[r - 0.6, 0], [r, l * 0.5, INK], [r - 0.6, l, INK]], 8)); };
+  function barrel(s, x, z0, z1, r, style, wide) {
+    s.rod('z', x, 0, z0, r + 0.9, 1.4, 8, ASH);
+    if (style === 'cage') { for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; s.rod('z', x + Math.cos(a) * r, Math.sin(a) * r, z0, 0.32, z1 - z0 - 2, 5, SLATE); } for (let z = z0 + 2.4; z < z1 - 3; z += 2.4) s.turnRing(x, z, r + 0.45, 0.7); }
+    else { s.rod('z', x, 0, z0 + 1.2, r, (z1 - z0) * 0.45, 8, SLATE); for (let z = z0 + 1.8; z < z0 + (z1 - z0) * 0.45; z += 1.5) s.turnRing(x, z, r + 0.35, 0.6); }
+    s.rod('z', x, 0, z0 + 1, r * 0.56, z1 - z0 - (state.sort ? 5.4 : 1.6), 8, STEEL);
+    if (state.sort) return muzzle(s, x, z1, r, Math.min(r * 1.35, wide), state.mz, state.sort);
+    if (state.round) { s.rod('z', x, 0, z1 - 3.4, r * 0.98, 2.6, 8, COAL).ring('z', x, 0, z1 - 3.8, r * 0.5, r * 1.02, 0.4, 8, GOLD); for (const v of [-1, 1]) for (const z of [z1 - 3, z1 - 1.9]) s.box(x + v * r * 0.9 - 0.2, -0.5, z, x + v * r * 0.9 + 0.2, 0.5, z + 0.7, 0, 0x050506); }
+    else { s.ring('z', x, 0, z1 - 4.6, r * 0.5, r * 0.8, 1.2, 8, 'E').rod('z', x, 0, z1 - 2.7, r * 0.98, 1.8, 8, COAL).ring('z', x, 0, z1 - 3.1, r * 0.5, r * 1.02, 0.4, 8, GOLD); }
+    s.ring('z', x, 0, z1 - 0.9, r * 0.42, r * 0.86, 0.9, 8, 'H').rod('z', x, 0, z1 - 0.65, r * 0.5, 0.25, 8, state.round ? 0x050506 : 'E');
+  }
+  // the one-barrel damage upgrade: the siege bore. Twin rails (rails = true) are kept for a rail gun turret and are not shown.
+  function heavyBarrel(s, z0, z1, r, rails) {
+    s.rod('z', 0, 0, z0, r + 1.1, 1.6, 8, ASH);
+    if (!rails) {
+      s.rod('z', 0, 0, z0 + 1.4, r * 1.05, z1 - z0 - (state.sort ? 6.4 : 4), 8, SLATE).ring('z', 0, 0, z0 + 2, r, r * 1.2, 0.7, 8, INK).ring('z', 0, 0, z0 + 3.4, r, r * 1.2, 0.7, 8, INK);
+      if (state.sort) return muzzle(s, 0, z1, r * 1.05, r * 1.4, state.mz, state.sort);
+      s.rod('z', 0, 0, z1 - 3.6, r * 1.38, 3, 8, COAL).ring('z', 0, 0, z1 - 4.1, r, r * 1.44, 0.5, 8, GOLD);
+      for (const v of [-1, 1]) for (const z of [z1 - 3.1, z1 - 1.8]) s.box(v * r * 1.3 - 0.25, -0.8, z, v * r * 1.3 + 0.25, 0.8, z + 0.8, 0, state.round ? 0x050506 : 'E');
+      s.ring('z', 0, 0, z1 - 0.8, r * 0.62, r * 1.3, 0.8, 8, 'H').rod('z', 0, 0, z1 - 0.7, r * 0.66, 0.25, 8, state.round ? 0x050506 : 'E');
+    } else {
+      for (const v of [-1, 1]) { s.box(-1.5, v * 2 - 0.95, z0 + 1, 1.5, v * 2 + 0.95, z1, 0.45, COAL, GOLD); s.box(-0.7, v * 1.1 - 0.15, z0 + 2, 0.7, v * 1.1 + 0.15, z1 - 0.4, 0, 'H'); }
+      s.box(-0.45, -0.45, z0 + 1, 0.45, 0.45, z1 - 1.6, 0, state.round ? STEEL : 'E');
+      for (let z = z0 + 2.2; z < z1 - 2; z += 2.6) for (const v of [-1, 1]) s.box(v * 1.75 - 0.4, -2.3, z, v * 1.75 + 0.4, 2.3, z + 0.9, 0, ASH);
+    }
+  }
+  // the barrel shield: a bent wall of six-sided tiles, the middle one left out so the shots pass. Sizes from the pitch axis.
+  function frontShield(hex) {
+    const g = new T.Group(), pane = new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.24, depthWrite: false, side: T.DoubleSide }), line = new T.LineBasicMaterial({ color: hex, transparent: true, opacity: 0.8, depthWrite: false });
+    const add = (geo, m) => { const a = new T.Mesh(geo, pane), b = new T.LineSegments(new T.EdgesGeometry(geo), line); if (m) { a.applyMatrix4(m); b.applyMatrix4(m); } g.add(a, b); };
+    const R = 3.5, tile = new T.CircleGeometry(R * 0.93, 6); for (let q = -3; q <= 3; q++) for (let k = -3; k <= 3; k++) { const x = R * 1.5 * q, y = R * 1.732 * (k + q / 2); if (Math.hypot(x, y) > 12.5 || (q === 0 && k === 0)) continue; const d = V(x, y, 17).normalize(); add(tile, new T.Matrix4().compose(d.multiplyScalar(18.5), new T.Quaternion().setFromUnitVectors(V(0, 0, 1), V(x, y, 17).normalize()), V(1, 1, 1))); }
+    return { g, pane, line };
+  }
+  // Focused and Scatter muzzles in three looks. r is the barrel's radius, m the widest a muzzle may be beside its neighbour.
+  function muzzle(s, x, z1, r, m, look, sort) {
+    const round = state.round, bore = round ? 0x050506 : 'E', tip = (z, k) => s.ring('z', x, 0, z, k * 0.5, k, 0.7, 8, 'H').rod('z', x, 0, z + 0.15, k * 0.6, 0.25, 8, bore), cone = (z, a, b, len, col) => s.at(new T.Matrix4().makeTranslation(x, 0, z).multiply(AX.z), q => q.turn([[a, 0], [b, len, col]], 8));
+    if (look === 0) {
+      if (sort === 1) { cone(z1 - 5, r, r * 0.55, 1.6, COAL); s.ring('z', x, 0, z1 - 5.3, r * 0.5, r * 1.05, 0.5, 8, GOLD).rod('z', x, 0, z1 - 3.4, r * 0.55, 2.8, 8, SLATE); tip(z1 - 0.7, r * 0.66); }
+      else { const e = z1 - 1.6; s.rod('z', x, 0, e - 3.6, r * 0.72, 1.2, 8, SLATE); cone(e - 2.6, r * 0.72, m, 2.2, COAL); cone(e - 2.4, r * 0.4, m * 0.86, 2.4, INK); s.ring('z', x, 0, e - 0.5, m * 0.84, m, 0.5, 8, GOLD).rod('z', x, 0, e - 2.2, r * 0.55, 0.4, 8, bore).ring('z', x, 0, e - 0.02, m * 0.8, m * 0.94, 0.1, 8, 'H'); }
+    } else if (look === 1) {
+      if (sort === 1) { s.rod('z', x, 0, z1 - 5, r * 0.62, 2.6, 8, SLATE).ring('z', x, 0, z1 - 4.9, r * 0.5, r * 1.02, 0.6, 8, GOLD); for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i * Math.PI * 2 / 3; s.at(new T.Matrix4().makeTranslation(x, 0, z1 - 4.6).multiply(new T.Matrix4().makeRotationZ(a)), q => q.box(r * 0.62, -0.32, 0, r * 0.98, 0.32, 4.6, 0, ASH)); } s.rod('z', x, 0, z1 - 2.2, r * 0.3, 1.2, 6, bore === 'E' ? 'E' : STEEL).ring('z', x, 0, z1 - 0.7, r * 0.45, r * 0.72, 0.6, 8, 'H'); }
+      else { const e = z1 - 1.6; s.box(x - m, -r * 0.62, e - 3.4, x + m, r * 0.62, e, 0.45, COAL, GOLD); for (const v of [-0.62, 0, 0.62]) s.box(x + v * m - m * 0.2, -r * 0.34, e - 0.3, x + v * m + m * 0.2, r * 0.34, e + 0.08, 0, bore); s.box(x - m * 0.7, r * 0.55, e - 2.7, x + m * 0.7, r * 0.78, e - 0.9, 0, 'H'); }
+    } else {
+      if (sort === 1) { s.rod('z', x, 0, z1 - 5, r * 0.5, 4.4, 8, STEEL); for (const z of [z1 - 4.8, z1 - 3.4, z1 - 2]) s.ring('z', x, 0, z, r * 0.45, r * (1 - (z - z1 + 4.8) * 0.12), 0.7, 8, z < z1 - 4 ? GOLD : INK).ring('z', x, 0, z + 0.7, r * 0.45, r * 0.6, 0.5, 8, 'E'); tip(z1 - 0.7, r * 0.62); }
+      else { const e = z1 - 1.6; s.rod('z', x, 0, e - 3.4, m * 0.94, 2.6, 8, COAL).ring('z', x, 0, e - 3.6, r * 0.5, m, 0.5, 8, GOLD); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, k = i === 6 ? 0 : m * 0.62; s.rod('z', x + Math.cos(a) * k, Math.sin(a) * k, e - 0.9, m * 0.25, 0.95, 6, ASH, bore); } s.rod('z', x, 0, e - 0.9, m * 0.27, 0.95, 6, 'H', bore); }
+    }
+  }
+  const farBarrel = (s, x, z0, z1, r) => s.rod('z', x, 0, z0, r * 0.85, z1 - z0, 5, SLATE);
+
+  // ---- the three. Each gives its still base, what turns (yaw), what tips (pitch), and where the barrels, belt and eye sit.
+  const LOOKS = [
+    { name: 'Twin Yoke', chassis: 'Heavy Chassis', turn: 0.6, pivot: 16.6, xs: 3, bar: [7.4, 16, 1.9], from: [0, 14.6, -9.2], to: [0, 4.3, -3.4], bulge: [0, 9, -6], eye: [0, 5, 5.2],
+      text: '<p><b>The armoured one.</b> It carries the most weight, so it takes heavy armour and a shield. It turns slowly.</p>',
+      base(s) {
+        s.box(-8, 0, -8, 8, 1.5, 8, 0.4, INK, ASH).box(-7.8, 1.5, -7.8, 7.8, 1.9, 7.8, 0, GOLD).box(-7.6, 1.8, -7.6, 7.6, 2.1, 7.6, 0, COAL);
+        s.at(new T.Matrix4().makeRotationY(Math.PI / 8), q => q.turn([[8.2, 2], [8.2, 3, INK], [7.4, 6.4, SLATE], [6.6, 7, ASH]], 8));
+        for (const x of [-1, 1]) for (const z of [-1, 1]) { s.box(x * 6.4 - 1.4, 1.6, z * 6.4 - 1.4, x * 6.4 + 1.4, 4.4, z * 6.4 + 1.4, 0.5, SLATE, ASH); s.rod('y', x * 6.4, 4.2, z * 6.4, 0.8, 0.8, 6, GOLD); }
+        for (const x of [-1, 1]) { s.box(x * 7.4 - 0.9, 2.4, -2.2, x * 7.4 + 0.9, 5.8, 2.2, 0.4, INK, ASH); for (let i = 0; i < 3; i++) s.box(x * 8.2 - 0.25, 2.9 + i * 0.95, -1.5, x * 8.2 + 0.25, 3.4 + i * 0.95, 1.5, 0, 'E'); }
+        s.box(-2.4, 2.2, 6.6, 2.4, 5.8, 8, 0.4, INK, GOLD).rod('z', 0, 4, 7.8, 1.2, 0.5, 8, ASH);
+        s.pipe([[-4, 2, 7.4], [-4.6, 5, 7.6], [-5, 6.4, 5.6], [-4.4, 7.6, 4.6]], 0.55, PIPE).pipe([[4, 2, 7.4], [4.6, 5, 7.6], [5, 6.4, 5.6], [4.4, 7.6, 4.6]], 0.55, PIPE);
+        s.turn([[6.8, 6.9], [8.6, 7.1, INK], [8.6, 7.9, INK], [8.9, 8, GOLD], [8.9, 8.4, GOLD], [8.2, 8.6, COAL], [0, 8.6, COAL]], 20);
+      },
+      yaw(s) {
+        s.turn([[8, 8.6], [8, 9.8, SLATE], [7.4, 10.3, ASH], [0, 10.3, COAL]], 16);
+        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.2; s.box(Math.sin(a) * 6.8 - 0.4, 10.2, Math.cos(a) * 6.8 - 0.4, Math.sin(a) * 6.8 + 0.4, 10.7, Math.cos(a) * 6.8 + 0.4, 0, STEEL); }
+        const arm = [[-6.2, 9.8], [-6.6, 12.4], [-3.6, 19.4], [-1.8, 20.6], [2.2, 20.6], [3.8, 19], [6.6, 12.4], [6, 9.8]];
+        for (const x of [-1, 1]) { const a = Math.min(x * 7.9, x * 10.7), b = Math.max(x * 7.9, x * 10.7);
+          s.plate(arm, a, b, 0.38, COAL, GOLD, SLATE);
+          const c = Math.min(x * 10.5, x * 11.3), d = Math.max(x * 10.5, x * 11.3);
+          s.box(c, 10.6, -4.4, d, 13.9, 4.4, 0.3, SLATE, ASH); for (const z of [-1, 1]) s.box(x > 0 ? 11 : -11.5, 11.3, z * 2 - 1.5, x > 0 ? 11.5 : -11, 13.2, z * 2 + 1.5, 0.1, 'E');
+          s.rod('x', x > 0 ? 10.4 : -12, 16.6, 0, 2.7, 1.6, 12, ASH, SLATE, 0.4).ring('x', x > 0 ? 11.3 : -11.8, 16.6, 0, 2.1, 2.9, 0.5, 12, GOLD).rod('x', x > 0 ? 11.7 : -12, 16.6, 0, 0.9, 0.3, 6, PALE);
+          s.pipe([[x * 5.6, 10, 6], [x * 9.2, 11.4, 7.4], [x * 9.4, 15, 5.2], [x * 9.2, 17.6, 3.6]], 0.5, PIPE).pipe([[x * 5, 10, -6], [x * 9, 11, -7.4], [x * 9.2, 14.6, -6]], 0.5, STEEL); }
+        s.box(-6, 10, -3, 6, 11.4, 5, 0.4, INK, SLATE);
+      },
+      feedBox(s) { s.box(-4.6, 9.4, -11.8, 4.6, 14.4, -6.6, 0.5, COAL, GOLD).box(-3.6, 10.4, -12, 3.6, 13.4, -11.6, 0, INK).box(-3, 14.2, -10.6, 3, 14.9, -7.8, 0.2, ASH, ASH); for (const x of [-1, 1]) s.box(x * 4.7 - 0.3, 10, -10.6, x * 4.7 + 0.3, 13.6, -9.6, 0.1, STEEL); },
+      pitch(s) {
+        const body = [[-7.6, -3.6], [-8.4, -1], [-8, 2.6], [-5, 4.7], [2.4, 4.7], [7.4, 2.6], [8, -0.6], [6.4, -3.8], [1, -4.9], [-4, -4.9]];
+        s.plate(body, -6.9, 6.9, 0.6, COAL, ASH, SLATE);
+        for (const x of [-1, 1]) { for (let i = 0; i < 5; i++) { const z = -1.4 + i * 1.5; s.box(x * 6.9 - 0.25, -1.9, z, x * 6.9 + 0.25, 1.9, z + 0.75, 0, INK); } s.rod('x', x > 0 ? 6.8 : -8, 0, 0, 2.2, 1.2, 10, STEEL);
+          s.rod('x', x > 0 ? 1 : -6, 0.2, -8.2, 1.9, 5, 10, 'E').ring('x', x > 0 ? 0.6 : -1.4, 0.2, -8.2, 0.5, 2.3, 0.8, 10, ASH).ring('x', x > 0 ? 3.2 : -3.8, 0.2, -8.2, 1.5, 2.3, 0.6, 10, INK).ring('x', x > 0 ? 5.6 : -6.4, 0.2, -8.2, 0.5, 2.3, 0.8, 10, GOLD); }
+        s.box(-6.5, -3.2, -9.4, 6.5, -2.2, -7.4, 0.3, INK, ASH);
+        s.box(-2.2, 4.4, -0.6, 2.2, 6.6, 4, 0.5, SLATE, ASH).rod('z', -0.9, 5.6, 3.8, 0.85, 0.7, 8, INK, 'S').rod('z', 1.1, 5.6, 3.8, 0.5, 0.5, 6, 'S').box(-2.6, 6.4, -0.2, 2.6, 7, 4.6, 0.2, INK, ASH);
+        s.box(-5.9, -2.6, 6.6, 5.9, 2.6, 7.9, 0.5, SLATE, ASH).box(-1, -1.7, 7.7, 1, 1.7, 8.15, 0.1, 'E');
+        s.pipe([[-5.4, 4, -6.4], [-5.2, 5.4, -4], [-4.6, 5.3, -1], [-3.6, 4.5, 1]], 0.45, PIPE).pipe([[5.4, 4, -6.4], [5.2, 5.4, -4], [4.6, 5.3, -1], [3.6, 4.5, 1]], 0.45, PIPE);
+      },
+      parts: {
+        armour1: { yaw: s => { for (const x of [-1, 1]) s.plate([[6, 10.6], [7.8, 11.4], [5.4, 19], [3.8, 19.8]], Math.min(x * 7.7, x * 11.2), Math.max(x * 7.7, x * 11.2), 0.35, SLATE, GOLD, SLATE); },
+          pitch: s => { for (const x of [-1, 1]) s.plate([[2.6, 4.7], [2.6, 5.7], [8.3, 3.5], [8.2, 2.2]], Math.min(x * 2.9, x * 6.6), Math.max(x * 2.9, x * 6.6), 0.3, SLATE, ASH, SLATE); } },
+        armour2: { yaw: s => { s.plate([[6.4, 9.2], [9.4, 9.8], [9.8, 11.6], [7.6, 12.6], [6.4, 12]], -7.2, 7.2, 0.4, COAL, GOLD, SLATE); for (const x of [-1, 1]) { s.plate([[-7.6, 10.4], [-8.4, 12.2], [-5, 20], [-3, 20.4], [-6.4, 12.4]], Math.min(x * 7.7, x * 11.4), Math.max(x * 7.7, x * 11.4), 0.35, SLATE, GOLD, SLATE); s.bolts([[x * 5.4, 11, 9.4], [x * 2.6, 11, 9.4]], 'z', 0.45, 0.6, STEEL); } },
+          pitch: s => { for (const x of [-1, 1]) s.plate([[-7.9, 2.8], [-5.4, 5.8], [1.8, 5.8], [1.8, 4.7], [-5, 4.7]], Math.min(x * 2.9, x * 6.8), Math.max(x * 2.9, x * 6.8), 0.3, SLATE, GOLD, SLATE); } },
+        sensor: { pitch: s => s.box(-5.8, 5.6, -4.4, -2.9, 7.2, -0.2, 0, INK).rod('z', -4.35, 6.4, -0.3, 0.7, 0.6, 8, 'S').box(2.9, 5.6, -4.4, 5.8, 7.2, -0.2, 0, INK).rod('z', 4.35, 6.4, -0.3, 0.7, 0.6, 8, 'S') },
+        drive: { yaw: s => { for (let i = 0; i < 20; i++) s.at(new T.Matrix4().makeRotationY(i * Math.PI / 10), q => q.box(-0.6, 8.7, 7.6, 0.6, 9.7, 8.8, 0, STEEL)); for (const x of [-1, 1]) s.rod('y', x * 3.4, 10.2, 5.8, 1.3, 2.4, 8, SLATE, ASH); } },
+        shield: { yaw: s => { for (const x of [-1, 1]) s.box(x * 9.3 - 0.9, 20.4, -1.4, x * 9.3 + 0.9, 21.6, 1.8, 0, INK).box(x * 9.3 - 0.5, 21.5, -1, x * 9.3 + 0.5, 22, 1.4, 0, 'E'); } },
+        front: { pitch: s => { for (const x of [-1, 1]) s.box(x * 6.5 - 0.8, -1.6, 7, x * 6.5 + 0.8, 1.6, 9.8, 0.45, INK, GOLD).box(x * 6.5 - 0.45, -1.1, 9.7, x * 6.5 + 0.45, 1.1, 10.3, 0, 'E'); } } },
+      far: { base: s => s.box(-8, 0, -8, 8, 2, 8, 0, COAL).at(new T.Matrix4().makeRotationY(Math.PI / 8), q => q.turn([[8.2, 2], [7, 7, SLATE], [8.8, 8, GOLD], [0, 8.6, COAL]], 8)),
+        yaw: s => { for (const x of [-1, 1]) s.plate([[-6.4, 8.6], [-3.6, 19.6], [3.6, 19.6], [6.4, 8.6]], Math.min(x * 7.9, x * 11.8), Math.max(x * 7.9, x * 11.8), 0.5, COAL, GOLD, SLATE); },
+        pitch: s => s.plate([[-8, -3.6], [-8, 2.6], [-5, 4.7], [2.4, 6], [7.6, 2.4], [7, -3.8], [0, -4.9]], -6.9, 6.9, 0.7, COAL, GOLD, SLATE).box(-6, -1.6, -10, 6, 2, -7.9, 0, 'E') } },
+
+    { name: 'Mantis', chassis: 'Light Chassis', turn: 1.35, pivot: 17, xs: 2, bar: [5.4, 16, 1.65], from: [6.6, 11.4, -6.6], to: [3.6, 0.2, -1], bulge: [8.6, 17.4, -6.4], eye: [0, 4.7, 3.6],
+      text: '<p><b>The damage one.</b> It turns fast and hits harder with the same barrels, but takes light armour only and is destroyed sooner. A shield uses weight its barrels and feed could have had.</p>',
+      base(s) {
+        s.turn([[0, 0], [5.6, 0, INK], [5.6, 1.4, INK], [6.2, 2, ASH], [6.2, 5.6, COAL], [5.4, 6.4, SLATE], [6.6, 6.6, GOLD], [6.6, 7.2, GOLD], [0, 7.2, INK]], 12);
+        for (let i = 0; i < 4; i++) s.at(new T.Matrix4().makeRotationY(i * Math.PI / 2 + Math.PI / 4), q => {
+          q.plate([[4.6, 6.2], [7.4, 5.4], [11, 1.6], [11, 0], [8, 0], [6.4, 2.6], [4.6, 3.2]], -1.7, 1.7, 0.35, COAL, ASH, SLATE); q.box(-2.2, 0, 8.4, 2.2, 1.2, 11.6, 0.35, SLATE, ASH); q.rod('x', -2.3, 3.8, 6.9, 0.9, 4.6, 8, STEEL); });
+        for (let i = 0; i < 4; i++) s.at(new T.Matrix4().makeRotationY(i * Math.PI / 2), q => { q.box(-1.6, 1.8, 5.6, 1.6, 5.2, 7.2, 0.35, INK, ASH); if (i % 2) q.box(-1, 2.5, 7, 1, 4.5, 7.4, 0, 'E'); else q.rod('z', 0, 3.5, 7, 1.1, 0.6, 8, GOLD); q.pipe([[2.4, 0.5, 7.4], [2.7, 3.4, 7], [3, 5.4, 6], [2.6, 6.5, 5.2]], 0.4, PIPE, 4); });
+      },
+      yaw(s) {
+        s.turn([[6, 7.2], [6, 8.6, SLATE], [5.2, 9.2, ASH], [0, 9.2, COAL]], 12);
+        for (const x of [-1, 1]) { const o = x * 3.6, p = (a, b) => [Math.min(a, b), Math.max(a, b)], [a0, a1] = p(o - 0.9, o + 0.9), [b0, b1] = p(x * 4.7, x * 6.1);
+          s.plate([[2.6, 8.6], [4, 10], [-5.6, 15.4], [-8.4, 15.2], [-8.8, 12.8], [-2.6, 8.6]], a0, a1, 0.35, COAL, ASH, SLATE);
+          s.plate([[-8.6, 12.4], [-9, 14.8], [-7.2, 16.2], [0.4, 19], [2, 17.6], [1.8, 15.8], [0.2, 15], [-5.6, 12]], b0, b1, 0.4, SLATE, ASH, COAL);
+          s.rod('x', x > 0 ? 2.4 : -6.8, 14, -7, 1.7, 4.4, 10, STEEL, GOLD, 0.3).rod('x', x > 0 ? 4 : -7, 17, 0, 1.6, 3, 10, STEEL, GOLD, 0.3);
+          s.plate([[-3, 11.4], [-4.4, 14.6], [-3, 20.4], [2.6, 21.6], [4.8, 18.6], [4, 12.8]], x > 0 ? 10.6 : -11.8, x > 0 ? 11.8 : -10.6, 0.35, COAL, GOLD, INK).plate([[-1.6, 13.6], [-2.4, 16], [-1.4, 18.8], [1.4, 19.4], [2.8, 17.6], [2.2, 14.4]], x > 0 ? 11.6 : -11.85, x > 0 ? 11.85 : -11.6, 0.1, SLATE, ASH).box(x > 0 ? 11.7 : -12, 15, -0.7, x > 0 ? 12 : -11.7, 18.4, 0.9, 0, 'E').rod('x', x > 0 ? 6.6 : -10.8, 17, 0, 0.8, 4.2, 8, ASH);
+          s.pipe([[x * 2.4, 9, 3.4], [x * 5.4, 10.6, 1], [x * 5.6, 13, -5], [x * 7, 14.4, -7.6], [x * 7, 16.6, -4.4], [x * 6.7, 18, -1]], 0.42, PIPE, 8).pipe([[x * 1.6, 9, -4.6], [x * 2, 10.6, -7], [x * 2, 13.4, -9.4]], 0.42, STEEL); }
+        s.rod('x', -3, 12.2, -3.8, 0.9, 6, 8, ASH);
+      },
+      feedBox(s) { s.box(5.6, 7.6, -9, 9.8, 12, -4.2, 0.4, COAL, GOLD).box(6.4, 8.4, -9.2, 9, 11, -8.8, 0, INK).box(3, 8.2, -7.6, 5.8, 9.4, -5.6, 0.2, SLATE); },
+      pitch(s) {
+        s.plate([[-4.4, -2.4], [-4.6, 1.8], [-2.8, 3.1], [3.4, 3.1], [6, 1.8], [6.2, -1.6], [4.4, -3], [-2.6, -3]], -3.3, 3.3, 0.35, COAL, GOLD, SLATE);
+        for (const x of [-1, 1]) { for (let i = 0; i < 4; i++) s.box(x * 3.35 - 0.2, -1.6, -2.6 + i * 1.7, x * 3.35 + 0.2, 1.2, -1.7 + i * 1.7, 0, i % 2 ? INK : ASH); s.pipe([[x * 2.6, 2.4, -3.6], [x * 2.9, 3.9, -1.6], [x * 2.8, 3.7, 2.4], [x * 2.4, 1.6, 6.4]], 0.38, PIPE); }
+        s.ring('z', 0, 0, -5.4, 1, 4, 0.9, 12, ASH).ring('z', 0, 0, -10.6, 1, 4, 0.8, 12, SLATE).ring('z', 0, 0, -10.9, 2.8, 4.1, 0.4, 12, GOLD).rod('z', 0, 0, -11.4, 1.1, 6, 8, INK);
+        s.box(1.2, 2.9, -1.4, 4.4, 5.8, 2.8, 0.4, INK, ASH).rod('z', 2.9, 4.6, 2.6, 0.95, 0.6, 8, INK, 'S').rod('z', 1.9, 3.5, 2.6, 0.35, 0.5, 6, 'S').rod('z', 3.8, 3.5, 2.6, 0.35, 0.5, 6, 'S').rod('y', 3.8, 5.6, -0.8, 0.2, 1.2, 5, STEEL);
+        s.box(-3.4, -4.2, -1.6, 3.4, -2.8, 2, 0.3, SLATE, ASH);
+      },
+      drum(s) { for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = Math.cos(a) * 2.7, y = Math.sin(a) * 2.7; s.rod('z', x, y, -10, 0.95, 4.8, 6, 'E').ring('z', x, y, -7.9, 0.75, 1.15, 0.6, 6, INK); } },
+      rams: [[[4.2, 9.8, 2.6], [3.2, -2.6, 4.2]], [[-4.2, 9.8, 2.6], [-3.2, -2.6, 4.2]]],
+      parts: {
+        armour1: { yaw: s => { for (const x of [-1, 1]) s.plate([[2.9, 11.2], [4.4, 11.6], [-4.4, 16.4], [-5, 15.6]], Math.min(x * 2.5, x * 4.6), Math.max(x * 2.5, x * 4.6), 0.25, SLATE, GOLD, SLATE); },
+          pitch: s => { for (const x of [-1, 1]) s.plate([[-2.6, -1.8], [-2.6, 1.8], [3.6, 2.2], [5.8, 1], [5.2, -1.6]], Math.min(x * 3.5, x * 4.4), Math.max(x * 3.5, x * 4.4), 0.25, SLATE, GOLD, SLATE); } },
+        sensor: { pitch: s => s.box(-4.6, 2.9, -1.4, -1.2, 6, 2.4, 0, INK).rod('z', -2.9, 4.6, 2.2, 1.15, 0.7, 8, INK, 'S') },
+        drive: { yaw: s => { for (let i = 0; i < 16; i++) s.at(new T.Matrix4().makeRotationY(i * Math.PI / 8), q => q.box(-0.55, 7.4, 5.7, 0.55, 8.4, 6.8, 0, STEEL)); for (const x of [-1, 1]) s.rod('y', x * 3.6, 9, 3.4, 1.1, 2.2, 8, SLATE, ASH); } },
+        shield: { yaw: s => { for (const x of [-1, 1]) s.box(x * 11.2 - 0.7, 20.6, -1.6, x * 11.2 + 0.7, 22.2, 1.4, 0, INK).box(x * 11.2 - 0.4, 22.1, -1.2, x * 11.2 + 0.4, 22.6, 1, 0, 'E'); } },
+        front: { pitch: s => { for (const x of [-1, 1]) s.box(x * 4.9 - 0.7, -1.4, 3.6, x * 4.9 + 0.7, 1.4, 7.4, 0.45, INK, GOLD).box(x * 4.9 - 0.4, -0.95, 7.3, x * 4.9 + 0.4, 0.95, 7.9, 0, 'E'); } } },
+      far: { base: s => { s.turn([[6, 0], [6.2, 6, COAL], [6.6, 7.2, GOLD], [0, 7.2, INK]], 8); for (let i = 0; i < 4; i++) s.at(new T.Matrix4().makeRotationY(i * Math.PI / 2 + Math.PI / 4), q => q.plate([[4.6, 6], [7.4, 5.4], [11.4, 1.4], [11.4, 0], [8, 0]], -1.9, 1.9, 0, COAL, COAL)); },
+        yaw: s => { for (const x of [-1, 1]) { s.plate([[3.4, 7.2], [3.6, 10], [-5.8, 16], [-9, 14.6], [-2.6, 7.2]], x > 0 ? 2.7 : -4.5, x > 0 ? 4.5 : -2.7, 0, COAL, COAL).plate([[-9, 12.6], [-8.6, 16], [0.4, 19], [2, 16]], x > 0 ? 4.7 : -6.1, x > 0 ? 6.1 : -4.7, 0, SLATE, SLATE).plate([[-3.4, 11.8], [-4.2, 15], [-3, 20.4], [2.8, 21.4], [4.6, 18.4], [4, 12.8]], x > 0 ? 10.6 : -12, x > 0 ? 12 : -10.6, 0.4, COAL, GOLD); } },
+        pitch: s => s.plate([[-5, -3], [-5, 2.6], [3.4, 3.8], [6, 1.8], [5.4, -3]], -3.3, 3.3, 0.4, COAL, GOLD).rod('z', 0, 0, -11, 3.6, 6, 6, 'E', GOLD) } }
+  ];
+
+  const wreckSkin = solid.clone(); wreckSkin.color.setHex(0x80746A);
+  const SHELL = new T.IcosahedronGeometry(17.5, 2);
+  function turret(L, far, barrels, feed, cellHex) {
+    const dead = state.life > 0, cell = new T.MeshBasicMaterial({ color: cellHex, side: T.DoubleSide }), eye = new T.MeshBasicMaterial({ color: dead ? 0x2A211C : 0xFF8A3C, side: T.DoubleSide }), skin = state.life === 2 ? wreckSkin : solid, hot = new T.MeshLambertMaterial({ color: state.life === 2 ? 0x1E1B19 : ASH, side: T.DoubleSide }), mats = { solid: skin, E: cell, S: eye, H: hot };
+    const D = far ? L.far : L, root = new T.Group(), yaw = new T.Group(), pitch = new T.Group(), t = { root, yaw, pitch, L, slides: [], quads: 0, cell, hot, base: new T.Color(cellHex), y: 0, p: 0, heat: 0, spin: 0, since: 9, charge: 1, links: [], rams: [] };
+    const make = (f, to) => { const s = new Shape(); f(s); s.finish(); t.quads += s.quads; const m = meshOf(s, mats); to.add(m); return m; };
+    root.add(yaw); yaw.add(pitch); pitch.position.y = L.pivot;
+    make(D.base, root); const bare = t.quads; make(D.yaw, yaw); make(D.pitch, pitch);
+    t.heavy = barrels === 3;
+    (barrels === 2 ? [-L.xs, L.xs] : [0]).forEach(x => { const g = new T.Group(); pitch.add(g); make(s => far ? farBarrel(s, x, L.bar[0] - 1, L.bar[1], t.heavy ? L.bar[2] * 1.7 : L.bar[2]) : t.heavy ? heavyBarrel(s, L.bar[0], L.bar[1], L.bar[2] * 1.3) : barrel(s, x, L.bar[0], L.bar[1], barrels === 1 ? L.bar[2] * 1.3 : L.bar[2], L.name[0] === 'M' ? 'cage' : '', barrels === 2 ? L.xs - 0.12 : 9), g);
+      const f = new T.Mesh(FLASH, new T.MeshBasicMaterial({ color: state.round ? 0xFFC46A : cellHex, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); f.position.set(x, 0, L.bar[1]); if (t.heavy) f.scale.set(1.7, 1.7, 1.5); f.visible = false; g.add(f); t.slides.push({ g, f, x }); });
+    if (!far && L.drum) { t.drum = new T.Group(); pitch.add(t.drum); make(L.drum, t.drum); }
+    if (!far && L.rams) L.rams.forEach(r => { const a = new T.Group(), b = new T.Group(); yaw.add(a); yaw.add(b); make(s => s.rod('z', 0, 0, 0, 0.9, 3.6, 8, SLATE, GOLD, 0.2), a); make(s => s.rod('z', 0, 0, 0, 0.45, 4, 6, 0xB4B9BE), b); t.rams.push({ a, b, r }); });
+    if (feed) { make(far ? s => { const f = L.from; s.box(f[0] - 4 + (f[0] ? 2 : 0), f[1] - 4.4, f[2] - 2, f[0] + 4 - (f[0] ? 2 : 0), f[1], f[2] + 2, 0, COAL); } : L.feedBox, yaw);
+      if (!far) for (let i = 0; i < 11; i++) { const g = new T.Group(); yaw.add(g); make(s => !state.round ? s.rod('z', 0, 0, -0.6, 1.15, 1, 6, INK).rod('z', 0, 0, 0.3, 0.85, 0.5, 6, 'E') : s.box(-1.5, -0.35, -0.55, 1.5, 0.35, 0.55, 0, INK).box(-2, 0, -0.4, 1.3, 0.75, 0.4, 0, BRASS).box(1.3, 0.12, -0.26, 1.9, 0.62, 0.26, 0, STEEL), g); t.links.push(g); } }
+    const P = L.parts, grade = Math.min(state.armour, P.armour2 ? 2 : 1), fit = p => { if (p) { if (p.yaw) make(p.yaw, yaw); if (p.pitch) make(p.pitch, pitch); } };
+    if (!far) { if (grade > 0) fit(P.armour1); if (grade > 1) fit(P.armour2); if (state.sensor) fit(P.sensor); if (state.drive) fit(P.drive); }
+    if (state.shield === 1 && state.show !== 3) { if (!far) fit(P.shield); if (!dead) { t.shell = new T.Mesh(SHELL, new T.MeshBasicMaterial({ color: cellHex, transparent: true, opacity: 0.1, depthWrite: false })); t.shell.position.y = 11.5; t.net = new T.Mesh(SHELL, new T.MeshBasicMaterial({ color: cellHex, transparent: true, opacity: 0.16, wireframe: true, depthWrite: false })); t.shell.add(t.net); root.add(t.shell); } }
+    if (state.shield === 2 && state.show !== 3) { if (!far) fit(P.front); if (!dead) { t.front = frontShield(cellHex); pitch.add(t.front.g); } }
+    if (state.life === 2) { t.smoke = []; for (let i = 0; i < 9; i++) { const m = new T.Mesh(new T.BoxGeometry(2.4, 2.4, 2.4), new T.MeshLambertMaterial({ color: 0x2C2A28, transparent: true })); root.add(m); t.smoke.push(m); } }
+    if (state.show === 3) { yaw.visible = false; t.quads = bare; }
+    pose(t); return t;
+  }
+  const FLASH = (() => { const g = new T.BufferGeometry(), p = []; for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI, c = Math.cos(a), s = Math.sin(a); p.push(0, 0, 11, c * 1.6, s * 1.6, 1.5, -c * 1.6, -s * 1.6, 1.5, 0, 0, 0, c * 1.6, s * 1.6, 1.5, -c * 1.6, -s * 1.6, 1.5, c * 4.4, s * 4.4, 1.6, -c * 0.5, -s * 0.5, 0.6, -c * 0.5, -s * 0.5, 2.6); } g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); return g; })();
+  const Z = V(0, 0, 1), Q = new T.Quaternion();
+  // the recoil: straight back along the barrel in a tenth of a second, then a slower push home
+  const kick = s => s < 0.05 ? s / 0.05 : s < 0.42 ? Math.pow(1 - (s - 0.05) / 0.37, 2) : 0;
+  function pose(t) {
+    const L = t.L, k = kick(t.heavy ? t.since / 1.9 : t.since) * (t.heavy ? 1.45 : 1);
+    t.yaw.rotation.y = t.y; t.pitch.rotation.x = -t.p;
+    t.pitch.position.set(0, L.pivot - Math.sin(t.p) * k * 0.45, -Math.cos(t.p) * k * 0.45);
+    t.slides.forEach(s => { s.g.position.z = -2.6 * k; s.f.visible = t.since < 0.07; if (s.f.visible) s.f.rotation.z = t.since * 40 + s.x; });
+    t.hot.emissive.setHex(0xFF4A10).multiplyScalar(t.heat * t.heat * 0.8);
+    if (t.drum) t.drum.rotation.z = t.spin;
+    t.yaw.updateMatrixWorld(); t.pitch.updateMatrix();
+    t.rams.forEach(m => { const a = V(...m.r[0]), b = V(...m.r[1]).applyMatrix4(t.pitch.matrix), d = b.clone().sub(a).normalize(); m.a.position.copy(a); m.a.quaternion.setFromUnitVectors(Z, d); m.b.position.copy(b); m.b.quaternion.setFromUnitVectors(Z, d.negate()); });
+    if (t.links.length) { const a = V(...L.from), b = V(...L.to).applyMatrix4(t.pitch.matrix), c = V(...L.bulge); c.y += L.pivot === 12.6 ? 0 : (L.name[0] === 'T' ? 15 : 0); const at = q => a.clone().multiplyScalar((1 - q) * (1 - q)).addScaledVector(c, 2 * q * (1 - q)).addScaledVector(b, q * q);
+      t.links.forEach((g, i) => { const q = ((i + (t.belt || 0) % 1) / t.links.length), p = at(q), d = at(Math.min(1, q + 0.02)).sub(at(Math.max(0, q - 0.02))).normalize(); g.position.copy(p); g.quaternion.setFromUnitVectors(Z, d); }); }
+  }
+  function live(t, dt, now, firing) {
+    if (state.life) { t.y = 0.5; t.p += clamp(-0.19 - t.p, -dt, dt); if (still) t.p = -0.19; t.heat = 0; t.since = 9; t.cell.color.setHex(state.life === 2 ? 0x15181A : 0x24323A); if (state.life === 2) { t.yaw.rotation.z = 0.11; t.smoke.forEach((m, i) => { const q = (now * 0.35 + i / 9) % 1; m.position.set(Math.sin(i * 9) * 3 + q * 3, 18 + q * 22, Math.cos(i * 7) * 3 - 3); m.rotation.y = i + q * 2; m.scale.setScalar(0.7 + q * 1.6); m.material.opacity = 0.75 * (1 - q); }); } return; }
+    if (t.front) { t.front.pane.opacity = 0.22 + 0.05 * Math.sin(now * 2.2); t.front.line.opacity = 0.7 + 0.2 * Math.sin(now * 2.2 + 1); }
+    if (t.shell) { t.shell.material.opacity = 0.08 + 0.04 * Math.sin(now * 2); t.net.material.opacity = 0.13 + 0.07 * Math.sin(now * 2 + 1); }
+    t.since += dt; t.heat = clamp(t.heat - dt * 0.32, 0, 1); t.charge = Math.min(1, t.charge + dt * 1.6); const moving = t.since < 0.42;
+    t.spin += dt * (firing ? 7 : 0.5); if (moving) t.belt = (t.belt || 0) + dt * 2.6;
+    t.cell.color.copy(t.base).multiplyScalar((0.86 + 0.24 * Math.sin(now * 3.2)) * (0.66 + 0.34 * t.charge)).lerp(new T.Color(0xFFFFFF), 0.22 * (0.5 + 0.5 * Math.sin(now * 3.2)) * t.charge);
+  }
+  function shoot(t) { t.since = 0; t.heat = Math.min(1, t.heat + 0.16); t.charge = 0.15; }
+
+  // ---- shared stage parts
+  function lights(s, k) { s.add(new T.HemisphereLight(0xE9EEF3, 0x7A766E, 0.7 * k)); const a = new T.DirectionalLight(0xFFF1DC, 0.72 * k); a.position.set(40, 70, 60); s.add(a); const b = new T.DirectionalLight(0xBFD6EE, 0.34 * k); b.position.set(-60, 30, -40); s.add(b); }
+  const STONE = pixels(32, (x, y) => { const seam = y % 16 === 15 || (x + (y < 16 ? 0 : 16)) % 32 === 31; const v = Math.round((seam ? 0.36 : 0.45 + hash(x, y + 9) * 0.05) * 255); return 'rgb(' + v + ',' + v + ',' + (v - 5) + ')'; });
+  function slab(w, h, tw, th) { const t = STONE.clone(); t.needsUpdate = true; t.repeat.set(tw / 2, th / 2); return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map: t, side: T.DoubleSide })); }
+  const MOUNT = [new T.Euler(0, 0, 0), new T.Euler(Math.PI / 2, 0, 0), new T.Euler(Math.PI, 0, 0)];
+  function person(c, k) { const g = new T.Group(), mats = []; [[8, 12, 4, 0, 18, c], [8, 8, 8, 0, 28, 0xB98C6B], [3.9, 12, 4, -2, 6, 0x2B3036], [3.9, 12, 4, 2, 6, 0x2B3036], [4, 12, 4, -6, 18, c], [4, 12, 4, 6, 18, c]].forEach((p, i) => { const m = new T.MeshLambertMaterial({ color: p[5] }), b = new T.Mesh(new T.BoxGeometry(p[0], p[1], p[2]), m), h = new T.Group(); mats.push(m); h.position.set(p[3], p[4] + (i > 1 ? 6 : 0), 0); b.position.y = i > 1 ? -6 : 0; h.add(b); g.add(h); }); g.red = on => mats.forEach(m => m.emissive.setHex(on ? 0x8A1F1F : 0)); g.scale.setScalar(k); return g; }
+
+  // ---- the range the turret guards, in blocks: the turret stands at the origin and faces along +z
+  const box = document.getElementById('stage'), hud = document.getElementById('hud'), pen = hud.getContext('2d'), R = { scene: new T.Scene(), cam: new T.PerspectiveCamera(70, 16 / 9, 0.05, 220) };
+  R.scene.background = new T.Color(0x8E9599); R.scene.fog = new T.Fog(0x8E9599, 34, 90); lights(R.scene, 0.95); R.scene.traverse(o => { if (o.isLight) o.layers.enable(1); });
+  const solids = [];
+  function block(x, y, z, w, h, d, tone) { const t = STONE.clone(); t.needsUpdate = true; t.repeat.set(Math.max(w, d) / 2, h / 2); const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshLambertMaterial({ map: t, color: tone || 0xFFFFFF })); m.position.set(x, y + h / 2, z); R.scene.add(m); solids.push(m); m.updateMatrixWorld(); return m; }
+  (function () {
+    const g = slab(120, 120, 120, 120); g.rotation.x = -Math.PI / 2; g.position.z = 20; g.updateMatrixWorld(); R.scene.add(g); solids.push(g);
+    block(0, 0, -5, 40, 6, 1); block(-19.5, 0, 14, 1, 5, 38); block(19.5, 0, 14, 1, 5, 38); block(0, 0, 38, 40, 7, 1, 0xC9CDD0);
+    [[-7, 13, 3, 2, 1], [5, 11, 2, 1, 2], [11, 20, 4, 3, 1], [-12, 24, 2, 4, 2], [1, 27, 5, 2, 1], [-3, 19, 1, 3, 1]].forEach(b => block(b[0], 0, b[1], b[2], b[3], b[4], 0xB9BDC0));
+    [-13, 13].forEach(x => { const p = new T.Mesh(new T.BoxGeometry(1, 9, 1), new T.MeshLambertMaterial({ color: 0x53575A, map: METAL })); p.position.set(x, 4.5, 34); R.scene.add(p); });
+  })();
+  const runners = [[9, 6.5, 0.36, 0], [15.6, 10, 0.27, 2], [23, 13, 0.2, 4]].map((r, i) => { const m = person([0x8E4038, 0x7A4A35, 0x6E3B44][i], 1 / 16); R.scene.add(m); return { m, z: r[0], w: r[1], k: r[2], t: r[3], hp: 20, down: 0, red: 0 }; });
+  const body = person(0x5E6A74, 1 / 16); body.position.set(-1.15, 0, -0.55); R.scene.add(body);
+  const frame = new T.Group(); frame.scale.setScalar(1 / 16); R.scene.add(frame);
+  const pad = new T.Mesh(new T.BoxGeometry(1, 0.02, 1), new T.MeshLambertMaterial({ color: 0x3A3D41 })); pad.position.y = 0.005; R.scene.add(pad);
+
+  const bolts = [], motes = [], boltG = new T.BoxGeometry(0.07, 0.07, 1.3), pelletG = new T.BoxGeometry(0.045, 0.045, 0.8), moteG = new T.BoxGeometry(0.07, 0.07, 0.07);
+  const g = { t: null, y: 0, p: 0, heat: 0, lock: 0, rest: 9, rounds: 512, fe: 100000, hp: 1, hold: false, gap: 0, turn: 0, mouse: null, demo: true, idle: 9, seq: 0, tip: 6, mark: V(0, 1, 20), hits: 0 };
+  function rebuild() {
+    if (g.t) frame.remove(g.t.root);
+    state.mz = state.sort === 1 ? 1 : 2; g.t = turret(LOOKS[state.which], false, state.barrels, state.feed, CELLS[state.cell][1]);
+    frame.add(g.t.root); g.t.root.traverse(o => o.layers.enable(1)); g.t.y = g.y = 0; g.t.p = g.p = 0; g.heat = 0; g.lock = 0; g.rounds = 512; g.fe = 100000; g.hp = 1; g.gap = 0; g.t.since = 9; frame.updateMatrixWorld(true);
+  }
+  // what the turret's own figures say: a second between shots by hand, blocks of reach, degrees a second it turns
+  const heavy = () => state.barrels === 3, figures = () => { const laser = !state.round; return { gap: 1 / ((laser ? 3 : 1.6) * (heavy() ? 0.55 : 1) * (state.feed ? 1.4 : 1) * 1.25), reach: (laser ? 32 : 28) * [1, 1.2, 0.6][state.sort], turn: (state.which ? 180 : 80) * (state.drive ? 1.5 : 1) * Math.PI / 180, spread: 1.5 * [1, 0.6, 3][state.sort] * Math.PI / 180 }; };
+  const ARC = () => state.drive ? Math.PI : Math.PI / 2, LOW = -0.35, HIGH = 1.35, SPIN = 5, STEADY = 10;
+  const ray = new T.Raycaster(), away = (y, p) => V(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p));
+  const chest = r => V(r.m.position.x, 1.15, r.m.position.z);
+  function strikes(a, d, far) { // the first thing a line meets: a runner, or something solid
+    ray.set(a, d); ray.far = far; const h = ray.intersectObjects(solids)[0]; let best = h ? h.distance : far, who = null;
+    runners.forEach(r => { if (r.down > 0) return; const b = new T.Box3(V(r.m.position.x - 0.36, 0, r.m.position.z - 0.36), V(r.m.position.x + 0.36, 1.95, r.m.position.z + 0.36)), q = ray.ray.intersectBox(b, V(0, 0, 0)); if (q) { const l = q.distanceTo(a); if (l < best) { best = l; who = r; } } });
+    return { at: a.clone().addScaledVector(d, best), who, far: best, solid: !!h || !!who };
+  }
+  const pivot = () => V(0, 0, 0).applyMatrix4(g.t.pitch.matrixWorld), eye = () => V(...g.t.L.eye).applyMatrix4(g.t.pitch.matrixWorld);
+  function toward(a, b) { let e = b - a; if (!state.drive) return e; return Math.atan2(Math.sin(e), Math.cos(e)); }
+
+  function volley(f) {
+    const t = g.t, c = state.round ? 0xFFD08A : CELLS[state.cell][1], n = state.sort === 2 ? 7 : 1; g.seq++;
+    t.slides.forEach(s => { const a = V(s.x, 0, t.L.bar[1]).applyMatrix4(t.pitch.matrixWorld), mid = g.mark.clone().sub(a).normalize(), rt = V(0, 1, 0).cross(mid).normalize(), up = mid.clone().cross(rt), one = f.spread / 2, spin = Math.random() * Math.PI;
+      for (let i = 0; i < n; i++) { let u, v;
+        if (n === 1) { u = (Math.random() - 0.5) * f.spread; v = (Math.random() - 0.5) * f.spread; }
+        else if (state.fan === 0) { const q = spin + i * Math.PI / 3; u = i === 6 ? 0 : Math.cos(q) * one; v = i === 6 ? 0 : Math.sin(q) * one; }
+        else if (state.fan === 1) { const q = Math.random() * Math.PI * 2, k = Math.sqrt(Math.random()) * one; u = Math.cos(q) * k; v = Math.sin(q) * k; }
+        else { u = (i - 3) / 3 * one * 1.7; v = 0; }
+        const d = mid.clone().addScaledVector(rt, u).addScaledVector(up, v).normalize(), hit = strikes(a, d, f.reach), m = new T.Mesh(n === 1 ? boltG : pelletG, new T.MeshBasicMaterial({ color: c })); if (heavy()) m.scale.set(2.2, 2.2, 1.2);
+        m.position.copy(a); m.lookAt(a.clone().add(d)); m.layers.set(0); R.scene.add(m); bolts.push({ m, d, left: hit.far, hit, c, dmg: (heavy() ? 2.5 : 1) * (state.round ? 3.5 : 2) * 1.6 / n });
+      } });
+    const uses = heavy() ? 2 : state.barrels; if (state.round) g.rounds = Math.max(0, g.rounds - uses); else g.fe = Math.max(0, g.fe - 250 * uses);
+    shoot(t); t.heat = g.heat;
+  }
+  function spark(at, c, n) { for (let i = 0; i < n; i++) { const m = new T.Mesh(moteG, new T.MeshBasicMaterial({ color: c, transparent: true })); m.position.copy(at); R.scene.add(m); motes.push({ m, v: V(Math.random() - 0.5, Math.random() * 0.9, Math.random() - 0.7).multiplyScalar(5), t: 0 }); } }
+
+  function step(dt, now) {
+    const f = figures(), t = g.t;
+    runners.forEach(r => { r.red = Math.max(0, r.red - dt); if (r.down > 0) { r.down -= dt; r.m.rotation.x = -Math.min(1.5, (2.4 - r.down) * 4); if (r.down <= 0) { r.hp = 20; r.m.rotation.x = 0; } } else { r.t += dt; const w = r.t * r.k; r.m.position.set(r.w * Math.cos(w), 0, r.z + Math.sin(w * 2.3) * 1.3); r.m.rotation.y = Math.atan2(-Math.sin(w) * r.w, Math.cos(w * 2.3) * 3); [2, 3, 4, 5].forEach((i, k) => { r.m.children[i].rotation.x = Math.sin(r.t * 9) * 0.6 * (k === 0 || k === 3 ? 1 : -1); }); } r.m.red(r.red > 0); });
+    // where the gunner looks: the mouse, or with nobody at it, a runner to chase
+    let firing = g.hold; g.idle += dt; if (g.idle > 2.5 && !g.hold) g.demo = true;
+    if (g.demo) { const q = Math.floor(now / 5) % runners.length, r = runners[q], a = pivot(), w = chest(r).sub(a), y = Math.atan2(w.x, w.z), p = Math.atan2(w.y, Math.hypot(w.x, w.z)); g.y += clamp(toward(g.y, y) * Math.min(1, dt * 7), -3.4 * dt, 3.4 * dt); g.p += (p - g.p) * Math.min(1, dt * 7); firing = r.down <= 0 && Math.abs(toward(t.y, y)) < 0.05 && (g.demoHot = g.lock > 0 ? false : g.demoHot || g.heat < 0.15); }
+    else { g.y += toward(g.y, g.mouse[0]) * Math.min(1, dt * 24); g.p += (g.mouse[1] - g.p) * Math.min(1, dt * 24); }
+    if (!state.drive) g.y = clamp(g.y, -ARC(), ARC()); g.p = clamp(g.p, LOW, HIGH);
+    if (state.steer === 1) { g.y = t.y + clamp(toward(t.y, g.y), -0.62, 0.62); g.p = t.p + clamp(g.p - t.p, -0.36, 0.36); }
+    // the point under the crosshair, and the turn of the gun towards it at the turret's own speed
+    const aimAt = strikes(eye(), away(g.y, g.p), 60).at, w = aimAt.clone().sub(pivot()), wy = Math.atan2(w.x, w.z), wp = clamp(Math.atan2(w.y, Math.hypot(w.x, w.z)), LOW, HIGH), before = t.y;
+    if (g.lock <= 0) { t.y += clamp(toward(t.y, wy) * Math.min(1, dt * 24), -f.turn * dt, f.turn * dt); t.p += clamp((wp - t.p) * Math.min(1, dt * 24), -f.turn * 0.7 * dt, f.turn * 0.7 * dt); }
+    g.turn = Math.abs(t.y - before) / Math.max(dt, 1e-4);
+    // heat: ten seconds of steady fire, five to cool, five locked when it overheats
+    g.gap -= dt; g.rest += dt; const fed = state.round ? g.rounds > 0 : g.fe > 0;
+    if (g.lock > 0) { g.lock -= dt; g.heat = Math.max(0, g.lock / SPIN); }
+    else if (firing && fed) { g.heat += dt / STEADY; g.rest = 0; if (g.gap <= 0 && dt > 0) { g.gap = f.gap; pose(t); frame.updateMatrixWorld(true); volley(f); } if (g.heat >= 1) { g.heat = 1; g.lock = SPIN; g.hp = Math.max(0.05, g.hp - 0.05); } }
+    else if (g.rest > 0.4) g.heat = Math.max(0, g.heat - dt / 5);
+    live(t, dt, now, firing && g.lock <= 0); t.heat = Math.max(g.heat, g.lock > 0 ? 0.9 : 0); pose(t); frame.updateMatrixWorld(true);
+    g.mark = strikes(pivot(), away(t.y, t.p), Math.min(60, 200)).at; const far = g.mark.distanceTo(pivot()); g.beyond = far > f.reach; g.fail = Math.abs(toward(t.y, wy)) + Math.abs(wp - t.p) < 0.02;
+    for (let i = bolts.length - 1; i >= 0; i--) { const s = bolts[i], go = Math.min(s.left, 55 * dt); s.m.position.addScaledVector(s.d, go); s.left -= go; if (s.left <= 0.001) { R.scene.remove(s.m); s.m.material.dispose(); bolts.splice(i, 1); if (s.hit.solid) spark(s.hit.at, s.c, state.sort === 2 ? 2 : 6); const r = s.hit.who; if (r && r.down <= 0) { r.red = 0.12; g.hits = 0.16; if ((r.hp -= s.dmg) <= 0) r.down = 2.4; } } }
+    for (let i = motes.length - 1; i >= 0; i--) { const m = motes[i]; m.t += dt; m.v.y -= 12 * dt; m.m.position.addScaledVector(m.v, dt); m.m.material.opacity = 1 - m.t / 0.45; if (m.t > 0.45) { R.scene.remove(m.m); m.m.material.dispose(); motes.splice(i, 1); } }
+    g.hits = Math.max(0, g.hits - dt);
+  }
+  function look() {
+    const c = R.cam, out = state.view === 1; body.visible = out; g.t.slides.forEach(q => { q.f.material.opacity = out ? 0.9 : 0.4; q.f.scale.setScalar((out ? 1 : 0.5) * (heavy() ? 1.6 : 1)); });
+    if (out) { c.fov = 50; c.position.set(3.1, 2.3, -3.3); c.lookAt(-0.9, 0.9, 2.2); body.rotation.y = g.t.y * 0.6; }
+    else { const e = eye(), y = state.steer === 1 ? g.t.y : g.y, p = state.steer === 1 ? g.t.p : g.p, k = kick(g.t.heavy ? g.t.since / 1.9 : g.t.since) * (heavy() ? 0.012 : 0.004); c.fov = 70; c.position.copy(e); c.lookAt(e.clone().add(away(y, p + k))); }
+    c.updateProjectionMatrix(); c.updateMatrixWorld();
+  }
+
+  // ---- the three displays, drawn on a grid of game pixels
+  let W = 480, H = 270, U = 2; const GOLDC = '#C79A4A', DARK = 'rgba(14,15,16,0.82)', LINE = '#4B4F53', TEXTC = '#ECEAE4', SOFT = '#A9ABAD', HOT = '#E8622C';
+  const cellc = () => '#' + CELLS[state.cell][1].toString(16).padStart(6, '0'), heatc = () => g.lock > 0 ? '#FF4A2C' : g.heat > 0.75 ? HOT : g.heat > 0.4 ? '#D98A3A' : GOLDC;
+  const fill = (x, y, w, h, c) => { pen.fillStyle = c; pen.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+  function say(s, x, y, c, at, size) { pen.font = (size || 13) + 'px VT323, monospace'; pen.textAlign = at || 'left'; pen.textBaseline = 'alphabetic'; pen.fillStyle = 'rgba(0,0,0,0.75)'; pen.fillText(s, x + 1, y + 1); pen.fillStyle = c; pen.fillText(s, x, y); }
+  function round_(x, y, k) { fill(x, y, 11 * k, 5 * k, '#6B5228'); fill(x, y + k, 11 * k, 2 * k, '#B08A46'); fill(x, y, k, 5 * k, '#4A3A1E'); fill(x + 11 * k, y + k, 2 * k, 3 * k, '#7C8287'); fill(x + 13 * k, y + 2 * k, 2 * k, k, '#A9AFB4'); }
+  function cell_(x, y, w, h, q) { fill(x, y, w, h, '#17181A'); fill(x, y, w, 1, LINE); fill(x, y + h - 1, w, 1, LINE); const n = Math.round((h - 4) * q), b = 0.72 + 0.28 * Math.sin(clock * 3.2); pen.globalAlpha = b; fill(x + 2, y + h - 2 - n, w - 4, n, cellc()); pen.globalAlpha = 1; fill(x + 2, y + 2, 1, h - 4, 'rgba(255,255,255,0.18)'); }
+  function heart(x, y) { ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'].forEach((r, j) => { for (let i = 0; i < 7; i++) if (r[i] === '1') fill(x + i, y + j, 1, 1, j === 1 && i === 1 ? '#F3B7AE' : '#B5342C'); }); }
+  const hearts = (x, y) => { for (let i = 0; i < 10; i++) heart(x + i * 8, y); };
+  const place = p => { const q = p.clone().project(R.cam); return [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H, q.z < 1]; };
+  const n3 = n => n.toLocaleString('en-GB'), ammo = () => state.round ? n3(g.rounds) : Math.round(g.fe / 1000) + 'k FE', share = () => state.round ? g.rounds / 512 : g.fe / 100000;
+  function marker(x, y, on, c) { // four corners: where the barrels point
+    const r = on ? 5 : 8; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(k => { fill(x + k[0] * r - (k[0] > 0 ? 3 : 0), y + k[1] * r, 4, 1, c); fill(x + k[0] * r, y + k[1] * r - (k[1] > 0 ? 3 : 0), 1, 4, c); }); }
+  function sight(cx, cy) { // the crosshair, the barrels' marker, a hit's flash
+    const free = state.steer === 0, m = place(g.mark), a = place(strikes(eye(), away(g.y, g.p), 60).at), c = g.beyond ? '#8F9295' : GOLDC;
+    if (free) { fill(cx - 1, cy - 1, 2, 2, TEXTC); if (m[2]) marker(clamp(m[0], 14, W - 14), clamp(m[1], 14, H - 14), g.fail, c); }
+    else { marker(cx, cy, g.fail, c); if (a[2] && !g.fail) { fill(a[0] - 1, a[1] - 1, 2, 2, TEXTC); pen.strokeStyle = 'rgba(236,234,228,0.35)'; pen.lineWidth = 1; pen.beginPath(); pen.moveTo(cx, cy); pen.lineTo(a[0], a[1]); pen.stroke(); } else fill(cx - 1, cy - 1, 2, 2, TEXTC); }
+    if (g.hits > 0) { pen.strokeStyle = '#F0EEE9'; pen.lineWidth = 1.4; pen.beginPath(); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(k => { pen.moveTo(cx + k[0] * 4, cy + k[1] * 4); pen.lineTo(cx + k[0] * 9, cy + k[1] * 9); }); pen.stroke(); }
+    if (g.beyond) say('TOO FAR', cx, cy + 24, '#C9CBCD', 'center', 11);
+  }
+  const alarm = (x, y, s) => { if (g.lock > 0 && Math.floor(clock * 5) % 2 === 0) say('OVERHEATED', x, y, '#FF6A48', 'center', s || 16); };
+  const letgo = (x, y, at) => { if (g.tip > 0) { pen.globalAlpha = Math.min(1, g.tip); say('SNEAK TO LET GO', x, y, SOFT, at || 'center', 12); pen.globalAlpha = 1; } };
+  const limit = () => state.drive ? 0 : g.y >= ARC() - 0.02 ? -1 : g.y <= -ARC() + 0.02 ? 1 : 0;
+
+  function ringSight() { // A: everything round the crosshair
+    const cx = W / 2, cy = H / 2, arc = (r, w, a, b, c) => { pen.strokeStyle = c; pen.lineWidth = w; pen.beginPath(); pen.arc(cx, cy, r, a, b); pen.stroke(); }, D = Math.PI / 180;
+    const ticks = 22, from = 200, to = 340; for (let i = 0; i < ticks; i++) { const a = (from + (to - from) * i / (ticks - 1)) * D, on = i / ticks < g.heat, r = 40; pen.strokeStyle = 'rgba(14,15,16,0.8)'; pen.lineWidth = 4; pen.beginPath(); pen.moveTo(cx + Math.cos(a) * (r - 4), cy + Math.sin(a) * (r - 4)); pen.lineTo(cx + Math.cos(a) * (r + 4), cy + Math.sin(a) * (r + 4)); pen.stroke(); pen.strokeStyle = on ? heatc() : '#55595D'; pen.lineWidth = 2; pen.beginPath(); pen.moveTo(cx + Math.cos(a) * (r - 3), cy + Math.sin(a) * (r - 3)); pen.lineTo(cx + Math.cos(a) * (r + 3), cy + Math.sin(a) * (r + 3)); pen.stroke(); }
+    arc(40, 6, 122 * D, 172 * D, 'rgba(14,15,16,0.8)'); arc(40, 3, 123 * D, 171 * D, '#3A3D41'); pen.globalAlpha = 0.75 + 0.25 * Math.sin(clock * 3.2); arc(40, 3, 123 * D, (123 + 48 * share()) * D, state.round ? '#B08A46' : cellc()); pen.globalAlpha = 1;
+    arc(40, 6, 8 * D, 58 * D, 'rgba(14,15,16,0.8)'); arc(40, 3, 9 * D, 57 * D, '#3A3D41'); arc(40, 3, (57 - 48 * g.hp) * D, 57 * D, TEXTC);
+    if (state.round) round_(cx - 58 - pen.measureText('').width, cy + 34, 1); say(ammo(), cx - 40, cy + 40, g.rounds && g.fe ? TEXTC : HOT, state.round ? 'left' : 'right'); if (state.round) 0; say(Math.round(g.hp * 100) + '%', cx + 40, cy + 40, TEXTC);
+    const l = limit(); if (l) { for (let i = 0; i < 3; i++) fill(cx + l * (54 + i * 5) - 1, cy - 8 + i * 2, 2, 16 - i * 4, GOLDC); say('END OF ITS TURN', cx, cy + 62, GOLDC, 'center', 12); }
+    sight(cx, cy); alarm(cx, cy - 50); hearts(cx - 40, H - 14); letgo(cx, H - 22);
+  }
+  function plate(x, y, w, h) { fill(x, y, w, h, '#1B1C1E'); for (let i = 0; i < 90; i++) { const a = hash(i, 3), b = hash(i, 11); fill(x + a * w, y + b * h, 2 + a * 5, 1, i % 2 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.25)'); } }
+  function slit() { // B: looking out of the turret's own armour, with its gauges on the sill
+    const cx = W / 2, cy = H / 2, T0 = 17, B = 52, S = 20; plate(0, 0, W, T0); plate(0, H - B, W, B); plate(0, T0, S, H - B - T0); plate(W - S, T0, S, H - B - T0);
+    for (let i = 0; i < 14; i++) { fill(S, T0 + i, 14 - i, 1, '#1B1C1E'); fill(W - S - 14 + i, T0 + i, 14 - i, 1, '#1B1C1E'); fill(S, H - B - 1 - i, 14 - i, 1, '#1B1C1E'); fill(W - S - 14 + i, H - B - 1 - i, 14 - i, 1, '#1B1C1E'); }
+    pen.strokeStyle = '#9A7434'; pen.lineWidth = 1; pen.beginPath(); [[S + 14, T0], [W - S - 14, T0], [W - S, T0 + 14], [W - S, H - B - 14], [W - S - 14, H - B], [S + 14, H - B], [S, H - B - 14], [S, T0 + 14]].forEach((p, i) => pen[i ? 'lineTo' : 'moveTo'](p[0] + 0.5, p[1] + 0.5)); pen.closePath(); pen.stroke();
+    [[7, 6], [W - 9, 6], [7, H - 9], [W - 9, H - 9], [W - 9, cy]].forEach(p => { fill(p[0], p[1], 3, 3, '#4B4F53'); fill(p[0], p[1], 1, 1, '#777C80'); });
+    // the arc it can turn through, on a tape along the sill
+    const tw = 150, tx = cx - tw / 2, ty = H - B + 6; fill(tx, ty, tw, 13, '#0E0F10'); for (let d = -180; d <= 180; d += 15) { const x = cx + (d + g.t.y * 180 / Math.PI) * 1.1; if (x < tx + 2 || x > tx + tw - 2) continue; const ok = state.drive || Math.abs(d) <= 90; fill(x, ty + (d % 45 ? 7 : 3), 1, d % 45 ? 5 : 9, ok ? '#A9ABAD' : '#4B4F53'); if (!state.drive && Math.abs(d) === 90) fill(x - 1, ty + 1, 3, 11, GOLDC); } fill(cx, ty - 1, 1, 15, TEXTC);
+    // the barrels as they heat
+    const hx = cx - 75, hy = H - 27, hw = 150; fill(hx, hy, hw, 8, '#0E0F10'); for (let i = 0; i < 25; i++) { const on = i / 25 < g.heat; fill(hx + 1 + i * 6, hy + 1, 5, 6, on ? heatc() : '#26282A'); if (on) fill(hx + 1 + i * 6, hy + 1, 5, 1, 'rgba(255,255,255,0.3)'); } say('HEAT', hx - 4, hy + 8, SOFT, 'right', 12);
+    // power as three cells, rounds as the belt that feeds it
+    const px = 30, py = H - B + 7; for (let i = 0; i < 3; i++) cell_(px + i * 13, py, 11, 38, clamp((state.round ? 0.96 : g.fe / 100000) * 3 - i, 0, 1)); say(state.round ? 'POWER' : Math.round(g.fe / 1000) + 'k', px + 42, py + 14, TEXTC, 'left', 12); say(state.round ? '96k' : 'FE', px + 42, py + 26, SOFT, 'left', 12);
+    const bx = W - 122, by = H - B + 8; if (state.round) { fill(bx - 2, by - 2, 78, 40, '#0E0F10'); pen.save(); pen.beginPath(); pen.rect(bx, by, 74, 36); pen.clip(); const go = Math.max(0, 1 - g.t.since / 0.18), n = Math.min(6, g.rounds); for (let i = 0; i < n; i++) { round_(bx + 4 + (i % 2) * 0, by + 1 + i * 7 + go * 7, 1); } for (let i = 0; i < 6; i++) fill(bx + 2, by + 2 + i * 7 + go * 7, 1, 4, '#4B4F53'); pen.restore(); say(n3(g.rounds), bx + 24, by + 15, g.rounds ? TEXTC : HOT, 'left', 18); say('ROUNDS', bx + 24, by + 29, SOFT, 'left', 12); } else { say(Math.floor(g.fe / (250 * (state.barrels === 1 ? 1 : 2))), bx + 24, by + 15, TEXTC, 'left', 18); say('SHOTS LEFT', bx + 24, by + 29, SOFT, 'left', 12); }
+    const vh = 62; fill(8, cy - vh / 2, 5, vh, '#0E0F10'); fill(9, cy - vh / 2 + 1 + (vh - 2) * (1 - g.hp), 3, (vh - 2) * g.hp, '#C9CBCD'); say(Math.round(g.hp * 100) + '%', 10, cy + vh / 2 + 11, TEXTC, 'center', 10);
+    const l = limit(); if (l) { const x = l > 0 ? W - S - 3 : S; fill(x, T0 + 14, 3, H - B - T0 - 28, GOLDC); }
+    sight(cx, cy); alarm(cx, T0 + 26); hearts(cx - 40, H - 14); letgo(cx, 12);
+  }
+  let inset = null;
+  function dial() { // C: the live turret from above, turning in its arc, its barrels glowing as they heat
+    const cx = W / 2, r = 36, x = cx, y = H - r - 14; pen.strokeStyle = DARK; pen.lineWidth = 5; pen.beginPath(); pen.arc(x, y, r + 2, 0, 7); pen.stroke(); const a0 = state.drive ? 0 : Math.PI, a1 = state.drive ? Math.PI * 2 : Math.PI * 2;
+    pen.strokeStyle = '#4B4F53'; pen.lineWidth = 1; pen.beginPath(); pen.arc(x, y, r + 4.5, 0, 7); pen.stroke(); pen.strokeStyle = GOLDC; pen.lineWidth = 2; pen.beginPath(); pen.arc(x, y, r + 1, a0, a1); pen.stroke();
+    const w = -g.y - Math.PI / 2; pen.strokeStyle = TEXTC; pen.lineWidth = 1; pen.beginPath(); pen.moveTo(x + Math.cos(w) * (r - 5), y + Math.sin(w) * (r - 5)); pen.lineTo(x + Math.cos(w) * (r + 4), y + Math.sin(w) * (r + 4)); pen.stroke();
+    inset = [x, y, r];
+    // heat round the left of the dial, power or rounds in the wings beside it
+    const bar = (q, x0, c, dir) => { for (let i = 0; i < 14; i++) { const X = x0 + dir * i * 5; fill(X, H - 24, 4, 9, 'rgba(14,15,16,0.85)'); fill(X + 1, H - 23, 2, 7, i / 14 < q ? c : '#3A3D41'); } };
+    bar(g.heat, cx - r - 14, heatc(), -1); bar(share(), cx + r + 10, state.round ? '#B08A46' : cellc(), 1); say('HEAT', cx - r - 10, H - 28, SOFT, 'right', 12); if (state.round) round_(cx + r + 10, H - 34, 1); say(ammo(), cx + r + (state.round ? 29 : 10), H - 28, TEXTC, 'left', 13);
+    say(Math.round(g.hp * 100) + '%', cx, H - 4, TEXTC, 'center', 12); hearts(10, H - 14); letgo(cx, 16);
+    const l = limit(); if (l) say(l > 0 ? 'END OF ITS TURN >' : '< END OF ITS TURN', cx + l * 90, H / 2 + 4, GOLDC, 'center', 12);
+    sight(cx, H / 2); alarm(cx, H / 2 - 24);
+  }
+  let clock = 0;
+  function draw() {
+    const w = box.clientWidth, h = box.clientHeight, d = Math.min(2, window.devicePixelRatio || 1); if (w < 2) return; if (R.w !== w || R.h !== h) { R.w = w; R.h = h; R.r.setPixelRatio(d); R.r.setSize(w, h, false); hud.width = w * d; hud.height = h * d; R.cam.aspect = w / h; }
+    U = Math.max(1, h / 270); W = w / U; H = h / U; inset = null; look(); pen.setTransform(d * U, 0, 0, d * U, 0, 0); pen.clearRect(0, 0, W, H);
+    if (state.view === 0) [ringSight, slit, dial][state.hud](); else { letgo(W / 2, 16); say('WHAT OTHERS SEE', W / 2, H - 10, TEXTC, 'center', 14); }
+    R.r.setScissorTest(false); R.r.setViewport(0, 0, w, h); R.r.autoClear = true; R.cam.layers.set(0); R.r.render(R.scene, R.cam);
+    if (inset) { const s = inset[2] * 2 * U, x = inset[0] * U - s / 2, y = h - inset[1] * U - s / 2; R.r.autoClear = false; R.r.setScissorTest(true); R.r.setScissor(x, y, s, s); R.r.setViewport(x, y, s, s); R.r.clearDepth(); const bg = R.scene.background, fog = R.scene.fog; R.scene.background = null; R.scene.fog = null; R.r.render(R.scene, TOP); R.scene.background = bg; R.scene.fog = fog; R.r.setScissorTest(false); }
+  }
+  const plateD = new T.Mesh(new T.CircleGeometry(1.15, 40), new T.MeshBasicMaterial({ color: 0x1A1B1D })), sector = new T.Mesh(new T.CircleGeometry(1.15, 40, 0, Math.PI), new T.MeshBasicMaterial({ color: 0x3E3524 }));
+  [plateD, sector].forEach((m, i) => { m.rotation.x = Math.PI / 2; m.material.side = T.DoubleSide; m.position.y = -0.4 + i * 0.1; m.layers.set(1); R.scene.add(m); });
+  // from above, its front up the screen, whichever way it is turned
+  const TOP = new T.OrthographicCamera(1.15, -1.15, 1.15, -1.15, 0.1, 20); TOP.position.set(0, 8, 0); TOP.up.set(0, 0, 1); TOP.lookAt(0, 0, 0); TOP.left = -1.15; TOP.right = 1.15; TOP.updateProjectionMatrix(); TOP.layers.set(1);
+
+  // ---- hands on it: move over the picture to aim, hold to fire; arrow keys and space do the same
+  R.r = new T.WebGLRenderer({ antialias: true, alpha: true }); box.insertBefore(R.r.domElement, hud); R.on = true;
+  new IntersectionObserver(e => { R.on = e[e.length - 1].isIntersecting; }).observe(box);
+  const point = e => { const b = box.getBoundingClientRect(), u = (e.clientX - b.left) / b.width * 2 - 1, v = (e.clientY - b.top) / b.height * 2 - 1; g.mouse = [-u * (state.drive ? Math.PI : 1.72), -v * 0.62 + 0.02]; g.idle = 0; if (g.demo) { g.demo = false; g.tip = 5; } };
+  box.addEventListener('pointermove', point); box.addEventListener('pointerdown', e => { point(e); g.hold = true; box.setPointerCapture(e.pointerId); }); ['pointerup', 'pointercancel'].forEach(n => box.addEventListener(n, () => { g.hold = false; g.idle = 0; }));
+  box.addEventListener('contextmenu', e => e.preventDefault());
+  box.addEventListener('keydown', e => { const k = { ArrowLeft: [0.09, 0], ArrowRight: [-0.09, 0], ArrowUp: [0, 0.05], ArrowDown: [0, -0.05] }[e.key]; if (!k && e.key !== ' ') return; e.preventDefault(); if (g.demo || !g.mouse) { g.mouse = [g.y, g.p]; g.demo = false; g.tip = 5; } g.idle = 0; if (k) g.mouse = [clamp(g.mouse[0] + k[0], -ARC(), ARC()), clamp(g.mouse[1] + k[1], LOW, HIGH)]; else g.hold = true; });
+  box.addEventListener('keyup', e => { if (e.key === ' ') g.hold = false; });
+
+  // ---- switches
+  const NOTES = { hud: ['<b>A: Sight Ring.</b> Heat, rounds or power, and the turret\'s health all sit in one ring round the crosshair, so your eyes never leave the target. The rest of the view stays clear.', '<b>B: Armoured Slit.</b> You look out through the turret\'s own armour. Its gauges are built into the sill: glowing power cells, the belt of rounds moving as you fire, a tube that heats up, and a tape showing how far it can still turn. It hides about a third of the view.', '<b>C: Turret Dial.</b> The live turret seen from above, turning inside its arc with its barrels glowing as they heat. Heat is on its left and rounds or power on its right.'], steer: ['<b>Free view:</b> your view turns as fast as your mouse. The gold corners show where the barrels point, and they catch up at the turret\'s own speed.', '<b>View on the gun:</b> your view turns only as fast as the turret. A small dot shows where you are steering it.'], fan: ['<b>Ring:</b> one bolt in the middle and six round it, like the bores of the muzzle. The same shape every time.', '<b>Cloud:</b> seven bolts anywhere in the circle, different every shot.', '<b>Fan:</b> seven bolts in a flat line, wide but not tall.'] };
+  const tell = () => { document.getElementById('note').innerHTML = '<p>' + NOTES.hud[state.hud] + '</p><p>' + NOTES.steer[state.steer] + '</p>' + (state.sort === 2 ? '<p>' + NOTES.fan[state.fan] + '</p>' : ''); };
+  function group(to, label, key, opts, redo) { const e = document.createElement('div'); e.className = 'group'; e.innerHTML = '<span>' + label + '</span>'; const paint = () => all.forEach((x, i) => x.setAttribute('aria-pressed', String(opts[i][1] === state[key]))), all = opts.map(o => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o[0]; b.onclick = () => { state[key] = o[1]; all.forEach(() => 0); paints.forEach(p => p()); if (redo) redo(); tell(); }; e.appendChild(b); return b; }); paints.push(paint); document.getElementById(to).appendChild(e); }
+  const paints = [], scat = () => { state.sort = 2; rebuild(); paints.forEach(p => p()); };
+  group('sw-pick', 'DISPLAY', 'hud', [['A SIGHT RING', 0], ['B ARMOURED SLIT', 1], ['C TURRET DIAL', 2]]);
+  group('sw-pick', 'AIMING', 'steer', [['A FREE VIEW', 0], ['B VIEW ON THE GUN', 1]]);
+  group('sw-pick', 'SCATTER SHOT', 'fan', [['A RING', 0], ['B CLOUD', 1], ['C FAN', 2]], scat);
+  group('sw-more', 'TURRET', 'which', [['TWIN YOKE', 0], ['MANTIS', 1]], rebuild);
+  group('sw-more', 'BARRELS', 'barrels', [['ONE', 1], ['TWO', 2], ['ONE, HEAVY', 3]], rebuild);
+  group('sw-more', 'MUZZLE', 'sort', [['STANDARD', 0], ['FOCUSED', 1], ['SCATTER', 2]], rebuild);
+  group('sw-more', 'FIRES', 'round', [['LASERS', 0], ['ROUNDS', 1]], rebuild);
+  group('sw-more', 'FEED', 'feed', [['OFF', 0], ['ON', 1]], rebuild);
+  group('sw-more', 'DRIVE', 'drive', [['NONE', 0], ['FITTED', 1]], rebuild);
+  group('sw-more', 'SEEN FROM', 'view', [['THE GUN', 0], ['OUTSIDE', 1]]);
+  rebuild(); paints.forEach(p => p()); tell();
+  let last = 0;
+  function loop(ms) { const dt = Math.min(0.05, (ms - last) / 1000 || 0); last = ms; if (R.on) { clock += dt; g.tip = Math.max(0, g.tip - dt); step(dt, clock); draw(); } requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+
+  // measured on the model: how far the line of each barrel's shot passes from the point under the crosshair, once the gun has caught up
+  window.gunnerCheck = () => { const keep = [state.which, state.barrels, state.sort, state.drive], out = []; g.demo = false; g.idle = 0; g.hold = false;
+    [0, 1].forEach(w => [1, 2, 3].forEach(n => { state.which = w; state.barrels = n; state.sort = 0; rebuild(); let worst = 0, slow = 0, cross = 0;
+      [[0.3, 0], [-0.9, 0.05], [1.2, -0.08], [0, 0.4], [-1.5, 0]].forEach(a => { g.mouse = a; let s = 0; for (let i = 0; i < 600; i++) { g.idle = 0; step(0.02, 0); if (!g.fail) s += 0.02; } slow = Math.max(slow, s); g.t.since = 9; pose(g.t); frame.updateMatrixWorld(true); const e = strikes(eye(), away(g.y, g.p), 60).at; worst = Math.max(worst, g.mark.clone().sub(pivot()).angleTo(e.clone().sub(pivot())) * 180 / Math.PI); g.t.slides.forEach(q => { const m = V(q.x, 0, g.t.L.bar[1]).applyMatrix4(g.t.pitch.matrixWorld); cross = Math.max(cross, g.mark.clone().sub(m).angleTo(V(0, 0, 1).transformDirection(g.t.pitch.matrixWorld)) * 180 / Math.PI); }); });
+      out.push(LOOKS[w].name + ' ' + ['', 'one', 'two', 'heavy'][n] + ': gun off the crosshair by ' + worst.toFixed(3) + ' degrees, shot off its barrel by at most ' + cross.toFixed(2) + ', slowest swing ' + slow.toFixed(1) + ' s'); }));
+    [state.which, state.barrels, state.sort, state.drive] = keep; rebuild(); return out; };
+  window.gun = g; window.set = (k, v) => { state[k] = v; if (!['hud', 'steer', 'fan', 'view'].includes(k)) rebuild(); paints.forEach(p => p()); tell(); };
+})();
+</script>
+</body>
+</html>

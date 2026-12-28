@@ -100,6 +100,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     @Nullable
     private UUID owner;
     private String ownerName = "";
+    private final TurretGun gun = new TurretGun(this);
     private int lastStep = -1;
     /** Until when a client last heard an EMP holds it. */
     private long stoppedUntil;
@@ -115,6 +116,23 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
 
     public MachineEnergy energy() {
         return energy;
+    }
+
+    /** The gun of the turret standing here, and who fires it. */
+    public TurretGun gun() {
+        return gun;
+    }
+
+    /** The rounds in all its stacks. */
+    public int roundsLeft() {
+        int n = 0;
+        for (int i = 0; i < rounds.getSlots(); i++) n += rounds.getStackInSlot(i).getCount();
+        return n;
+    }
+
+    /** Takes rounds for a shot, from the last stack back. */
+    void spendRounds(int n) {
+        for (int i = rounds.getSlots() - 1; i >= 0 && n > 0; i--) n -= rounds.extractItem(i, n, false).getCount();
     }
 
     /** The turret standing here, or an empty stack. Never to be changed by the caller. */
@@ -222,6 +240,8 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     private ItemStack takeOff() {
         ItemStack off = turret;
         turret = ItemStack.EMPTY;
+        gun.release(null);
+        gun.rest();
         look();
         return off;
     }
@@ -251,6 +271,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
 
     /** One look a second, each base in its own tick: a standing turret draws its idle charge (D710). An empty base draws none. */
     public void serverTick() {
+        if (!gun.idle() && level instanceof ServerLevel server) gun.tick(server);
         if (level == null || turret.isEmpty() || Math.floorMod(level.getGameTime() + worldPosition.hashCode(), EVERY) != 0) return;
         if (energy.getEnergyStored() > 0) energy.spend(WeaponsConfig.TURRET_IDLE_CHARGE.get() * EVERY);
     }
@@ -265,6 +286,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
 
     /** Told by {@link EmpStops} that an EMP has just stopped it. */
     public void onStopped() {
+        gun.release(TurretBaseBlock.says("emp_holds")); // at once: a stopped machine has no ticks to find out in
         sync();
     }
 
@@ -314,6 +336,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         if (!turret.isEmpty()) tag.put("Turret", turret.save(new CompoundTag()));
         if (owner != null) tag.putUUID("Owner", owner);
         tag.putString("OwnerName", ownerName);
+        tag.put("Gun", gun.save());
     }
 
     @Override
@@ -324,6 +347,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         turret = tag.contains("Turret") ? ItemStack.of(tag.getCompound("Turret")) : ItemStack.EMPTY;
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         ownerName = tag.getString("OwnerName");
+        gun.load(tag.getCompound("Gun"));
         stoppedUntil = (level == null ? 0 : level.getGameTime()) + tag.getInt("Stopped");
     }
 
@@ -346,6 +370,13 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     @Override
     public AABB getRenderBoundingBox() {
         return new AABB(worldPosition).inflate(1);
+    }
+
+    /** Broken, replaced or unloaded: nobody holds its controls. */
+    @Override
+    public void setRemoved() {
+        if (level != null && !level.isClientSide) gun.release(null);
+        super.setRemoved();
     }
 
     /** Drops the turret and the rounds; the charge is lost, as with every machine. */

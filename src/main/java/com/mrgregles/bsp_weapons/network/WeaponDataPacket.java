@@ -87,6 +87,7 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             if (u != null) {
                 for (int v : new int[]{u.weight(), u.carries(), u.energy(), u.rounds(), u.uses(), u.arc()}) buf.writeVarInt(v);
                 buf.writeBoolean(u.fullCircle());
+                buf.writeVarInt(u.pellets());
                 buf.writeVarInt(u.chassis().size());
                 for (ResourceLocation c : u.chassis()) buf.writeResourceLocation(c);
             }
@@ -329,10 +330,11 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
         int weight = upTo(buf, TurretTraits.MAX_WEIGHT), carries = upTo(buf, TurretTraits.MAX_WEIGHT), energy = upTo(buf, TurretTraits.MAX_ENERGY), rounds = upTo(buf, TurretTraits.MAX_ROUNDS);
         int uses = Math.max(1, upTo(buf, TurretTraits.MAX_USES)), arc = upTo(buf, TurretTraits.FULL_ARC);
         boolean circle = buf.readBoolean();
+        int pellets = Math.max(1, upTo(buf, TurretTraits.MAX_PELLETS));
         Set<ResourceLocation> chassis = new HashSet<>();
         int n = Math.min(256, buf.readVarInt());
         for (int i = 0; i < n; i++) chassis.add(buf.readResourceLocation());
-        return new TurretTraits(weight, carries, chassis, energy, rounds, uses, arc, circle);
+        return new TurretTraits(weight, carries, chassis, energy, rounds, uses, arc, circle, pellets);
     }
 
     private static int upTo(FriendlyByteBuf buf, int most) {

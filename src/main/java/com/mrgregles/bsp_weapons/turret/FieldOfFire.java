@@ -28,15 +28,19 @@ public record FieldOfFire(BlockPos base, TurretMount mount, Vec3 eye, double ran
 
     /** Whether nothing solid but the turret itself stands between its gun and there. */
     private boolean clear(BlockGetter level, Vec3 target) {
-        BlockPos body = base.relative(mount.facing());
-        return BlockGetter.traverseBlocks(eye, target, level, (l, at) -> {
+        return first(level, eye, target, base, base.relative(mount.facing())) == null;
+    }
+
+    /** Where a line from a turret first meets something solid, its own base and body looked through, or null when it meets nothing: what its aim, its shots and the map all go by. */
+    @Nullable
+    public static BlockHitResult first(BlockGetter level, Vec3 from, Vec3 to, BlockPos base, BlockPos body) {
+        return BlockGetter.traverseBlocks(from, to, level, (l, at) -> {
             if (at.equals(base) || at.equals(body)) return null;
             BlockState state = l.getBlockState(at);
             if (state.isAir()) return null;
             VoxelShape shape = state.getCollisionShape(l, at);
-            BlockHitResult hit = shape.isEmpty() ? null : shape.clip(eye, target, at);
-            return hit == null ? null : Boolean.FALSE;
-        }, l -> Boolean.TRUE);
+            return shape.isEmpty() ? null : shape.clip(from, to, at);
+        }, l -> null);
     }
 
     /** The map's square over this column: a player standing there, seen from the height of the gun down. */

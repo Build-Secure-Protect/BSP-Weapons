@@ -251,7 +251,7 @@ TURRET_SORTS = {"": {}, "focused_": pct(range=20, spread=-40, damage=-10), "scat
 PART_TYPES.update({
     "heavy_turret_chassis": {"kind": "CHASSIS", "modifiers": flat(health=200, turn_rate=80), "cost": 8, "turret": {"carries": 80}},
     "light_turret_chassis": {"kind": "CHASSIS", "modifiers": merge(flat(health=120, turn_rate=180), pct(damage=25)), "cost": 5, "turret": {"carries": 55}},
-    **{f"turret_{sort}{gun}_barrel": {"kind": "TURRET_BARREL", "modifiers": merge(flat(**base), change), "ammo": ammo, "cost": 4, "turret": {"weight": 15, **spends}}
+    **{f"turret_{sort}{gun}_barrel": {"kind": "TURRET_BARREL", "modifiers": merge(flat(**base), change), "ammo": ammo, "cost": 4, "turret": {"weight": 15, **spends, **({"pellets": 7} if sort == "scatter_" else {})}}
        for gun, (base, spends, ammo) in TURRET_BARRELS.items() for sort, change in TURRET_SORTS.items()},
     "turret_siege_bore": {"kind": "BORE", "modifiers": pct(damage=150, fire_rate=-45), "cost": 5, "turret": {"weight": 15, "uses": 2}},
     "turret_feed": {"kind": "FEED", "modifiers": pct(fire_rate=FEED_RATE), "cost": 3, "turret": {"weight": 10}},
@@ -265,7 +265,7 @@ PART_TYPES.update({
 # the turrets themselves: the figures every build starts from, the most barrels (D712), how many times over its Core, metals and rolls
 # may raise a shot's damage, the furthest it reaches, and what a Core of each tier multiplies its health and shield by (D727)
 TURRETS = {
-    "anti_personnel_turret": {"base": {"SPREAD": 1.5}, "barrels": 2, "damage_cap": 3, "range_cap": 48, "toughness": [1, 1.5, 2.25, 3.4, 5]},
+    "anti_personnel_turret": {"base": {"SPREAD": 1.5}, "barrels": 2, "damage_cap": 4, "range_cap": 48, "toughness": [1, 1.5, 2.25, 3.4, 5]},
 }
 TURRET_SIGNATURES = {"anti_personnel_turret": {"tag": "forge:ingots/magnatite", "count": 6}}  # D736: the rifle's price
 # D100: the ingots or gems of the chosen material one part costs at the Weapon Fabricator
@@ -644,7 +644,7 @@ def main():
     print("loot_tables: 6 (+1 mining tag)")
     dt = OUT.parent / "damage_type"
     dt.mkdir(parents=True, exist_ok=True)
-    for name in ("laser", "slug", "rail"):  # the lance of an energy weapon; the slug of a projectile weapon (D204); the Mag Driver's (D331)
+    for name in ("laser", "slug", "rail", "turret"):  # the lance of an energy weapon; the slug of a projectile weapon (D204); the Mag Driver's (D331); a turret's shot
         (dt / f"{name}.json").write_text(json.dumps({"message_id": f"bsp_weapons.{name}", "exhaustion": 0.1, "scaling": "when_caused_by_living_non_player"}, indent=2) + "\n")
     # the pierced share skips armour by the maths in Damage, so the type itself bypasses armour; Projectile Protection applies
     tags = Path(__file__).resolve().parent.parent / "src/main/resources/data/minecraft/tags/damage_type"
@@ -663,7 +663,7 @@ def main():
         (tags / f"{tag}.json").write_text(json.dumps({"replace": False, "values": pools}, indent=2) + "\n")
     for tag in ("bypasses_armor", "is_projectile", "bypasses_cooldown"):
         # an EMP's two kinds are told from a refused hit by whether they hurt, so they too land whatever was hit a moment before; so does a blast
-        values = ["bsp_weapons:laser", "bsp_weapons:slug", "bsp_weapons:rail"] + (["bsp_weapons:emp", "bsp_weapons:emp_shock", "bsp_weapons:blast", "bsp_weapons:plasma"] + pools if tag == "bypasses_cooldown" else pools if tag == "bypasses_armor" else [])
+        values = ["bsp_weapons:laser", "bsp_weapons:slug", "bsp_weapons:rail", "bsp_weapons:turret"] + (["bsp_weapons:emp", "bsp_weapons:emp_shock", "bsp_weapons:blast", "bsp_weapons:plasma"] + pools if tag == "bypasses_cooldown" else pools if tag == "bypasses_armor" else [])
         (tags / f"{tag}.json").write_text(json.dumps({"replace": False, "values": values}, indent=2) + "\n")
     (tags / "is_explosion.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:blast", "bsp_weapons:plasma"]}, indent=2) + "\n")
     # D379: what an EMP grounds or empties on a Disrupted player. Other mods' items are optional entries, so the tags load without them

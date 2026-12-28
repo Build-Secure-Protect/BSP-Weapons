@@ -35,7 +35,7 @@ final class TurretShapes {
     private static final Map<String, byte[]> TEXTURES = new HashMap<>();
     private static final Map<String, float[]> HELD = new HashMap<>();
     private static String[] names = {};
-    private static int metal = -1, cell = -1, eye = -1;
+    private static int metal = -1, cell = -1, eye = -1, muzzle = -1;
     /** The orange of a turret's eyes. */
     private static final int EYE = 0xFFB070;
 
@@ -60,6 +60,7 @@ final class TurretShapes {
             if (names[i].equals("part_glow")) cell = i;
             if (names[i].equals("part_ember")) eye = i;
         }
+        muzzle = all.get("heat").getAsInt();
         float scale = all.get("scale").getAsFloat();
         for (Map.Entry<String, JsonElement> e : all.getAsJsonObject("held").entrySet()) {
             JsonArray size = e.getValue().getAsJsonArray();
@@ -126,6 +127,8 @@ final class TurretShapes {
         @javax.annotation.Nullable
         Matrix3f stood;
         int metalColour = 0xFFFFFF, cellColour = 0xFFFFFF, eyeColour = EYE;
+        /** How hot its muzzles are, 0 to 1: they glow orange as they heat. */
+        float heat;
 
         Brush(PoseStack.Pose frame, int light, boolean sideways) {
             this.pose = new Matrix4f(frame.pose());
@@ -144,14 +147,14 @@ final class TurretShapes {
             place(at);
             for (int i = 0; i < texture.length; i++) {
                 int t = texture[i], o = i * STRIDE;
-                boolean lit = t == cell || t == eye;
-                int colour = t == cell ? cellColour : t == eye ? eyeColour : t == metal ? metalColour : 0xFFFFFF;
+                boolean hot = t == muzzle && heat > 0.02f, lit = t == cell || t == eye || hot;
+                int colour = t == cell ? cellColour : t == eye ? eyeColour : t == metal ? metalColour : hot ? TurretAssemblerRenderer.mix(0xB0A8A0, 0xFF6A20, heat) : 0xFFFFFF;
                 n.set(f[o + 12], f[o + 13], f[o + 14]);
                 turned.transform(n).normalize();
                 float shade = lit ? 1 : stood == null ? shade(n) : shade(stood.transform(n, v));
                 normal.transform(n).normalize();
                 float r = (colour >> 16 & 255) / 255f * shade, g = (colour >> 8 & 255) / 255f * shade, b = (colour & 255) / 255f * shade;
-                TextureAtlasSprite sprite = sprites[t];
+                TextureAtlasSprite sprite = sprites[hot ? cell : t];
                 for (int k = 0; k < 4; k++) {
                     full.transformPosition(f[o + k * 3], f[o + k * 3 + 1], f[o + k * 3 + 2], v);
                     out.vertex(v.x, v.y, v.z).color(r, g, b, 1).uv(sprite.getU(f[o + 15 + k * 2]), sprite.getV(f[o + 16 + k * 2])).uv2(lit ? LightTexture.FULL_BRIGHT : light).normal(n.x, n.y, n.z).endVertex();

@@ -48,7 +48,7 @@ def main():
         needed.add(f"slot.{MOD}.{kind}")
     for block in ("weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "range_target", "faraday_warden", "turret_assembler", "turret_assembler_part", "turret_base", "turret_body"):
         needed.add(f"block.{MOD}.{block}")
-    for key in ("laser", "laser.item", "laser.player", "slug", "slug.item", "slug.player", "rail", "rail.item", "rail.player", "emp", "emp.item", "emp.player", "emp_shock", "emp_shock.player", "blast", "blast.item", "blast.player",
+    for key in ("laser", "laser.item", "laser.player", "slug", "slug.item", "slug.player", "rail", "rail.item", "rail.player", "turret", "turret.item", "turret.player", "emp", "emp.item", "emp.player", "emp_shock", "emp_shock.player", "blast", "blast.item", "blast.player",
                 "plasma", "plasma.item", "plasma.player", "plasma_pool", "plasma_pool.item", "plasma_pool.player", "plasma_spill", "plasma_spill.player"):
         needed.add(f"death.attack.{MOD}.{key}")
     for key in ("disrupted", "shocked"):
@@ -63,7 +63,7 @@ def main():
         needed.add(f"item.{MOD}.{p.stem}_engram")
     # a turret part's lines are built as at + ".turret_x" in item/PartItem
     needed |= {f"tooltip.{MOD}.{k}" for k in re.findall(r'translatable\(at \+ "\.([a-z_]+)"', every)}
-    for shot in ("heavy_slug", "laser_bolt", "plasma_grenade", "plasma_pool"):
+    for shot in ("heavy_slug", "laser_bolt", "turret_shot", "plasma_grenade", "plasma_pool"):
         needed.add(f"entity.{MOD}.{shot}")  # a kill whose shooter has gone names the shot
     for key in (f"item.{MOD}.test_dummy", f"entity.{MOD}.test_dummy", f"message.{MOD}.dummy_limit", f"source.{MOD}.inFire", f"source.{MOD}.magic",
                 f"plate.{MOD}.idle", f"plate.{MOD}.hit", f"plate.{MOD}.hits", f"plate.{MOD}.in_all", f"plate.{MOD}.down", f"plate.{MOD}.unarmoured", f"plate.{MOD}.per_second",
@@ -91,6 +91,7 @@ def main():
     needed |= {f"gui.{MOD}.turret_assembler.{k}" for l in screen.splitlines() if "words(" in l for k in re.findall(r'"([a-z_]+)"', l.split(", ", 1)[1] if l.strip().startswith("row(") else l) if k not in ("item", "material")}
     needed |= {f"gui.{MOD}.turret_assembler.row.{k}" for l in screen.splitlines() if l.strip().startswith("row(") for k in re.findall(r'"([a-z_]+)"', l.split(", ")[0])}
     needed |= {f"gui.{MOD}.turret_assembler.slot.{k}" for k in re.findall(r'"([a-z]+)"', re.search(r"SLOT_NAMES = \{(.*?)\}", screen).group(1))}
+    needed |= {f"hud.{MOD}.gunner.{k}" for k in ("overheated", "no_rounds", "no_power", "too_far", "end_of_turn", "let_go")}
     # the base's refusals are says("key"), and its screen's words are named in words(...) or chosen on the lines of `say`
     needed |= {f"message.{MOD}.turret_base.{k}" for k in re.findall(r'\bsays\("([a-z_]+)"', turret)}
     base = (SRC / "client/TurretBaseScreen.java").read_text()

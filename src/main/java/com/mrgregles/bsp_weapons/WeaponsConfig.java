@@ -27,7 +27,8 @@ public final class WeaponsConfig {
     public static final ForgeConfigSpec.DoubleValue REPAIR_SHARE;
     public static final ForgeConfigSpec.IntValue FABRICATOR_CAPACITY, FABRICATOR_MAX_RECEIVE, PART_CHARGE, CHIP_CHARGE, ENGRAM_CHARGE, CORE_CHARGE_PER_TIER, CATALYST_CHARGE, ROUND_CHARGE, OTHER_CHARGE, FABRICATE_TICKS;
     public static final ForgeConfigSpec.IntValue TURRET_ASSEMBLER_CAPACITY, TURRET_ASSEMBLER_MAX_RECEIVE, TURRET_CHARGE_PER_PART, TURRET_TICKS_PER_PART;
-    public static final ForgeConfigSpec.IntValue TURRET_BASE_CAPACITY, TURRET_BASE_MAX_RECEIVE, TURRET_IDLE_CHARGE;
+    public static final ForgeConfigSpec.IntValue TURRET_BASE_CAPACITY, TURRET_BASE_MAX_RECEIVE, TURRET_IDLE_CHARGE, TURRET_HEAT_TICKS, TURRET_COOL_TICKS, TURRET_LOCK_TICKS;
+    public static final ForgeConfigSpec.DoubleValue TURRET_HAND_RATE;
 
     public static final ForgeConfigSpec.IntValue DUMMY_QUIET_SECONDS, DUMMIES_PER_CHUNK;
     public static final ForgeConfigSpec.BooleanValue ENGRAM_LOOT;
@@ -106,6 +107,10 @@ public final class WeaponsConfig {
         TURRET_BASE_CAPACITY = b.comment("Forge Energy a turret's base stores.").defineInRange("turretBaseCapacity", 100000, 1, 100000000);
         TURRET_BASE_MAX_RECEIVE = b.comment("Forge Energy a turret's base takes a tick from cables and chargers.").defineInRange("turretBaseMaxReceive", 2000, 1, 100000000);
         TURRET_IDLE_CHARGE = b.comment("Forge Energy a turret standing on its base draws a tick while it does not fire. An empty base draws none.").defineInRange("turretIdleCharge", 10, 0, 1000000);
+        TURRET_HAND_RATE = b.comment("How much faster than its own rate a turret fires in a player's hands (1.25 = a quarter faster).").defineInRange("turretHandRate", 1.25, 0.1, 10.0);
+        TURRET_HEAT_TICKS = b.comment("Ticks of steady fire by hand that overheat a cold turret.").defineInRange("turretHeatTicks", 200, 1, 72000);
+        TURRET_COOL_TICKS = b.comment("Ticks a turret takes to cool from its hottest once it stops firing.").defineInRange("turretCoolTicks", 100, 1, 72000);
+        TURRET_LOCK_TICKS = b.comment("Ticks an overheated turret neither turns nor fires.").defineInRange("turretLockTicks", 100, 1, 12000);
         b.pop();
         b.push("dummy");
         DUMMY_QUIET_SECONDS = b.comment("Seconds without a hit after which a Test Dummy's burst has ended: its hearts fill, and the next hit starts a fresh count.").defineInRange("quietSeconds", 5, 1, 600);
