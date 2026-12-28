@@ -578,7 +578,7 @@ Not run headless: a real BSP-Core totem with Fortify or Ward. The tests stand in
 - [ ] The raider presses the Siege key and shoots: the wall goes at the usual rate until Siege ends.
 - [ ] Stand inside a stranger's Ward (the Weakness icon shows) and shoot a zombie with a pistol: it takes more shots than outside the Ward.
 
-The dev build compiles and runs against the sibling mods' current jars (BSP-Core 1.36.0, BSP-Region Guard 0.11.2, BSP-InventorySync 0.8.4); BSP-RankUp is held at 0.6.0 for dev runs (the comment in `gradle.properties` says why). At run time the mod asks for BSP-Core 1.36.0 or later; what it asks of the others is unchanged.
+The dev build compiles and runs against the sibling mods' current jars (BSP-Core 1.36.0, BSP-Region Guard 0.11.2, BSP-RankUp 0.6.4, BSP-InventorySync 0.8.4). BSP-RankUp 0.6.2 and 0.6.3 cannot be loaded in a dev run (the comment in `gradle.properties` says why). At run time the mod asks for BSP-Core 1.36.0 or later; what it asks of the others is unchanged.
 
 ## 2026-12-05: the PLAN tab as a workbench (unreleased)
 
