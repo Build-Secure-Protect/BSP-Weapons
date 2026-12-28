@@ -643,12 +643,6 @@ def main():
     (proof / "batteries.json").write_text(json.dumps({"replace": False, "values": [{"id": i, "required": False} for i in BATTERIES]}, indent=2) + "\n")
     (proof / "cables.json").write_text(json.dumps({"replace": False, "values": [{"id": i, "required": False} for i in CABLES]}, indent=2) + "\n")
     print("block tags: 4")
-    # BSP-Core declares no forge ingot tags for its metals (request WP-R3 asks it to); until then this mod declares them
-    ingot_tags = Path(__file__).resolve().parent.parent / "src/main/resources/data/forge/tags/items/ingots"
-    ingot_tags.mkdir(parents=True, exist_ok=True)
-    for name in ("tetrium", "magnatite", "charged_magnatite", "illyrium"):
-        (ingot_tags / f"{name}.json").write_text(json.dumps({"replace": False, "values": [f"bsp_core:{name}_ingot"]}, indent=2) + "\n")
-    print("forge ingot tags for BSP-Core's metals: 4")
     loot_modifiers()
     write("bands", [(f"band_{n}", band(n)) for n in range(1, 6)])
     write("materials", MATERIALS)

@@ -578,7 +578,7 @@ Not run headless: a real BSP-Core totem with Fortify or Ward. The tests stand in
 - [ ] The raider presses the Siege key and shoots: the wall goes at the usual rate until Siege ends.
 - [ ] Stand inside a stranger's Ward (the Weakness icon shows) and shoot a zombie with a pistol: it takes more shots than outside the Ward.
 
-The dev build compiles and runs against the sibling mods' current jars (BSP-Core 1.36.0, BSP-Region Guard 0.11.2, BSP-RankUp 0.6.4, BSP-InventorySync 0.8.4). BSP-RankUp 0.6.2 and 0.6.3 cannot be loaded in a dev run (the comment in `gradle.properties` says why). At run time the mod asks for BSP-Core 1.36.0 or later; what it asks of the others is unchanged.
+The dev build compiles and runs against the sibling mods' current jars (BSP-Core 1.36.0, BSP-Region Guard 0.11.4, BSP-RankUp 0.6.4, BSP-InventorySync 0.8.4). BSP-RankUp 0.6.2 and 0.6.3 cannot be loaded in a dev run (the comment in `gradle.properties` says why). At run time the mod asks for BSP-Core 1.36.0 or later; what it asks of the others is unchanged.
 
 ## 2026-12-05: the PLAN tab as a workbench (unreleased)
 
@@ -1794,3 +1794,14 @@ Drawing runs in no headless test. To try in a client:
 - [ ] In a raid with a kit that holds ingots or a Power Cell, try to put them in each of the four machines: the slot does not take them, and nothing flickers or is lost.
 - [ ] In that raid, carry only a kit's rounds and try to fire an empty weapon of your own: it does not reload and the HUD says there are no rounds. The kit's own weapon reloads with them.
 - [ ] In JEI, the pages of the Siege Launcher, the Arc Disruptor and the Arc Grenade say whom a burst works on where PvP is off, and fit.
+
+## 2026-12-28: a raider's EMP near a totem (unreleased)
+
+Headless: 440 required GameTests in all. With `-PwithBsp`, on BSP-Region Guard 0.11.4, the `emp_machines_totem` batch draws a protected region with two machines in it: a stranger's burst stops neither; near another player's placed Shatter Totem it stops the machine within the steal radius and not the one beyond it, also with `emp` denied in the region; beside the stranger's own totem it stops neither. On 0.11.2 the test fails.
+
+To try in a client, with BSP-Region Guard:
+- [ ] In a protected region with your totem and a running machine beside it, have a player outside your team burst an Arc Grenade there: the machine stops. More than the steal radius (16 blocks) from the totem, inside the region, a machine runs on.
+
+## 2026-12-28: BSP-Core's metals by its own tags (unreleased)
+
+Headless: 441 required GameTests in all. BSP-Core 1.36.0 tags its Tetrium, Magnatite, Charged Magnatite and Illyrium ingots as `forge:ingots/` itself, so this mod's own four tag files are gone. The `fabricator` batch checks that each tag holds its ingot and that the ingot is the weapon material of that name. Nothing changes for a player, so there is nothing to try in a client.

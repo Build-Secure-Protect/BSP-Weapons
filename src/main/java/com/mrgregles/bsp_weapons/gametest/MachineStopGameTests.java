@@ -215,6 +215,66 @@ public class MachineStopGameTests {
         h.succeed();
     }
 
+    /** Whether this player's burst beside the machine stopped and emptied it; the machine is filled and running again before and after. */
+    private static boolean stops(GameTestHelper h, WeaponEnhancerBlockEntity machine, ServerPlayer by) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = machine.getBlockPos();
+        EmpStops.clear();
+        machine.energy().set(5000);
+        boolean hit = EmpMachines.burst(level, Vec3.atCenterOf(at).add(0, 1.5, 0), 2, by).contains(at), stopped = EmpStops.stopped(level, at);
+        int left = machine.energy().getEnergyStored();
+        EmpStops.clear();
+        h.assertTrue(hit == stopped && left == (hit ? 0 : 5000), "stopped and emptied, or neither: " + hit + ", " + stopped + ", " + left + " FE");
+        return hit;
+    }
+
+    /**
+     * The totem rule on this mod's flag (WP-R6, Region Guard 0.11.4): in a protected region a raider's EMP is refused, but not
+     * within the steal radius of another player's placed totem, where they may build too; the region's own flag cannot refuse it there.
+     */
+    @GameTest(template = EMPTY, batch = "emp_machines_totem", timeoutTicks = 500)
+    public void in_a_region_a_raiders_emp_works_near_another_players_totem_and_nowhere_else(GameTestHelper h) {
+        if (!RegionGuard.installed()) {
+            h.succeed();
+            return;
+        }
+        TestGround.whenRunning(h, () -> {
+            ServerLevel level = h.getLevel();
+            String region = "bsp_weapons_emp_totem_test";
+            BlockPos totem = new BlockPos(2, 2, 12), near = new BlockPos(5, 2, 12), far = new BlockPos(21, 2, 12);
+            ServerPlayer raider = TestPlayers.mockServerPlayer(h);
+            WeaponEnhancerBlockEntity by = enhancer(h, near, 5000), off = enhancer(h, far, 5000);
+            var ledger = com.mrgregles.bsp_core.data.TotemLedger.get(level.getServer());
+            var where = net.minecraft.core.GlobalPos.of(level.dimension(), h.absolutePos(totem));
+            int radius = com.mrgregles.bsp_core.api.BspTotems.stealRadius();
+            Rg.remove(level, region);
+            try {
+                h.assertTrue(near.getX() - totem.getX() <= radius && far.getX() - totem.getX() > radius, "one machine within the steal radius, one beyond it: " + radius);
+                String made = Rg.protect(level, region, h.absolutePos(new BlockPos(1, 1, 1)), h.absolutePos(new BlockPos(22, 8, 22)));
+                h.assertTrue(made == null, "the region is drawn: " + made);
+                h.assertTrue(!stops(h, by, raider) && !stops(h, off, raider), "with no totem a stranger's EMP is refused at both");
+                h.setBlock(totem, com.mrgregles.bsp_core.registry.ModBlocks.SHATTER_TOTEM.get());
+                ledger.recordPlaced(java.util.UUID.randomUUID(), where, 0);
+                h.assertTrue(stops(h, by, raider), "near another player's totem it stops the machine");
+                h.assertTrue(!stops(h, off, raider), "beyond the steal radius it is refused as before");
+                String flagged = Rg.flag(level, region, RegionGuard.EMP_FLAG, "deny");
+                h.assertTrue(flagged == null, "emp is denied in the region: " + flagged);
+                h.assertTrue(stops(h, by, raider) && !stops(h, off, raider), "a deny on the flag does not keep a raider off near the totem, and does beyond it");
+                ledger.recordRemoved(where);
+                ledger.recordPlaced(raider.getUUID(), where, 0);
+                h.assertTrue(!stops(h, by, raider) && !stops(h, off, raider), "their own totem gives them nothing");
+                h.assertTrue(!RegionGuard.failed(), "every question reached Region Guard's api");
+            } finally {
+                ledger.recordRemoved(where);
+                Rg.remove(level, region);
+                EmpStops.clear();
+                for (BlockPos p : new BlockPos[] {totem, near, far}) h.setBlock(p, Blocks.AIR);
+                raider.discard();
+            }
+            h.succeed();
+        });
+    }
+
     /** Region Guard's own classes, for a run that has them. */
     private static final class Rg {
         private static com.mrgregles.bsp_region_guard.api.RegionGuardApi api() {

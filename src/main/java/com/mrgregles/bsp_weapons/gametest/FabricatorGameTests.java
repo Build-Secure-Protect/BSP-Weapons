@@ -108,6 +108,20 @@ public class FabricatorGameTests {
         return jobs.contains(job);
     }
 
+    /** BSP-Core tags its own four metals (WP-R3, 1.36.0); this mod's materials, Engrams and Cores ask for them by those tags alone. */
+    @GameTest(template = EMPTY, batch = "fabricator")
+    public void bsp_cores_metals_are_weapon_materials_by_its_own_tags(GameTestHelper h) {
+        for (String metal : new String[] {"tetrium", "magnatite", "charged_magnatite", "illyrium"}) {
+            net.minecraft.world.item.Item ingot = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new ResourceLocation("bsp_core", metal + "_ingot"));
+            h.assertTrue(ingot != null && ingot != Items.AIR, "BSP-Core has " + metal);
+            List<ItemStack> tagged = Need.ofTag("forge:ingots/" + metal, 1).stacks();
+            h.assertTrue(tagged.stream().anyMatch(s -> s.is(ingot)), "forge:ingots/" + metal + " holds BSP-Core's ingot: " + tagged);
+            var material = Fabricating.materialOf(new ItemStack(ingot));
+            h.assertTrue(material != null && material.id().equals(id(metal)), metal + " is the weapon material of that name: " + material);
+        }
+        h.succeed();
+    }
+
     @GameTest(template = EMPTY, batch = "fabricator")
     public void the_data_names_costs_ingredients_signatures_and_recipes(GameTestHelper h) {
         Level level = h.getLevel();
