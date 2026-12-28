@@ -43,6 +43,11 @@ public final class TurretLook {
         return chassis != null && chassis.type().getPath().startsWith("light");
     }
 
+    /** How high the gun's pivot stands above the foot of the base, in blocks. */
+    public static double pivot(@Nullable TurretSpec spec) {
+        return (mantis(spec) ? MANTIS : YOKE).pivot / 16.0;
+    }
+
     private static Design of(TurretSpec spec) {
         return mantis(spec) ? MANTIS : YOKE;
     }

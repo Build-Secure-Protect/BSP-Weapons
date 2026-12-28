@@ -10,6 +10,8 @@
     "bsp_weapons:weapon_fabricator",
     "bsp_weapons:weapon_fabricator_console",
     "bsp_weapons:turret_assembler",
-    "bsp_weapons:turret_assembler_part"
+    "bsp_weapons:turret_assembler_part",
+    "bsp_weapons:turret_base",
+    "bsp_weapons:turret_body"
   ]
 }

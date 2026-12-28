@@ -27,6 +27,7 @@ public final class WeaponsConfig {
     public static final ForgeConfigSpec.DoubleValue REPAIR_SHARE;
     public static final ForgeConfigSpec.IntValue FABRICATOR_CAPACITY, FABRICATOR_MAX_RECEIVE, PART_CHARGE, CHIP_CHARGE, ENGRAM_CHARGE, CORE_CHARGE_PER_TIER, CATALYST_CHARGE, ROUND_CHARGE, OTHER_CHARGE, FABRICATE_TICKS;
     public static final ForgeConfigSpec.IntValue TURRET_ASSEMBLER_CAPACITY, TURRET_ASSEMBLER_MAX_RECEIVE, TURRET_CHARGE_PER_PART, TURRET_TICKS_PER_PART;
+    public static final ForgeConfigSpec.IntValue TURRET_BASE_CAPACITY, TURRET_BASE_MAX_RECEIVE, TURRET_IDLE_CHARGE;
 
     public static final ForgeConfigSpec.IntValue DUMMY_QUIET_SECONDS, DUMMIES_PER_CHUNK;
     public static final ForgeConfigSpec.BooleanValue ENGRAM_LOOT;
@@ -100,6 +101,11 @@ public final class WeaponsConfig {
         TURRET_ASSEMBLER_MAX_RECEIVE = b.comment("Forge Energy the Turret Assembler takes a tick from a cable or charger.").defineInRange("turretAssemblerMaxReceive", 1000, 1, 100000000);
         TURRET_CHARGE_PER_PART = b.comment("Forge Energy a build draws for each part as it starts; taking a turret apart draws none. A turret has up to eight parts, so eight times this must fit in the store.").defineInRange("turretChargePerPart", 1000, 0, 100000000);
         TURRET_TICKS_PER_PART = b.comment("Ticks the Turret Assembler's arms work on each part of a turret, building it or taking it apart.").defineInRange("turretTicksPerPart", 32, 1, 1200);
+        b.pop();
+        b.push("turretBase");
+        TURRET_BASE_CAPACITY = b.comment("Forge Energy a turret's base stores.").defineInRange("turretBaseCapacity", 100000, 1, 100000000);
+        TURRET_BASE_MAX_RECEIVE = b.comment("Forge Energy a turret's base takes a tick from cables and chargers.").defineInRange("turretBaseMaxReceive", 2000, 1, 100000000);
+        TURRET_IDLE_CHARGE = b.comment("Forge Energy a turret standing on its base draws a tick while it does not fire. An empty base draws none.").defineInRange("turretIdleCharge", 10, 0, 1000000);
         b.pop();
         b.push("dummy");
         DUMMY_QUIET_SECONDS = b.comment("Seconds without a hit after which a Test Dummy's burst has ended: its hearts fill, and the next hit starts a fresh count.").defineInRange("quietSeconds", 5, 1, 600);

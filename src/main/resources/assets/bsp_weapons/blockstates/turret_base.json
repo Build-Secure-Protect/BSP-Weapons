@@ -1,0 +1,212 @@
+{
+  "variants": {
+    "facing=up,light=false,turn=0": {
+      "model": "bsp_weapons:block/turret_base_yoke_0"
+    },
+    "facing=up,light=true,turn=0": {
+      "model": "bsp_weapons:block/turret_base_mantis_0"
+    },
+    "facing=up,light=false,turn=1": {
+      "model": "bsp_weapons:block/turret_base_yoke_3"
+    },
+    "facing=up,light=true,turn=1": {
+      "model": "bsp_weapons:block/turret_base_mantis_3"
+    },
+    "facing=up,light=false,turn=2": {
+      "model": "bsp_weapons:block/turret_base_yoke_2"
+    },
+    "facing=up,light=true,turn=2": {
+      "model": "bsp_weapons:block/turret_base_mantis_2"
+    },
+    "facing=up,light=false,turn=3": {
+      "model": "bsp_weapons:block/turret_base_yoke_1"
+    },
+    "facing=up,light=true,turn=3": {
+      "model": "bsp_weapons:block/turret_base_mantis_1"
+    },
+    "facing=down,light=false,turn=0": {
+      "model": "bsp_weapons:block/turret_base_yoke_2",
+      "x": 180
+    },
+    "facing=down,light=true,turn=0": {
+      "model": "bsp_weapons:block/turret_base_mantis_2",
+      "x": 180
+    },
+    "facing=down,light=false,turn=1": {
+      "model": "bsp_weapons:block/turret_base_yoke_3",
+      "x": 180
+    },
+    "facing=down,light=true,turn=1": {
+      "model": "bsp_weapons:block/turret_base_mantis_3",
+      "x": 180
+    },
+    "facing=down,light=false,turn=2": {
+      "model": "bsp_weapons:block/turret_base_yoke_0",
+      "x": 180
+    },
+    "facing=down,light=true,turn=2": {
+      "model": "bsp_weapons:block/turret_base_mantis_0",
+      "x": 180
+    },
+    "facing=down,light=false,turn=3": {
+      "model": "bsp_weapons:block/turret_base_yoke_1",
+      "x": 180
+    },
+    "facing=down,light=true,turn=3": {
+      "model": "bsp_weapons:block/turret_base_mantis_1",
+      "x": 180
+    },
+    "facing=north,light=false,turn=0": {
+      "model": "bsp_weapons:block/turret_base_yoke_2",
+      "x": 90
+    },
+    "facing=north,light=true,turn=0": {
+      "model": "bsp_weapons:block/turret_base_mantis_2",
+      "x": 90
+    },
+    "facing=north,light=false,turn=1": {
+      "model": "bsp_weapons:block/turret_base_yoke_3",
+      "x": 90
+    },
+    "facing=north,light=true,turn=1": {
+      "model": "bsp_weapons:block/turret_base_mantis_3",
+      "x": 90
+    },
+    "facing=north,light=false,turn=2": {
+      "model": "bsp_weapons:block/turret_base_yoke_0",
+      "x": 90
+    },
+    "facing=north,light=true,turn=2": {
+      "model": "bsp_weapons:block/turret_base_mantis_0",
+      "x": 90
+    },
+    "facing=north,light=false,turn=3": {
+      "model": "bsp_weapons:block/turret_base_yoke_1",
+      "x": 90
+    },
+    "facing=north,light=true,turn=3": {
+      "model": "bsp_weapons:block/turret_base_mantis_1",
+      "x": 90
+    },
+    "facing=south,light=false,turn=0": {
+      "model": "bsp_weapons:block/turret_base_yoke_2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,light=true,turn=0": {
+      "model": "bsp_weapons:block/turret_base_mantis_2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,light=false,turn=1": {
+      "model": "bsp_weapons:block/turret_base_yoke_1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,light=true,turn=1": {
+      "model": "bsp_weapons:block/turret_base_mantis_1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,light=false,turn=2": {
+      "model": "bsp_weapons:block/turret_base_yoke_0",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,light=true,turn=2": {
+      "model": "bsp_weapons:block/turret_base_mantis_0",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,light=false,turn=3": {
+      "model": "bsp_weapons:block/turret_base_yoke_3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,light=true,turn=3": {
+      "model": "bsp_weapons:block/turret_base_mantis_3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,light=false,turn=0": {
+      "model": "bsp_weapons:block/turret_base_yoke_2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,light=true,turn=0": {
+      "model": "bsp_weapons:block/turret_base_mantis_2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,light=false,turn=1": {
+      "model": "bsp_weapons:block/turret_base_yoke_3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,light=true,turn=1": {
+      "model": "bsp_weapons:block/turret_base_mantis_3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,light=false,turn=2": {
+      "model": "bsp_weapons:block/turret_base_yoke_0",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,light=true,turn=2": {
+      "model": "bsp_weapons:block/turret_base_mantis_0",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,light=false,turn=3": {
+      "model": "bsp_weapons:block/turret_base_yoke_1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,light=true,turn=3": {
+      "model": "bsp_weapons:block/turret_base_mantis_1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,light=false,turn=0": {
+      "model": "bsp_weapons:block/turret_base_yoke_2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,light=true,turn=0": {
+      "model": "bsp_weapons:block/turret_base_mantis_2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,light=false,turn=1": {
+      "model": "bsp_weapons:block/turret_base_yoke_1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,light=true,turn=1": {
+      "model": "bsp_weapons:block/turret_base_mantis_1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,light=false,turn=2": {
+      "model": "bsp_weapons:block/turret_base_yoke_0",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,light=true,turn=2": {
+      "model": "bsp_weapons:block/turret_base_mantis_0",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,light=false,turn=3": {
+      "model": "bsp_weapons:block/turret_base_yoke_3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,light=true,turn=3": {
+      "model": "bsp_weapons:block/turret_base_mantis_3",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

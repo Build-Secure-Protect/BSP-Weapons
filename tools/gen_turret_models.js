@@ -156,6 +156,9 @@ function obj(file, list) {
   fs.writeFileSync(path.join(dir, file + '.json'), JSON.stringify({ loader: 'forge:obj', model: 'bsp_weapons:models/block/' + file + '.obj', render_type: 'minecraft:solid', automatic_culling: false, shade_quads: true, ambientocclusion: false, textures: { particle: 'bsp_weapons:item/part_turret_coal' } }, null, 2) + '\n');
   return list.length;
 }
-const names = [...new Set(parked.concat(FRAME).map(q => q[0] === CELL ? LIT : TEX[q[0]]))]; fs.writeFileSync(path.join(ASSETS, 'models/block/turret_assembler.mtl'), '# BSP-Weapons, tools/gen_turret_models.js\n' + names.map(t => 'newmtl ' + t + '\nmap_Kd bsp_weapons:item/' + t + '\n').join('\n'));
+// ---- the base a turret stands on, an ordinary block model like the frame: the Yoke's and the Mantis's, each turned to its four fronts
+const BASES = {}; for (const look of ['yoke', 'mantis']) for (let t = 0; t < 4; t++) move(shapes[look + '.base'], at(-8, 0, 8).multiply(new Matrix4().makeRotationY(t * Math.PI / 2)), BASES['turret_base_' + look + '_' + t] = []);
+const names = [...new Set(parked.concat(FRAME, ...Object.values(BASES)).map(q => q[0] === CELL ? LIT : TEX[q[0]]))]; fs.writeFileSync(path.join(ASSETS, 'models/block/turret_assembler.mtl'), '# BSP-Weapons, tools/gen_turret_models.js\n' + names.map(t => 'newmtl ' + t + '\nmap_Kd bsp_weapons:item/' + t + '\n').join('\n'));
 console.log('turret_assembler: ' + obj('turret_assembler', FRAME) + ' faces placed, ' + obj('turret_assembler_parked', parked) + ' in its item; ' + Object.keys(shapes).length + ' shapes, ' + Object.values(shapes).reduce((n, q) => n + q.length, 0) + ' faces, ' + Math.round(fs.statSync(path.join(ASSETS, 'turret_shapes.json')).size / 1024) + ' KB');
+console.log('turret_base: ' + Object.entries(BASES).map(([k, q]) => obj(k, q)).join(' ') + ' faces');
 module.exports = { shapes, FRAME };

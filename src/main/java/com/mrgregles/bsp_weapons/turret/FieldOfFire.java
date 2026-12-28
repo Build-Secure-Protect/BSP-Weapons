@@ -1,0 +1,59 @@
+package com.mrgregles.bsp_weapons.turret;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
+
+/** What a turret on a base can hit: the one answer both the base's map and the turret's own aim go by. */
+public record FieldOfFire(BlockPos base, TurretMount mount, Vec3 eye, double range, boolean fullCircle) {
+    /** What a square of the map shows: nothing to stand on, a wall, ground out of its reach, ground it can hit. */
+    public static final byte NOTHING = 0, WALL = 1, SAFE = 2, HIT = 3;
+    private static final int DEEP = 16;
+
+    /** The field of a base with this turret; with none, of nothing at all: its range is 0. */
+    public static FieldOfFire of(BlockPos base, TurretMount mount, @Nullable TurretSpec spec, @Nullable TurretSheet sheet) {
+        Vec3 up = Vec3.atLowerCornerOf(mount.facing().getNormal());
+        return new FieldOfFire(base, mount, Vec3.atCenterOf(base).add(up.scale(TurretLook.pivot(spec) - 0.5)), sheet == null ? 0 : sheet.get(com.mrgregles.bsp_weapons.parts.Stat.RANGE), sheet != null && sheet.fullCircle());
+    }
+
+    /** Whether the turret can turn to {@code target}, reach it, and see it with no block in the way. */
+    public boolean hits(BlockGetter level, Vec3 target) {
+        Vec3 way = target.subtract(eye);
+        return way.lengthSqr() <= range * range && mount.reaches(way, fullCircle) && clear(level, target);
+    }
+
+    /** Whether nothing solid but the turret itself stands between its gun and there. */
+    private boolean clear(BlockGetter level, Vec3 target) {
+        BlockPos body = base.relative(mount.facing());
+        return BlockGetter.traverseBlocks(eye, target, level, (l, at) -> {
+            if (at.equals(base) || at.equals(body)) return null;
+            BlockState state = l.getBlockState(at);
+            if (state.isAir()) return null;
+            VoxelShape shape = state.getCollisionShape(l, at);
+            BlockHitResult hit = shape.isEmpty() ? null : shape.clip(eye, target, at);
+            return hit == null ? null : Boolean.FALSE;
+        }, l -> Boolean.TRUE);
+    }
+
+    /** The map's square over this column: a player standing there, seen from the height of the gun down. */
+    public byte look(BlockGetter level, int x, int z) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, (int) Math.floor(eye.y), z);
+        if (at.getX() == base.getX() && at.getZ() == base.getZ()) return SAFE;
+        if (!open(level, at)) return WALL;
+        for (int i = 0; i < DEEP; i++) {
+            at.setY(at.getY() - 1);
+            if (open(level, at)) continue;
+            return hits(level, new Vec3(x + 0.5, at.getY() + 1.9, z + 0.5)) ? HIT : SAFE;
+        }
+        return NOTHING;
+    }
+
+    private static boolean open(BlockGetter level, BlockPos at) {
+        BlockState state = level.getBlockState(at);
+        return state.isAir() || state.getCollisionShape(level, at).isEmpty();
+    }
+}

@@ -63,6 +63,7 @@ public final class ClientSetup {
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_ENHANCER_ENTITY.get(), WeaponEnhancerRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_ASSEMBLER_ENTITY.get(), WeaponAssemblerRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.TURRET_ASSEMBLER_ENTITY.get(), TurretAssemblerRenderer::new);
+            e.registerBlockEntityRenderer(ModBlocks.TURRET_BASE_ENTITY.get(), TurretBaseRenderer::new);
         });
         modBus.addListener((EntityRenderersEvent.AddLayers e) -> {
             for (String skin : e.getSkins()) {
@@ -140,6 +141,7 @@ public final class ClientSetup {
             MenuScreens.register(ModBlocks.WEAPON_FABRICATOR_MENU.get(), WeaponFabricatorScreen::new);
             MenuScreens.register(ModBlocks.FARADAY_WARDEN_MENU.get(), FaradayWardenScreen::new);
             MenuScreens.register(ModBlocks.TURRET_ASSEMBLER_MENU.get(), TurretAssemblerScreen::new);
+            MenuScreens.register(ModBlocks.TURRET_BASE_MENU.get(), TurretBaseScreen::new);
             // a finished turret shows the chassis it stands on
             net.minecraft.client.renderer.item.ItemProperties.register(ModItems.ANTI_PERSONNEL_TURRET.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "light"),
                     (stack, level, entity, seed) -> com.mrgregles.bsp_weapons.turret.TurretLook.mantis(com.mrgregles.bsp_weapons.item.TurretItem.specOf(stack)) ? 1 : 0);

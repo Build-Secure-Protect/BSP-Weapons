@@ -1840,3 +1840,17 @@ To try in a client:
 - [ ] Make those parts, come back to YOUR PACK: they go into their slots by themselves.
 - [ ] BUILD, and watch the arms from every side; take it apart again.
 - [ ] Fire an Arc Disruptor at it in the middle of a build: arms and lamps stop, and go on afterwards.
+
+## 2026-12-28: the turret's base (WP-18e, unreleased)
+
+Headless: 494 required GameTests in all, 20 of them in the `turret_base` batch. A base is placed on every side of a block, its front away from the player or down a wall, only with the space before it free and no other base touching it, corners too; each of its 48 ways to stand is drawn as the server says it stands; pipes put only Turret Rounds in, none of a raid kit's, 512 at most, and take none out; cables fill it and take nothing; a standing turret draws 10 FE a tick and an empty base none; a turret is set from the hand and lifted off exactly as it was, the base keeping its rounds and charge; a turret with no build, a raid kit's, or one with a block or a creature in its place is refused and stays in the hand; TURN and LIFT TURRET OFF run only in that base's own open screen and in reach; only the owner, their team and an admin in creative may use a base; a stranger cannot mine, shoot or blow up a base under a turret, or the turret as a block, and can mine an empty one; mined by its owner it drops itself, its turret and its rounds once, and by its upper half the turret alone; a command that replaces it doubles nothing; a save keeps everything; an EMP stops and drains it as one machine; without a Drive a turret covers the half before it, and none shoots through what it stands on; the map tells open ground, walls, ground behind them, the blind side and the end of its reach apart; and the time it keeps firing goes by what runs out first.
+
+The base's shapes are written by `tools/gen_turret_models.js` and its blockstates by `tools/gen_block_models.py`; the screen follows B, Field of Fire, of `tools/preview/turret_base_concepts.html`. Nothing fires a turret yet. Many turrets together have not been measured.
+
+To try in a client:
+- [ ] Place a base on a floor, a wall and a ceiling and set each chassis on it: the turret sits on its base, points where the map says, and is lit from the right side.
+- [ ] Stand a base right beside a wall, and try to put a second one next to it: the first stands, the second is refused with the reason.
+- [ ] Open the screen: the map matches the ground round you, north up; TURN swings the gold round and the turret with it.
+- [ ] Load rounds by hand and by a hopper or pipe, and power by a cable; take the power away and see the cells go dark and the barrels droop.
+- [ ] Have a player of another team right-click it, mine it and throw a grenade at it.
+- [ ] Look at a turret from 20 and from 40 blocks: past 24 only its outer shape is drawn.

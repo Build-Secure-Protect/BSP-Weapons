@@ -1,0 +1,11 @@
+{
+  "loader": "forge:obj",
+  "model": "bsp_weapons:models/block/turret_base_yoke_3.obj",
+  "render_type": "minecraft:solid",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "bsp_weapons:item/part_turret_coal"
+  }
+}

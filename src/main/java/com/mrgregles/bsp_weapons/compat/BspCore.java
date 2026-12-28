@@ -19,7 +19,7 @@ import java.util.function.Supplier;
  */
 public final class BspCore {
     private static final ResourceLocation TOTEM = new ResourceLocation("bsp_core", "shatter_totem");
-    private static boolean broken, plasmaBroken, plasmaFailed, kitFailed, powersFailed;
+    private static boolean broken, plasmaBroken, plasmaFailed, kitFailed, powersFailed, teamsFailed;
 
     private BspCore() {
     }
@@ -36,6 +36,23 @@ public final class BspCore {
             }
         }
         return TOTEM.equals(ForgeRegistries.BLOCKS.getKey(state.getBlock()));
+    }
+
+    /** Whether two players are in one team of BSP-Core's (D751): never so while its api cannot say. On the server only. */
+    public static boolean sameTeam(net.minecraft.server.MinecraftServer server, java.util.UUID a, java.util.UUID b) {
+        try {
+            return Teams.same(server, a, b);
+        } catch (LinkageError | RuntimeException e) {
+            if (!teamsFailed) com.mrgregles.bsp_weapons.BspWeapons.LOGGER.error("BSP-Weapons: BSP-Core does not say who is in a team; a turret's base is its owner's alone", e);
+            teamsFailed = true;
+            return false;
+        }
+    }
+
+    private static final class Teams {
+        static boolean same(net.minecraft.server.MinecraftServer server, java.util.UUID a, java.util.UUID b) {
+            return com.mrgregles.bsp_core.api.BspTeams.sameTeam(server, a, b);
+        }
     }
 
     /** The attack damage the Damage power gives this player now (WP-R2): from the totem, or the running Wave Emitter, in their offhand; 0 for none. On the server only. */

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SRS",
+    "SCS",
+    "SHS"
+  ],
+  "key": {
+    "S": {
+      "tag": "forge:ingots/steel"
+    },
+    "R": {
+      "tag": "forge:storage_blocks/redstone"
+    },
+    "C": {
+      "item": "bsp_weapons:weapon_core"
+    },
+    "H": {
+      "item": "minecraft:hopper"
+    }
+  },
+  "result": {
+    "item": "bsp_weapons:turret_base",
+    "count": 1
+  }
+}

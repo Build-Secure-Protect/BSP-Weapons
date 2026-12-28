@@ -348,6 +348,58 @@ def turret_assembler(models, states, item_models, turns):
     print("turret_assembler: blockstates 2; item models 2")
 
 
+def turret_base(models, states, item_models):
+    """The turret's base and the unseen upper half of the turret on it (D700, D720). The base's shapes are OBJ files that
+    tools/gen_turret_models.js writes, one for each quarter turn of its front; here each way it can stand picks its shape and the
+    game's own turn of it. TurretMount says the same of the turret, and a test holds the two together."""
+    faces = {"up": (0, 1, 0), "down": (0, -1, 0), "north": (0, 0, -1), "south": (0, 0, 1), "west": (-1, 0, 0), "east": (1, 0, 0)}
+    lay = {"up": (0, 0), "down": (180, 0), "north": (90, 0), "south": (90, 180), "west": (90, 270), "east": (90, 90)}
+
+    def rx(v, q):  # a blockstate's own turns, clockwise, a quarter at a time
+        for _ in range(q // 90): v = (v[0], v[2], -v[1])
+        return v
+
+    def ry(v, q):
+        for _ in range(q // 90): v = (-v[2], v[1], v[0])
+        return v
+
+    def clockwise(v, axis):  # as Direction.getClockWise(axis)
+        order = {"x": ["up", "north", "down", "south"], "y": ["north", "east", "south", "west"], "z": ["up", "east", "down", "west"]}[axis]
+        name = next(n for n in order if faces[n] == v)
+        return faces[order[(order.index(name) + 1) % 4]]
+
+    variants = {}
+    for facing, up in faces.items():
+        x, y = lay[facing]
+        assert ry(rx((0, 1, 0), x), y) == up, facing
+        axis, front = "xyz"[[abs(c) for c in up].index(1)], faces["south" if up[1] else "down"]
+        for turn in range(4):
+            shape = next(t for t in range(4) if ry(rx([(0, 0, 1), (1, 0, 0), (0, 0, -1), (-1, 0, 0)][t], x), y) == front)
+            for light in ("false", "true"):
+                v = {"model": f"bsp_weapons:block/turret_base_{'mantis' if light == 'true' else 'yoke'}_{shape}"}
+                if x: v["x"] = x
+                if y: v["y"] = y
+                variants[f"facing={facing},light={light},turn={turn}"] = v
+            front = clockwise(front, axis)
+    (states / "turret_base.json").write_text(json.dumps({"variants": variants}, indent=2) + "\n")
+    (models / "turret_body.json").write_text(json.dumps({"textures": {"particle": "bsp_weapons:item/part_turret_coal"}, "elements": []}, indent=2) + "\n")
+    (states / "turret_body.json").write_text(json.dumps({"variants": {"": {"model": "bsp_weapons:block/turret_body"}}}, indent=2) + "\n")
+
+    class Base:
+        cubes = {(x, y, z): 0 for x in (0, 15) for y in (0, 8) for z in (0, 15)}
+
+    (item_models / "turret_base.json").write_text(json.dumps({
+        "parent": "bsp_weapons:block/turret_base_yoke_0", "gui_light": "side",
+        "display": {
+            "gui": gui_transform(Base, 15.0, 45),
+            "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.3] * 3}, "fixed": {"rotation": [0, 180, 0], "translation": [0, 2, 0], "scale": [0.55] * 3},
+            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.38] * 3},
+            "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 2, 0], "scale": [0.4] * 3}, "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, 2, 0], "scale": [0.4] * 3},
+        },
+    }, indent=2) + "\n")
+    print("turret_base: blockstates 2, 48 ways to stand; item models 1")
+
+
 def block_model(part, glass):
     """glass=False: every opaque cube, drawn solid; glass=True: the GLASS cubes alone, drawn translucent."""
     boxes = [b for b in part.boxes() if (b[6] == GLASS) == glass]
@@ -418,6 +470,7 @@ def main():
     warden_models(models, states, item_models)
     print(f"weapon_assembler: {len(m.cubes)} voxels -> {n} cubes; blockstates 2; item model 1")
     turret_assembler(models, states, item_models, turns)
+    turret_base(models, states, item_models)
     e = enhancer()
     data, ne = block_model(e, False)
     (models / "weapon_enhancer_parked.json").write_text(json.dumps(data, indent=2) + "\n")

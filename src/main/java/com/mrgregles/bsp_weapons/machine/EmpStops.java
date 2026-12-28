@@ -39,6 +39,7 @@ public final class EmpStops {
         if (map.get(key) < until) map.put(key, until);
         any = true;
         if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof com.mrgregles.bsp_weapons.turret.TurretAssemblerBlockEntity assembler) assembler.onStopped(); // players near see it go dark
+        else if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity base) base.onStopped();
     }
 
     /** Whether the block there is stopped now. A time further off than any stop could be is no stop. */

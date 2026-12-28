@@ -77,6 +77,7 @@ public final class BlockDamage {
 
     /** Whether no shot ever breaks this block, whoever fires and wherever it stands. */
     public static boolean proof(BlockState state, ServerLevel level, BlockPos pos) {
+        if (com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity.stands(level, pos, state)) return true; // a turret is shot down, never broken as a block
         return state.isAir() || state.getDestroySpeed(level, pos) < 0 || state.is(SHOT_PROOF) || BspCore.isTotem(state);
     }
 

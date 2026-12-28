@@ -122,6 +122,9 @@ final class TurretShapes {
         private final int light;
         /** Whether the machine faces east or west: the game shades those sides darker than north and south. */
         private final boolean sideways;
+        /** The turn of the frame itself, for one that stands on a wall or a ceiling, so that its sides are lit as the world's are; null for one upright. */
+        @javax.annotation.Nullable
+        Matrix3f stood;
         int metalColour = 0xFFFFFF, cellColour = 0xFFFFFF, eyeColour = EYE;
 
         Brush(PoseStack.Pose frame, int light, boolean sideways) {
@@ -145,7 +148,7 @@ final class TurretShapes {
                 int colour = t == cell ? cellColour : t == eye ? eyeColour : t == metal ? metalColour : 0xFFFFFF;
                 n.set(f[o + 12], f[o + 13], f[o + 14]);
                 turned.transform(n).normalize();
-                float shade = lit ? 1 : shade(n);
+                float shade = lit ? 1 : stood == null ? shade(n) : shade(stood.transform(n, v));
                 normal.transform(n).normalize();
                 float r = (colour >> 16 & 255) / 255f * shade, g = (colour >> 8 & 255) / 255f * shade, b = (colour & 255) / 255f * shade;
                 TextureAtlasSprite sprite = sprites[t];

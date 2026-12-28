@@ -67,6 +67,16 @@ public final class ModBlocks {
     public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.TurretAssemblerMenu>> TURRET_ASSEMBLER_MENU = MENUS.register("turret_assembler",
             () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.turret.TurretAssemblerMenu(windowId, inventory, data.readBlockPos())));
 
+    /** The base a turret stands on, and the turret's upper half in the space before it (D700). */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretBaseBlock> TURRET_BASE = BLOCKS.register("turret_base", () -> new com.mrgregles.bsp_weapons.turret.TurretBaseBlock(machine().dynamicShape()));
+    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretBodyBlock> TURRET_BODY = BLOCKS.register("turret_body", () -> new com.mrgregles.bsp_weapons.turret.TurretBodyBlock(machine().noLootTable().lightLevel(s -> 0)));
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity>> TURRET_BASE_ENTITY = BLOCK_ENTITIES.register("turret_base",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity::new, TURRET_BASE.get()).build(null));
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.TurretBodyBlock.Body>> TURRET_BODY_ENTITY = BLOCK_ENTITIES.register("turret_body",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.TurretBodyBlock.Body::new, TURRET_BODY.get()).build(null));
+    public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.TurretBaseMenu>> TURRET_BASE_MENU = MENUS.register("turret_base",
+            () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.turret.TurretBaseMenu(windowId, inventory, data.readBlockPos())));
+
     /** The second block of each two-block machine, so that a command replacing it takes the whole machine cleanly (D508). */
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.machine.MachinePartBlockEntity>> MACHINE_PART_ENTITY = BLOCK_ENTITIES.register("machine_part",
             () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.machine.MachinePartBlockEntity::new, WEAPON_ASSEMBLER_PART.get(), WEAPON_ENHANCER_TOP.get(), WEAPON_FABRICATOR_CONSOLE.get()).build(null));

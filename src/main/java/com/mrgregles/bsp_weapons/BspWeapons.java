@@ -45,6 +45,7 @@ public class BspWeapons {
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.BackCarry::onLogout);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.BackCarry::onRespawn);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.machine.EmpStops::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity::onBreak);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.compat.Ae2::onServerTick);
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStoppedEvent e) -> com.mrgregles.bsp_weapons.compat.Ae2.clear());
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerStoppedEvent e) -> com.mrgregles.bsp_weapons.machine.EmpStops.clear());
