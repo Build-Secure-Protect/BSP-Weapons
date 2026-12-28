@@ -1,0 +1,12 @@
+{
+  "kind": "FEED",
+  "modifiers": {
+    "FIRE_RATE": {
+      "percent": 40
+    }
+  },
+  "cost": 3,
+  "turret": {
+    "weight": 10
+  }
+}

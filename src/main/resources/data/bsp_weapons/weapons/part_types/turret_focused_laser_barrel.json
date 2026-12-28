@@ -1,0 +1,28 @@
+{
+  "kind": "TURRET_BARREL",
+  "modifiers": {
+    "DAMAGE": {
+      "flat": 2,
+      "percent": -10
+    },
+    "FIRE_RATE": {
+      "flat": 3
+    },
+    "PIERCING": {
+      "flat": 20
+    },
+    "RANGE": {
+      "flat": 32,
+      "percent": 20
+    },
+    "SPREAD": {
+      "percent": -40
+    }
+  },
+  "ammo": "energy",
+  "cost": 4,
+  "turret": {
+    "weight": 15,
+    "energy": 250
+  }
+}

@@ -12,7 +12,14 @@ public enum Stat {
     /** An EMP class's own (D377, D382, D404): seconds of Disruption, the percentage of energy drained, the burst's reach in blocks, the ball's blocks a tick. */
     DISRUPTION(false), DRAIN(false), BURST(false), SHOT_SPEED(false),
     /** A launcher's (D522, D539): the blocks its blast reaches, set by the weapon's roll and changed by its parts. */
-    BLAST_RADIUS(false);
+    BLAST_RADIUS(false),
+    /** A turret's own (D719, D725): the health of the turret, the degrees a second it turns, the percentage its armour takes off a hit, its shield's health. */
+    HEALTH(false), TURN_RATE(false), ARMOUR(false), SHIELD(false);
+
+    /** Whether only a turret has this figure. */
+    public boolean turret() {
+        return ordinal() >= HEALTH.ordinal();
+    }
 
     /** Whether a core's tier and a roll leave this stat alone: a share or a size that parts and chips alone change, or one a class grows by its own rule. */
     public boolean fixed() {

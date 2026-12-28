@@ -14,6 +14,8 @@ import com.mrgregles.bsp_weapons.parts.PartKind;
 import com.mrgregles.bsp_weapons.parts.PartType;
 import com.mrgregles.bsp_weapons.parts.Stat;
 import com.mrgregles.bsp_weapons.parts.WeaponMaterial;
+import com.mrgregles.bsp_weapons.turret.TurretPattern;
+import com.mrgregles.bsp_weapons.turret.TurretTraits;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.NetworkEvent;
@@ -33,14 +35,15 @@ import java.util.function.Supplier;
  * chip ingredients and engram signatures feed the fabricator's needs line (protocol 3); a class's heat a shot, whether it is
  * automatic and its muzzles tell the client how the weapon is held and fired (protocol 4); what its slug goes through, its
  * early shot, shove, kick, whether it may be sprinted with, its kind of damage and its stock's rounds, and what a part adds to
- * what a slug goes through (protocol 7).
+ * what a slug goes through (protocol 7); the turrets, and what a turret's part weighs, carries and spends (protocol 16).
  */
 public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, Map<Integer, BandDefaults> bands, Map<ResourceLocation, PartType> partTypes,
-                               Map<ResourceLocation, Pattern> patterns, Map<ResourceLocation, Catalyst> catalysts, Map<ResourceLocation, Augment> augments) {
+                               Map<ResourceLocation, Pattern> patterns, Map<ResourceLocation, Catalyst> catalysts, Map<ResourceLocation, Augment> augments,
+                               Map<ResourceLocation, TurretPattern> turrets) {
     public static final int MAX_ENTRIES = 4096;
 
     public static WeaponDataPacket current() {
-        return new WeaponDataPacket(WeaponData.materials(), WeaponData.bands(), WeaponData.partTypes(), WeaponData.patterns(), WeaponData.catalysts(), WeaponData.augments());
+        return new WeaponDataPacket(WeaponData.materials(), WeaponData.bands(), WeaponData.partTypes(), WeaponData.patterns(), WeaponData.catalysts(), WeaponData.augments(), WeaponData.turrets());
     }
 
     public void encode(FriendlyByteBuf buf) {
@@ -50,7 +53,7 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             buf.writeResourceLocation(m.tag());
             buf.writeByte(m.band());
             buf.writeInt(m.colour());
-            buf.writeByte(kindsMask(m.kinds()));
+            buf.writeVarInt(kindsMask(m.kinds()));
             buf.writeVarInt(m.modifiers().size());
             for (Map.Entry<PartKind, Modifiers> e : m.modifiers().entrySet()) {
                 buf.writeByte(e.getKey().ordinal());
@@ -79,6 +82,14 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             buf.writeVarInt(t.cost());
             buf.writeByte(t.through());
             buf.writeDouble(t.disrupt());
+            TurretTraits u = t.turret();
+            buf.writeBoolean(u != null);
+            if (u != null) {
+                for (int v : new int[]{u.weight(), u.carries(), u.energy(), u.rounds(), u.uses(), u.arc()}) buf.writeVarInt(v);
+                buf.writeBoolean(u.fullCircle());
+                buf.writeVarInt(u.chassis().size());
+                for (ResourceLocation c : u.chassis()) buf.writeResourceLocation(c);
+            }
         }
         buf.writeVarInt(patterns.size());
         for (Pattern p : patterns.values()) {
@@ -141,6 +152,16 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             buf.writeVarInt(a.ingredients().size());
             for (Need need : a.ingredients()) need.write(buf);
         }
+        buf.writeVarInt(turrets.size());
+        for (TurretPattern t : turrets.values()) {
+            buf.writeResourceLocation(t.id());
+            for (Stat s : Stat.values()) buf.writeDouble(t.base().get(s));
+            buf.writeByte(t.barrels());
+            buf.writeDouble(t.damageCap());
+            buf.writeDouble(t.rangeCap());
+            buf.writeVarInt(t.toughness().size());
+            for (double v : t.toughness()) buf.writeDouble(v);
+        }
     }
 
     /** A share as a client may be told it: 0 to 1, and 0 for what is no number. */
@@ -154,7 +175,7 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
         for (int i = 0; i < n; i++) {
             ResourceLocation id = buf.readResourceLocation(), tag = buf.readResourceLocation();
             int band = buf.readByte(), colour = buf.readInt();
-            Set<PartKind> kinds = kindsFromMask(buf.readByte());
+            Set<PartKind> kinds = kindsFromMask(buf.readVarInt());
             int mc = Math.min(PartKind.values().length, buf.readVarInt());
             Map<PartKind, Modifiers> mods = new EnumMap<>(PartKind.class);
             for (int j = 0; j < mc; j++) {
@@ -189,7 +210,9 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             int cost = Math.max(1, Math.min(Need.MAX_COUNT, buf.readVarInt()));
             int more = Math.max(0, Math.min(Pattern.MAX_THROUGH, buf.readByte()));
             double disrupt = buf.readDouble();
-            types.put(id, new PartType(id, k, m, classes, energy ? PartType.ENERGY : PartType.ROUNDS, cost, more, disrupt >= 0 && disrupt <= Pattern.Pulse.MAX_DISRUPT ? disrupt : 0));
+            TurretTraits turret = buf.readBoolean() ? readTraits(buf) : null;
+            if ((turret != null) != k.turret()) continue; // a bad packet's part is left out, never a throw on the client
+            types.put(id, new PartType(id, k, m, classes, energy ? PartType.ENERGY : PartType.ROUNDS, cost, more, disrupt >= 0 && disrupt <= Pattern.Pulse.MAX_DISRUPT ? disrupt : 0, turret));
         }
         Map<ResourceLocation, Pattern> patterns = new HashMap<>();
         int pn = Math.min(MAX_ENTRIES, buf.readVarInt());
@@ -282,7 +305,38 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             for (int j = 0; j < ic; j++) ingredients.add(Need.read(buf));
             augments.put(id, new Augment(id, m, kinds, classes, colour, durability, available, push, ingredients));
         }
-        return new WeaponDataPacket(materials, bands, types, patterns, catalysts, augments);
+        Map<ResourceLocation, TurretPattern> turrets = new HashMap<>();
+        int un = Math.min(MAX_ENTRIES, buf.readVarInt());
+        for (int i = 0; i < un; i++) {
+            ResourceLocation id = buf.readResourceLocation();
+            Sheet base = new Sheet();
+            for (Stat s : Stat.values()) base.set(s, buf.readDouble());
+            int barrels = buf.readByte();
+            double damageCap = buf.readDouble(), rangeCap = buf.readDouble();
+            int tiers = Math.min(16, buf.readVarInt());
+            java.util.List<Double> toughness = new java.util.ArrayList<>();
+            for (int j = 0; j < tiers; j++) toughness.add(buf.readDouble());
+            try {
+                turrets.put(id, new TurretPattern(id, base, barrels, damageCap, rangeCap, toughness));
+            } catch (IllegalArgumentException ignored) {
+                // figures no server file could hold: skip the turret
+            }
+        }
+        return new WeaponDataPacket(materials, bands, types, patterns, catalysts, augments, turrets);
+    }
+
+    private static TurretTraits readTraits(FriendlyByteBuf buf) {
+        int weight = upTo(buf, TurretTraits.MAX_WEIGHT), carries = upTo(buf, TurretTraits.MAX_WEIGHT), energy = upTo(buf, TurretTraits.MAX_ENERGY), rounds = upTo(buf, TurretTraits.MAX_ROUNDS);
+        int uses = Math.max(1, upTo(buf, TurretTraits.MAX_USES)), arc = upTo(buf, TurretTraits.FULL_ARC);
+        boolean circle = buf.readBoolean();
+        Set<ResourceLocation> chassis = new HashSet<>();
+        int n = Math.min(256, buf.readVarInt());
+        for (int i = 0; i < n; i++) chassis.add(buf.readResourceLocation());
+        return new TurretTraits(weight, carries, chassis, energy, rounds, uses, arc, circle);
+    }
+
+    private static int upTo(FriendlyByteBuf buf, int most) {
+        return Math.max(0, Math.min(most, buf.readVarInt()));
     }
 
     static void writeModifiers(FriendlyByteBuf buf, Modifiers m) {
@@ -317,7 +371,7 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
     }
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> WeaponData.acceptSync(materials, bands, partTypes, patterns, catalysts, augments));
+        ctx.get().enqueueWork(() -> WeaponData.acceptSync(materials, bands, partTypes, patterns, catalysts, augments, turrets));
         ctx.get().setPacketHandled(true);
     }
 }

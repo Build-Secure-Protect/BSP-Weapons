@@ -1,0 +1,18 @@
+{
+  "kind": "CHASSIS",
+  "modifiers": {
+    "HEALTH": {
+      "flat": 120
+    },
+    "TURN_RATE": {
+      "flat": 180
+    },
+    "DAMAGE": {
+      "percent": 25
+    }
+  },
+  "cost": 5,
+  "turret": {
+    "carries": 55
+  }
+}

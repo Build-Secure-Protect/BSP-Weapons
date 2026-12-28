@@ -87,7 +87,7 @@ public class PulseGameTests {
         patterns.put(emp.id(), emp);
         WeaponDataPacket current = WeaponDataPacket.current();
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        new WeaponDataPacket(current.materials(), current.bands(), current.partTypes(), patterns, current.catalysts(), current.augments()).encode(buf);
+        new WeaponDataPacket(current.materials(), current.bands(), current.partTypes(), patterns, current.catalysts(), current.augments(), current.turrets()).encode(buf);
         WeaponDataPacket read = WeaponDataPacket.decode(buf);
         Pattern told = read.patterns().get(emp.id()), driver = read.patterns().get(id("mag_driver"));
         h.assertTrue(told != null && emp.pulse().equals(told.pulse()) && emp.overheat().equals(told.overheat()), "the packet carries the pulse and the overheat: " + told);

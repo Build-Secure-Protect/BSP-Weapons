@@ -164,10 +164,10 @@ public final class ClientSetup {
         WeaponItem.CLIENT_TIME = () -> { var level = net.minecraft.client.Minecraft.getInstance().level; return level == null ? 0 : level.getGameTime(); };
     }
 
-    /** Tint index 0 is the material on a part, tint index 1 the tier glow on a core, 0 and 1 the crystal and its edges on a chip; other faces have their own textures. */
+    /** Tint index 0 is the material on a part and tint index 1 the glow of a turret part's cells, tint index 1 the tier glow on a core, 0 and 1 the crystal and its edges on a chip; other faces have their own textures. */
     private static void onItemColours(RegisterColorHandlersEvent.Item event) {
         for (RegistryObject<PartItem> p : ModItems.PARTS) {
-            event.register((stack, tint) -> tint == 0 ? PartItem.colourOf(stack) : 0xFFFFFF, p.get());
+            event.register((stack, tint) -> tint == 0 ? PartItem.colourOf(stack) : tint == 1 ? PartItem.glowOf(stack) : 0xFFFFFF, p.get());
         }
         event.register((stack, tint) -> tint == 1 ? CoreItem.colourOf(stack) : 0xFFFFFF, ModItems.WEAPON_CORE.get());
         for (var w : ModItems.WEAPON_ITEMS) event.register(ClientSetup::weaponTint, w.get());

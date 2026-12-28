@@ -73,7 +73,7 @@ public final class JobLook {
     public static Build of(ItemStack product) {
         if (product.getItem() instanceof PartItem) return Build.PART;
         if (product.getItem() instanceof AugmentChipItem) return Build.CHIP;
-        if (product.getItem() instanceof EngramItem || product.getItem() instanceof BlankEngramItem) return Build.ENGRAM;
+        if (product.getItem() instanceof EngramItem || product.getItem() instanceof BlankEngramItem || product.getItem() instanceof com.mrgregles.bsp_weapons.item.TurretEngramItem) return Build.ENGRAM;
         if (product.getItem() instanceof CoreItem) return Build.CORE;
         return Build.STACK;
     }

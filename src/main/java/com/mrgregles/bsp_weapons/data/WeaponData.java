@@ -17,6 +17,8 @@ import com.mrgregles.bsp_weapons.parts.Sheet;
 import com.mrgregles.bsp_weapons.parts.Stat;
 import com.mrgregles.bsp_weapons.parts.WeaponKind;
 import com.mrgregles.bsp_weapons.parts.WeaponMaterial;
+import com.mrgregles.bsp_weapons.turret.TurretPattern;
+import com.mrgregles.bsp_weapons.turret.TurretTraits;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
@@ -34,7 +36,7 @@ import java.util.function.BiFunction;
 
 /**
  * The part system's data, read from every datapack under {@code data/<namespace>/weapons/}: {@code patterns/},
- * {@code materials/}, {@code bands/}, {@code part_types/}, {@code augments/}, {@code catalysts/}. The mod's own files are
+ * {@code materials/}, {@code bands/}, {@code part_types/}, {@code augments/}, {@code catalysts/}, {@code turrets/}. The mod's own files are
  * written by {@code tools/gen_weapon_data.py}; a server datapack can add or override any of them. A file that does not
  * parse is logged and skipped, so one typo never stops the server.
  */
@@ -46,6 +48,7 @@ public final class WeaponData {
     private static volatile Map<ResourceLocation, PartType> partTypes = Map.of();
     private static volatile Map<ResourceLocation, Augment> augments = Map.of();
     private static volatile Map<ResourceLocation, Catalyst> catalysts = Map.of();
+    private static volatile Map<ResourceLocation, TurretPattern> turrets = Map.of();
 
     private WeaponData() {
     }
@@ -61,6 +64,7 @@ public final class WeaponData {
         event.addListener(new Loader<>("weapons/part_types", WeaponData::readPartType, m -> partTypes = m));
         event.addListener(new Loader<>("weapons/augments", WeaponData::readAugment, m -> augments = m));
         event.addListener(new Loader<>("weapons/catalysts", WeaponData::readCatalyst, m -> catalysts = m));
+        event.addListener(new Loader<>("weapons/turrets", WeaponData::readTurret, m -> turrets = m));
     }
 
     public static Map<ResourceLocation, Pattern> patterns() { return patterns; }
@@ -69,10 +73,12 @@ public final class WeaponData {
     public static Map<ResourceLocation, PartType> partTypes() { return partTypes; }
     public static Map<ResourceLocation, Augment> augments() { return augments; }
     public static Map<ResourceLocation, Catalyst> catalysts() { return catalysts; }
+    public static Map<ResourceLocation, TurretPattern> turrets() { return turrets; }
 
     /** The client's copy of the part data, from {@code WeaponDataPacket}; on a single-player client it matches what the server loaded. */
     public static void acceptSync(Map<ResourceLocation, WeaponMaterial> m, Map<Integer, BandDefaults> b, Map<ResourceLocation, PartType> t,
-                                  Map<ResourceLocation, Pattern> p, Map<ResourceLocation, Catalyst> c, Map<ResourceLocation, Augment> a) {
+                                  Map<ResourceLocation, Pattern> p, Map<ResourceLocation, Catalyst> c, Map<ResourceLocation, Augment> a, Map<ResourceLocation, TurretPattern> u) {
+        turrets = Collections.unmodifiableMap(new HashMap<>(u));
         materials = Collections.unmodifiableMap(new HashMap<>(m));
         bands = Collections.unmodifiableMap(new HashMap<>(b));
         partTypes = Collections.unmodifiableMap(new HashMap<>(t));
@@ -86,6 +92,7 @@ public final class WeaponData {
     public static PartType partType(ResourceLocation id) { return partTypes.get(id); }
     public static Augment augment(ResourceLocation id) { return augments.get(id); }
     public static Catalyst catalyst(ResourceLocation id) { return catalysts.get(id); }
+    public static TurretPattern turret(ResourceLocation id) { return turrets.get(id); }
 
     /** The band's defaults, or empty defaults for a band no file describes. */
     public static BandDefaults band(int band) {
@@ -104,14 +111,7 @@ public final class WeaponData {
             if (k == null) throw new IllegalArgumentException("unknown slot '" + e.getAsString() + "'");
             slots.add(k);
         }
-        Sheet base = new Sheet();
-        for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("base").entrySet()) {
-            Stat s = Stat.byId(e.getKey());
-            if (s == null) throw new IllegalArgumentException("unknown stat '" + e.getKey() + "' in base");
-            double v = e.getValue().getAsDouble();
-            if (Double.isNaN(v) || Double.isInfinite(v)) throw new IllegalArgumentException("base '" + e.getKey() + "' is not a number");
-            base.set(s, v);
-        }
+        Sheet base = base(o);
         Need signature = o.has("signature") ? Need.fromJson(o.getAsJsonObject("signature")) : null;
         double shotHeat = o.has("shot_heat") ? Modifiers.finite(o.get("shot_heat").getAsDouble(), "shot_heat") : 0;
         double shotWear = o.has("shot_wear") ? Modifiers.finite(o.get("shot_wear").getAsDouble(), "shot_wear") : 0;
@@ -133,6 +133,35 @@ public final class WeaponData {
                 o.has("damage_cap") ? Modifiers.finite(o.get("damage_cap").getAsDouble(), "damage_cap") : 0, o.has("charge_in_wait") && o.get("charge_in_wait").getAsBoolean(), pulse(o), overheat(o),
                 o.has("carry") && "back".equals(o.get("carry").getAsString()), blast(o),
                 roundsOnly(o));
+    }
+
+    private static Sheet base(JsonObject o) {
+        Sheet base = new Sheet();
+        for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("base").entrySet()) {
+            Stat s = Stat.byId(e.getKey());
+            if (s == null) throw new IllegalArgumentException("unknown stat '" + e.getKey() + "' in base");
+            base.set(s, Modifiers.finite(e.getValue().getAsDouble(), e.getKey()));
+        }
+        return base;
+    }
+
+    static TurretPattern readTurret(ResourceLocation id, JsonObject o) {
+        var toughness = new java.util.ArrayList<Double>();
+        for (JsonElement e : o.getAsJsonArray("toughness")) toughness.add(Modifiers.finite(e.getAsDouble(), "toughness"));
+        return new TurretPattern(id, base(o), o.get("barrels").getAsInt(), Modifiers.finite(o.get("damage_cap").getAsDouble(), "damage_cap"), Modifiers.finite(o.get("range_cap").getAsDouble(), "range_cap"), toughness);
+    }
+
+    /** A turret part's own figures, its JSON's "turret"; null for a part with none. */
+    @javax.annotation.Nullable
+    private static TurretTraits turretTraits(JsonObject part) {
+        if (!part.has("turret")) return null;
+        JsonObject t = part.getAsJsonObject("turret");
+        return new TurretTraits(whole(t, "weight", 0), whole(t, "carries", 0), ids(t, "chassis"), whole(t, "energy", 0), whole(t, "rounds", 0), whole(t, "uses", 1), whole(t, "arc", 0),
+                t.has("full_circle") && t.get("full_circle").getAsBoolean());
+    }
+
+    private static int whole(JsonObject o, String key, int unsaid) {
+        return o.has(key) ? o.get(key).getAsInt() : unsaid;
     }
 
     /** A class's "cell": "rounds" for one that takes only a cell holding rounds (D529), "energy" or nothing for any cell. */
@@ -208,7 +237,7 @@ public final class WeaponData {
         String ammo = o.has("ammo") ? o.get("ammo").getAsString() : PartType.ENERGY;
         if (!ammo.equals(PartType.ENERGY) && !ammo.equals(PartType.ROUNDS)) throw new IllegalArgumentException("ammo must be energy or rounds, not '" + ammo + "'");
         int cost = o.has("cost") ? o.get("cost").getAsInt() : PartType.defaultCost(kind);
-        return new PartType(id, kind, m, ids(o, "classes"), ammo, cost, o.has("passes_through") ? o.get("passes_through").getAsInt() : 0, o.has("disrupt") ? Modifiers.finite(o.get("disrupt").getAsDouble(), "disrupt") : 0);
+        return new PartType(id, kind, m, ids(o, "classes"), ammo, cost, o.has("passes_through") ? o.get("passes_through").getAsInt() : 0, o.has("disrupt") ? Modifiers.finite(o.get("disrupt").getAsDouble(), "disrupt") : 0, turretTraits(o));
     }
 
     static Augment readAugment(ResourceLocation id, JsonObject o) {

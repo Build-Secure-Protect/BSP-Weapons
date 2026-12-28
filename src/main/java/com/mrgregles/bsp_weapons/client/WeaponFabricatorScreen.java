@@ -361,7 +361,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
     private static String partGlyph(@Nullable PartType type) {
         if (type == null) return "ingot";
         return switch (type.kind()) {
-            case BARREL -> "barrel";
+            case BARREL, TURRET_BARREL, BORE -> "barrel";
             case CELL -> "cell";
             case GRIP -> "grip";
             case OPTIC -> "optic";
@@ -386,10 +386,10 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
     }
 
     private static Glyph glyphOfStack(ItemStack stack) {
-        if (stack.getItem() instanceof EngramItem) return new Glyph("engram", GLYPH_METAL);
+        if (stack.getItem() instanceof EngramItem || stack.getItem() instanceof com.mrgregles.bsp_weapons.item.TurretEngramItem) return new Glyph("engram", GLYPH_METAL);
         if (stack.getItem() instanceof CoreItem) return new Glyph("core", 0xFF000000 | CoreItem.colourOf(stack));
         if (stack.getItem() instanceof CatalystItem) return new Glyph("catalyst", 0xFF000000 | CatalystItem.colourOf(stack));
-        if (stack.is(ModItems.ENERGY_ROUND.get()) || stack.is(ModItems.HEAVY_SLUG.get()) || stack.is(ModItems.BLAST_ROCKET.get())) return new Glyph("round", GLYPH_METAL);
+        if (stack.is(ModItems.ENERGY_ROUND.get()) || stack.is(ModItems.HEAVY_SLUG.get()) || stack.is(ModItems.BLAST_ROCKET.get()) || stack.is(ModItems.TURRET_ROUND.get())) return new Glyph("round", GLYPH_METAL);
         return new Glyph("ingot", GLYPH_METAL);
     }
 

@@ -242,7 +242,7 @@ public class LauncherDataGameTests {
         ItemStack casings = new ItemStack(ModItems.ROCKET_CASING.get(), 3), powders = new ItemStack(ModItems.BLAST_POWDER.get(), 3);
         h.assertTrue(Fabricating.fits(Fabricating.MATERIAL, casings) && !Fabricating.fits(Fabricating.EXTRA, casings) && !Fabricating.fits(Fabricating.ROLL, casings), "a casing goes in MATERIAL alone");
         h.assertTrue(Fabricating.fits(Fabricating.EXTRA, powders) && !Fabricating.fits(Fabricating.MATERIAL, powders) && !Fabricating.fits(Fabricating.ROLL, powders), "Blast Powder goes in the second slot alone");
-        for (ItemStack loose : new ItemStack[]{new ItemStack(net.minecraft.world.item.Items.TNT), new ItemStack(net.minecraft.world.item.Items.GUNPOWDER)})
+        for (ItemStack loose : new ItemStack[]{new ItemStack(net.minecraft.world.item.Items.TNT), new ItemStack(net.minecraft.world.item.Items.FLINT)})
             h.assertTrue(!Fabricating.fits(Fabricating.MATERIAL, loose) && !Fabricating.fits(Fabricating.EXTRA, loose), loose + " is no ingredient of the Fabricator");
         ItemStackHandler inv = new ItemStackHandler(Fabricating.SLOTS);
         inv.setStackInSlot(Fabricating.MATERIAL, casings);

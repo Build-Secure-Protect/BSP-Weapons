@@ -1,0 +1,16 @@
+{
+  "kind": "BORE",
+  "modifiers": {
+    "DAMAGE": {
+      "percent": 150
+    },
+    "FIRE_RATE": {
+      "percent": -45
+    }
+  },
+  "cost": 5,
+  "turret": {
+    "weight": 15,
+    "uses": 2
+  }
+}

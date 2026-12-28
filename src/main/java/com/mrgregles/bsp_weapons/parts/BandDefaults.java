@@ -12,9 +12,10 @@ public record BandDefaults(int band, Map<PartKind, Modifiers> byKind, Modifiers 
         byKind = copy;
     }
 
-    /** The band's modifiers for a kind: the kind's own plus the ones for any kind. */
+    /** The band's modifiers for a kind: the kind's own plus the ones for any kind; a turret's part takes only its kind's own, as it has no durability or heat for the others to change. */
     public Modifiers forKind(PartKind kind) {
         Modifiers m = byKind.get(kind);
+        if (kind.turret()) return m == null ? Modifiers.NONE : m;
         return (m == null ? Modifiers.NONE : m).plus(any);
     }
 }

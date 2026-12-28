@@ -1,0 +1,13 @@
+{
+  "kind": "SHIELD",
+  "modifiers": {
+    "SHIELD": {
+      "flat": 160
+    }
+  },
+  "cost": 4,
+  "turret": {
+    "weight": 16,
+    "arc": 90
+  }
+}

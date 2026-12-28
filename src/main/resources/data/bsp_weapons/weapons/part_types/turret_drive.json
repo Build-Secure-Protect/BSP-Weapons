@@ -1,0 +1,13 @@
+{
+  "kind": "DRIVE",
+  "modifiers": {
+    "TURN_RATE": {
+      "percent": 50
+    }
+  },
+  "cost": 3,
+  "turret": {
+    "weight": 8,
+    "full_circle": true
+  }
+}

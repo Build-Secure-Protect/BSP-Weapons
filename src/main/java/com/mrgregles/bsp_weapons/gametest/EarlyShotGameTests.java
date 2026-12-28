@@ -146,7 +146,7 @@ public class EarlyShotGameTests {
         patterns.put(driver.id(), driver);
         WeaponDataPacket current = WeaponDataPacket.current();
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        new WeaponDataPacket(current.materials(), current.bands(), current.partTypes(), patterns, current.catalysts(), current.augments()).encode(buf);
+        new WeaponDataPacket(current.materials(), current.bands(), current.partTypes(), patterns, current.catalysts(), current.augments(), current.turrets()).encode(buf);
         WeaponDataPacket read = WeaponDataPacket.decode(buf);
         Pattern told = read.patterns().get(driver.id()), lance = read.patterns().get(id("longshot_lance"));
         h.assertTrue(told != null && told.through() == 3 && told.passLoss() == 0.25 && told.earlyShot() == 0.5 && told.shove() == 1 && told.kick() == 0.5 && told.noSprint(), "the packet carries all six: " + told);

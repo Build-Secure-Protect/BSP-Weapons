@@ -1,0 +1,15 @@
+{
+  "kind": "ARMOUR",
+  "modifiers": {
+    "ARMOUR": {
+      "flat": 45
+    }
+  },
+  "cost": 8,
+  "turret": {
+    "weight": 30,
+    "chassis": [
+      "bsp_weapons:heavy_turret_chassis"
+    ]
+  }
+}

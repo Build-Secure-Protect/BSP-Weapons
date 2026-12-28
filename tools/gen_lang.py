@@ -26,8 +26,10 @@ STAT_NAMES = {
     "damage": "Damage", "piercing": "Armour piercing", "range": "Range", "fire_rate": "Fire rate", "charge_time": "Charge time", "capacity": "Capacity",
     "recharge": "Recharge", "spread": "Spread", "zoom": "Zoom", "heat_cap": "Heat capacity", "block_damage": "Block damage", "ricochets": "Ricochets",
     "durability": "Durability", "disruption": "Disruption", "drain": "Drain", "burst": "Burst", "shot_speed": "Shot speed",
-    "blast_radius": "Blast radius",
+    "blast_radius": "Blast radius", "health": "Health", "turn_rate": "Turning, degrees a second", "armour": "Armour, percent off a hit", "shield": "Shield",
 }
+# part items whose name is not their id's words in order
+PART_NAMES = {f"turret_{sort}_{gun}_barrel": f"{sort.capitalize()} Turret {gun.capitalize()} Barrel" for sort in ("focused", "scatter") for gun in ("laser", "autocannon")}
 
 
 def title(id_):
@@ -368,6 +370,30 @@ KEYS = {
     f"part_kind.{MOD}.optic": "optic",
     f"part_kind.{MOD}.stock": "stock",
     f"part_kind.{MOD}.warhead": "warhead",
+    # WP-18b: the turret's parts (D727 to D736)
+    f"part_kind.{MOD}.chassis": "turret chassis",
+    f"part_kind.{MOD}.turret_barrel": "turret barrel",
+    f"part_kind.{MOD}.bore": "Siege Bore",
+    f"part_kind.{MOD}.feed": "turret feed",
+    f"part_kind.{MOD}.drive": "turret drive",
+    f"part_kind.{MOD}.sensor": "turret sensor",
+    f"part_kind.{MOD}.armour": "turret armour",
+    f"part_kind.{MOD}.shield": "turret shield",
+    f"item.{MOD}.anti_personnel_turret_engram": "Anti-Personnel Turret Engram",
+    f"tooltip.{MOD}.turret_engram": "Takes a Core, a chassis and a barrel",
+    f"tooltip.{MOD}.turret_engram_more": "Other parts fit as far as the chassis can carry them",
+    f"item.{MOD}.turret_round": "Turret Round",
+    f"tooltip.{MOD}.turret_round": "Feeds a turret with autocannon barrels",
+    f"tooltip.{MOD}.turret_weight": "Weighs %s",
+    f"tooltip.{MOD}.turret_carries": "Carries %s",
+    f"tooltip.{MOD}.turret_energy": "%s FE a shot",
+    f"tooltip.{MOD}.turret_rounds": "Turret Rounds a shot: %s",
+    f"tooltip.{MOD}.turret_uses": "Uses %s times the energy or rounds a shot",
+    f"tooltip.{MOD}.turret_bore": "In place of a second barrel",
+    f"tooltip.{MOD}.turret_full_circle": "Lets the turret turn all the way round",
+    f"tooltip.{MOD}.turret_all_round": "Covers the whole turret",
+    f"tooltip.{MOD}.turret_front": "Covers %s degrees in front of the barrels",
+    f"tooltip.{MOD}.turret_only": "Fits only a %s",
     f"fabricate.{MOD}.no_job": "Choose something to make.",
     f"fabricate.{MOD}.busy": "The machine is working.",
     f"fabricate.{MOD}.out_full": "Take the product out of OUT first.",
@@ -460,7 +486,7 @@ AUGMENT_NAMES = {"quick_draw": "Quick-draw", "extended_cell": "Extended Cell"}
 for name in gen_weapon_data.AUGMENTS:
     KEYS[f"augment.{MOD}.{name}"] = AUGMENT_NAMES.get(name, title(name))
 for name in gen_weapon_data.PART_TYPES:
-    KEYS[f"item.{MOD}.{name}"] = title(name)
+    KEYS[f"item.{MOD}.{name}"] = PART_NAMES.get(name, title(name))
 for name, _ in gen_weapon_data.MATERIALS:
     KEYS[f"material.{MOD}.{name}"] = title(name)
 for stat, text in STAT_NAMES.items():

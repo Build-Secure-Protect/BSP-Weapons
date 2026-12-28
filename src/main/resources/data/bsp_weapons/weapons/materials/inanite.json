@@ -8,6 +8,14 @@
     "GRIP",
     "OPTIC",
     "STOCK",
-    "WARHEAD"
+    "WARHEAD",
+    "CHASSIS",
+    "TURRET_BARREL",
+    "BORE",
+    "FEED",
+    "DRIVE",
+    "SENSOR",
+    "ARMOUR",
+    "SHIELD"
   ]
 }

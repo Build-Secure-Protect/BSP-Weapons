@@ -64,8 +64,20 @@ TEXTURES = {  # name: (base colour, the three pixel shades as factors)
     "part_plasma_dark": (0x173E5E, (1.0, 0.9, 0.8)),
     "part_plasma_hot_dark": (0x4F86AD, (1.0, 0.94, 1.0)),
     "part_power_on": (0xFFE27A, (1.0, 0.94, 1.0)),
+    # the turrets (D713, D739): near black and dark greys, muted gold edges, pipes and brass; the metal is only an inlay and the glow
+    "part_turret_ink": (0x17181A, (1.0, 0.93, 0.86)),
+    "part_turret_coal": (0x232527, (1.0, 0.93, 0.86)),
+    "part_turret_slate": (0x34373A, (1.0, 0.93, 0.86)),
+    "part_turret_ash": (0x4B4F53, (1.0, 0.93, 0.86)),
+    "part_turret_steel": (0x6E7377, (1.0, 0.93, 0.86)),
+    "part_turret_gold": (0x9A7434, (1.0, 0.93, 0.86)),
+    "part_turret_pale": (0xB8914A, (1.0, 0.93, 0.86)),
+    "part_turret_pipe": (0x4A4034, (1.0, 0.93, 0.86)),
+    "part_turret_brass": (0x86693A, (1.0, 0.93, 0.86)),
+    "part_turret_void": (0x050506, (1.0, 0.93, 0.86)),
+    "part_turret_glyph": (0xC99B48, (1.0, 0.93, 0.86)),
 }
-GLASS_TEXTURES = [("part_glass", 0x8AE8DC, 120), ("part_plasma_glass", 0x4FB8FF, 66), ("part_plasma_glass_lit", 0xA6DCFF, 66)]  # translucent
+GLASS_TEXTURES = [("part_glass", 0x8AE8DC, 120), ("part_plasma_glass", 0x4FB8FF, 66), ("part_plasma_glass_lit", 0xA6DCFF, 66), ("part_turret_field", 0xFFFFFF, 90)]  # translucent
 ROLE_TEXTURE = {MAT: "part_metal", GLOW: "part_glow", GUNMETAL: "part_gunmetal", GOLD: "part_gold", DARK: "part_dark",
                 TEAL: "part_teal", RED: "part_red", VIOLET: "part_violet", LIGHT: "part_light", GLASS: "part_glass", LAPIS: "part_lapis", ING: "part_glow"}
 for _r in ("paper", "paper_edge", "paper_rule", "ink"):
@@ -79,7 +91,15 @@ WARDEN_ROLES = ["brass", "bronze", "bronze_dark", "iron", "lamp_on", "lamp_off",
 WARDEN_LIT = {"lamp_on", "ring_1", "ring_2", "ring_3", "core_on", "halo_on"}
 for r in WARDEN_ROLES:
     ROLE_TEXTURE[r] = f"part_{r}"
-TINT = {MAT: 0, GLOW: 1, ING: 2}
+# the turrets' own roles; a cell and a shield's field take the metal's glow (tint 1, as a Core's glow does on a Core)
+INK, COAL, SLATE, ASH, STEEL, EDGE, PALE, PIPE, BRASS, VOID, GLYPH = TURRET_ROLES = ["turret_" + c for c in ("ink", "coal", "slate", "ash", "steel", "gold", "pale", "pipe", "brass", "void", "glyph")]
+for r in TURRET_ROLES:
+    ROLE_TEXTURE[r] = f"part_{r}"
+CELL, FIELD = "turret_cell", "turret_field"
+ROLE_TEXTURE["turret_eye"] = "part_ember"
+ROLE_TEXTURE[CELL], ROLE_TEXTURE[FIELD] = "part_glow", "part_turret_field"
+SEE_THROUGH = {GLASS, "plasma_glass", "plasma_glass_lit", FIELD}
+TINT = {MAT: 0, GLOW: 1, ING: 2, CELL: 1, FIELD: 1}
 for i, r in enumerate(MAT_SLOT):
     TINT[r] = i
 TINT_CORE_IN_WEAPON = 4
@@ -709,7 +729,7 @@ ROLE_TEXTURE["core_glow"] = "part_glow"
 TINT["core_glow"] = TINT_CORE_IN_WEAPON
 ROLE_TEXTURE["weapon_teal"] = "part_glow"
 TINT["weapon_teal"] = 5
-LIT = set(WARDEN_LIT) | {"plasma", "plasma_hot", "plasma_lit", "plasma_white", "plasma_hot_dark", "power_on"}  # roles drawn at full brightness whatever the light
+LIT = set(WARDEN_LIT) | {"plasma", "plasma_hot", "plasma_lit", "plasma_white", "plasma_hot_dark", "power_on", CELL, FIELD, GLYPH, "turret_eye"}  # roles drawn at full brightness whatever the light
 for i in range(len(LAMPS)):
     ROLE_TEXTURE[f"lamp{i}"] = "part_glow"
     TINT[f"lamp{i}"] = TINT_LAMP + i
@@ -1341,13 +1361,14 @@ FACE_STEP = {"north": (0, 0, -1), "south": (0, 0, 1), "west": (-1, 0, 0), "east"
 
 
 def covered(part, box, face):
-    """Whether every voxel beside this face of the box is filled, so the face can never be seen (no role here is see-through)."""
+    """Whether every voxel beside this face of the box is filled, so the face can never be seen. A see-through voxel hides only another's."""
     x0, y0, z0, x1, y1, z1 = box[:6]
     dx, dy, dz = FACE_STEP[face]
     xs = [x0 - 1] if dx < 0 else [x1 + 1] if dx > 0 else range(x0, x1 + 1)
     ys = [y0 - 1] if dy < 0 else [y1 + 1] if dy > 0 else range(y0, y1 + 1)
     zs = [z0 - 1] if dz < 0 else [z1 + 1] if dz > 0 else range(z0, z1 + 1)
-    return all((x, y, z) in part.cubes for x in xs for y in ys for z in zs)
+    clear = box[6] in SEE_THROUGH if len(box) > 6 else False
+    return all((x, y, z) in part.cubes and (clear or part.cubes[(x, y, z)] not in SEE_THROUGH) for x in xs for y in ys for z in zs)
 
 
 def model(part, display=None, unit=1.0, centre=None, hide_covered=False):
@@ -1372,7 +1393,7 @@ def model(part, display=None, unit=1.0, centre=None, hide_covered=False):
         uv = (int(fx0), int(fy0), int(fz0), int(fx1), int(fy1), int(fz1)) if unit == 1 else (x0, y0, z0, x1 + 1, y1 + 1, z1 + 1)
         faces = {}
         for face in ("north", "south", "east", "west", "up", "down"):
-            if hide_covered and covered(part, (x0, y0, z0, x1, y1, z1), face):
+            if hide_covered and covered(part, (x0, y0, z0, x1, y1, z1, role), face):
                 continue
             f = {"uv": face_uv(face, *uv), "texture": f"#{tex}"}
             if role in TINT:
@@ -1401,6 +1422,327 @@ def model(part, display=None, unit=1.0, centre=None, hide_covered=False):
             "firstperson_lefthand": {"rotation": [0, 225, 0], "scale": [0.4, 0.4, 0.4]},
         },
     }, len(boxes)
+
+
+# ---- the turrets' items (D739 to D741): the shapes of tools/preview/turret_icons_concepts.html, voxel for voxel ---------------------
+class TurretPart(Part):
+    """A Part with the page's round and edged shapes, merged into boxes that draw the fewest faces: whichever order of the three axes gives
+    least, where a box may run on through a voxel nobody can see (one with a solid voxel on all six sides)."""
+
+    def ring(self, axis, u, v, a, b, r1, r0, role):
+        for i in range(math.floor(u - r1 - 1), math.floor(u + r1 + 1) + 1):
+            for j in range(math.floor(v - r1 - 1), math.floor(v + r1 + 1) + 1):
+                if not r0 <= math.hypot(i - u, j - v) <= r1:
+                    continue
+                for w in range(a, b + 1):
+                    at = (i, j, w) if axis == "z" else (i, w, j) if axis == "y" else (w, i, j)
+                    if role is None:
+                        self.cubes.pop(at, None)
+                    else:
+                        self.cubes[at] = role
+        return self
+
+    def strut(self, y0, z0, y1, z1, r, x0, x1, role):
+        """A round bar from (y0, z0) to (y1, z1), as wide as x0 to x1."""
+        n = math.ceil(math.hypot(y1 - y0, z1 - z0) * 2)
+        for i in range(n + 1):
+            self.disc_x(y0 + (y1 - y0) * i / n, z0 + (z1 - z0) * i / n, x0, x1, r, role)
+        return self
+
+    def disc_x(self, y, z, x0, x1, r, role):
+        for i in range(math.floor(y - r - 1), math.floor(y + r + 1) + 2):
+            for j in range(math.floor(z - r - 1), math.floor(z + r + 1) + 2):
+                if math.hypot(i - y, j - z) <= r:
+                    for x in range(x0, x1 + 1):
+                        self.cubes[(x, i, j)] = role
+        return self
+
+    def edged(self, x0, y0, z0, x1, y1, z1, role, edge):
+        for x in range(x0, x1 + 1):
+            for y in range(y0, y1 + 1):
+                for z in range(z0, z1 + 1):
+                    self.cubes[(x, y, z)] = edge if (x in (x0, x1)) + (y in (y0, y1)) + (z in (z0, z1)) >= 2 else role
+        return self
+
+    def boxes(self):
+        if getattr(self, "merged", None) and self.merged[0] == self.cubes:
+            return self.merged[1]
+        solid = {k for k, r in self.cubes.items() if r not in SEE_THROUGH}
+        unseen = {k for k in solid if all((k[0] + d[0], k[1] + d[1], k[2] + d[2]) in solid for d in FACE_STEP.values())}
+        best = None
+        orders = ((0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0))
+        for order, hidden in [(o, u) for o in orders for u in (unseen, frozenset())]:
+            left, out = {k: r for k, r in self.cubes.items() if k not in hidden}, []
+            for key in sorted(left, key=lambda k: tuple(k[a] for a in order)):
+                if key not in left:
+                    continue
+                role, lo, hi = left[key], list(key), list(key)
+
+                def slab(a, at):
+                    spans = [range(lo[i], hi[i] + 1) if i != a else (at,) for i in range(3)]
+                    return [(x, y, z) for x in spans[0] for y in spans[1] for z in spans[2]]
+                for a in order:
+                    for step, end in ((1, hi), (-1, lo)):
+                        while all(self.cubes.get(k) == role or k in hidden for k in slab(a, end[a] + step)) and any(k in left for k in slab(a, end[a] + step)):
+                            end[a] += step
+                for x in range(lo[0], hi[0] + 1):
+                    for y in range(lo[1], hi[1] + 1):
+                        for z in range(lo[2], hi[2] + 1):
+                            left.pop((x, y, z), None)
+                out.append((*lo, *hi, role))
+            drawn = sum(not covered(self, box, face) for box in out for face in FACE_STEP)
+            if best is None or (drawn, len(out)) < best[0]:
+                best = ((drawn, len(out)), out)
+        self.merged = (dict(self.cubes), best[1])
+        return best[1]
+
+
+def turret_yoke(v):
+    v.ring("y", 0, 0, 0, 1, 10, 0, INK).ring("y", 0, 0, 2, 2, 10.3, 0, EDGE).ring("y", 0, 0, 3, 3, 9.4, 0, SLATE).ring("y", 0, 0, 4, 4, 7, 0, COAL)
+    for i in range(8):
+        a = i * math.pi / 4 + 0.39
+        v.fill(js_round(math.sin(a) * 7.6), 4, js_round(math.cos(a) * 7.6), js_round(math.sin(a) * 7.6), 4, js_round(math.cos(a) * 7.6), STEEL)
+    for s in (-1, 1):
+        def side(x0, y0, z0, x1, y1, z1, role):
+            v.fill(min(s * x0, s * x1), y0, z0, max(s * x0, s * x1), y1, z1, role)
+        for y in range(3, 18):
+            f = js_round(6 - max(0, y - 5) * 0.32)
+            side(8, y, -f, 10, y, f, COAL)
+            side(10, y, f, 10, y, f, EDGE)
+            side(10, y, -f, 10, y, -f, ASH)
+        side(8, 17, -2, 9, 17, 2, SLATE)
+        side(10, 17, -2, 10, 17, 2, EDGE)
+        side(11, 5, -4, 11, 8, 4, SLATE)
+        side(11, 6, -3, 11, 7, -1, CELL)
+        side(11, 6, 1, 11, 7, 3, CELL)
+        side(11, 9, -2, 11, 10, 2, MAT)
+        v.ring("x", 13, 0, min(s * 11, s * 12), max(s * 11, s * 12), 2.6, 0, STEEL).ring("x", 13, 0, s * 12, s * 12, 2.6, 1.9, EDGE).ring("x", 13, 0, s * 7, s * 7, 2, 0, STEEL)
+        side(7, 4, -8, 7, 9, -8, PIPE)
+        side(7, 9, -8, 9, 9, -8, PIPE)
+        side(9, 9, -8, 9, 9, -5, PIPE)
+        side(6, 4, 7, 6, 7, 7, PIPE)
+        side(6, 7, 7, 8, 7, 7, PIPE)
+    v.fill(-7, 5, -2, 7, 6, 3, INK).fill(-6, 7, -1, 6, 7, 2, SLATE).fill(-2, 5, 4, 2, 6, 4, EDGE)
+
+
+def turret_mantis(v):
+    v.ring("y", 0, 0, 3, 5, 6, 0, COAL).ring("y", 0, 0, 6, 6, 6.6, 0, EDGE).ring("y", 0, 0, 7, 7, 5.4, 0, SLATE)
+
+    def block(x0, y0, z0, x1, y1, z1, role):
+        v.fill(min(x0, x1), y0, min(z0, z1), max(x0, x1), y1, max(z0, z1), role)
+    for a in (-1, 1):
+        for b in (-1, 1):
+            for i in range(6):
+                y, p = max(0, 4 - i), 4 + i
+                block(a * p, y, b * p, a * p, y + (1 if i < 5 else 0), b * p, ASH)
+                block(a * (p - 1), y, b * p, a * (p - 1), y + 1, b * p, COAL)
+                block(a * p, y, b * (p - 1), a * p, y + 1, b * (p - 1), COAL)
+            block(a * 8, 0, b * 8, a * 10, 0, b * 10, SLATE)
+    v.fill(-1, 4, 6, 1, 4, 7, CELL).fill(-1, 4, -7, 1, 4, -6, CELL)
+    for s in (-1, 1):
+        lo, hi = (lambda a, b: min(s * a, s * b)), (lambda a, b: max(s * a, s * b))
+        v.strut(8, 1, 13, -7, 1.7, lo(2, 3), hi(2, 3), COAL).strut(13, -7, 17, 1, 1.7, lo(4, 5), hi(4, 5), SLATE).strut(9, 4, 15, 0, 0.6, s * 4, s * 4, STEEL)
+        v.ring("x", 13, -7, lo(2, 3), 6 if s > 0 else hi(2, 3), 1.9, 0, STEEL)
+        for y, z in ((13, -7), (17, 1)):
+            v.ring("x", y, z, lo(4, 6), hi(4, 6), 2.1, 0, STEEL).ring("x", y, z, s * 6, s * 6, 2.1, 1.4, EDGE)
+        for y in range(13, 22):
+            h = 4 - abs(y - 17) * 0.5
+            back, front = math.ceil(-h), math.floor(h)
+            v.fill(s * 8, y, back, s * 8, y, front, COAL).fill(s * 8, y, front, s * 8, y, front, EDGE).fill(s * 8, y, back, s * 8, y, back, EDGE)
+        v.fill(s * 7, 17, 0, s * 7, 17, 1, STEEL).fill(s * 9, 15, 0, s * 9, 16, 1, CELL).fill(s * 9, 18, -1, s * 9, 19, 1, MAT)
+        v.fill(s * 3, 14, -9, s * 3, 17, -9, PIPE).fill(s * 3, 17, -9, s * 3, 17, -5, PIPE)
+    v.fill(-1, 10, -3, 1, 10, -2, ASH).fill(-3, 13, -7, 3, 13, -7, STEEL)
+
+
+def turret_muzzle(v, sort, bore, z):
+    """sort: 0 Standard, 1 Focused (the Prongs, D737), 2 Scatter (the Cluster, D738)."""
+    if sort == 1:
+        v.ring("z", 0, 0, z, z + 1, 2.9, 0, EDGE)
+        for x, y in ((0, 3), (-3, -2), (3, -2)):
+            inner = 3 * ((x > 0) - (x < 0))
+            v.fill(x, y, z + 1, x, y, z + 8, ASH).fill(inner, y, z + 2, inner, y, z + 4, SLATE).fill(x, y, z + 8, x, y, z + 8, STEEL)
+        v.fill(0, 0, z + 2, 0, 0, z + 6, CELL if bore == CELL else STEEL)
+    elif sort == 2:
+        v.ring("z", 0, 0, z, z, 4.3, 0, EDGE).ring("z", 0, 0, z + 1, z + 5, 4.3, 0, COAL).ring("z", 0, 0, z + 3, z + 3, 4.3, 3.6, INK).ring("z", 0, 0, z + 6, z + 6, 4.3, 0, ASH)
+        for x, y in ((0, 0), (0, 3), (0, -3), (3, 2), (3, -1), (-3, 1), (-3, -2)):
+            v.fill(x, y, z + 6, x, y, z + 6, bore)
+    else:
+        v.ring("z", 0, 0, z, z, 3, 0, EDGE).ring("z", 0, 0, z + 1, z + 4, 3, 0, COAL).ring("z", 0, 0, z + 5, z + 5, 2.3, 0, ASH).ring("z", 0, 0, z + 5, z + 5, 1, 0, bore)
+        for s in (-1, 1):
+            v.fill(s * 3, 0, z + 2, s * 3, 0, z + 3, bore)
+
+
+def turret_laser(v, sort):
+    v.ring("z", 0, 0, 0, 1, 3.6, 0, ASH).ring("z", 0, 0, 2, 11, 2.4, 0, SLATE)
+    for z in range(3, 12, 2):
+        v.ring("z", 0, 0, z, z, 3, 0, INK)
+    for s in (-1, 1):
+        v.fill(s * 3, 0, 3, s * 3, 0, 11, CELL)
+    v.fill(-1, 3, 4, 1, 3, 7, MAT).ring("z", 0, 0, 12, 17, 1.5, 0, STEEL).ring("z", 0, 0, 14, 15, 2.3, 0, CELL).fill(0, -3, 2, 0, -3, 14, PIPE).fill(0, -2, 14, 0, -2, 14, PIPE)
+    turret_muzzle(v, sort, CELL, 18)
+
+
+def turret_cannon(v, sort):
+    v.edged(-3, -3, -5, 3, 3, 1, COAL, SLATE).fill(-3, -3, 1, 3, 3, 1, EDGE).fill(4, -1, -4, 4, 1, 0, VOID).fill(4, 0, -4, 4, 0, -1, BRASS).fill(4, 0, 0, 4, 0, 0, PALE)
+    v.fill(-1, 4, -3, 1, 4, -1, MAT).fill(-4, -1, -3, -4, 1, -1, STEEL).ring("z", 0, 0, 2, 11, 2.9, 0, SLATE)
+    for z in range(3, 11, 3):
+        for x, y in ((3, 0), (-3, 0), (0, 3), (2, 2), (-2, 2)):
+            v.fill(x, y, z, x, y, z + 1, VOID)
+    v.ring("z", 0, 0, 12, 17, 1.6, 0, STEEL).fill(0, -4, 1, 0, -4, 13, PIPE).fill(0, -3, 13, 0, -2, 13, PIPE)
+    turret_muzzle(v, sort, VOID, 18)
+
+
+def turret_bore(v):
+    v.ring("z", 0, 0, 0, 1, 6, 0, ASH).ring("z", 0, 0, 2, 15, 4.7, 0, SLATE)
+    for z in (3, 5, 12):
+        v.ring("z", 0, 0, z, z, 5.5, 0, INK)
+    v.fill(-2, 5, 7, 2, 5, 10, MAT)
+    for s in (-1, 1):
+        v.fill(s * 5, -1, 7, s * 5, 1, 10, CELL)
+    v.ring("z", 0, 0, 15, 15, 6.7, 0, EDGE).ring("z", 0, 0, 16, 22, 6.4, 0, COAL).ring("z", 0, 0, 23, 23, 5.7, 0, ASH).ring("z", 0, 0, 17, 23, 3.3, 0, None).ring("z", 0, 0, 16, 16, 3.3, 0, VOID)
+    for z in (17, 20):
+        for s in (-1, 1):
+            v.fill(s * 6, -2, z, s * 6, 2, z + 1, VOID).fill(-2, s * 6, z, 2, s * 6, z + 1, VOID)
+
+
+def turret_feed(v):
+    v.edged(-5, 0, -4, 5, 9, 4, COAL, EDGE).fill(-4, 10, -3, 4, 10, 3, ASH).fill(-1, 11, -1, 1, 11, 1, STEEL).fill(-3, 4, 5, 3, 6, 5, MAT).fill(-3, 2, 5, 3, 2, 5, CELL).fill(-6, 3, -2, -6, 6, 2, SLATE)
+    for i, (x, y) in enumerate(((6, 8), (8, 9), (10, 9), (12, 8), (13, 6), (14, 4), (14, 2), (15, 0))):
+        v.fill(x, y, -3, x, y, 2, BRASS if i % 2 else PALE).fill(x, y, 3, x, y, 4, STEEL).fill(x, y - 1, -2, x, y - 1, 1, INK)
+
+
+def turret_drive(v):
+    v.ring("y", 0, 0, 0, 2, 9.4, 5.6, SLATE).ring("y", 0, 0, 3, 3, 8, 6, EDGE)
+    for i in range(16):
+        x, z = js_round(math.sin(i * math.pi / 8) * 10.4), js_round(math.cos(i * math.pi / 8) * 10.4)
+        v.fill(x, 0, z, x, 2, z, STEEL)
+    v.ring("y", 0, 0, 0, 0, 5.5, 0, INK)
+    for x in (-5, 5):
+        v.ring("y", x, 0, 1, 9, 3, 0, COAL).ring("y", x, 0, 10, 10, 2.4, 0, EDGE).ring("y", x, 0, 11, 11, 1, 0, STEEL).ring("y", x, 0, 5, 5, 3, 0, CELL)
+        v.fill(x - 1, 7, 3, x + 1, 8, 3, MAT).ring("y", x, 0, 3, 3, 3, 0, ASH)
+    v.fill(-1, 2, -1, 1, 3, 1, STEEL)
+
+
+def turret_sensor(v):
+    eye = "turret_eye"
+    v.edged(-7, 0, -5, 7, 9, 3, COAL, ASH).fill(-7, 10, -4, 7, 10, 5, INK).fill(-7, 10, 5, 7, 10, 5, EDGE)
+    v.ring("z", -2, 5, 4, 5, 4.2, 0, INK).ring("z", -2, 5, 6, 6, 4.2, 3.1, EDGE).ring("z", -2, 5, 5, 5, 3, 0, eye).ring("z", -2, 5, 6, 6, 1, 0, "power_on")
+    v.ring("z", 5, 7, 4, 4, 1.2, 0, eye).ring("z", 5, 3, 4, 4, 1.2, 0, eye).fill(6, 11, -3, 6, 16, -3, STEEL).fill(6, 17, -3, 6, 17, -3, CELL)
+    v.fill(-8, 3, -3, -8, 6, 1, CELL).fill(8, 3, -3, 8, 6, 1, MAT).fill(-4, -2, -3, 4, -1, 1, SLATE)
+
+
+def turret_plate(v, heavy):
+    w, h, thick = (9, 18, 2) if heavy else (7, 15, 1)
+
+    def back(y):
+        return js_round(math.sin(y / h * math.pi) * 3)
+
+    def face(y):
+        return back(y) + thick + 1
+    for y in range(h + 1):
+        half, z = w - max(0, 3 - y) - max(0, y - h + 3), back(y)
+        v.fill(-half, y, z, half, y, z + thick, SLATE)
+        for x in (-half, half):
+            v.fill(x, y, z + thick, x, y, z + thick, EDGE)
+        if y in (0, h):
+            v.fill(-half, y, z, half, y, z + thick, EDGE)
+    for x in (2 - w, w - 2):
+        for y in (4, h - 4):
+            v.fill(x, y, face(y), x, y, face(y), STEEL)
+    if heavy:
+        for y in range(4, 15):
+            half, z = 5 - max(0, 6 - y) - max(0, y - 12), face(y)
+            v.fill(-half, y, z, half, y, z + 1, COAL).fill(-half, y, z + 1, -half, y, z + 1, EDGE).fill(half, y, z + 1, half, y, z + 1, EDGE)
+        for y in (7, 8, 10, 11):
+            v.fill(-3, y, face(y) + 2, 3, y, face(y) + 2, ASH if y % 3 == 1 else INK)
+        v.fill(-2, 9, face(9) + 2, 2, 9, face(9) + 2, MAT).fill(-7, 8, -2, 7, 10, 2, INK)
+    else:
+        v.fill(-3, 7, face(7), 3, 8, face(7), MAT)
+        for y in (5, 10):
+            v.fill(-4, y, face(y), 4, y, face(y), INK)
+        v.fill(-4, 6, -1, 4, 9, 1, INK)
+
+
+def turret_full_shield(v):
+    v.ring("y", 0, 0, 0, 1, 8, 0, INK).ring("y", 0, 0, 2, 2, 8.4, 0, EDGE).ring("y", 0, 0, 3, 4, 6.6, 0, COAL).ring("y", 0, 0, 5, 5, 4, 0, SLATE).ring("y", 0, 0, 6, 9, 2.2, 0, CELL)
+    v.ring("y", 0, 0, 7, 7, 3, 0, INK).ring("y", 0, 0, 10, 10, 2.2, 0, EDGE).fill(-2, 3, 7, 2, 4, 7, MAT)
+    for a in range(0, 90, 3):
+        y, p = js_round(math.sin(math.radians(a)) * 11) + 3, js_round(math.cos(math.radians(a)) * 11 * 0.86)
+        for x, z in ((p, 0), (-p, 0), (0, p), (0, -p)):
+            v.fill(x, y, z, x, y, z, CELL)
+    v.ring("y", 0, 0, 8, 8, 9, 8.2, CELL)
+
+
+def turret_barrel_shield(v):
+    for cx, cy in ((0, 6), (0, -6), (5, 3), (5, -3), (-5, 3), (-5, -3)):  # the middle tile is open (D725)
+        for x in range(-2, 3):
+            for y in range(-3, 4):
+                d = abs(x) * 0.6 + abs(y)
+                if d <= 3.2:
+                    z = 3 if abs(cx) > 3 else 4
+                    v.fill(cx + x, cy + y, z, cx + x, cy + y, z, CELL if d > 2.1 or abs(x) == 2 else FIELD)
+    for s in (-1, 1):
+        v.edged(min(s * 9, s * 11), -4, -5, max(s * 9, s * 11), 4, 2, INK, EDGE).fill(s * 10, -2, 3, s * 10, 2, 3, CELL).fill(s * 12, -1, -3, s * 12, 1, 0, MAT)
+    v.fill(-9, -9, -4, 9, -8, -1, COAL).fill(-9, -8, -4, -9, -4, -1, COAL).fill(9, -8, -4, 9, -4, -1, COAL).fill(-3, -10, -4, 3, -10, -1, EDGE).fill(-6, -9, 0, 6, -9, 0, ASH)
+
+
+def turret_round(v):
+    """D740, the Belt: five shells on their links."""
+    for i, y in enumerate((0, 1, 3, 5, 6)):
+        x = i * 5
+        v.ring("z", x, y, 0, 0, 2.3, 0, PALE).ring("z", x, y, 1, 9, 2.3, 0, BRASS).ring("z", x, y, 1, 1, 2.3, 1.6, COAL).ring("z", x, y, 10, 10, 2.3, 0, EDGE)
+        v.ring("z", x, y, 11, 13, 1.7, 0, STEEL).ring("z", x, y, 14, 15, 1, 0, ASH).fill(x, y, 16, x, y, 16, ASH)
+        if i < 4:
+            v.fill(x + 1, y - 3, 3, x + 5, y - 2, 4, INK).fill(x + 1, y - 3, 7, x + 5, y - 2, 8, INK)
+
+
+def turret_engram(v):
+    """D741, the Turret Glyph: two barrels between two arms, on the base."""
+    v.fill(0, 0, 0, 15, 2, 19, COAL).cut(0, 0, 0, 1, 2, 1).fill(2, 2, 2, 13, 2, 16, SLATE).fill(3, 3, 3, 12, 3, 12, INK).fill(3, 2, 14, 12, 2, 14, EDGE)
+    for x in (2, 6, 10):
+        v.fill(x, 0, 19, x + 2, 2, 20, EDGE).fill(x, 2, 17, x + 2, 2, 18, EDGE)
+    for z, row in enumerate(("..........", ".##....##.", ".##.##.##.", ".##o##o##.", ".##.##.##.", ".##....##.", "..######..", ".oooooooo.")):
+        for x, c in enumerate(row):
+            if c != ".":
+                v.fill(3 + x, 4, 3 + z, 3 + x, 4, 3 + z, GLYPH if c == "#" else PALE)
+
+
+# each turret item: its shape, and how it stands in a slot (degrees about x and y)
+TURRET_UP, TURRET_LONG, TURRET_FACE = (28, 325), (24, 304), (16, 326)
+TURRET_ITEMS = {
+    "heavy_turret_chassis": (turret_yoke, TURRET_UP), "light_turret_chassis": (turret_mantis, TURRET_UP),
+    "turret_laser_barrel": (lambda v: turret_laser(v, 0), TURRET_LONG), "turret_focused_laser_barrel": (lambda v: turret_laser(v, 1), TURRET_LONG),
+    "turret_scatter_laser_barrel": (lambda v: turret_laser(v, 2), TURRET_LONG), "turret_siege_bore": (turret_bore, TURRET_LONG),
+    "turret_autocannon_barrel": (lambda v: turret_cannon(v, 0), TURRET_LONG), "turret_focused_autocannon_barrel": (lambda v: turret_cannon(v, 1), TURRET_LONG),
+    "turret_scatter_autocannon_barrel": (lambda v: turret_cannon(v, 2), TURRET_LONG), "turret_feed": (turret_feed, TURRET_UP),
+    "turret_drive": (turret_drive, TURRET_UP), "turret_sensor": (turret_sensor, TURRET_UP),
+    "light_turret_armour": (lambda v: turret_plate(v, False), TURRET_FACE), "heavy_turret_armour": (lambda v: turret_plate(v, True), TURRET_FACE),
+    "turret_full_shield": (turret_full_shield, TURRET_UP), "turret_barrel_shield": (turret_barrel_shield, TURRET_FACE),
+    "turret_round": (turret_round, (26, 306)), "anti_personnel_turret_engram": (turret_engram, (52, 24)),
+}
+
+
+def turret_item(name):
+    v = TurretPart(name)
+    TURRET_ITEMS[name][0](v)
+    return v
+
+
+def turret_display(part, pose):
+    """The item fills its slot as it does on the page, whatever its size, and is no larger in the hand, on the ground or in a frame than a sixteen-voxel part."""
+    lo, hi = [min(k[i] for k in part.cubes) for i in range(3)], [max(k[i] for k in part.cubes) + 1 for i in range(3)]
+    half = [(b - a) / 2 for a, b in zip(lo, hi)]
+    (sx, cx), (sy, cy) = [(math.sin(math.radians(a)), math.cos(math.radians(a))) for a in pose]
+    # the game turns about y first and then about x: how far the box's corners then reach across and up
+    across = half[0] * abs(cy) + half[2] * abs(sy)
+    up = half[0] * abs(sx * sy) + half[1] * abs(cx) + half[2] * abs(sx * cy)
+    slot, fit = round(8 / (1.06 * max(across, up)), 3), min(1, 16 / max(b - a for a, b in zip(lo, hi)))
+    def size(c):
+        return [round(c * fit, 4)] * 3
+    hand = {"rotation": [8, 200 if pose == TURRET_LONG else 335, 0], "translation": [0, 2, 0], "scale": size(0.5)}
+    third = {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": size(0.375)}
+    return {"gui": {"rotation": [*pose, 0], "translation": [0, 0, 0], "scale": [slot] * 3}, "ground": {"scale": size(0.3), "translation": [0, 3, 0]},
+            "fixed": {"rotation": [0, 180, 0], "scale": size(0.55)}, "thirdperson_righthand": third, "thirdperson_lefthand": third, "firstperson_righthand": hand, "firstperson_lefthand": hand}
 
 
 def bore_point(part, unit, centre):
@@ -1465,6 +1807,11 @@ def main():
             card_display(data)
         (models_dir / f"{part.name}.json").write_text(json.dumps(data, indent=2) + "\n")
         print(f"{part.name}: {len(part.cubes)} voxels -> {n} cubes, gui scale {data['display']['gui']['scale'][0]}")
+    for name, (_, pose) in TURRET_ITEMS.items():
+        part = turret_item(name)
+        data, n = model(part, turret_display(part, pose), hide_covered=True)
+        (models_dir / f"{name}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
+        print(f"{name}: {len(part.cubes)} voxels -> {n} cubes, {sum(len(e['faces']) for e in data['elements'])} faces, gui scale {data['display']['gui']['scale'][0]}")
     # the Arc Grenade (D472 to D475): its item model says it is drawn by code (client/GrenadeItemRenderer), which draws the body
     # with the tab shut and then the ball turning; a thrown one (client/ArcGrenadeRenderer) is drawn from the body with the tab
     # open, lamps lit or dark as it blinks, and the ball lit or dark. Every piece is placed by the whole grenade, so they line up

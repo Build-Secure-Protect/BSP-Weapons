@@ -30,6 +30,10 @@ public final class StatBars {
             case BURST -> 5;
             case SHOT_SPEED -> 2;
             case BLAST_RADIUS -> 8;
+            case HEALTH -> 2000;
+            case TURN_RATE -> 360;
+            case ARMOUR -> 100;
+            case SHIELD -> 1000;
         };
     }
 

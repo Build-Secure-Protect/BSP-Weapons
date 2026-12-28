@@ -1,0 +1,12 @@
+{
+  "kind": "ARMOUR",
+  "modifiers": {
+    "ARMOUR": {
+      "flat": 25
+    }
+  },
+  "cost": 4,
+  "turret": {
+    "weight": 12
+  }
+}

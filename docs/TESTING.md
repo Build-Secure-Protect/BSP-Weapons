@@ -1813,3 +1813,16 @@ Headless: 444 required GameTests in all. In the `totem_damage` batch each of the
 To try in a client:
 - [ ] Shoot a Test Dummy, then hold a Shatter Totem with the Damage power in the offhand and shoot again: the numbers are 5% higher for each level.
 - [ ] As a raider with Mining Speed on the totem in the offhand, fire a Mag Driver at stone beside an enemy totem with Fortify X: it takes five hits. Under Siege it takes one.
+
+## 2026-12-28: the turret's parts (WP-18b, unreleased)
+
+Headless: 459 required GameTests in all, fifteen of them in the `turret_parts` batch. Each part has its kind, cost, weight and uses; a plain build's figures are the listed ones for both chassis and all six barrels; each other part changes what it should and nothing else; the Core, the metal and the roll raise what they should, and a roll never makes a part's cost worse; damage stops at three times the plain build's and reach at 48 blocks; in every metal, tier and roll a Siege Bore's shot is stronger than two barrels' together and does less over time; a build is refused, with the reason, for each rule it breaks; no turret part or Engram goes into the Weapon Assembler and no gun part into a turret; a build's tag gives the build back and a forged one is refused; the Fabricator makes every part, the Engram and the rounds; the packet carries it all; bad data files are refused; the tooltips tell the weight. All eighteen items have a model of their own, with every texture there, no two alike and none above 900 faces; a part shows its metal on less than a fifth of its faces, the round and the Engram show none, and the autocannon barrels have no cell that glows; a glow keeps its metal's hue and is bright whatever the metal's shade.
+
+The models are written by `tools/gen_part_models.py`, voxel for voxel the shapes of `tools/preview/turret_icons_concepts.html` (Machine Pieces, the Belt, the Turret Glyph), the two chassis with their left side made the same as their right. Nothing places, builds or fires a turret yet.
+
+To try in a client:
+- [ ] In the Weapon Fabricator choose a turret part, put in the ingots its row asks for and make it: its tooltip tells its changes and, in gold, what it weighs or carries.
+- [ ] Put gunpowder in the second slot and make Turret Rounds: sixteen come out.
+- [ ] In JEI look up Turret Rounds, the Anti-Personnel Turret Engram and a turret part: each has its Fabricator page.
+- [ ] Put all sixteen parts in a chest, some of iron and some of copper: each is told apart at a glance, its inlay and its glowing cells are of its metal, and its cells and a barrel shield's tiles stay bright in the dark.
+- [ ] Hold a chassis, a barrel and a barrel shield in each hand, drop them and put them in a frame: none hides the crosshair or stands out of the frame.

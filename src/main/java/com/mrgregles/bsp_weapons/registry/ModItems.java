@@ -44,7 +44,12 @@ public final class ModItems {
             {"standard_grip", "GRIP"}, {"light_grip", "GRIP"}, {"heavy_grip", "GRIP"},
             {"iron_sight", "OPTIC"}, {"scope", "OPTIC"}, {"holo_sight", "OPTIC"}, {"long_scope", "OPTIC"},
             {"compact_stock", "STOCK"}, {"skeleton_stock", "STOCK"}, {"braced_stock", "STOCK"},
-            {"standard_warhead", "WARHEAD"}, {"breacher_warhead", "WARHEAD"}, {"frag_warhead", "WARHEAD"}
+            {"standard_warhead", "WARHEAD"}, {"breacher_warhead", "WARHEAD"}, {"frag_warhead", "WARHEAD"},
+            {"heavy_turret_chassis", "CHASSIS"}, {"light_turret_chassis", "CHASSIS"},
+            {"turret_laser_barrel", "TURRET_BARREL"}, {"turret_focused_laser_barrel", "TURRET_BARREL"}, {"turret_scatter_laser_barrel", "TURRET_BARREL"},
+            {"turret_autocannon_barrel", "TURRET_BARREL"}, {"turret_focused_autocannon_barrel", "TURRET_BARREL"}, {"turret_scatter_autocannon_barrel", "TURRET_BARREL"},
+            {"turret_siege_bore", "BORE"}, {"turret_feed", "FEED"}, {"turret_drive", "DRIVE"}, {"turret_sensor", "SENSOR"},
+            {"light_turret_armour", "ARMOUR"}, {"heavy_turret_armour", "ARMOUR"}, {"turret_full_shield", "SHIELD"}, {"turret_barrel_shield", "SHIELD"}
     };
     public static final List<RegistryObject<PartItem>> PARTS;
     public static final RegistryObject<CoreItem> WEAPON_CORE = ITEMS.register("weapon_core", () -> new CoreItem(new Item.Properties().stacksTo(16)));
@@ -85,6 +90,16 @@ public final class ModItems {
             lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".blast_rocket").withStyle(net.minecraft.ChatFormatting.GRAY));
         }
     });
+    /** The round an autocannon turret fires (D710, D736): sixteen to a job at the Weapon Fabricator. */
+    public static final RegistryObject<Item> TURRET_ROUND = ITEMS.register("turret_round", () -> new Item(new Item.Properties()) {
+        @Override
+        public void appendHoverText(net.minecraft.world.item.ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+            lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".turret_round").withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    });
+    /** Names the Anti-Personnel turret (D728): written at the Weapon Fabricator, never used up. */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.item.TurretEngramItem> ANTI_PERSONNEL_TURRET_ENGRAM = ITEMS.register("anti_personnel_turret_engram",
+            () -> new com.mrgregles.bsp_weapons.item.TurretEngramItem(new ResourceLocation(BspWeapons.MODID, "anti_personnel_turret"), new Item.Properties().stacksTo(1)));
     /** What a Blast Rocket is made of (D551, D555, D556): a casing from the crafting table, filled with Blast Powder at the Weapon Fabricator. */
     public static final RegistryObject<Item> ROCKET_CASING = ITEMS.register("rocket_casing", () -> new Item(new Item.Properties()) {
         @Override
@@ -181,9 +196,11 @@ public final class ModItems {
                     for (RegistryObject<EngramItem> e : ENGRAMS) output.accept(e.get());
                     output.accept(ARC_GRENADE_ENGRAM.get());
                     output.accept(PLASMA_GRENADE_ENGRAM.get());
+                    output.accept(ANTI_PERSONNEL_TURRET_ENGRAM.get());
                     for (RegistryObject<CatalystItem> c : CATALYST_ITEMS) output.accept(c.get());
                     output.accept(ENERGY_ROUND.get());
                     output.accept(HEAVY_SLUG.get());
+                    output.accept(TURRET_ROUND.get());
                     output.accept(ROCKET_CASING.get());
                     output.accept(BLAST_POWDER.get());
                     output.accept(BLAST_ROCKET.get());

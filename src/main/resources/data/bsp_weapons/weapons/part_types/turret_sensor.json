@@ -1,0 +1,15 @@
+{
+  "kind": "SENSOR",
+  "modifiers": {
+    "RANGE": {
+      "flat": 8
+    },
+    "SPREAD": {
+      "percent": -40
+    }
+  },
+  "cost": 2,
+  "turret": {
+    "weight": 6
+  }
+}

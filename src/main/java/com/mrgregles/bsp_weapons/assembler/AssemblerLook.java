@@ -96,6 +96,7 @@ public final class AssemblerLook {
                 case GRIP -> new Vec3(1.5, -4, -25);
                 case OPTIC, WARHEAD -> new Vec3(-3, 6.5, -9);
                 case STOCK -> new Vec3(1.5, 1.5, -33.5);
+                default -> Vec3.ZERO; // a turret's part is on no weapon
             };
         }
         if (DRIVER.equals(pattern)) {
@@ -108,6 +109,7 @@ public final class AssemblerLook {
                 case GRIP -> new Vec3(-3.5, -1.5, 5.5);
                 case OPTIC, WARHEAD -> new Vec3(8, 18.5, 8.5);
                 case STOCK -> new Vec3(-3.5, 4.5, -42.5);
+                default -> Vec3.ZERO; // a turret's part is on no weapon
             };
         }
         if (ARC.equals(pattern)) {
@@ -120,6 +122,7 @@ public final class AssemblerLook {
                 case GRIP -> new Vec3(0, -5.5, -25.5);
                 case OPTIC, WARHEAD -> new Vec3(0, 7, -7);
                 case STOCK -> new Vec3(0, 0, -33.5);
+                default -> Vec3.ZERO; // a turret's part is on no weapon
             };
         }
         if (LAUNCHER.equals(pattern)) {
@@ -133,6 +136,7 @@ public final class AssemblerLook {
                 case GRIP -> new Vec3(4, -15, -17);
                 case OPTIC, WARHEAD -> new Vec3(4, 2, 56.5);
                 case STOCK -> new Vec3(4, -14.5, -68);
+                default -> Vec3.ZERO; // a turret's part is on no weapon
             };
         }
         if (!RIFLE.equals(pattern)) return place(kind);
@@ -143,6 +147,7 @@ public final class AssemblerLook {
             case GRIP -> new Vec3(0, -5, -15);
             case OPTIC, WARHEAD -> new Vec3(0, 8, -12);
             case STOCK -> new Vec3(0, 0.5, -24.5);
+            default -> Vec3.ZERO; // a turret's part is on no weapon
         };
     }
 
@@ -155,6 +160,7 @@ public final class AssemblerLook {
             case GRIP -> new Vec3(0, -6, -16);
             case OPTIC, WARHEAD -> new Vec3(0, 7, -12);
             case STOCK -> new Vec3(0, 1, -16); // the pistol has none; a weapon that has one has its own places
+            default -> Vec3.ZERO; // a turret's part is on no weapon
         };
     }
 

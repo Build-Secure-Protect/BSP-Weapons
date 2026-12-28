@@ -13,7 +13,8 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parent.parent / "src/main/resources/data/bsp_weapons/weapons"
 
 KINDS = ["BARREL", "CELL", "GRIP", "OPTIC"]
-METAL_KINDS = KINDS + ["STOCK", "WARHEAD"]  # D194: a stock is made of any metal a grip is, never a gem; D529: so is a warhead
+TURRET_KINDS = ["CHASSIS", "TURRET_BARREL", "BORE", "FEED", "DRIVE", "SENSOR", "ARMOUR", "SHIELD"]  # D728: any metal the guns take, never a gem
+METAL_KINDS = KINDS + ["STOCK", "WARHEAD"] + TURRET_KINDS  # D194: a stock is made of any metal a grip is, never a gem; D529: so is a warhead
 GEM_KINDS = ["OPTIC"]  # D35: gems for optics (and cores and chips, which are not material parts)
 
 
@@ -39,6 +40,8 @@ BAND_DURABILITY = {1: 0, 2: 60, 3: 140, 4: 260, 5: 420}
 BAND_HEAT = {1: 0, 2: 6, 3: 12, 4: 20, 5: 30}
 BAND_STOCK_SPREAD = {1: 0, 2: 3, 3: 6, 4: 9, 5: 12}  # D194: a stock's material steadies the weapon a little more with each band
 
+FEED_RATE, DRIVE_TURN, SENSOR_RANGE = 40, 50, 8  # D736: what a turret's Feed, Drive and Sensor give in the plainest metal: per cent, per cent, blocks
+
 
 def band(n):
     p = BAND_PCT[n]
@@ -51,6 +54,16 @@ def band(n):
             "OPTIC": merge(pct(zoom=p * 0.5), pct(spread=-p * 0.4)),
             "STOCK": pct(spread=-BAND_STOCK_SPREAD[n]),
             "WARHEAD": pct(block_damage=p),  # a warhead of better metal breaks harder blocks sooner
+            # D727 to D736: a turret's parts take only these. A Feed, Drive or Sensor gives its own gain that much over again; a
+            # Siege Bore's metal steadies the shot and never adds damage, so two barrels of any metal stay ahead of it over time
+            "CHASSIS": pct(health=p),
+            "ARMOUR": pct(health=p),
+            "SHIELD": pct(shield=p),
+            "TURRET_BARREL": pct(damage=p, range=p),
+            "BORE": pct(spread=-p * 0.6),
+            "FEED": pct(fire_rate=FEED_RATE * p / 100),
+            "DRIVE": pct(turn_rate=DRIVE_TURN * p / 100),
+            "SENSOR": flat(range=round(SENSOR_RANGE * p / 100, 2)),
             "ANY": merge(flat(durability=BAND_DURABILITY[n]), flat(heat_cap=BAND_HEAT[n])),
         },
     }
@@ -228,10 +241,37 @@ PART_TYPES = {
     "breacher_warhead": {"kind": "WARHEAD", "modifiers": pct(block_damage=50, damage=-15), "classes": LAUNCHER_ONLY},
     "frag_warhead": {"kind": "WARHEAD", "modifiers": pct(damage=30, block_damage=-50), "classes": LAUNCHER_ONLY},
 }
+# ---- a turret's parts (D711, D718, D719, D724, D725, D727 to D736). "turret" holds what each weighs, a chassis carries, a barrel spends
+# a shot (energy in FE, Turret Rounds), how many times over a Siege Bore spends it, the degrees a shield covers and the chassis a part is for
+TURRET_BARRELS = {  # damage, shots a second, armour piercing, blocks; what a shot spends
+    "laser": (dict(damage=2, fire_rate=3, piercing=20, range=32), {"energy": 250}, "energy"),
+    "autocannon": (dict(damage=3.5, fire_rate=1.6, piercing=40, range=28), {"rounds": 1}, "rounds"),
+}
+TURRET_SORTS = {"": {}, "focused_": pct(range=20, spread=-40, damage=-10), "scatter_": pct(damage=20, spread=200, range=-40)}  # D733
+PART_TYPES.update({
+    "heavy_turret_chassis": {"kind": "CHASSIS", "modifiers": flat(health=200, turn_rate=80), "cost": 8, "turret": {"carries": 80}},
+    "light_turret_chassis": {"kind": "CHASSIS", "modifiers": merge(flat(health=120, turn_rate=180), pct(damage=25)), "cost": 5, "turret": {"carries": 55}},
+    **{f"turret_{sort}{gun}_barrel": {"kind": "TURRET_BARREL", "modifiers": merge(flat(**base), change), "ammo": ammo, "cost": 4, "turret": {"weight": 15, **spends}}
+       for gun, (base, spends, ammo) in TURRET_BARRELS.items() for sort, change in TURRET_SORTS.items()},
+    "turret_siege_bore": {"kind": "BORE", "modifiers": pct(damage=150, fire_rate=-45), "cost": 5, "turret": {"weight": 15, "uses": 2}},
+    "turret_feed": {"kind": "FEED", "modifiers": pct(fire_rate=FEED_RATE), "cost": 3, "turret": {"weight": 10}},
+    "turret_drive": {"kind": "DRIVE", "modifiers": pct(turn_rate=DRIVE_TURN), "cost": 3, "turret": {"weight": 8, "full_circle": True}},  # D732
+    "turret_sensor": {"kind": "SENSOR", "modifiers": merge(flat(range=SENSOR_RANGE), pct(spread=-40)), "cost": 2, "turret": {"weight": 6}},
+    "light_turret_armour": {"kind": "ARMOUR", "modifiers": flat(armour=25), "cost": 4, "turret": {"weight": 12}},
+    "heavy_turret_armour": {"kind": "ARMOUR", "modifiers": flat(armour=45), "cost": 8, "turret": {"weight": 30, "chassis": ["bsp_weapons:heavy_turret_chassis"]}},  # D719
+    "turret_full_shield": {"kind": "SHIELD", "modifiers": flat(shield=80), "cost": 4, "turret": {"weight": 20, "arc": 360}},  # D725
+    "turret_barrel_shield": {"kind": "SHIELD", "modifiers": flat(shield=160), "cost": 4, "turret": {"weight": 16, "arc": 90}},
+})
+# the turrets themselves: the figures every build starts from, the most barrels (D712), how many times over its Core, metals and rolls
+# may raise a shot's damage, the furthest it reaches, and what a Core of each tier multiplies its health and shield by (D727)
+TURRETS = {
+    "anti_personnel_turret": {"base": {"SPREAD": 1.5}, "barrels": 2, "damage_cap": 3, "range_cap": 48, "toughness": [1, 1.5, 2.25, 3.4, 5]},
+}
+TURRET_SIGNATURES = {"anti_personnel_turret": {"tag": "forge:ingots/magnatite", "count": 6}}  # D736: the rifle's price
 # D100: the ingots or gems of the chosen material one part costs at the Weapon Fabricator
 PART_COST = {"BARREL": 3, "CELL": 2, "GRIP": 2, "OPTIC": 1, "STOCK": 2, "WARHEAD": 2}
 for _t in PART_TYPES.values():
-    _t.setdefault("cost", PART_COST[_t["kind"]])
+    _t.setdefault("cost", PART_COST.get(_t["kind"], 1))
 
 # ---- patterns (D5, D17): the first class; the others come with their tasks ------------------------------------------------
 PATTERNS = {
@@ -437,6 +477,9 @@ def recipes():
     out.append(("heavy_slug", fabricating("round", need("forge:ingots/iron", 1), {"item": "bsp_weapons:heavy_slug", "count": 4}, need("forge:ingots/tetrium", 1))))  # D227
     # D557: two Blast Rockets from two Rocket Casings in MATERIAL filled with two Blast Powder in the second slot
     out.append(("blast_rocket", fabricating("round", need("bsp_weapons:rocket_casing", 2), {"item": "bsp_weapons:blast_rocket", "count": 2}, need("bsp_weapons:blast_powder", 2))))
+    for name, signature in TURRET_SIGNATURES.items():  # D728: a turret's Engram, written as a weapon's
+        out.append((f"{name}_engram", fabricating("engram", signature, {"item": f"bsp_weapons:{name}_engram"}, need("bsp_weapons:blank_engram", 1))))
+    out.append(("turret_round", fabricating("round", need("forge:ingots/iron", 1), {"item": "bsp_weapons:turret_round", "count": 16}, need("minecraft:gunpowder", 1))))  # D710, D736
     out.append(("energy_round", fabricating("round", need("forge:ingots/iron", 1), {"item": "bsp_weapons:energy_round", "count": 8}, need("forge:dusts/redstone", 1))))  # D104, D117
     # D460, D477: four Arc Grenades from four Charged Magnatite and four redstone, with the grenade's Engram in the catalyst slot, kept
     out.append(("arc_grenade", {**fabricating("grenade", need("forge:ingots/charged_magnatite", 4), {"item": "bsp_weapons:arc_grenade", "count": 4}, need("forge:dusts/redstone", 4)), "engram": "bsp_weapons:arc_grenade_engram"}))
@@ -616,12 +659,12 @@ def main():
                      ("emp_emptied", ("powersuits:powerarmor_head", "powersuits:powerarmor_torso", "powersuits:powerarmor_legs", "powersuits:powerarmor_feet", "powersuits:powerfist"))):
         (item_tags / f"{tag}.json").write_text(json.dumps({"replace": False, "values": [{"id": i, "required": False} for i in ids]}, indent=2) + "\n")
     # D557: what the Weapon Fabricator's MATERIAL slot takes besides ingots and gems (the Rocket Casing), and its second slot
-    # besides dusts, ingots, gems and Blank Engrams (Blast Powder). The second slot asks for forge:ingots, which
+    # besides dusts, ingots, gems and Blank Engrams (Blast Powder, and the gunpowder of a Turret Round). The second slot asks for forge:ingots, which
     # does not hold BSP-Core's metals (they have only their own forge:ingots/ tags), so those are named for it here and every other
     # machine's tag stays as it was. MATERIAL takes any weapon material by the material's own tag
     metals = [{"id": f"#forge:ingots/{name}", "required": False} for name in ("tetrium", "magnatite", "charged_magnatite", "illyrium")]
     (item_tags / "fabricator_materials.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:rocket_casing"]}, indent=2) + "\n")
-    (item_tags / "fabricator_extras.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:blast_powder"] + metals}, indent=2) + "\n")
+    (item_tags / "fabricator_extras.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:blast_powder", "minecraft:gunpowder"] + metals}, indent=2) + "\n")
     # D413, D416: Curios gives players no slot by itself, so this mod's data gives them one charm slot, and the Grounding Charm
     # goes in it by Curios' own tag. Without Curios the game reads neither file
     curios = OUT.parent / "curios" / "entities"
@@ -650,6 +693,7 @@ def main():
     write("patterns", list(PATTERNS.items()))
     write("augments", list(AUGMENTS.items()))
     write("catalysts", list(CATALYSTS.items()))
+    write("turrets", list(TURRETS.items()))
     write("recipes", recipes(), root=OUT.parent)
     unlocks()
 

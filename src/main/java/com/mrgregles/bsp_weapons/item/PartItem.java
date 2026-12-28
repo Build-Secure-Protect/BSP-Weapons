@@ -33,6 +33,7 @@ public class PartItem extends Item {
     /** A part's wear is the share of a weapon's working life used up, in ten-thousandths: 0 whole, this much worn out (D622). */
     public static final int WEAR_SCALE = 10000;
     public static final int UNKNOWN_COLOUR = 0x9AA3B5;
+    private static final float GREY = 0.12f, GLOW_SATURATION = 0.75f, GLOW_LIGHTNESS = 0.72f;
     private final PartKind kind;
     private final ResourceLocation typeId;
 
@@ -111,6 +112,25 @@ public class PartItem extends Item {
         return m == null ? UNKNOWN_COLOUR : m.colour();
     }
 
+    /** The glow of a turret part's cells: the material's hue, bright whatever its own shade, and a pale grey for a grey metal. */
+    public static int glowOf(ItemStack stack) {
+        return glow(colourOf(stack));
+    }
+
+    static int glow(int rgb) {
+        float r = (rgb >> 16 & 255) / 255f, g = (rgb >> 8 & 255) / 255f, b = (rgb & 255) / 255f;
+        float max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b)), range = max - min, sum = max + min;
+        float saturation = range == 0 ? 0 : sum > 1 ? range / (2 - sum) : range / sum;
+        if (saturation >= GREY) saturation = Math.max(GLOW_SATURATION, saturation);
+        // each channel keeps its place between the least and the greatest, which are set for the glow's lightness
+        float reach = saturation * (1 - GLOW_LIGHTNESS), low = GLOW_LIGHTNESS - reach, high = GLOW_LIGHTNESS + reach;
+        return channel(r, min, range, low, high) << 16 | channel(g, min, range, low, high) << 8 | channel(b, min, range, low, high);
+    }
+
+    private static int channel(float c, float min, float range, float low, float high) {
+        return Math.round((range == 0 ? low : low + (c - min) / range * (high - low)) * 255);
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
         PartSpec spec = specOf(stack);
@@ -153,7 +173,22 @@ public class PartItem extends Item {
                     .forEach(p -> lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ((material.band() - 1) * p.stockRounds() == 1 ? ".stock_round" : ".stock_rounds"), Component.translatable("item." + p.id().getNamespace() + "." + p.id().getPath()),
                             signed((material.band() - 1) * p.stockRounds(), false).substring(1)).withStyle(ChatFormatting.GRAY)));
         }
+        if (type != null && type.turret() != null) turretLines(type, lines);
         wearLines(stack, lines);
+    }
+
+    /** What a turret's part has besides its changes (D711): the weight it takes or carries, what a shot spends, what it covers and what it fits. */
+    private static void turretLines(com.mrgregles.bsp_weapons.parts.PartType type, List<Component> lines) {
+        com.mrgregles.bsp_weapons.turret.TurretTraits t = type.turret();
+        String at = "tooltip." + BspWeapons.MODID;
+        if (t.energy() > 0) lines.add(Component.translatable(at + ".turret_energy", t.energy()).withStyle(ChatFormatting.GRAY));
+        if (t.rounds() > 0) lines.add(Component.translatable(at + ".turret_rounds", t.rounds()).withStyle(ChatFormatting.GRAY));
+        if (t.uses() > 1) lines.add(Component.translatable(at + ".turret_uses", t.uses()).withStyle(ChatFormatting.GRAY));
+        if (type.kind() == PartKind.BORE) lines.add(Component.translatable(at + ".turret_bore").withStyle(ChatFormatting.GRAY));
+        if (t.fullCircle()) lines.add(Component.translatable(at + ".turret_full_circle").withStyle(ChatFormatting.GRAY));
+        if (t.arc() > 0) lines.add((t.arc() >= com.mrgregles.bsp_weapons.turret.TurretTraits.FULL_ARC ? Component.translatable(at + ".turret_all_round") : Component.translatable(at + ".turret_front", t.arc())).withStyle(ChatFormatting.GRAY));
+        t.chassis().stream().sorted().forEach(c -> lines.add(Component.translatable(at + ".turret_only", Component.translatable("item." + c.getNamespace() + "." + c.getPath())).withStyle(ChatFormatting.GRAY)));
+        lines.add((t.carries() > 0 ? Component.translatable(at + ".turret_carries", t.carries()) : Component.translatable(at + ".turret_weight", t.weight())).withStyle(ChatFormatting.GOLD));
     }
 
     /** A part out of a weapon taken apart: how worn it is, and that a weapon built with it is as worn and starts with no charge (D622, D637). */

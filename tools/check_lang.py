@@ -33,7 +33,7 @@ def main():
         needed.add(f"material.{MOD}.{p.stem}")
     for p in (DATA / "part_types").glob("*.json"):
         needed.add(f"item.{MOD}.{p.stem}")
-    for stat in ("damage", "piercing", "range", "fire_rate", "charge_time", "capacity", "recharge", "spread", "zoom", "heat_cap", "block_damage", "ricochets", "durability", "disruption", "drain", "burst", "shot_speed", "blast_radius"):
+    for stat in ("damage", "piercing", "range", "fire_rate", "charge_time", "capacity", "recharge", "spread", "zoom", "heat_cap", "block_damage", "ricochets", "durability", "disruption", "drain", "burst", "shot_speed", "blast_radius", "health", "turn_rate", "armour", "shield"):
         needed.add(f"stat.{MOD}.{stat}")
     for rarity in ("normal", "rare", "epic", "s"):
         needed.add(f"rarity.{MOD}.{rarity}")
@@ -58,6 +58,11 @@ def main():
     needed.add(f"item.{MOD}.blast_rocket")
     needed.add(f"item.{MOD}.rocket_casing")
     needed.add(f"item.{MOD}.blast_powder")
+    needed.add(f"item.{MOD}.turret_round")
+    for p in (DATA / "turrets").glob("*.json"):
+        needed.add(f"item.{MOD}.{p.stem}_engram")
+    # a turret part's lines are built as at + ".turret_x" in item/PartItem
+    needed |= {f"tooltip.{MOD}.{k}" for k in re.findall(r'translatable\(at \+ "\.([a-z_]+)"', every)}
     for shot in ("heavy_slug", "laser_bolt", "plasma_grenade", "plasma_pool"):
         needed.add(f"entity.{MOD}.{shot}")  # a kill whose shooter has gone names the shot
     for key in (f"item.{MOD}.test_dummy", f"entity.{MOD}.test_dummy", f"message.{MOD}.dummy_limit", f"source.{MOD}.inFire", f"source.{MOD}.magic",
@@ -77,7 +82,7 @@ def main():
         needed.add(f"hud.{MOD}.{key}")
     # the fabricator's refusals are built as "fabricate." + MODID + "." + key from cannot("key"); part kinds as part_kind.<id>
     needed |= {f"fabricate.{MOD}.{k}" for k in re.findall(r'\bcannot\("([a-z_]+)"', every)}
-    for kind in ("core", "barrel", "cell", "grip", "optic", "stock", "warhead"):
+    for kind in ("core", "barrel", "cell", "grip", "optic", "stock", "warhead", "chassis", "turret_barrel", "bore", "feed", "drive", "sensor", "armour", "shield"):
         needed.add(f"part_kind.{MOD}.{kind}")
     needed.add(f"item.{MOD}.blank_engram")
     needed |= {f"item.{MOD}.blank_job_card", f"item.{MOD}.job_card"}  # the punch card's item names (D654)

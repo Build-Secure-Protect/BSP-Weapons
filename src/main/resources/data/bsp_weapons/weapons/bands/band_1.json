@@ -43,6 +43,49 @@
         "percent": 0
       }
     },
+    "CHASSIS": {
+      "HEALTH": {
+        "percent": 0
+      }
+    },
+    "ARMOUR": {
+      "HEALTH": {
+        "percent": 0
+      }
+    },
+    "SHIELD": {
+      "SHIELD": {
+        "percent": 0
+      }
+    },
+    "TURRET_BARREL": {
+      "DAMAGE": {
+        "percent": 0
+      },
+      "RANGE": {
+        "percent": 0
+      }
+    },
+    "BORE": {
+      "SPREAD": {
+        "percent": 0.0
+      }
+    },
+    "FEED": {
+      "FIRE_RATE": {
+        "percent": 0.0
+      }
+    },
+    "DRIVE": {
+      "TURN_RATE": {
+        "percent": 0.0
+      }
+    },
+    "SENSOR": {
+      "RANGE": {
+        "flat": 0.0
+      }
+    },
     "ANY": {
       "DURABILITY": {
         "flat": 0

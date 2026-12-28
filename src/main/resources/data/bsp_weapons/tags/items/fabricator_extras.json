@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "bsp_weapons:blast_powder",
+    "minecraft:gunpowder",
     {
       "id": "#forge:ingots/tetrium",
       "required": false

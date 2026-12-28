@@ -46,8 +46,9 @@ public final class Assembly {
     private Assembly() {
     }
 
-    /** The slot a part of this kind goes in; the Core has its own slot, and a warhead the optic's. */
+    /** The slot a part of this kind goes in; the Core has its own slot, and a warhead the optic's. A turret's part goes in none, -1. */
     public static int slotFor(PartKind kind) {
+        if (kind.turret()) return -1;
         return switch (kind) {
             case CORE -> CORE;
             case STOCK -> STOCK;
