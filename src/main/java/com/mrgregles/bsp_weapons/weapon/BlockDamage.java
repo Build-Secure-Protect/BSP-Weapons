@@ -91,15 +91,16 @@ public final class BlockDamage {
 
     /**
      * The share of a shot's block damage that counts here for this player: what is left of their mining speed at this
-     * block once every mod has had its say, never more than the whole. BSP-Core's Fortify slows the mining of blocks near
-     * a fortified totem for everyone but the totem's own side, and lifts that for a raider under Siege; asked this way,
-     * a shot follows the same rule with the same exceptions. Whatever speeds that player's mining through the same event
-     * (BSP-Core's Mining Speed power) is multiplied in before the cap, as it is for a pick (D278). Nothing if a mod forbids the mining outright.
+     * block once every mod has had its say, never more than the whole and never more than BSP-Core's Fortify leaves them
+     * there. Fortify slows the mining of blocks near a fortified totem for everyone but the totem's own side, and lifts
+     * that for a raider under Siege; a shot follows the same rule with the same exceptions. The event alone would let
+     * whatever speeds that player's mining (BSP-Core's Mining Speed power) make up for Fortify, as it does for a pick, so
+     * Fortify is asked for by itself too and the lower of the two counts (D698). Nothing if a mod forbids the mining outright.
      */
     public static double miningShare(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player) {
         if (!WeaponsConfig.BLOCK_DAMAGE_MINING_RULES.get()) return 1;
         float speed = net.minecraftforge.event.ForgeEventFactory.getBreakSpeed(player, state, 1f, pos);
-        return Float.isNaN(speed) || speed <= 0 ? 0 : Math.min(1, speed);
+        return Float.isNaN(speed) || speed <= 0 ? 0 : Math.min(BspCore.fortifyShare(level, pos, player), Math.min(1, speed));
     }
 
     /** The damage the block here has taken that still counts. */

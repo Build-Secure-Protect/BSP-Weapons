@@ -34,9 +34,10 @@ import java.util.function.Consumer;
 
 /**
  * A base's powers against weapons (D267, D268). BSP-Core's Fortify slows the mining of blocks near a fortified totem
- * for everyone but the totem's side, and its Ward lays Weakness on intruders. A weapon reads neither from BSP-Core: a
- * shot's block damage follows whatever is done to the shooter's mining speed at that block, and a shot's Damage follows
- * the shooter's Weakness. These tests stand in for the totem with a listener of their own and an effect of their own.
+ * for everyone but the totem's side, and its Ward lays Weakness on intruders. A shot's
+ * block damage follows whatever is done to the shooter's mining speed at that block, and a shot's Damage follows the
+ * shooter's Weakness. These tests stand in for the totem with a listener of their own and an effect of their own; what
+ * BSP-Core itself is asked (Fortify's own share, the Damage power) is tested with a real totem in {@link TotemPowerGameTests}.
  */
 @GameTestHolder(BspWeapons.MODID)
 @PrefixGameTestTemplate(false)

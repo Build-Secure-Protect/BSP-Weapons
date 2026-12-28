@@ -1805,3 +1805,11 @@ To try in a client, with BSP-Region Guard:
 ## 2026-12-28: BSP-Core's metals by its own tags (unreleased)
 
 Headless: 441 required GameTests in all. BSP-Core 1.36.0 tags its Tetrium, Magnatite, Charged Magnatite and Illyrium ingots as `forge:ingots/` itself, so this mod's own four tag files are gone. The `fabricator` batch checks that each tag holds its ingot and that the ingot is the weapon material of that name. Nothing changes for a player, so there is nothing to try in a client.
+
+## 2026-12-28: the Damage power and Fortify's own share (unreleased)
+
+Headless: 444 required GameTests in all. In the `totem_damage` batch each of the six weapons fires with Damage I, III and X on a totem in the offhand and its shot carries 5% more a level; half a charge and Weakness take their share of that; a Mag Driver at its most Damage, 48, does 72; a totem in the pack, another power and a Wave Emitter that is off give nothing, and a running one gives its cell's levels. In `totem_damage_grenades` an Arc Grenade and a Plasma Grenade hurt a husk the same with Damage X carried and without. In `totem_fortify` a raider with Mining Speed X keeps 0.8, 0.5, 0.45 and 0.2 of a shot at Fortify I, IV, V and X, the owner all of it; at Fortify X stone takes five hits of 14; a mod that slows or forbids the mining is still heard; and a Siege lifts it while it runs. Each fails with its rule taken out.
+
+To try in a client:
+- [ ] Shoot a Test Dummy, then hold a Shatter Totem with the Damage power in the offhand and shoot again: the numbers are 5% higher for each level.
+- [ ] As a raider with Mining Speed on the totem in the offhand, fire a Mag Driver at stone beside an enemy totem with Fortify X: it takes five hits. Under Siege it takes one.

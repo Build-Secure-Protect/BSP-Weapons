@@ -1,6 +1,9 @@
 package com.mrgregles.bsp_weapons.compat;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -10,13 +13,13 @@ import java.util.function.Supplier;
 
 /**
  * BSP-Core, which this mod requires: what its api says is a Shatter Totem, and the Wave Plasma in its Power Cells and
- * Plasma Batteries with the powers stamped there (WP-R7, WP-R10). Every call to the api stays in the nested classes; if a BSP-Core without that call is ever
+ * Plasma Batteries with the powers stamped there (WP-R7, WP-R10), and what a player's Damage power and a base's Fortify do (WP-R2, WP-R5). Every call to the api stays in the nested classes; if a BSP-Core without that call is ever
  * loaded, the totem is known by its block's name instead, so the rule that no weapon breaks a totem never depends on one
  * method, and nothing holds plasma, so no job that asks for it is offered or starts.
  */
 public final class BspCore {
     private static final ResourceLocation TOTEM = new ResourceLocation("bsp_core", "shatter_totem");
-    private static boolean broken, plasmaBroken, plasmaFailed, kitFailed;
+    private static boolean broken, plasmaBroken, plasmaFailed, kitFailed, powersFailed;
 
     private BspCore() {
     }
@@ -33,6 +36,28 @@ public final class BspCore {
             }
         }
         return TOTEM.equals(ForgeRegistries.BLOCKS.getKey(state.getBlock()));
+    }
+
+    /** The attack damage the Damage power gives this player now (WP-R2): from the totem, or the running Wave Emitter, in their offhand; 0 for none. On the server only. */
+    public static double damageBonus(Player player) {
+        return power(() -> Powers.damageBonus(player), 0);
+    }
+
+    /** The share of their speed Fortify leaves this player mining the block at {@code pos} (WP-R5): 1 where none covers it, for the totem's own side and under Siege. Where it cannot be asked, 1: the mining event still tells of it. */
+    public static double fortifyShare(ServerLevel level, BlockPos pos, Player player) {
+        return power(() -> Powers.fortifyShare(level, pos, player), 1);
+    }
+
+    /** A question about a player's or a base's powers; {@code none} when it has no answer, which is said once in the log. */
+    private static double power(Supplier<Double> ask, double none) {
+        try {
+            double said = ask.get();
+            return Double.isNaN(said) || Double.isInfinite(said) || said < 0 ? none : said;
+        } catch (LinkageError | RuntimeException e) {
+            if (!powersFailed) com.mrgregles.bsp_weapons.BspWeapons.LOGGER.error("BSP-Weapons: BSP-Core does not say what the Damage power or Fortify does; shots go without the one, and follow the other by the mining speed alone", e);
+            powersFailed = true;
+            return none;
+        }
     }
 
     /** Whether the stack is a Power Cell or a Plasma Battery, charged or not. */
@@ -141,6 +166,16 @@ public final class BspCore {
                 out.add(stack);
             }
             return out;
+        }
+    }
+
+    private static final class Powers {
+        static double damageBonus(Player player) {
+            return com.mrgregles.bsp_core.api.BspTotems.damageBonus(player);
+        }
+
+        static double fortifyShare(ServerLevel level, BlockPos pos, Player player) {
+            return com.mrgregles.bsp_core.api.BspTotems.fortifyBreakSpeedMultiplier(level, pos, player.getUUID());
         }
     }
 

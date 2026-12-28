@@ -356,6 +356,16 @@ public final class Firing {
     }
 
     /**
+     * How many times its Damage a shot does for what its shooter carries: BSP-Core's Damage power, on a totem or a running
+     * Wave Emitter in the offhand, strengthens every weapon by the same share a level (D695), a weapon at its class's most
+     * Damage too (D696). Read as the shot is fired; a grenade has none of it (D697).
+     */
+    public static double damagePower(LivingEntity shooter) {
+        double share = WeaponsConfig.DAMAGE_POWER_SHARE.get();
+        return share > 0 && shooter instanceof net.minecraft.world.entity.player.Player player ? 1 + share * com.mrgregles.bsp_weapons.compat.BspCore.damageBonus(player) : 1;
+    }
+
+    /**
      * The share of a full shot that a charge held for {@code held} ticks fires (D322, D335): 1 at the whole Charge time
      * or with no Charge time at all; for a class with an early shot, the share held once that least share is reached;
      * 0 for a charge let go too soon, which fires nothing.
@@ -435,7 +445,7 @@ public final class Firing {
         com.mrgregles.bsp_weapons.parts.Pattern fired = com.mrgregles.bsp_weapons.data.WeaponData.pattern(spec.pattern());
         boolean rocket = fired != null && fired.blast() != null; // a class whose round bursts as a blast fires a Blast Rocket (D520)
         boolean slug = fired != null && fired.kind() == com.mrgregles.bsp_weapons.parts.WeaponKind.PROJECTILE; // a projectile weapon fires a slug, any other the lance
-        double damage = sheet.get(Stat.DAMAGE) * weaknessShare(shooter) * share, range = sheet.get(Stat.RANGE) * share;
+        double damage = sheet.get(Stat.DAMAGE) * damagePower(shooter) * weaknessShare(shooter) * share, range = sheet.get(Stat.RANGE) * share;
         com.mrgregles.bsp_weapons.parts.Pattern.Pulse pulse = fired == null ? null : fired.pulse(); // a class whose shot is a ball that bursts (D377)
         LaserBoltEntity bolt = rocket ? new RocketEntity(level, shooter, damage, range, colour, sheet.get(Stat.BLAST_RADIUS))
                 : pulse != null ? new PulseEntity(level, shooter, damage, range, colour, sheet.get(Stat.BURST), (int) Math.round(sheet.get(Stat.DISRUPTION) * 20)).drain(sheet.get(Stat.DRAIN) / 100.0)
