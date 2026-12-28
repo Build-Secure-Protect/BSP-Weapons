@@ -62,6 +62,7 @@ public final class ClientSetup {
             e.registerBlockEntityRenderer(ModBlocks.RANGE_TARGET_ENTITY.get(), RangeTargetRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_ENHANCER_ENTITY.get(), WeaponEnhancerRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_ASSEMBLER_ENTITY.get(), WeaponAssemblerRenderer::new);
+            e.registerBlockEntityRenderer(ModBlocks.TURRET_ASSEMBLER_ENTITY.get(), TurretAssemblerRenderer::new);
         });
         modBus.addListener((EntityRenderersEvent.AddLayers e) -> {
             for (String skin : e.getSkins()) {
@@ -80,7 +81,7 @@ public final class ClientSetup {
             charged = full;
         });
         ScopeClient.CHARGE = () -> { var player = net.minecraft.client.Minecraft.getInstance().player; return player == null ? 0 : WeaponItem.chargeShare(player); };
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> { PlanTab.forget(); com.mrgregles.bsp_weapons.weapon.BackCarry.forget(); BlastLook.forget(); PlasmaBloom.forget(); WeaponMotion.forget(); HitShow.forget(); });
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> { PlanTab.forget(); TurretAssemblerScreen.forget(); com.mrgregles.bsp_weapons.weapon.BackCarry.forget(); BlastLook.forget(); PlasmaBloom.forget(); WeaponMotion.forget(); HitShow.forget(); });
         // the Siege Launcher's weight slows the walk (D536, D537) but does not narrow the view, as a slower walk otherwise does
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ComputeFovModifierEvent e) -> {
             var speed = e.getPlayer().getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
@@ -138,6 +139,10 @@ public final class ClientSetup {
             MenuScreens.register(ModBlocks.WEAPON_ENHANCER_MENU.get(), WeaponEnhancerScreen::new);
             MenuScreens.register(ModBlocks.WEAPON_FABRICATOR_MENU.get(), WeaponFabricatorScreen::new);
             MenuScreens.register(ModBlocks.FARADAY_WARDEN_MENU.get(), FaradayWardenScreen::new);
+            MenuScreens.register(ModBlocks.TURRET_ASSEMBLER_MENU.get(), TurretAssemblerScreen::new);
+            // a finished turret shows the chassis it stands on
+            net.minecraft.client.renderer.item.ItemProperties.register(ModItems.ANTI_PERSONNEL_TURRET.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "light"),
+                    (stack, level, entity, seed) -> com.mrgregles.bsp_weapons.turret.TurretLook.mantis(com.mrgregles.bsp_weapons.item.TurretItem.specOf(stack)) ? 1 : 0);
             // the weapon's model is picked by how many chips it carries and which stock it has: one model for each number of lit breech lamps and each stock
             for (var w : ModItems.WEAPON_ITEMS) {
                 net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "chips"), (stack, level, entity, seed) -> WeaponItem.lampCount(stack));
@@ -169,6 +174,7 @@ public final class ClientSetup {
         for (RegistryObject<PartItem> p : ModItems.PARTS) {
             event.register((stack, tint) -> tint == 0 ? PartItem.colourOf(stack) : tint == 1 ? PartItem.glowOf(stack) : 0xFFFFFF, p.get());
         }
+        event.register((stack, tint) -> tint == 0 ? com.mrgregles.bsp_weapons.item.TurretItem.colourOf(stack) : tint == 1 ? com.mrgregles.bsp_weapons.item.TurretItem.glowOf(stack) : 0xFFFFFF, ModItems.ANTI_PERSONNEL_TURRET.get());
         event.register((stack, tint) -> tint == 1 ? CoreItem.colourOf(stack) : 0xFFFFFF, ModItems.WEAPON_CORE.get());
         for (var w : ModItems.WEAPON_ITEMS) event.register(ClientSetup::weaponTint, w.get());
         for (var c : ModItems.CATALYST_ITEMS) event.register((stack, tint) -> tint == 2 ? CatalystItem.colourOf(stack) : 0xFFFFFF, c.get());

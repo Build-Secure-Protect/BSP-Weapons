@@ -46,7 +46,7 @@ def main():
         needed.add(f"item.{MOD}.{p.stem}_engram")
     for kind in ("engram", "core", "barrel", "cell", "grip", "optic", "stock", "warhead", "roll", "weapon", "part", "chip_in", "repair", "book", "material", "extra", "blank", "plasma", "out"):
         needed.add(f"slot.{MOD}.{kind}")
-    for block in ("weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "range_target", "faraday_warden"):
+    for block in ("weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "range_target", "faraday_warden", "turret_assembler", "turret_assembler_part"):
         needed.add(f"block.{MOD}.{block}")
     for key in ("laser", "laser.item", "laser.player", "slug", "slug.item", "slug.player", "rail", "rail.item", "rail.player", "emp", "emp.item", "emp.player", "emp_shock", "emp_shock.player", "blast", "blast.item", "blast.player",
                 "plasma", "plasma.item", "plasma.player", "plasma_pool", "plasma_pool.item", "plasma_pool.player", "plasma_spill", "plasma_spill.player"):
@@ -81,7 +81,18 @@ def main():
     for key in ("heat", "overheated", "reloading", "no_charge", "no_rounds", "disrupted"):
         needed.add(f"hud.{MOD}.{key}")
     # the fabricator's refusals are built as "fabricate." + MODID + "." + key from cannot("key"); part kinds as part_kind.<id>
-    needed |= {f"fabricate.{MOD}.{k}" for k in re.findall(r'\bcannot\("([a-z_]+)"', every)}
+    turret = "\n".join(p.read_text() for p in sorted((SRC / "turret").glob("*.java")))
+    others = "\n".join(p.read_text() for p in SRC.rglob("*.java") if p.parent.name != "turret")
+    needed |= {f"fabricate.{MOD}.{k}" for k in re.findall(r'(?<!TurretAssembly\.)\bcannot\("([a-z_]+)"', others)}
+    # the Turret Assembler's refusals are built the same way in turret/TurretAssembly, and its screen's words as words("tail")
+    needed |= {f"message.{MOD}.turret_assembler.{k}" for k in re.findall(r'\bcannot\("([a-z_]+)"', turret) + re.findall(r'TurretAssembly\.cannot\("([a-z_]+)"', others)}
+    screen = (SRC / "client/TurretAssemblerScreen.java").read_text()
+    # a key chosen by a condition is written in the call or the row's line: every quoted word on such a line that is a key counts
+    needed |= {f"gui.{MOD}.turret_assembler.{k}" for l in screen.splitlines() if "words(" in l for k in re.findall(r'"([a-z_]+)"', l.split(", ", 1)[1] if l.strip().startswith("row(") else l) if k not in ("item", "material")}
+    needed |= {f"gui.{MOD}.turret_assembler.row.{k}" for l in screen.splitlines() if l.strip().startswith("row(") for k in re.findall(r'"([a-z_]+)"', l.split(", ")[0])}
+    needed |= {f"gui.{MOD}.turret_assembler.slot.{k}" for k in re.findall(r'"([a-z]+)"', re.search(r"SLOT_NAMES = \{(.*?)\}", screen).group(1))}
+    needed |= {f"tooltip.{MOD}.turret.{k}" for k in re.findall(r'at \+ "([a-z_]+)"', (SRC / "item/TurretItem.java").read_text())}
+    needed |= {f"item.{MOD}.anti_personnel_turret", f"jei.{MOD}.info.turret_assembler"}
     for kind in ("core", "barrel", "cell", "grip", "optic", "stock", "warhead", "chassis", "turret_barrel", "bore", "feed", "drive", "sensor", "armour", "shield"):
         needed.add(f"part_kind.{MOD}.{kind}")
     needed.add(f"item.{MOD}.blank_engram")

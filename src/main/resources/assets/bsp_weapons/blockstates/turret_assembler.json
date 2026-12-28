@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "bsp_weapons:block/turret_assembler"
+    },
+    "facing=west": {
+      "model": "bsp_weapons:block/turret_assembler",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "bsp_weapons:block/turret_assembler",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "bsp_weapons:block/turret_assembler",
+      "y": 270
+    }
+  }
+}

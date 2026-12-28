@@ -31,7 +31,11 @@ public class MachinePartBlockEntity extends BlockEntity implements Clearable {
     private static long markedTick = Long.MIN_VALUE;
 
     public MachinePartBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlocks.MACHINE_PART_ENTITY.get(), pos, state);
+        this(ModBlocks.MACHINE_PART_ENTITY.get(), pos, state);
+    }
+
+    protected MachinePartBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
     }
 
     /** Whether the part at this spot was cleared in this very tick, for something replacing it. */

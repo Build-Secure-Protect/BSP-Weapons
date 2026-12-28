@@ -465,6 +465,8 @@ def recipes():
         ("blast_powder", {"type": "minecraft:crafting_shapeless", "category": "misc",
                           "ingredients": [{"tag": "forge:ingots/charged_magnatite"}, {"item": "minecraft:gunpowder"}, {"item": "minecraft:gunpowder"}],
                           "result": {"item": "bsp_weapons:blast_powder", "count": 2}}),
+        # D748: the Turret Assembler, a piston over a Tier II Core and an iron block between six Tetrium
+        ("turret_assembler", shaped(["TPT", "TCT", "TIT"], {"T": {"tag": "forge:ingots/tetrium"}, "P": {"item": "minecraft:piston"}, "C": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "I": {"tag": "forge:storage_blocks/iron"}}, "bsp_weapons:turret_assembler")),
         ("weapon_enhancer", shaped(["TAT", "TWT", "TRT"], {"T": {"tag": "forge:ingots/tetrium"}, "A": {"item": "minecraft:amethyst_shard"}, "W": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "R": {"tag": "forge:storage_blocks/redstone"}}, "bsp_weapons:weapon_enhancer")),
     ]
     for name, p in PATTERNS.items():  # D102: a class's Engram from a Blank Engram and its signature material
@@ -499,6 +501,7 @@ UNLOCKS = {
     "weapon_fabricator": [{"items": ["minecraft:piston"]}],
     "weapon_assembler": [{"items": ["bsp_weapons:weapon_core"]}],
     "weapon_enhancer": [{"tag": "forge:ingots/tetrium"}],
+    "turret_assembler": [{"tag": "forge:ingots/tetrium"}],
     "faraday_warden": [{"tag": "forge:ingots/illyrium"}],
     "grounding_charm": [{"items": ["minecraft:nether_star"]}],
     "damping_ring_1": [{"items": ["bsp_weapons:faraday_warden"]}],
@@ -609,6 +612,10 @@ def main():
         "type": "minecraft:block",
         "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "bsp_weapons:weapon_enhancer"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
     }, indent=2) + "\n")
+    (LOOT / "turret_assembler.json").write_text(json.dumps({
+        "type": "minecraft:block",
+        "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "bsp_weapons:turret_assembler"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
+    }, indent=2) + "\n")
     (LOOT / "weapon_fabricator.json").write_text(json.dumps({
         "type": "minecraft:block",
         "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "bsp_weapons:weapon_fabricator"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
@@ -626,8 +633,8 @@ def main():
     mineable = Path(__file__).resolve().parent.parent / "src/main/resources/data/minecraft/tags/blocks/mineable"
     mineable.mkdir(parents=True, exist_ok=True)
     (mineable / "pickaxe.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:range_target", "bsp_weapons:faraday_warden"] + [f"bsp_weapons:{b}" for b in (
-        "weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console")]}, indent=2) + "\n")
-    print("loot_tables: 5 (+1 mining tag)")
+        "weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "turret_assembler", "turret_assembler_part")]}, indent=2) + "\n")
+    print("loot_tables: 6 (+1 mining tag)")
     dt = OUT.parent / "damage_type"
     dt.mkdir(parents=True, exist_ok=True)
     for name in ("laser", "slug", "rail"):  # the lance of an energy weapon; the slug of a projectile weapon (D204); the Mag Driver's (D331)

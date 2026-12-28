@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What a mined machine gives: the three machines and their second halves ask for the right tool, and that tool is a
+ * What a mined machine gives: the four machines and their other blocks ask for the right tool, and that tool is a
  * pickaxe, any pickaxe; mined with one a machine drops itself, and by hand or with an axe it drops nothing.
  */
 @GameTestHolder(BspWeapons.MODID)
@@ -31,8 +31,9 @@ public class MachineDropGameTests {
         Map<Block, Item> machines = Map.of(
                 ModBlocks.WEAPON_ASSEMBLER.get(), ModItems.WEAPON_ASSEMBLER.get(),
                 ModBlocks.WEAPON_ENHANCER.get(), ModItems.WEAPON_ENHANCER.get(),
-                ModBlocks.WEAPON_FABRICATOR.get(), ModItems.WEAPON_FABRICATOR.get());
-        List<Block> halves = List.of(ModBlocks.WEAPON_ASSEMBLER_PART.get(), ModBlocks.WEAPON_ENHANCER_TOP.get(), ModBlocks.WEAPON_FABRICATOR_CONSOLE.get());
+                ModBlocks.WEAPON_FABRICATOR.get(), ModItems.WEAPON_FABRICATOR.get(),
+                ModBlocks.TURRET_ASSEMBLER.get(), ModItems.TURRET_ASSEMBLER.get());
+        List<Block> halves = List.of(ModBlocks.WEAPON_ASSEMBLER_PART.get(), ModBlocks.WEAPON_ENHANCER_TOP.get(), ModBlocks.WEAPON_FABRICATOR_CONSOLE.get(), ModBlocks.TURRET_ASSEMBLER_PART.get());
         ItemStack pick = new ItemStack(Items.WOODEN_PICKAXE), axe = new ItemStack(Items.IRON_AXE);
         BlockPos at = h.absolutePos(new BlockPos(4, 2, 4));
         for (Map.Entry<Block, Item> machine : machines.entrySet()) {

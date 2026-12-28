@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TPT",
+    "TCT",
+    "TIT"
+  ],
+  "key": {
+    "T": {
+      "tag": "forge:ingots/tetrium"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "C": {
+      "type": "forge:partial_nbt",
+      "item": "bsp_weapons:weapon_core",
+      "nbt": {
+        "Tier": 2
+      }
+    },
+    "I": {
+      "tag": "forge:storage_blocks/iron"
+    }
+  },
+  "result": {
+    "item": "bsp_weapons:turret_assembler",
+    "count": 1
+  }
+}

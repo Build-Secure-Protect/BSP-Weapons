@@ -17,6 +17,9 @@ import java.util.List;
  * weight than the chassis carries. Each problem is a plain sentence; an empty list means valid.
  */
 public final class TurretValidation {
+    /** What a build says that has no barrel yet, the one thing a chassis on its own is short of. */
+    public static final String NO_BARREL = "It needs a barrel.";
+
     private TurretValidation() {
     }
 
@@ -46,7 +49,7 @@ public final class TurretValidation {
         }
         List<PartSpec> barrels = spec.all(PartKind.TURRET_BARREL);
         if (chassis == null) out.add("It needs a chassis.");
-        if (barrels.isEmpty()) out.add("It needs a barrel.");
+        if (barrels.isEmpty()) out.add(NO_BARREL);
         if (barrels.size() > pattern.barrels()) out.add("It takes " + pattern.barrels() + " barrels at most, not " + barrels.size() + ".");
         if (barrels.stream().map(PartSpec::type).distinct().count() > 1) out.add("Its barrels must be of one sort.");
         if (barrels.size() > 1 && spec.part(PartKind.BORE) != null) out.add("A Siege Bore takes the second barrel's place.");

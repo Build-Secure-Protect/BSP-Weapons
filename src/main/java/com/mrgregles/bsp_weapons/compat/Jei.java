@@ -86,6 +86,8 @@ public final class Jei implements IModPlugin {
         registration.addIngredientInfo(ModItems.WEAPON_ASSEMBLER.get(), info(MACHINES[0]));
         registration.addIngredientInfo(ModItems.WEAPON_ENHANCER.get(), info(MACHINES[1]));
         registration.addIngredientInfo(ModItems.WEAPON_FABRICATOR.get(), info(MACHINES[2]));
+        registration.addIngredientInfo(java.util.List.of(new ItemStack(ModItems.TURRET_ASSEMBLER.get()), new ItemStack(ModItems.ANTI_PERSONNEL_TURRET_ENGRAM.get())),
+                mezz.jei.api.constants.VanillaTypes.ITEM_STACK, info("turret_assembler"));
         registration.addIngredientInfo(java.util.List.of(new net.minecraft.world.item.ItemStack(ModItems.BLANK_JOB_CARD.get()), new net.minecraft.world.item.ItemStack(ModItems.JOB_CARD.get())),
                 mezz.jei.api.constants.VanillaTypes.ITEM_STACK, info("job_card"));
         registration.addIngredientInfo(ModItems.TEST_DUMMY.get(), info("test_dummy"));

@@ -26,6 +26,7 @@ public final class WeaponsConfig {
     public static final ForgeConfigSpec.IntValue ENHANCER_CAPACITY, ENHANCER_MAX_RECEIVE, FIT_CHARGE, UPGRADE_CHARGE, REPAIR_CHARGE;
     public static final ForgeConfigSpec.DoubleValue REPAIR_SHARE;
     public static final ForgeConfigSpec.IntValue FABRICATOR_CAPACITY, FABRICATOR_MAX_RECEIVE, PART_CHARGE, CHIP_CHARGE, ENGRAM_CHARGE, CORE_CHARGE_PER_TIER, CATALYST_CHARGE, ROUND_CHARGE, OTHER_CHARGE, FABRICATE_TICKS;
+    public static final ForgeConfigSpec.IntValue TURRET_ASSEMBLER_CAPACITY, TURRET_ASSEMBLER_MAX_RECEIVE, TURRET_CHARGE_PER_PART, TURRET_TICKS_PER_PART;
 
     public static final ForgeConfigSpec.IntValue DUMMY_QUIET_SECONDS, DUMMIES_PER_CHUNK;
     public static final ForgeConfigSpec.BooleanValue ENGRAM_LOOT;
@@ -93,6 +94,12 @@ public final class WeaponsConfig {
         ROUND_CHARGE = b.comment("Forge Energy a batch of rounds draws.").defineInRange("roundCharge", 100, 0, 100000000);
         OTHER_CHARGE = b.comment("Forge Energy a fabricating recipe of any other kind draws.").defineInRange("otherCharge", 1000, 0, 100000000);
         FABRICATE_TICKS = b.comment("Ticks every job takes from its start to the product reaching OUT (D99: about four seconds).").defineInRange("fabricateTicks", 80, 1, 72000);
+        b.pop();
+        b.push("turretAssembler");
+        TURRET_ASSEMBLER_CAPACITY = b.comment("Forge Energy the Turret Assembler stores.").defineInRange("turretAssemblerCapacity", 20000, 1, 100000000);
+        TURRET_ASSEMBLER_MAX_RECEIVE = b.comment("Forge Energy the Turret Assembler takes a tick from a cable or charger.").defineInRange("turretAssemblerMaxReceive", 1000, 1, 100000000);
+        TURRET_CHARGE_PER_PART = b.comment("Forge Energy a build draws for each part as it starts; taking a turret apart draws none. A turret has up to eight parts, so eight times this must fit in the store.").defineInRange("turretChargePerPart", 1000, 0, 100000000);
+        TURRET_TICKS_PER_PART = b.comment("Ticks the Turret Assembler's arms work on each part of a turret, building it or taking it apart.").defineInRange("turretTicksPerPart", 32, 1, 1200);
         b.pop();
         b.push("dummy");
         DUMMY_QUIET_SECONDS = b.comment("Seconds without a hit after which a Test Dummy's burst has ended: its hearts fill, and the next hit starts a fresh count.").defineInRange("quietSeconds", 5, 1, 600);

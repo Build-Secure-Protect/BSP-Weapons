@@ -1,0 +1,11 @@
+{
+  "parent": "bsp_weapons:item/heavy_turret_chassis",
+  "overrides": [
+    {
+      "predicate": {
+        "bsp_weapons:light": 1
+      },
+      "model": "bsp_weapons:item/light_turret_chassis"
+    }
+  ]
+}

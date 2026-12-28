@@ -8,6 +8,8 @@
     "bsp_weapons:weapon_enhancer",
     "bsp_weapons:weapon_enhancer_top",
     "bsp_weapons:weapon_fabricator",
-    "bsp_weapons:weapon_fabricator_console"
+    "bsp_weapons:weapon_fabricator_console",
+    "bsp_weapons:turret_assembler",
+    "bsp_weapons:turret_assembler_part"
   ]
 }

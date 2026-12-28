@@ -97,6 +97,17 @@ public final class ModItems {
             lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".turret_round").withStyle(net.minecraft.ChatFormatting.GRAY));
         }
     });
+    /** The finished Anti-Personnel turret, made at the Turret Assembler. */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.item.TurretItem> ANTI_PERSONNEL_TURRET = ITEMS.register("anti_personnel_turret",
+            () -> new com.mrgregles.bsp_weapons.item.TurretItem(new net.minecraft.resources.ResourceLocation(BspWeapons.MODID, "anti_personnel_turret"), new Item.Properties()));
+
+    /** The item of a turret pattern, or null for one that has none. */
+    @javax.annotation.Nullable
+    public static com.mrgregles.bsp_weapons.item.TurretItem turret(net.minecraft.resources.ResourceLocation pattern) {
+        com.mrgregles.bsp_weapons.item.TurretItem item = ANTI_PERSONNEL_TURRET.get();
+        return item.pattern().equals(pattern) ? item : null;
+    }
+
     /** Names the Anti-Personnel turret (D728): written at the Weapon Fabricator, never used up. */
     public static final RegistryObject<com.mrgregles.bsp_weapons.item.TurretEngramItem> ANTI_PERSONNEL_TURRET_ENGRAM = ITEMS.register("anti_personnel_turret_engram",
             () -> new com.mrgregles.bsp_weapons.item.TurretEngramItem(new ResourceLocation(BspWeapons.MODID, "anti_personnel_turret"), new Item.Properties().stacksTo(1)));
@@ -136,6 +147,7 @@ public final class ModItems {
         }
     });
     public static final RegistryObject<BlockItem> WEAPON_FABRICATOR = ITEMS.register("weapon_fabricator", () -> new BlockItem(ModBlocks.WEAPON_FABRICATOR.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> TURRET_ASSEMBLER = ITEMS.register("turret_assembler", () -> new BlockItem(ModBlocks.TURRET_ASSEMBLER.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> RANGE_TARGET = ITEMS.register("range_target", () -> new BlockItem(ModBlocks.RANGE_TARGET.get(), new Item.Properties()) {
         @Override
         public void appendHoverText(net.minecraft.world.item.ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
@@ -186,6 +198,7 @@ public final class ModItems {
                     output.accept(WEAPON_ASSEMBLER.get());
                     output.accept(WEAPON_ENHANCER.get());
                     output.accept(WEAPON_FABRICATOR.get());
+                    output.accept(TURRET_ASSEMBLER.get());
                     output.accept(TEST_DUMMY.get());
                     output.accept(RANGE_TARGET.get());
                     output.accept(FARADAY_WARDEN.get());

@@ -74,6 +74,7 @@ TEXTURES = {  # name: (base colour, the three pixel shades as factors)
     "part_turret_pale": (0xB8914A, (1.0, 0.93, 0.86)),
     "part_turret_pipe": (0x4A4034, (1.0, 0.93, 0.86)),
     "part_turret_brass": (0x86693A, (1.0, 0.93, 0.86)),
+    "part_turret_cell": (0x9FC4D2, (1.0, 0.96, 1.0)),
     "part_turret_void": (0x050506, (1.0, 0.93, 0.86)),
     "part_turret_glyph": (0xC99B48, (1.0, 0.93, 0.86)),
 }
@@ -1788,7 +1789,7 @@ def main():
         d.mkdir(parents=True, exist_ok=True)
     # remove only what this script writes (gen_block_models.py writes the machines' item models)
     for old in list(models_dir.glob("*.json")) + list(textures_dir.glob("part_*.png")):
-        if old.name not in ("weapon_assembler.json", "weapon_enhancer.json", "weapon_fabricator.json", "range_target.json", "faraday_warden.json"):
+        if old.name not in ("weapon_assembler.json", "weapon_enhancer.json", "weapon_fabricator.json", "range_target.json", "faraday_warden.json", "turret_assembler.json", "anti_personnel_turret.json"):
             old.unlink()
     for name, (colour, shades) in TEXTURES.items():
         (textures_dir / f"{name}.png").write_bytes(texture(colour, shades))

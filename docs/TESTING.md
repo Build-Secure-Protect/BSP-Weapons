@@ -1826,3 +1826,17 @@ To try in a client:
 - [ ] In JEI look up Turret Rounds, the Anti-Personnel Turret Engram and a turret part: each has its Fabricator page.
 - [ ] Put all sixteen parts in a chest, some of iron and some of copper: each is told apart at a glance, its inlay and its glowing cells are of its metal, and its cells and a barrel shield's tiles stay bright in the dark.
 - [ ] Hold a chassis, a barrel and a barrel shield in each hand, drop them and put them in a frame: none hides the crosshair or stands out of the frame.
+
+## 2026-12-28: the Turret Assembler (WP-18d, unreleased)
+
+Headless: 474 required GameTests in all, fifteen of them in the `turret_assembler` batch. Each slot takes its own kind, one at a time, and nothing of a raid kit's, and no pipe reaches any; a build is refused, with the reason and with nothing taken, without its Engram, chassis, barrel, Core or charge, over a turret still in OUT and for each rule a turret keeps; it draws its whole charge as it starts and gives the turret, each part with its own roll, at the 32nd tick of its last part and not before, both keys and every slot but the Engram's waiting meanwhile; taking one apart needs no power and gives back exactly what went in; a forged turret is refused; an EMP holds a job and it goes on afterwards; broken at work by any of its eight blocks the machine drops itself, the Core and every part once; a job is saved, and moved by `/clone … move`; the machine stands in eight spaces facing each way, only where all are free, and a cable on any of them fills it and takes nothing out; its keys work only for a player with that machine's screen open and in reach; a clicked part goes to its slot and pushes out what it replaces; every turret there can be is drawn from shapes there are, each barrel once; the arms reach every point the job asks of them, move without a jump and carry each part once; its recipe takes a Tier II Core and no other. Each server rule fails a test with the rule taken out.
+
+The machine, its arms and the turret's shapes are written by `tools/gen_turret_models.js` from `tools/preview/turret_assembler_refined.html`. Nothing places or fires a turret yet.
+
+To try in a client:
+- [ ] Place the machine facing each way: its console faces you, and nothing of it flickers or shows through.
+- [ ] Open its screen from each side: point at parts in your pack and see each on the turret, its line to where it sits, and the figures it changes.
+- [ ] On EVERY PART plan a whole turret in a metal you do not have: the line lists what to make, and BUILD stays dark.
+- [ ] Make those parts, come back to YOUR PACK: they go into their slots by themselves.
+- [ ] BUILD, and watch the arms from every side; take it apart again.
+- [ ] Fire an Arc Disruptor at it in the middle of a build: arms and lamps stop, and go on afterwards.

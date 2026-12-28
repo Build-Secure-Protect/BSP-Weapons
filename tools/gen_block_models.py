@@ -289,7 +289,7 @@ def warden_models(models, states, item_models):
     print(f"faraday_warden: {len(full.cubes)} voxels -> {n} cubes in the body, {nw} whole; {count} models, blockstate 1, item model 1")
 
 
-def gui_transform(part, fill=15.0):
+def gui_transform(part, fill=15.0, round_y=225):
     """The item model's gui transform (D124): the machine seen as every block item is (30 degrees down, 225 degrees round),
     scaled so its projection fills `fill` of the slot's 16 px and moved so the projection's centre sits on the slot's. The game
     scales, then turns (X then Y, as its rotationXYZ does), then moves by the translation, then the slot flips y; so the
@@ -298,7 +298,7 @@ def gui_transform(part, fill=15.0):
     xs = [k[0] for k in part.cubes] + [k[0] + 1 for k in part.cubes]
     ys = [k[1] for k in part.cubes] + [k[1] + 1 for k in part.cubes]
     zs = [k[2] for k in part.cubes] + [k[2] + 1 for k in part.cubes]
-    ax, ay = math.radians(30), math.radians(225)
+    ax, ay = math.radians(30), math.radians(round_y)
 
     def turn(v):
         x, y, z = v
@@ -311,7 +311,41 @@ def gui_transform(part, fill=15.0):
     h = max(c[1] for c in corners) - min(c[1] for c in corners)
     scale = round(fill / max(w, h), 3)
     centre = turn(((min(xs) + max(xs)) / 2 - 8, (min(ys) + max(ys)) / 2 - 8, (min(zs) + max(zs)) / 2 - 8))
-    return {"rotation": [30, 225, 0], "translation": [round(-centre[0] * scale, 2), round(-centre[1] * scale, 2), 0], "scale": [scale, scale, scale]}
+    return {"rotation": [30, round_y, 0], "translation": [round(-centre[0] * scale, 2), round(-centre[1] * scale, 2), 0], "scale": [scale, scale, scale]}
+
+
+def turret_assembler(models, states, item_models, turns):
+    """The Turret Assembler's blockstates and its item (D742). Its two shapes are OBJ files that tools/gen_turret_models.js writes: the
+    fixed frame, which the block is, and the machine with its arms at rest, which its item shows. Neither is made of voxels."""
+    (states / "turret_assembler.json").write_text(json.dumps({"variants": {f"facing={facing}": ({"model": "bsp_weapons:block/turret_assembler", "y": y} if y else {"model": "bsp_weapons:block/turret_assembler"})
+                                                                          for facing, y in turns.items()}}, indent=2) + "\n")
+    (models / "turret_assembler_part.json").write_text(json.dumps({"textures": {"particle": "bsp_weapons:item/part_turret_coal"}, "elements": []}, indent=2) + "\n")
+    (states / "turret_assembler_part.json").write_text(json.dumps({"variants": {"": {"model": "bsp_weapons:block/turret_assembler_part"}}}, indent=2) + "\n")
+
+    class Whole:  # the machine's corners, for the slot's fit: two blocks wide and deep, a little under two high
+        cubes = {(x, y, z): 0 for x in (0, 31) for y in (0, 30) for z in (-16, 15)}
+
+    def held(turn, size, up, left=False):  # the machine about its own middle, which is a block to the side of the model's; the game mirrors a left hand's turn and shift itself
+        import math
+        a, b = math.radians(-turn[1] if left else turn[1]), math.radians(turn[0])
+        x, y, z = 8, 7.5, -8
+        x, z = x * math.cos(a) + z * math.sin(a), -x * math.sin(a) + z * math.cos(a)
+        y, z = y * math.cos(b) - z * math.sin(b), y * math.sin(b) + z * math.cos(b)
+        return {"rotation": turn, "translation": [round((x if left else -x) * size, 2), round(up - y * size, 2), round(-z * size, 2)], "scale": [size] * 3}
+
+    (item_models / "turret_assembler.json").write_text(json.dumps({
+        "parent": "bsp_weapons:block/turret_assembler_parked", "gui_light": "side",
+        "display": {
+            "gui": gui_transform(Whole, 15.0, 45),  # its console is on the south side
+            "ground": held([0, 0, 0], 0.14, 2), "fixed": held([0, 180, 0], 0.32, 0),
+            "thirdperson_righthand": held([75, 45, 0], 0.19, 2.5), "thirdperson_lefthand": held([75, 45, 0], 0.19, 2.5, True),
+            "firstperson_righthand": held([0, 45, 0], 0.2, 0), "firstperson_lefthand": held([0, 45, 0], 0.2, 0, True),
+        },
+    }, indent=2) + "\n")
+    # the finished turret (D743's page): its chassis's own picture, the Light Chassis's where the turret stands on one
+    (item_models / "anti_personnel_turret.json").write_text(json.dumps({"parent": "bsp_weapons:item/heavy_turret_chassis", "overrides": [
+        {"predicate": {"bsp_weapons:light": 1}, "model": "bsp_weapons:item/light_turret_chassis"}]}, indent=2) + "\n")
+    print("turret_assembler: blockstates 2; item models 2")
 
 
 def block_model(part, glass):
@@ -383,6 +417,7 @@ def main():
     print(f"range_target: {len(t.cubes)} voxels -> {nt} cubes; blockstate 1; item model 1")
     warden_models(models, states, item_models)
     print(f"weapon_assembler: {len(m.cubes)} voxels -> {n} cubes; blockstates 2; item model 1")
+    turret_assembler(models, states, item_models, turns)
     e = enhancer()
     data, ne = block_model(e, False)
     (models / "weapon_enhancer_parked.json").write_text(json.dumps(data, indent=2) + "\n")

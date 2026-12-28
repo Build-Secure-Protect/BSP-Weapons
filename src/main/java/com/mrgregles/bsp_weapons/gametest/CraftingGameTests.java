@@ -34,7 +34,7 @@ public class CraftingGameTests {
         return craft(h, stacks);
     }
 
-    private static ItemStack craft(GameTestHelper h, ItemStack... grid) {
+    static ItemStack craft(GameTestHelper h, ItemStack... grid) {
         CraftingContainer table = new TransientCraftingContainer(new AbstractContainerMenu(null, -1) {
             @Override
             public ItemStack quickMoveStack(Player player, int slot) {
@@ -89,7 +89,7 @@ public class CraftingGameTests {
 
     @GameTest(template = EMPTY, batch = "crafting")
     public void each_recipe_is_unlocked_in_the_recipe_book_by_holding_its_main_piece(GameTestHelper h) {
-        for (String name : new String[] {"test_dummy", "range_target", "weapon_fabricator", "weapon_assembler", "weapon_enhancer", "blank_engram", "faraday_warden", "damping_ring_1", "damping_ring_2", "damping_ring_3", "grounding_charm"}) {
+        for (String name : new String[] {"test_dummy", "range_target", "weapon_fabricator", "weapon_assembler", "weapon_enhancer", "turret_assembler", "blank_engram", "faraday_warden", "damping_ring_1", "damping_ring_2", "damping_ring_3", "grounding_charm"}) {
             ResourceLocation recipe = new ResourceLocation(BspWeapons.MODID, name);
             Advancement unlock = h.getLevel().getServer().getAdvancements().getAdvancement(new ResourceLocation(BspWeapons.MODID, "recipes/misc/" + name));
             h.assertTrue(unlock != null, name + " has an unlock");

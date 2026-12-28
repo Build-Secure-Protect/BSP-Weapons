@@ -57,6 +57,16 @@ public final class ModBlocks {
     public static final RegistryObject<MenuType<WeaponFabricatorMenu>> WEAPON_FABRICATOR_MENU = MENUS.register("weapon_fabricator",
             () -> IForgeMenuType.create((windowId, inventory, data) -> new WeaponFabricatorMenu(windowId, inventory, data.readBlockPos())));
 
+    /** The Turret Assembler (D742): eight blocks, of which the low front left one holds everything. */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretAssemblerBlock> TURRET_ASSEMBLER = BLOCKS.register("turret_assembler", () -> new com.mrgregles.bsp_weapons.turret.TurretAssemblerBlock(machine()));
+    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretAssemblerPartBlock> TURRET_ASSEMBLER_PART = BLOCKS.register("turret_assembler_part", () -> new com.mrgregles.bsp_weapons.turret.TurretAssemblerPartBlock(machine().noLootTable()));
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.TurretAssemblerBlockEntity>> TURRET_ASSEMBLER_ENTITY = BLOCK_ENTITIES.register("turret_assembler",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.TurretAssemblerBlockEntity::new, TURRET_ASSEMBLER.get()).build(null));
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.TurretAssemblerPartBlock.Entity>> TURRET_ASSEMBLER_PART_ENTITY = BLOCK_ENTITIES.register("turret_assembler_part",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.TurretAssemblerPartBlock.Entity::new, TURRET_ASSEMBLER_PART.get()).build(null));
+    public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.TurretAssemblerMenu>> TURRET_ASSEMBLER_MENU = MENUS.register("turret_assembler",
+            () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.turret.TurretAssemblerMenu(windowId, inventory, data.readBlockPos())));
+
     /** The second block of each two-block machine, so that a command replacing it takes the whole machine cleanly (D508). */
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.machine.MachinePartBlockEntity>> MACHINE_PART_ENTITY = BLOCK_ENTITIES.register("machine_part",
             () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.machine.MachinePartBlockEntity::new, WEAPON_ASSEMBLER_PART.get(), WEAPON_ENHANCER_TOP.get(), WEAPON_FABRICATOR_CONSOLE.get()).build(null));
