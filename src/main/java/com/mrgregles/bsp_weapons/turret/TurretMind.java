@@ -130,7 +130,7 @@ public final class TurretMind {
     private boolean look(ServerLevel level) {
         long now = level.getGameTime();
         if (changes != TurretLink.changes(level) || now >= search || now + 1000 < search) join(level, now);
-        if (link == null || base.turret().isEmpty() || base.gun().gunner() != null || !ready()) {
+        if (link == null || base.turret().isEmpty() || base.gun().gunner() != null || !ready() || base.held()) {
             target = null;
             return false;
         }

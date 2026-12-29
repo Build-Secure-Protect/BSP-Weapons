@@ -112,6 +112,11 @@ public final class TurretLook {
         YAW, HINGE, PITCH, DRUM, GUNS
     }
 
+    /** The foot a build stands on, for a screen: in the world that is the base's own block. */
+    public static void foot(TurretSpec spec, Out out) {
+        if (spec.part(PartKind.CHASSIS) != null) out.piece(of(spec).name + "base", new Matrix4f());
+    }
+
     /** Whether a build has anything in its hinge: a belt, or the Mantis's rams. */
     public static boolean bends(TurretSpec spec) {
         return spec.part(PartKind.FEED) != null || of(spec).rams.length > 0;

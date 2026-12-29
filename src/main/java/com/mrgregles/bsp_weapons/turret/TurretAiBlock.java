@@ -93,7 +93,7 @@ public class TurretAiBlock extends Block implements EntityBlock, Guarded {
         if (be.mayUse(player) && TurretHubBlockEntity.isUpgrade(held)) player.displayClientMessage(be.fit(held), true);
         else if (be.mayUse(player) && be.wireless() && held.isEmpty() && player.isSecondaryUseActive()) player.displayClientMessage(be.takeOut(player), true);
         else if (!be.mayUse(player)) player.displayClientMessage(says("not_yours", be.ownerName()), true);
-        else NetworkHooks.openScreen(sp, be, buf -> TurretAiMenu.write(buf, be));
+        else NetworkHooks.openScreen(sp, be, buf -> TurretAiMenu.write(buf, be, null));
         return InteractionResult.CONSUME;
     }
 

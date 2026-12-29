@@ -56,6 +56,8 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     public static final int RACK = 8;
     /** The operations of the screen's two keys, by packet number. */
     public static final int OP_TURN = 0, OP_LIFT = 1;
+    /** The letters of a turret's name at most. */
+    public static final int LONGEST_NAME = 12;
     private static final int EVERY = 20;
     private final ItemStackHandler rounds = new ItemStackHandler(RACK) {
         @Override
@@ -114,6 +116,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     /** The Hub this turret is assigned to: one alone at a time (WP-19). */
     @Nullable
     private BlockPos hub;
+    private String name = "";
     private int lastStep = -1;
     /** Until when a client last heard an EMP holds it. */
     private long stoppedUntil;
@@ -155,6 +158,23 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     public void assign(@Nullable BlockPos to) {
         if (java.util.Objects.equals(hub, to)) return;
         hub = to == null ? null : to.immutable();
+        setChanged();
+    }
+
+    /** Whether its Hub has it hold its fire. Only a Hub that commands it at this moment can: one that is dark, gone or cut off keeps no turret quiet. */
+    public boolean held() {
+        return hub != null && level instanceof ServerLevel server && server.isLoaded(hub) && server.getBlockEntity(hub) instanceof TurretHubBlockEntity it && it.holds(worldPosition);
+    }
+
+    /** What its side calls it, or nothing. It is the place's name, and stays when another turret stands here. */
+    public String name() {
+        return name;
+    }
+
+    /** Sets its name to what is left of {@code to}: no colours or signs that move the text, and so many letters at most. */
+    public void name(String to) {
+        String clean = net.minecraft.SharedConstants.filterText(to).strip().toUpperCase(java.util.Locale.ROOT);
+        name = clean.codePointCount(0, clean.length()) <= LONGEST_NAME ? clean : clean.substring(0, clean.offsetByCodePoints(0, LONGEST_NAME)).strip();
         setChanged();
     }
 
@@ -525,6 +545,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         super.saveAdditional(tag);
         tag.put("Rounds", rounds.serializeNBT());
         if (hub != null) tag.put("Hub", NbtUtils.writeBlockPos(hub));
+        if (!name.isEmpty()) tag.putString("Name", name);
         shared(tag);
     }
 
@@ -542,6 +563,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         super.load(tag);
         if (tag.contains("Rounds")) rounds.deserializeNBT(tag.getCompound("Rounds"));
         hub = tag.contains("Hub") ? NbtUtils.readBlockPos(tag.getCompound("Hub")) : null;
+        name = tag.getString("Name");
         energy.set(tag.getInt("Energy"));
         turret = tag.contains("Turret") ? ItemStack.of(tag.getCompound("Turret")) : ItemStack.EMPTY;
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;

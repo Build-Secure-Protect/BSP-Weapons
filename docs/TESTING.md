@@ -1997,3 +1997,17 @@ To try in a client:
 - [ ] Put a Wireless Upgrade in the Hub and in an AI block without cable between them: the AI block carries an aerial, and the Hub counts its turret.
 - [ ] Attack one of its turrets: the Hub's lights and screens turn orange, and blue again a few seconds later.
 - [ ] Stop the Hub with an EMP or take its power: it goes dark, and its turrets go on shooting by their AI blocks.
+
+## 2026-12-29: the Turret Controller Hub's screen and its orders (WP-19b, unreleased)
+
+Headless: 658 required GameTests in all, nine of them for this. The screen opens for the Hub's own side alone, shows each turret with its state, health, rounds and power, is told again only when something changed and at once after an order, and closes for a player who walks off or when the Hub is gone. A turret that holds its fire has no target and lets one go at once; it is free again when the Hub is cut off from it, has no power, or is mined. All hold fire asks each turret with an AI block. An order needs its own screen open, a player of the side of the Hub, the turret and the AI block, and a turret in reach. A name is cleaned, twelve letters long at most, saved, and stays when the turret is lifted off. Copied AI settings are each turret's own from then on. The AI settings opened at the Hub close when the Hub no longer reaches the turret, and the block's own hollow cannot be used from there. Upgrades go in and out once a click, the player's own and never a raid kit's. Volley marks need the upgrade, are saved, and go with a turret that leaves the Hub's list.
+
+Seen in a client, in a scratch copy of the mod: a row of seven different turrets, one hurt, one wrecked, one out of reach, one without an AI block; an attack; held and marked turrets; settings being copied; a name being typed; the AI settings opened at the Hub and at the block; the Hub without power and under an EMP. With the screen open and JEI's list beside it: 159 to 190 fps, against 264 with no screen. Not seen: a turret reached wirelessly in the row, and the screen with a shader pack.
+
+To try in a client:
+- [ ] Right-click a Hub with several turrets on it: they stand in a row as they were built and turn as the real ones do.
+- [ ] HOLD FIRE one of them with a mob near: it stops, the others go on; FREE FIRE, and it shoots again. Then ALL HOLD FIRE.
+- [ ] AI TRAYS, move a card, BACK TO THE HUB; then COPY AI TO, click two other turrets and COPY TO 2.
+- [ ] RENAME a turret, typing the letter of your inventory key: the screen stays open.
+- [ ] Click each hollow with and without its upgrade in your inventory, on the Hub's screen and on an AI block's.
+- [ ] Cut the cable, and stop the Hub with an EMP, with its screen open.

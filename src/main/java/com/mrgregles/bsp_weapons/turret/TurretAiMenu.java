@@ -27,8 +27,14 @@ public class TurretAiMenu extends AbstractContainerMenu {
     private final ContainerData data;
     private final String owner;
     private TurretOrders shown;
+    /** The Hub it was opened at, or null at the block itself; on a client only where that Hub stands. */
+    @Nullable
+    private final TurretHubBlockEntity hub;
+    @Nullable
+    private final BlockPos hubPos;
 
-    public static void write(FriendlyByteBuf buf, TurretAiBlockEntity be) {
+    public static void write(FriendlyByteBuf buf, TurretAiBlockEntity be, @Nullable TurretHubBlockEntity hub) {
+        buf.writeNullable(hub == null ? null : hub.getBlockPos(), FriendlyByteBuf::writeBlockPos);
         buf.writeBlockPos(be.getBlockPos());
         buf.writeUtf(be.ownerName());
         buf.writeNbt(be.orders().save());
@@ -37,17 +43,25 @@ public class TurretAiMenu extends AbstractContainerMenu {
     /** On a client, from the server's word. */
     public TurretAiMenu(int windowId, Inventory inventory, FriendlyByteBuf buf) {
         super(ModBlocks.TURRET_AI_MENU.get(), windowId);
+        hub = null;
+        hubPos = buf.readNullable(FriendlyByteBuf::readBlockPos);
         pos = buf.readBlockPos();
         owner = buf.readUtf();
         CompoundTag tag = buf.readNbt();
         shown = TurretOrders.load(tag == null ? new CompoundTag() : tag);
         blockEntity = null;
         access = ContainerLevelAccess.NULL;
-        addDataSlots(data = new SimpleContainerData(3));
+        addDataSlots(data = new SimpleContainerData(4));
     }
 
     public TurretAiMenu(int windowId, Inventory inventory, TurretAiBlockEntity be) {
+        this(windowId, inventory, be, null);
+    }
+
+    public TurretAiMenu(int windowId, Inventory inventory, TurretAiBlockEntity be, @Nullable TurretHubBlockEntity hub) {
         super(ModBlocks.TURRET_AI_MENU.get(), windowId);
+        this.hub = hub;
+        hubPos = hub == null ? null : hub.getBlockPos();
         blockEntity = be;
         pos = be.getBlockPos();
         owner = be.ownerName();
@@ -61,6 +75,7 @@ public class TurretAiMenu extends AbstractContainerMenu {
                     LivingEntity target = be.target();
                     return target == null ? 0 : (((ForgeRegistry<EntityType<?>>) ForgeRegistries.ENTITY_TYPES).getID(target.getType()) + 1) & 0xFFFF;
                 }
+                if (i == 3) return be.wireless() ? 1 : 0;
                 TurretBaseBlockEntity base = be.base();
                 if (base == null) return 0;
                 BlockPos d = base.getBlockPos().subtract(pos);
@@ -74,7 +89,7 @@ public class TurretAiMenu extends AbstractContainerMenu {
 
             @Override
             public int getCount() {
-                return 3;
+                return 4;
             }
         });
     }
@@ -83,6 +98,23 @@ public class TurretAiMenu extends AbstractContainerMenu {
     @Nullable
     public TurretAiBlockEntity blockEntity() {
         return blockEntity;
+    }
+
+    /** The Hub it was opened at; null on a client. */
+    @Nullable
+    public TurretHubBlockEntity hub() {
+        return hub;
+    }
+
+    /** Where the Hub stands it was opened at, or null at the block itself. */
+    @Nullable
+    public BlockPos hubPos() {
+        return hubPos;
+    }
+
+    /** Whether the block has its Wireless Upgrade. */
+    public boolean wireless() {
+        return data.get(3) == 1;
     }
 
     public BlockPos pos() {
@@ -120,9 +152,10 @@ public class TurretAiMenu extends AbstractContainerMenu {
         return d == 0 ? null : pos.offset((d >> 8 & 15) - 8, (d >> 4 & 15) - 8, (d & 15) - 8);
     }
 
-    /** Closed the moment its player may no longer use it. */
+    /** Closed the moment its player may no longer use it: at a Hub, when the Hub no longer has the turret. */
     @Override
     public boolean stillValid(Player player) {
+        if (hub != null) return blockEntity.runs() != null && TurretHubMenu.at(hub, player) && hub.trays(player, blockEntity.runs()) == blockEntity;
         return blockEntity == null || stillValid(access, player, ModBlocks.TURRET_AI.get()) && blockEntity.mayUse(player);
     }
 

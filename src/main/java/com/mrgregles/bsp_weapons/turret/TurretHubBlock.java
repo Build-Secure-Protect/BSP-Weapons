@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,6 +33,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.network.NetworkHooks;
 
 /**
  * The Turret Controller Hub, the Command Arc (D807, D811): three blocks wide, one deep, a block and a half high at its sides and
@@ -186,16 +188,25 @@ public class TurretHubBlock extends HorizontalDirectionalBlock implements Entity
         super.onRemove(state, level, pos, newState, moving);
     }
 
-    /** An upgrade in the hand goes into its hollow; sneaking with an empty hand takes the last one out; else it tells how it does. */
+    /** An upgrade in the hand goes into its hollow; sneaking with an empty hand takes the last one out; else its screen opens. */
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (!(level.getBlockEntity(pos) instanceof TurretHubBlockEntity be)) return InteractionResult.CONSUME;
         ItemStack held = player.getItemInHand(hand);
         Component said = !be.mayUse(player) ? says("not_yours", be.ownerName()) : TurretHubBlockEntity.isUpgrade(held) ? be.fit(held)
-                : player.isSecondaryUseActive() && held.isEmpty() ? be.takeOut(player) : be.tells();
-        player.displayClientMessage(said, true);
+                : player.isSecondaryUseActive() && held.isEmpty() ? be.takeOut(player) : null;
+        if (said != null) player.displayClientMessage(said, true);
+        else if (player instanceof ServerPlayer sp) open(sp, be);
         return InteractionResult.CONSUME;
+    }
+
+    /** Opens its screen, with what it shows already in it. */
+    public static void open(ServerPlayer player, TurretHubBlockEntity be) {
+        NetworkHooks.openScreen(player, be, buf -> {
+            buf.writeBlockPos(be.getBlockPos());
+            be.view(player.serverLevel()).write(buf);
+        });
     }
 
     @Override

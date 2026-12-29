@@ -82,6 +82,8 @@ public final class ModBlocks {
     public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretHubPartBlock> TURRET_HUB_PART = BLOCKS.register("turret_hub_part", () -> new com.mrgregles.bsp_weapons.turret.TurretHubPartBlock(machine().noLootTable()));
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.TurretHubBlockEntity>> TURRET_HUB_ENTITY = BLOCK_ENTITIES.register("turret_hub",
             () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.TurretHubBlockEntity::new, TURRET_HUB.get()).build(null));
+    public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.TurretHubMenu>> TURRET_HUB_MENU = MENUS.register("turret_hub",
+            () -> IForgeMenuType.create(com.mrgregles.bsp_weapons.turret.TurretHubMenu::new));
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.TurretHubPartBlock.Entity>> TURRET_HUB_PART_ENTITY = BLOCK_ENTITIES.register("turret_hub_part",
             () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.TurretHubPartBlock.Entity::new, TURRET_HUB_PART.get()).build(null));
 

@@ -252,6 +252,42 @@ public final class TurretMeshes {
         layer.clearRenderState();
     }
 
+    /** Tells the meshes of a turret in a screen from those of the same build in the world. */
+    private record Stood(Build build) {
+    }
+
+    /**
+     * A turret on its foot in a screen, about the middle of that foot, in sixteenths, pointing where it points. Each group is one mesh,
+     * shaded as it is made and drawn at once: a row of eight costs some fifty small draws, and nothing is built anew while it turns.
+     */
+    static void stood(PoseStack stack, TurretSpec spec, Build build, int cell, boolean wreck, double turn, double up, double kick) {
+        RenderType layer = RenderType.solid();
+        Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.last().pose());
+        Stood of = new Stood(build);
+        int tip = (int) Math.round(up / TIP);
+        for (int i = -1; i < TurretLook.Group.values().length; i++) {
+            TurretLook.Group group = i < 0 ? null : TurretLook.Group.values()[i];
+            boolean hinge = group == TurretLook.Group.HINGE;
+            if (hinge && !TurretLook.bends(spec)) continue;
+            VertexBuffer mesh = mesh(new Key(of, group == null ? "foot" : group, wreck, hinge ? tip : 0, Faces.BODY, cell), false, out -> {
+                TurretShapes.Brush brush = new TurretShapes.Brush(new PoseStack().last(), net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, false);
+                brush.metalColour = build.metal;
+                brush.cellColour = cell;
+                if (wreck) brush.eyeColour = TurretBaseRenderer.EYE_OFF;
+                brush.clean = wreck ? TurretBaseRenderer.SCORCHED : 1;
+                TurretLook.Out to = (shape, at) -> brush.draw(out, shape, at);
+                if (group == null) TurretLook.foot(spec, to);
+                else TurretLook.pieces(spec, group, tip * TIP, 0, false, to);
+            });
+            if (mesh == null) continue;
+            layer.setupRenderState();
+            mesh.bind();
+            mesh.drawWithShader(group == null ? view : new Matrix4f(view).mul(TurretLook.frame(spec, group, turn, up, 0, kick)), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+            VertexBuffer.unbind();
+            layer.clearRenderState();
+        }
+    }
+
     // ---- the meshes
 
     @javax.annotation.Nullable

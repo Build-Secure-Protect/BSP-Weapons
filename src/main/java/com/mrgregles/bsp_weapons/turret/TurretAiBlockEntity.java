@@ -32,7 +32,7 @@ import java.util.UUID;
 /** What an AI block holds: its owner, its orders, and the one base it runs (D768). It has no power of its own: it works on its base's. */
 public class TurretAiBlockEntity extends BlockEntity implements MenuProvider, Clearable {
     /** What its screen says it is doing. */
-    public static final int UNLINKED = 0, NO_TURRET = 1, STOPPED = 2, NO_POWER = 3, NO_ROUNDS = 4, WATCHING = 5, SHOOTING = 6, MANNED = 7, WRECKED = 8;
+    public static final int UNLINKED = 0, NO_TURRET = 1, STOPPED = 2, NO_POWER = 3, NO_ROUNDS = 4, WATCHING = 5, SHOOTING = 6, MANNED = 7, WRECKED = 8, HELD = 9;
     private static final int EVERY = 20;
     @Nullable
     private UUID owner;
@@ -193,11 +193,23 @@ public class TurretAiBlockEntity extends BlockEntity implements MenuProvider, Cl
         upgrade.setStackInSlot(0, ItemStack.EMPTY);
     }
 
+    /** From its screen: the player's own Wireless Upgrade goes in, or comes back to them. */
+    @Nullable
+    public Component upgrade(Player player, boolean in) {
+        return TurretHubBlockEntity.move(upgrade, 0, ModItems.WIRELESS_UPGRADE.get(), player, in);
+    }
+
     // ---- the orders
 
     /** Its orders. A caller that changes them says so with {@link #ordered}. */
     public TurretOrders orders() {
         return orders;
+    }
+
+    /** Takes over a copy of another's orders, names and all. */
+    void copy(TurretOrders from) {
+        orders = TurretOrders.load(from.save());
+        ordered();
     }
 
     /** The orders changed: saved, and shown to everyone who has its screen open. */
@@ -212,14 +224,18 @@ public class TurretAiBlockEntity extends BlockEntity implements MenuProvider, Cl
     /** One of the words above. */
     public int doing() {
         TurretBaseBlockEntity base = base();
-        if (base == null) return UNLINKED;
+        return base == null ? UNLINKED : doing(base, this);
+    }
+
+    /** What the turret of a base does: {@link #UNLINKED} for one that could shoot, but has no AI block to do so by itself. */
+    static int doing(TurretBaseBlockEntity base, @Nullable TurretAiBlockEntity ai) {
         if (base.turret().isEmpty()) return NO_TURRET;
         TurretSheet s = base.mind().sheet();
         if (s == null || !base.standing()) return WRECKED;
-        if (base.stopped() || EmpStops.stopped(level, worldPosition)) return STOPPED;
+        if (base.stopped() || ai != null && EmpStops.stopped(ai.level, ai.worldPosition)) return STOPPED;
         if (base.energy().getEnergyStored() < Math.max(1, s.energy())) return NO_POWER;
         if (base.roundsLeft() < s.rounds()) return NO_ROUNDS;
-        return base.gun().gunner() != null ? MANNED : base.mind().target() != null ? SHOOTING : WATCHING;
+        return base.gun().gunner() != null ? MANNED : ai == null ? UNLINKED : base.held() ? HELD : base.mind().target() != null ? SHOOTING : WATCHING;
     }
 
     /** Whom its turret shoots at now. */

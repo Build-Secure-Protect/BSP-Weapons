@@ -18,7 +18,7 @@ import java.util.function.Supplier;
 
 /** A click in the AI block's screen; the server checks the player has that block's screen open and may use it, and changes its own orders. What the player says is only which card, name or key it was, and for a card which tray it goes to. */
 public record TurretAiActionPacket(BlockPos pos, int action, String what, boolean shoot) {
-    public static final int MODE = 0, TEAM = 1, ALLIES = 2, OTHERS = 3, KIND = 4, SPARE_MOBS = 5, SHOOT_HOSTILE = 6, NAME = 7, UNNAME = 8;
+    public static final int MODE = 0, TEAM = 1, ALLIES = 2, OTHERS = 3, KIND = 4, SPARE_MOBS = 5, SHOOT_HOSTILE = 6, NAME = 7, UNNAME = 8, UPGRADE = 9;
     private static final int LONGEST = 256;
 
     /** Any click but one on a card. */
@@ -72,6 +72,11 @@ public record TurretAiActionPacket(BlockPos pos, int action, String what, boolea
                 } catch (IllegalArgumentException e) {
                     return;
                 }
+            }
+            case UPGRADE -> { // in the block's own hollow, so only by whoever stands at it; shoot is whether it goes in
+                Component why = menu.hub() != null ? null : ai.upgrade(player, shoot);
+                if (why != null) player.displayClientMessage(why, true);
+                return;
             }
             default -> {
                 return;

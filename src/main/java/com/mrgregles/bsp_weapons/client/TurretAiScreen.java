@@ -8,9 +8,11 @@ import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.item.PartItem;
 import com.mrgregles.bsp_weapons.item.TurretItem;
 import com.mrgregles.bsp_weapons.network.TurretAiActionPacket;
+import com.mrgregles.bsp_weapons.network.TurretHubActionPacket;
 import com.mrgregles.bsp_weapons.network.TurretOrdersPacket;
 import com.mrgregles.bsp_weapons.network.WeaponsNetwork;
 import com.mrgregles.bsp_weapons.parts.PartKind;
+import com.mrgregles.bsp_weapons.registry.ModItems;
 import com.mrgregles.bsp_weapons.turret.TurretAiBlockEntity;
 import com.mrgregles.bsp_weapons.turret.TurretAiMenu;
 import com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity;
@@ -60,7 +62,7 @@ public class TurretAiScreen extends AbstractContainerScreen<TurretAiMenu> {
             GOOD = 0xFF8CCB7E, BAD = 0xFFFF8A6E, KEY = 0xFF2A2C2F, KEY_EDGE = 0xFF6E7377, BLUE = 0xFF9FD8EC, ORANGE = 0xFFFF9A56, CARD = 0xFF232527;
     private static final int TRAY_Y = 39, TRAY_W = 162, TRAY_H = 141, HEAD_H = 17, ACROSS = 4, CARD_W = 37, CARD_H = 38, STEP_X = 39, STEP_Y = 40;
     private static final int[] TRAY_X = {6, 172};
-    private static final int VIEW_X = 6, VIEW_Y = 184, VIEW_W = 74, VIEW_H = 50, RIGHT = 86, RIGHT_W = 248, STATE_Y = 185, NAMES_Y = 197, SAY_Y = 217, KEY_H = 15, MODE_Y = 4;
+    private static final int HOLLOW_X = 316, HOLLOW_Y = 20, VIEW_X = 6, VIEW_Y = 184, VIEW_W = 74, VIEW_H = 50, RIGHT = 86, RIGHT_W = 248, STATE_Y = 185, NAMES_Y = 197, SAY_Y = 217, KEY_H = 15, MODE_Y = 4;
     /** Creatures made for their faces in a frame: a big pack has hundreds, and each is made once. */
     private static final int MADE_A_FRAME = 2;
     private static final ResourceLocation RAIDER = DefaultPlayerSkin.getDefaultSkin(new UUID(0, 0)), FRIEND = DefaultPlayerSkin.getDefaultSkin(new UUID(0, 3)), ALLY = DefaultPlayerSkin.getDefaultSkin(new UUID(0, 5));
@@ -193,6 +195,7 @@ public class TurretAiScreen extends AbstractContainerScreen<TurretAiMenu> {
         last = nano;
         renderBackground(g);
         super.render(g, mouseX, mouseY, partial);
+        if (menu.hubPos() == null && in(mouseX, mouseY, HOLLOW_X, HOLLOW_Y, 18, 18)) g.renderTooltip(font, TurretHubScreen.told(ModItems.WIRELESS_UPGRADE.get(), menu.wireless()), java.util.Optional.empty(), mouseX, mouseY);
     }
 
     @Override
@@ -209,6 +212,10 @@ public class TurretAiScreen extends AbstractContainerScreen<TurretAiMenu> {
         box(g, x + 6, y + 21, 105, find.isFocused());
         find.render(g, mouseX, mouseY, partial);
         small(g, words("hint").getString(), x + 118, y + 27, MUTED);
+        if (menu.hubPos() != null) {
+            int w = backW();
+            key(g, x + imageWidth - 6 - w, y + 21, w, words("back").getString(), in(mouseX, mouseY, imageWidth - 6 - w, 21, w, KEY_H), false);
+        } else hollow(g, x + HOLLOW_X, y + HOLLOW_Y);
 
         sort();
         made = 0;
@@ -224,6 +231,20 @@ public class TurretAiScreen extends AbstractContainerScreen<TurretAiMenu> {
         g.pose().scale(size, size, 1);
         for (var part : font.split(says, (int) (RIGHT_W / size))) g.drawString(font, part, 0, line++ * 10, GOLD, false);
         g.pose().popPose();
+    }
+
+    /** Opened at a Hub, it has a way back there in place of the hollow, which only whoever stands at the block can reach. */
+    private int backW() {
+        return font.width(words("back")) + 10;
+    }
+
+    /** The hollow for its Wireless Upgrade: a click puts one in from the inventory, or takes it out. */
+    private void hollow(GuiGraphics g, int x, int y) {
+        g.fill(x, y, x + 18, y + 18, SLOT);
+        bevel(g, x, y, 18, 18, 0xFF060607, EDGE);
+        TurretHubScreen.upgrade(g, new ItemStack(ModItems.WIRELESS_UPGRADE.get()), x + 1, y + 1, menu.wireless());
+        String label = words(menu.wireless() ? "wireless" : "no_wireless").getString();
+        small(g, label, x - 4 - font.width(label) / 2, y + 7, menu.wireless() ? BLUE : MUTED);
     }
 
     private void sort() {
@@ -357,7 +378,7 @@ public class TurretAiScreen extends AbstractContainerScreen<TurretAiMenu> {
         TurretBaseBlockEntity base = base();
         TurretSpec spec = base == null ? null : TurretItem.specOf(base.turret());
         if (spec == null) return;
-        boolean live = menu.doing() >= TurretAiBlockEntity.WATCHING && menu.doing() != TurretAiBlockEntity.WRECKED;
+        boolean live = menu.doing() >= TurretAiBlockEntity.WATCHING && menu.doing() < TurretAiBlockEntity.WRECKED;
         var pointing = live ? base.gun().drawn(clock) : base.gun().shown();
         double kick = TurretBaseRenderer.kick(base.gun().sinceFired());
         g.flush();
@@ -395,11 +416,13 @@ public class TurretAiScreen extends AbstractContainerScreen<TurretAiMenu> {
             case TurretAiBlockEntity.NO_ROUNDS -> words("state.no_rounds").getString();
             case TurretAiBlockEntity.SHOOTING -> words("state.shooting", at == null ? "" : at.getDescription()).getString();
             case TurretAiBlockEntity.MANNED -> words("state.manned").getString();
+            case TurretAiBlockEntity.HELD -> words("state.held").getString();
             default -> words("state.watching").getString();
         };
         int colour = switch (doing) {
             case TurretAiBlockEntity.WATCHING, TurretAiBlockEntity.MANNED -> BLUE;
             case TurretAiBlockEntity.SHOOTING -> ORANGE;
+            case TurretAiBlockEntity.HELD -> MUTED;
             case TurretAiBlockEntity.UNLINKED, TurretAiBlockEntity.NO_TURRET -> GOLD;
             default -> BAD;
         };
@@ -469,6 +492,15 @@ public class TurretAiScreen extends AbstractContainerScreen<TurretAiMenu> {
         setFocused(null);
         find.setFocused(false);
         if (button == 0) {
+            if (menu.hubPos() != null && in(mouseX, mouseY, imageWidth - 6 - backW(), 21, backW(), KEY_H)) {
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
+                WeaponsNetwork.CHANNEL.sendToServer(TurretHubActionPacket.of(menu.hubPos(), TurretHubActionPacket.BACK, menu.pos(), false));
+                return true;
+            }
+            if (menu.hubPos() == null && in(mouseX, mouseY, HOLLOW_X, HOLLOW_Y, 18, 18)) {
+                send(TurretAiActionPacket.UPGRADE, "", !menu.wireless());
+                return true;
+            }
             for (int i = 0; i < 3; i++) if (in(mouseX, mouseY, mode(i)[0], MODE_Y, mode(i)[1], KEY_H)) {
                 send(TurretAiActionPacket.MODE, String.valueOf(i));
                 return true;

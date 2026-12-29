@@ -844,7 +844,7 @@ public class TurretAiGameTests {
         }
         // the packets, and what a client's menu makes of them
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        TurretAiMenu.write(buf, ai);
+        TurretAiMenu.write(buf, ai, null);
         TurretAiMenu client = new TurretAiMenu(3, mate.getInventory(), buf);
         h.assertTrue(client.pos().equals(at) && client.orders().mode() == TurretOrders.MOBS && client.owner().equals(p.getGameProfile().getName()), "a client's screen opens with the orders as they are");
         FriendlyByteBuf two = new FriendlyByteBuf(Unpooled.buffer());

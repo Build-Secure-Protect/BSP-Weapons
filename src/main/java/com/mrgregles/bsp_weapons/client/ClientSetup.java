@@ -150,6 +150,7 @@ public final class ClientSetup {
             MenuScreens.register(ModBlocks.COMPONENT_FACTORY_MENU.get(), ComponentFactoryScreen::new);
             MenuScreens.register(ModBlocks.TURRET_BASE_MENU.get(), TurretBaseScreen::new);
             MenuScreens.register(ModBlocks.TURRET_AI_MENU.get(), TurretAiScreen::new);
+            MenuScreens.register(ModBlocks.TURRET_HUB_MENU.get(), TurretHubScreen::new);
             // the weapon's model is picked by how many chips it carries and which stock it has: one model for each number of lit breech lamps and each stock
             for (var w : ModItems.WEAPON_ITEMS) {
                 net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "chips"), (stack, level, entity, seed) -> WeaponItem.lampCount(stack));

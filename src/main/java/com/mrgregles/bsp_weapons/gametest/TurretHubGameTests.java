@@ -58,16 +58,16 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(BspWeapons.MODID)
 @PrefixGameTestTemplate(false)
 public class TurretHubGameTests {
-    private static final String EMPTY = SetupGameTests.EMPTY, BATCH = "turret_hub";
+    static final String EMPTY = SetupGameTests.EMPTY, BATCH = "turret_hub";
     /** The main block, who works it to the south; and a row of cable behind it, along x. */
-    private static final BlockPos HUB = new BlockPos(3, 2, 9);
-    private static final int ROW = 8;
+    static final BlockPos HUB = new BlockPos(3, 2, 9);
+    static final int ROW = 8;
     /** A place in a chunk no test loads. */
     private static final BlockPos FAR = new BlockPos(1_000_000, 64, 1_000_000);
 
     // ---- what the tests are made of
 
-    private static TurretHubBlockEntity hub(GameTestHelper h, BlockPos at, ServerPlayer owner) {
+    static TurretHubBlockEntity hub(GameTestHelper h, BlockPos at, ServerPlayer owner) {
         TurretHubBlock.placeMachine(h.getLevel(), h.absolutePos(at), Direction.SOUTH);
         TurretHubBlockEntity be = (TurretHubBlockEntity) h.getBlockEntity(at);
         be.own(owner);
@@ -75,52 +75,52 @@ public class TurretHubGameTests {
         return be;
     }
 
-    private static void cable(GameTestHelper h, BlockPos... at) {
+    static void cable(GameTestHelper h, BlockPos... at) {
         for (BlockPos p : at) h.setBlock(p, ((TurretCableBlock) ModBlocks.TURRET_CABLE.get()).lying(h.getLevel(), h.absolutePos(p)));
     }
 
     /** Cable along x behind the Hub, from {@code from} to {@code to}. */
-    private static void row(GameTestHelper h, int from, int to) {
+    static void row(GameTestHelper h, int from, int to) {
         for (int x = from; x <= to; x++) cable(h, new BlockPos(x, 2, ROW));
     }
 
-    private static TurretBaseBlockEntity turret(GameTestHelper h, int x, int z, ServerPlayer owner) {
+    static TurretBaseBlockEntity turret(GameTestHelper h, int x, int z, ServerPlayer owner) {
         return TurretAiGameTests.base(h, new BlockPos(x, 2, z), TurretAiGameTests.mantis(), owner);
     }
 
-    private static Way way(TurretHubBlockEntity hub, TurretBaseBlockEntity base) {
+    static Way way(TurretHubBlockEntity hub, TurretBaseBlockEntity base) {
         for (TurretHubBlockEntity.Assigned t : hub.turrets()) if (t.base().equals(base.getBlockPos())) return t.way();
         return null;
     }
 
-    private static String why(Component c) {
+    static String why(Component c) {
         return c != null && c.getContents() instanceof TranslatableContents t ? t.getKey().substring(t.getKey().lastIndexOf('.') + 1) : "";
     }
 
-    private static ItemStack one(Item item) {
+    static ItemStack one(Item item) {
         return new ItemStack(item);
     }
 
-    private static Item wireless() {
+    static Item wireless() {
         return ModItems.WIRELESS_UPGRADE.get();
     }
 
-    private static Item radius() {
+    static Item radius() {
         return ModItems.RADIUS_UPGRADE.get();
     }
 
-    private static Item volley() {
+    static Item volley() {
         return ModItems.VOLLEY_UPGRADE.get();
     }
 
-    private static void click(GameTestHelper h, ServerPlayer p, BlockPos abs, ItemStack held, boolean sneak) {
+    static void click(GameTestHelper h, ServerPlayer p, BlockPos abs, ItemStack held, boolean sneak) {
         p.setItemInHand(InteractionHand.MAIN_HAND, held);
         p.setShiftKeyDown(sneak);
         h.getLevel().getBlockState(abs).use(h.getLevel(), p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(abs), Direction.SOUTH, abs, false));
     }
 
     /** Nothing of a test stays standing: a turret with its AI block would count for a totem of a later test near by. */
-    private static void clear(GameTestHelper h) {
+    static void clear(GameTestHelper h) {
         for (BlockPos at : BlockPos.betweenClosed(new BlockPos(1, 2, 1), new BlockPos(19, 8, 12))) {
             if (h.getBlockEntity(at) instanceof net.minecraft.world.Clearable c) c.clearContent();
         }

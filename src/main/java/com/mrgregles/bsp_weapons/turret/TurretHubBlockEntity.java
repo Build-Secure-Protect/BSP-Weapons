@@ -1,5 +1,6 @@
 package com.mrgregles.bsp_weapons.turret;
 
+import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.WeaponsConfig;
 import com.mrgregles.bsp_weapons.compat.BspCore;
 import com.mrgregles.bsp_weapons.enhancer.MachineEnergy;
@@ -8,18 +9,25 @@ import com.mrgregles.bsp_weapons.registry.ModBlocks;
 import com.mrgregles.bsp_weapons.registry.ModItems;
 import com.mrgregles.bsp_weapons.turret.TurretHubReach.Way;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.Containers;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -31,6 +39,7 @@ import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -39,7 +48,7 @@ import org.jetbrains.annotations.Nullable;
  * answers to one Hub at a time. One that is out of reach for a while, its cable cut, its ground not loaded or the turret off its base, keeps its place until
  * another turret needs it. The Hub sends a turret neither rounds nor charge.
  */
-public class TurretHubBlockEntity extends BlockEntity implements Clearable {
+public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, Clearable {
     /** Its hollows: the cage, the two sockets and the bay. */
     public static final int WIRELESS = 0, RADIUS = 1, RADII = 2, VOLLEY = 3, SLOTS = 4;
     /** Ticks between two draws of charge, which are also the soonest it looks again after a change, and between two looks unasked. */
@@ -59,6 +68,7 @@ public class TurretHubBlockEntity extends BlockEntity implements Clearable {
         protected void onContentsChanged(int slot) {
             setChanged();
             changes = -1;
+            told++;
             show();
         }
 
@@ -75,6 +85,10 @@ public class TurretHubBlockEntity extends BlockEntity implements Clearable {
     private final MachineEnergy energy = new MachineEnergy(WeaponsConfig.HUB_CAPACITY.get(), WeaponsConfig.HUB_MAX_RECEIVE.get());
     private final LazyOptional<IEnergyStorage> energyCap = LazyOptional.of(() -> energy);
     private List<Assigned> turrets = List.of();
+    /** Those of its turrets it has hold their fire, and those that join in a volley, by where their bases stand. */
+    private final Set<BlockPos> held = new HashSet<>(), marked = new HashSet<>();
+    /** Goes up when an order has changed something, so that open screens show it at once. */
+    private int told;
     /** Whether it could pay its last draw. */
     private boolean on;
     /** What {@link TurretLink#joins} said at its last look; -1 asks for another. */
@@ -161,6 +175,30 @@ public class TurretHubBlockEntity extends BlockEntity implements Clearable {
         return TurretHubBlock.says("nothing_in");
     }
 
+    /** From a screen: the player's own upgrade goes into this hollow, or comes back to them. */
+    @Nullable
+    public Component upgrade(Player player, int slot, boolean in) {
+        return !mayUse(player) || slot < 0 || slot >= SLOTS ? null : move(upgrades, slot, kind(slot), player, in);
+    }
+
+    /** One upgrade from the player's inventory into a hollow, or out of it back to the player; the reason it did not, or null. The caller asked whether they may. */
+    @Nullable
+    static Component move(ItemStackHandler hollows, int slot, Item kind, Player player, boolean in) {
+        if (in == !hollows.getStackInSlot(slot).isEmpty()) return null; // as asked already: a second click before the first is answered
+        if (!in) {
+            ItemHandlerHelper.giveItemToPlayer(player, hollows.extractItem(slot, 1, false));
+            return null;
+        }
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack has = player.getInventory().getItem(i);
+            if (has.isEmpty() || !hollows.isItemValid(slot, has)) continue;
+            hollows.setStackInSlot(slot, has.split(1));
+            player.getInventory().setChanged();
+            return null;
+        }
+        return TurretHubBlock.says("none_carried", kind.getDescription());
+    }
+
     // ---- its charge
 
     public MachineEnergy energy() {
@@ -204,6 +242,132 @@ public class TurretHubBlockEntity extends BlockEntity implements Clearable {
         if (!works() || !(level instanceof ServerLevel server)) return null;
         for (Assigned t : turrets) if (t.way() != Way.NONE && t.base().equals(base)) return mine(server, base);
         return null;
+    }
+
+    // ---- its orders. Each goes through controls: what the Hub does not have, it does not command
+
+    /** The turret there, if this player may command it from here. */
+    @Nullable
+    TurretBaseBlockEntity commands(Player player, BlockPos base) {
+        TurretBaseBlockEntity it = mayUse(player) ? controls(base) : null;
+        return it != null && it.mayUse(player) ? it : null;
+    }
+
+    /** The AI block that runs the turret there, if this player may order it from here. */
+    @Nullable
+    TurretAiBlockEntity trays(Player player, BlockPos base) {
+        TurretBaseBlockEntity it = commands(player, base);
+        TurretAiBlockEntity ai = it == null ? null : it.mind().ai();
+        return ai != null && ai.mayUse(player) ? ai : null;
+    }
+
+    private Component refused(Player player, BlockPos base) {
+        return TurretHubBlock.says(commands(player, base) == null ? "no_answer" : "no_ai");
+    }
+
+    /** Whether it has the turret there hold its fire, and can. */
+    boolean holds(BlockPos base) {
+        return held.contains(base) && controls(base) != null;
+    }
+
+    /** Whether the turret there joins in a volley: marked for it, in reach, and the upgrade in its bay. */
+    public boolean volleys(BlockPos base) {
+        return has(VOLLEY) && marked.contains(base) && controls(base) != null;
+    }
+
+    /** Has a turret hold its fire or lets it shoot again. Only one that shoots by itself has any to hold. */
+    @Nullable
+    public Component hold(Player player, BlockPos base, boolean on) {
+        if (trays(player, base) == null) return refused(player, base);
+        order(held, base, on);
+        return null;
+    }
+
+    /** The same for every turret it commands. */
+    public void holdAll(Player player, boolean on) {
+        for (Assigned t : turrets) if (trays(player, t.base()) != null) order(held, t.base(), on);
+    }
+
+    @Nullable
+    public Component mark(Player player, BlockPos base, boolean on) {
+        if (commands(player, base) == null) return refused(player, base);
+        if (!has(VOLLEY)) return TurretHubBlock.says("no_volley");
+        order(marked, base, on);
+        return null;
+    }
+
+    private void order(Set<BlockPos> of, BlockPos base, boolean on) {
+        if (!(on ? of.add(base.immutable()) : of.remove(base))) return;
+        told++;
+        setChanged();
+    }
+
+    @Nullable
+    public Component rename(Player player, BlockPos base, String name) {
+        TurretBaseBlockEntity it = commands(player, base);
+        if (it == null) return refused(player, base);
+        it.name(name);
+        told++;
+        return null;
+    }
+
+    /** Gives one turret's AI settings to others; those it does not command, or that have no AI block, are passed over. */
+    @Nullable
+    public Component copy(Player player, BlockPos from, List<BlockPos> to) {
+        TurretAiBlockEntity its = trays(player, from);
+        if (its == null) return refused(player, from);
+        for (BlockPos at : to) {
+            TurretAiBlockEntity ai = trays(player, at);
+            if (ai != null && ai != its) ai.copy(its.orders());
+        }
+        return null;
+    }
+
+    /** Opens the AI settings of one of its turrets, for as long as the Hub has it. */
+    @Nullable
+    public Component openTrays(ServerPlayer player, BlockPos base) {
+        TurretAiBlockEntity ai = trays(player, base);
+        if (ai == null) return refused(player, base);
+        NetworkHooks.openScreen(player, new SimpleMenuProvider((window, inventory, p) -> new TurretAiMenu(window, inventory, ai, this), ai.getDisplayName()), buf -> TurretAiMenu.write(buf, ai, this));
+        return null;
+    }
+
+    /** What its screen shows of it now. */
+    TurretHubView view(ServerLevel server) {
+        List<TurretHubView.Row> rows = new ArrayList<>();
+        for (Assigned t : turrets) {
+            TurretBaseBlockEntity base = mine(server, t.base());
+            int away = (int) Math.round(Math.sqrt(t.base().distSqr(worldPosition)));
+            boolean on = held.contains(t.base()), in = marked.contains(t.base());
+            if (base == null) {
+                rows.add(new TurretHubView.Row(t.base(), Way.NONE, away, TurretHubView.OUT, false, on, in, false, "", 0, 0, 0, 0, ItemStack.EMPTY));
+                continue;
+            }
+            TurretAiBlockEntity ai = base.mind().ai();
+            TurretSheet s = base.mind().sheet();
+            int whole = s == null ? 0 : (int) Math.round(s.get(com.mrgregles.bsp_weapons.parts.Stat.HEALTH));
+            rows.add(new TurretHubView.Row(t.base(), t.way(), away, t.way() == Way.NONE ? TurretHubView.OUT : TurretAiBlockEntity.doing(base, ai), ai != null, on, in,
+                    !base.turret().isEmpty() && base.health().calm() < WARNS, base.name(), (int) Math.ceil(base.health().left() * whole), whole, base.roundsLeft(), base.energy().getEnergyStored() / 1000, base.turret()));
+        }
+        int fitted = 0;
+        for (int i = 0; i < SLOTS; i++) if (has(i)) fitted |= 1 << i;
+        return new TurretHubView(works(), stopped(), works() && fights(server), draw(), wirelessReach(), fitted, List.copyOf(rows));
+    }
+
+    int told() {
+        return told;
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return Component.translatable("gui." + BspWeapons.MODID + ".turret_hub.title");
+    }
+
+    @Override
+    public AbstractContainerMenu createMenu(int windowId, Inventory inventory, Player player) {
+        TurretHubMenu menu = new TurretHubMenu(windowId, this);
+        if (player instanceof ServerPlayer sp) menu.by(sp);
+        return menu;
     }
 
     /** The base there, if it is loaded, of its owner's side and assigned to it. */
@@ -250,6 +414,7 @@ public class TurretHubBlockEntity extends BlockEntity implements Clearable {
         looked = true;
         if (now.equals(turrets)) return;
         turrets = List.copyOf(now);
+        for (Set<BlockPos> of : List.of(held, marked)) of.removeIf(at -> turrets.stream().noneMatch(t -> t.base().equals(at)));
         setChanged();
     }
 
@@ -299,13 +464,6 @@ public class TurretHubBlockEntity extends BlockEntity implements Clearable {
         show();
     }
 
-    /** What it says when it is asked without an upgrade in the hand. */
-    Component tells() {
-        if (stopped()) return TurretHubBlock.says("emp_holds");
-        long reached = turrets.stream().filter(t -> t.way() != Way.NONE).count();
-        return TurretHubBlock.says(on ? "tells" : "no_power", reached, WeaponsConfig.HUB_TURRETS.get(), String.format(java.util.Locale.ROOT, "%,d", energy.getEnergyStored()));
-    }
-
     // ---- going, moving, saving
 
     /** It is broken: its upgrades drop, and its turrets are free for another Hub. */
@@ -329,6 +487,8 @@ public class TurretHubBlockEntity extends BlockEntity implements Clearable {
         tag.putInt("Energy", energy.getEnergyStored());
         tag.putBoolean("On", on);
         tag.putLongArray("Turrets", turrets.stream().mapToLong(t -> t.base().asLong()).toArray());
+        tag.putLongArray("Held", held.stream().mapToLong(BlockPos::asLong).toArray());
+        tag.putLongArray("Volley", marked.stream().mapToLong(BlockPos::asLong).toArray());
     }
 
     @Override
@@ -342,6 +502,10 @@ public class TurretHubBlockEntity extends BlockEntity implements Clearable {
         List<Assigned> was = new ArrayList<>();
         for (long at : tag.getLongArray("Turrets")) was.add(new Assigned(BlockPos.of(at), Way.NONE));
         turrets = List.copyOf(was);
+        held.clear();
+        marked.clear();
+        for (long at : tag.getLongArray("Held")) held.add(BlockPos.of(at));
+        for (long at : tag.getLongArray("Volley")) marked.add(BlockPos.of(at));
         looked = false;
         changes = -1;
     }

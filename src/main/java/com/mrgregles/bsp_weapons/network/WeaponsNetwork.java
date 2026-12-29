@@ -11,7 +11,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 /** The mod's channel. Protocol 25 (what a part takes in the second slot); 24 (the Component Factory). Protocol 21 (a turret's health and its wrench). Protocol 19 (a turret fired by hand); 18 (its base); 17 (the Turret Assembler); 16 (the turrets and their parts); 15 (a fabricating recipe's plasma); 14 (the fabricator's CARD slot and WRITE); 13 (the enhancer's action names the enchantment EXTRACT takes); 12 (a hit's marker to its shooter and the sparks where a shot struck); 11 (a weapon's moves: a shot, a reload begun, an overheat locked); 10 (the Siege Launcher's blast look); 9 (it added the Warhead kind, the Blast radius and a class's blast and rounds-only Cell; 8 the Arc Disruptor's pulse and its own overheat; 7 added what a class's slug goes through, its early shot, shove, kick and no sprinting, and the weapon on a player's back; 6 a hit on a Test Dummy; 5 it added a class's wear and hip-fire spread, the scope and the glint; 4 how a class fires): the part data to the client (2 added the augments, 3 the fabricator's costs, ingredients and signatures). Players need the same protocol as the server. */
 public final class WeaponsNetwork {
-    public static final String PROTOCOL = "25";
+    public static final String PROTOCOL = "26";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(new ResourceLocation(BspWeapons.MODID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
     private WeaponsNetwork() {
@@ -62,6 +62,10 @@ public final class WeaponsNetwork {
                 .encoder(WrenchModePacket::encode).decoder(WrenchModePacket::decode).consumerNetworkThread(WrenchModePacket::handle).add();
         CHANNEL.messageBuilder(ComponentFactoryActionPacket.class, 21, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(ComponentFactoryActionPacket::encode).decoder(ComponentFactoryActionPacket::decode).consumerMainThread(ComponentFactoryActionPacket::handle).add();
+        CHANNEL.messageBuilder(TurretHubActionPacket.class, 22, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(TurretHubActionPacket::encode).decoder(TurretHubActionPacket::decode).consumerMainThread(TurretHubActionPacket::handle).add();
+        CHANNEL.messageBuilder(TurretHubViewPacket.class, 23, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(TurretHubViewPacket::encode).decoder(TurretHubViewPacket::decode).consumerMainThread(TurretHubViewPacket::handle).add();
     }
 
     /** On a join (one player) or a reload (everyone): the part data the client draws and reads. */
