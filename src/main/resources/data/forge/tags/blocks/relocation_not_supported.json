@@ -7,6 +7,8 @@
     "bsp_weapons:turret_assembler",
     "bsp_weapons:turret_assembler_part",
     "bsp_weapons:component_factory",
-    "bsp_weapons:component_factory_part"
+    "bsp_weapons:component_factory_part",
+    "bsp_weapons:turret_hub",
+    "bsp_weapons:turret_hub_part"
   ]
 }

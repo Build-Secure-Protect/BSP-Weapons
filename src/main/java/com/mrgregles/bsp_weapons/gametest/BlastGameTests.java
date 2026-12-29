@@ -378,6 +378,7 @@ public class BlastGameTests {
                 h.assertTrue(nearest <= 3.4, "the nearest: the farthest cracked is " + nearest + " off");
                 for (int x = 8; x <= 16; x++) for (int y = 2; y <= 9; y++) for (int z = 8; z <= 16; z++) BlockDamage.forget(level, h.absolutePos(new BlockPos(x, y, z)));
                 // a store of sixteen: a seventeenth block's hit drops the oldest eighth, two
+                BlockDamage.onServerStopped(null); // blocks other tests have cracked of late would take their places in it
                 BlockDamage.limitForTest(16);
                 long now = level.getGameTime();
                 List<BlockPos> blocks = new java.util.ArrayList<>();

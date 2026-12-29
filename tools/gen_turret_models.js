@@ -171,11 +171,12 @@ parked.push(...shapes.door); move(shapes.door, new Matrix4().set([-1, 0, 0, 0, 0
   move(shapes['arm.mount'], c, parked); move(shapes['arm.upper'], u, parked); move(shapes[tip], f, parked); });
 /** An OBJ in blocks, the machine's low front left space being the block itself: x 0 to 2, z -1 to 1, its front to +z. */
 function obj(file, list, own) {
-  const { mtl = 'turret_assembler', ahead = 0, lit = LIT } = own || {};
+  const { mtl = 'turret_assembler', ahead = 0, side = 16, lit = LIT, screen } = own || {};
   const seen = new Map(), v = [], vt = new Map(), uv = [], by = new Map(), num = x => String(Math.round(x * 100000) / 100000), idx = (map, arr, k, text) => { if (!map.has(k)) { map.set(k, map.size + 1); arr.push(text); } return map.get(k); };
   list.forEach(q => { const p = [0, 1, 2, 3].map(i => V(q[1 + i * 3] / 50, q[2 + i * 3] / 50, q[3 + i * 3] / 50)), n = p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])), ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z), st = p.map(o => ax >= ay && ax >= az ? [o.z, o.y] : ay >= az ? [o.x, o.z] : [o.x, o.y]);
     for (const k of [0, 1]) { const lo = Math.min(...st.map(s => s[k])), hi = Math.max(...st.map(s => s[k])), from = Math.max(0, Math.min(((Math.floor(lo) % 16) + 16) % 16 + lo - Math.floor(lo), 16 - (hi - lo))); st.forEach(s => { s[k] = Math.min(1, (from + s[k] - lo) / 16); }); }
-    const f = p.map((o, i) => { const a = num((o.x + 16) / 16) + ' ' + num(o.y / 16) + ' ' + num((o.z + ahead) / 16), b = num(st[i][0]) + ' ' + num(st[i][1]); return idx(seen, v, a, 'v ' + a) + '/' + idx(vt, uv, b, 'vt ' + b); }), t = q[0] === CELL ? lit : TEX[q[0]];
+    if (screen) [[0, 1], [1, 1], [1, 0], [0, 0]].forEach((c, i) => { st[i] = c; }); // a screen shows its whole picture
+    const f = p.map((o, i) => { const a = num((o.x + side) / 16) + ' ' + num(o.y / 16) + ' ' + num((o.z + ahead) / 16), b = num(st[i][0]) + ' ' + num(st[i][1]); return idx(seen, v, a, 'v ' + a) + '/' + idx(vt, uv, b, 'vt ' + b); }), t = q[0] === CELL ? lit : TEX[q[0]];
     if (!by.has(t)) by.set(t, []); by.get(t).push('f ' + (f[2] === f[3] ? f.slice(0, 3) : f).join(' ')); });
   const dir = path.join(ASSETS, 'models/block'); let o = '# BSP-Weapons, tools/gen_turret_models.js\nmtllib ' + mtl + '.mtl\n' + v.join('\n') + '\n' + uv.join('\n') + '\no machine\n'; by.forEach((fs_, t) => { o += 'usemtl ' + t + '\n' + fs_.join('\n') + '\n'; }); fs.writeFileSync(path.join(dir, file + '.obj'), o);
   if (!own) fs.writeFileSync(path.join(dir, file + '.json'), JSON.stringify({ loader: 'forge:obj', model: 'bsp_weapons:models/block/' + file + '.obj', render_type: 'minecraft:solid', automatic_culling: false, shade_quads: true, ambientocclusion: false, textures: { particle: 'bsp_weapons:item/part_turret_coal' } }, null, 2) + '\n');
@@ -191,4 +192,49 @@ for (const k of [-1, 1]) move(shapes['factory.arm'], at(-8.4 + k * 3.6, 26, 1).m
 const parts = Object.entries({ ...F, parked: whole }).map(([k, q]) => k + ' ' + obj('component_factory' + (k === 'body' ? '' : '_' + k), q, CF));
 fs.writeFileSync(path.join(ASSETS, 'models/block/component_factory.mtl'), '# BSP-Weapons, tools/gen_turret_models.js\n' + [...new Set(Object.values(F).concat([whole]).flat().map(q => q[0]).filter(t => t !== CELL))].map(t => 'newmtl ' + TEX[t] + '\nmap_Kd bsp_weapons:item/' + TEX[t] + '\n').join('\n') + '\n# a light, whose picture each model names itself\nnewmtl lamp\nKa 1 1 1\nmap_Kd #lamp\n');
 console.log('component_factory faces: ' + parts.join(', '));
+// ---- the Turret Controller Hub (D807, D811): the Command Arc of tools/preview/turret_hub_refined.html, its numbers as they stand there:
+// 48 wide, 24 high at its sides and 28 in the middle, about the middle of its floor, who works it at +z. All of it is block models
+{
+  const H = {}, on = (s, x, y, z, rx, ry, f) => s.at(at(x, y, z).multiply(new Matrix4().makeRotationY(ry || 0)).multiply(new Matrix4().makeRotationX(rx || 0)), f), hoopZ = (s, r, w, c, x, y, z) => s.ring('z', x, y, z - w, r - w, r + w, w * 2, 8, c);
+  const piece = (k, f) => { (H[k] = H[k] || []).push(f); }, whole = new Matrix4().set([0.965, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0.95, 0.4]);
+  const keys = (s, x, y, z, w, d, rx, lit) => on(s, x, y, z, rx, 0, p => { if (!lit) { bx(p, w, 1, d, COAL, 0, 0, 0); bx(p, w + 0.4, 0.5, 0.6, GOLD, 0, 0.2, d / 2); } for (let i = 0; i < Math.floor((w - 1) / 1.6); i++) for (let j = 0; j < Math.floor((d - 1) / 1.6); j++) if (((i * 5 + j * 3) % 7 === 0) === lit) bx(p, 1.1, 0.6, 1.1, lit ? 'E' : (i + j) % 3 ? ASH : STEEL, -w / 2 + 1.2 + i * 1.6, 0.7, -d / 2 + 1.2 + j * 1.6); });
+  const pipeY = (s, x, z, y0, y1) => { bx(s, 1.6, y1 - y0, 1.6, PIPE, x, (y0 + y1) / 2, z); for (const y of [y0 + 0.6, y1 - 0.6]) bx(s, 2.4, 1, 2.4, GOLD, x, y, z); };
+  const part = (w, top, mid, k, put) => { const bay = k ? 5.8 : 0, mw = w - bay, mx = -k * bay / 2, h = top - 14.6, into = f => s => put(s, f);
+    piece('body', into(s => { bx(s, w, 2, 9, INK, 0, 1, 0); bx(s, w + 0.3, 0.6, 9.3, GOLD, 0, 2.2, 0);
+      if (k) { bx(s, w - 1.6, 9, 7, COAL, 0, 6, -0.4); for (let i = 0; i < 4; i++) bx(s, w - 6, 0.6, 0.5, INK, 0, 4 + i * 1.4, 3.2); }
+      for (const q of [-1, 1]) { bx(s, 1.2, top - 3, 1.6, ASH, q * (w / 2 - 0.7), (top + 1) / 2, -3.6); pipeY(s, q * (w / 2 - (k ? 2.4 : 1.4)), 3.3, 2.6, 9.6); }
+      keys(s, 0, 11.4, 2.4, w - 0.6, 6.4, 0.32, false);
+      on(s, mx, 12.6, -1.6, -0.16, 0, p => { bx(p, mw, h + 1.6, 1.6, SLATE, 0, h / 2 + 0.4, -0.8); bx(p, mw + 0.3, 0.7, 2, GOLD, 0, h + 1.4, -0.8); bx(p, mw - 1, h, 0.8, INK, 0, h / 2 + 0.3, 0.2); for (const q of [-1, 1]) bx(p, mw - 0.6, 0.5, 1, GOLD, 0, h / 2 + 0.3 + q * ((h - 1.4) / 2 + 0.8), 0.3); });
+      if (k) on(s, k * (w / 2 - bay / 2), 0, -2.6, 0, 0, b => { bx(b, bay, 12.4, 1, INK, 0, 17.6, -2.6); for (const q of [-1, 1]) { bx(b, 0.9, 12.4, 6, SLATE, q * (bay / 2 - 0.45), 17.6, 0); bx(b, 0.5, 12.4, 0.5, GOLD, q * (bay / 2 - 0.4), 17.6, 3.1); } bx(b, bay, 1.2, 6, SLATE, 0, 23.4, 0); bx(b, bay + 0.3, 0.6, 6.3, GOLD, 0, 23.9, 0); bx(b, bay, 1, 6, COAL, 0, 12, 0); bx(b, bay, 0.5, 0.5, GOLD, 0, 12.6, 3.1); if (k > 0) bx(b, bay - 1.6, 0.7, 5.6, GOLD, 0, 18, 0); });
+      else { bx(s, w - 1.6, 9, 3.6, COAL, 0, 6, -2.1); bx(s, w - 1.6, 1.4, 7, COAL, 0, 9.8, -0.4); bx(s, w - 1.6, 1.2, 7, COAL, 0, 3, -0.4); for (const q of [-1, 1]) bx(s, 1.6, 9, 7, COAL, q * 6, 6, -0.4); for (const y of [9.2, 3.7]) bx(s, 10.6, 0.5, 0.5, GOLD, 0, y, 3.2); for (const q of [-1, 1]) bx(s, 0.5, 5.6, 0.5, GOLD, q * 5.1, 6.4, 3.2); }
+    }));
+    piece('lamps', into(s => { if (k) for (let i = 0; i < 4; i++) bx(s, 1, 3.4, 0.5, 'E', -3 + i * 2, 7, 3.3); keys(s, 0, 11.4, 2.4, w - 0.6, 6.4, 0.32, true); }));
+    piece('screen_' + mid, into(s => on(s, mx, 12.6, -1.6, -0.16, 0, p => { const a = (mw - 2.4) / 2, y0 = h / 2 + 0.3 - (h - 1.4) / 2, y1 = y0 + h - 1.4; p.put([V(-a, y0, 0.66), V(a, y0, 0.66), V(a, y1, 0.66), V(-a, y1, 0.66)], 'E'); })));
+    const own = (n, f) => piece(n, into(s => on(s, k * (w / 2 - bay / 2), 0, -2.6, 0, 0, f)));
+    if (k < 0) { // the cage on the left: a mast between two rails
+      own('wireless_none', q => { bx(q, 2, 0.6, 2, ASH, 0, 12.8, 0); bx(q, 2, 0.6, 2, ASH, 0, 22.6, 0); for (const y of [15, 17.6, 20.2]) bx(q, 2.6, 0.5, 0.4, COAL, 0, y, -1.9); });
+      own('wireless', q => { bx(q, 3.4, 1.6, 3.4, INK, 0, 13.4, 0); bx(q, 3.7, 0.5, 3.7, GOLD, 0, 14.3, 0); tub(q, 0.55, 7, STEEL, 0, 18, 0); for (const [y, r] of [[15.8, 1.7], [17.6, 1.55], [19.4, 1.4]]) hoopAt(q, r, 0.32, PALE, 0, y, 0); bx(q, 2.4, 0.5, 2.4, STEEL, 0, 22.5, 0); for (const x of [-1.6, 1.6]) bx(q, 0.35, 8, 0.35, ASH, x, 18.4, -1.6); });
+      own('wireless_light', q => { bx(q, 1.8, 0.7, 0.4, 'E', 0, 13.4, 1.8); bx(q, 1.5, 1.7, 1.5, 'E', 0, 21.4, 0); });
+    } else if (k > 0) [[20.6, 1], [15.3, 2]].forEach(([y, i]) => { // two round sockets on the right, one above the other
+      own('radius_' + i + '_none', q => { tub(q, 2.05, 0.8, VOID, 0, y, -1.6, 'z'); hoopZ(q, 2, 0.28, ASH, 0, y, 0.6); for (let a = 0; a < 4; a++) bx(q, 0.5, 0.5, 0.5, PALE, Math.cos(a * Math.PI / 2) * 1.1, y + Math.sin(a * Math.PI / 2) * 1.1, -1.1); });
+      own('radius_' + i, q => { q.at(at(0, y, 0).multiply(new Matrix4().makeRotationX(Math.PI / 2)), c => c.turn([[0, 0], [0.9, 0, SLATE], [2.1, 1.8, SLATE], [0, 1.8, SLATE]], 8)); hoopZ(q, 2.05, 0.3, GOLD, 0, y, 1.9); tub(q, 0.3, 1, STEEL, 0, y, 2.2, 'z'); });
+      own('radius_' + i + '_light', q => { hoopZ(q, 1.2, 0.22, 'E', 0, y, 2); bx(q, 0.8, 0.8, 0.6, 'E', 0, y, 2.8); });
+    }); else { // the bay in the front of the desk
+      own('volley_none', q => { on(q, 0, 0, 2.6, 0, 0, g => { bx(g, 10, 5, 0.3, VOID, 0, 6.4, -0.2); for (const x of [-3.1, 0, 3.1]) { hoopZ(g, 1.15, 0.25, ASH, x, 6.4, 0.1); bx(g, 0.7, 0.7, 0.3, PALE, x, 6.4, 0.1); } }); });
+      own('volley', q => on(q, 0, 0, 2.6, 0, 0, g => { bx(g, 9.8, 5, 1.6, SLATE, 0, 6.4, 0.5); for (const x of [-3.1, 0, 3.1]) { tub(g, 1.3, 1.6, STEEL, x, 6.4, 2, 'z'); hoopZ(g, 1.35, 0.3, GOLD, x, 6.4, 2.8); } for (const x of [-1.55, 1.55]) for (const y of [8.2, 4.6]) bx(g, 0.8, 1, 1.6, PIPE, x, y, 1.6); }));
+      own('volley_light', q => on(q, 0, 0, 2.6, 0, 0, g => { for (const x of [-3.1, 0, 3.1]) tub(g, 0.75, 0.3, 'E', x, 6.4, 2.95, 'z'); }));
+    } };
+  part(15.6, 28, 'mid', 0, (s, f) => on(s, 0, 0, -3, 0, 0, f));
+  for (const k of [-1, 1]) part(16, 24, k < 0 ? 'left' : 'right', k, (s, f) => on(s, k * 7.8, 0, -3, 0, -k * 0.3, h => on(h, k * 8.1, 0, 0.6, 0, 0, f)));
+  // two levers on the middle desk, and between them the volley's own
+  piece('body', s => { [[-5, 0.3], [5, -0.3]].forEach(([x, a]) => { bx(s, 2.2, 1, 3, INK, x, 12.6, 1.6); on(s, x, 12.6, 1.6, a, 0, p => { bx(p, 0.7, 4, 0.7, STEEL, 0, 2, 0); bx(p, 1.8, 1.4, 1.4, PALE, 0, 4.3, 0); }); }); bx(s, 4.4, 0.9, 2.8, INK, 0, 12.3, -0.2); bx(s, 4.7, 0.4, 3.1, GOLD, 0, 12, -0.2); });
+  piece('volley_none', s => bx(s, 2.6, 0.4, 1.2, COAL, 0, 12.9, -0.2)); const grip = f => s => on(s, 0, 12.6, -0.2, 0.15, 0, f);
+  piece('volley', grip(q => { bx(q, 0.9, 3.4, 0.9, STEEL, 0, 1.8, 0); bx(q, 4.6, 1.2, 1.3, GOLD, 0, 3.7, 0); })); piece('volley_light', grip(q => { for (const x of [-1.6, 0, 1.6]) bx(q, 0.7, 0.5, 0.7, 'E', x, 4.5, 0); }));
+  const made = {}; for (const [k, fs_] of Object.entries(H)) made[k] = quads(s => s.at(whole, q => fs_.forEach(f => f(q))));
+  const span = [0, 1, 2].map(i => { const all = Object.values(made).flat().flatMap(q => [0, 1, 2, 3].map(n => q[1 + n * 3 + i] / 50)); return [Math.min(...all), Math.max(...all)].map(x => Math.round(x * 100) / 100); });
+  const HB = { mtl: 'turret_hub', ahead: 8, side: 8, lit: 'lamp' }, item = [].concat(made.body, made.wireless_none, made.radius_1_none, made.radius_2_none, made.volley_none);
+  const said = Object.entries({ ...made, item }).map(([k, q]) => k + ' ' + obj('turret_hub' + (k === 'body' ? '' : '_' + k), q, { ...HB, screen: k.startsWith('screen') }));
+  fs.writeFileSync(path.join(ASSETS, 'models/block/turret_hub.mtl'), '# BSP-Weapons, tools/gen_turret_models.js\n' + [...new Set(Object.values(made).flat().map(q => q[0]).filter(t => t !== CELL))].map(t => 'newmtl ' + TEX[t] + '\nmap_Kd bsp_weapons:item/' + TEX[t] + '\n').join('\n') + '\n# a light or a screen, whose picture each model names itself\nnewmtl lamp\nKa 1 1 1\nmap_Kd #lamp\n');
+  console.log('turret_hub faces: ' + said.join(', ') + '; from ' + span.map(p => p.join(' to ')).join(', '));
+}
 module.exports = { shapes, FRAME };

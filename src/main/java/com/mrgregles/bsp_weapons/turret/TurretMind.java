@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -82,6 +83,7 @@ public final class TurretMind {
             }
         }
         if (link != null && (found == null || !found.ai().equals(link.ai())) && level.isLoaded(link.ai()) && level.getBlockEntity(link.ai()) instanceof TurretAiBlockEntity old) old.letGo(at);
+        if (!Objects.equals(link == null ? null : link.ai(), found == null ? null : found.ai())) TurretLink.joined(level);
         link = found;
         if (found == null) TotemWatch.off(level, at);
         else TotemWatch.on(level, at);

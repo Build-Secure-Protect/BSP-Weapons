@@ -181,6 +181,11 @@ public final class ModItems {
     public static final java.util.Map<com.mrgregles.bsp_weapons.factory.TurretComponent, RegistryObject<Item>> COMPONENTS = new java.util.EnumMap<>(com.mrgregles.bsp_weapons.factory.TurretComponent.class);
     public static final RegistryObject<BlockItem> TURRET_BASE = ITEMS.register("turret_base", () -> told(ModBlocks.TURRET_BASE.get(), "turret_base"));
     public static final RegistryObject<BlockItem> TURRET_AI = ITEMS.register("turret_ai", () -> told(ModBlocks.TURRET_AI.get(), "turret_ai"));
+    /** The Turret Controller Hub (D807) and its three kinds of upgrade; the Wireless one goes in an AI block too. */
+    public static final RegistryObject<BlockItem> TURRET_HUB = ITEMS.register("turret_hub", () -> told(ModBlocks.TURRET_HUB.get(), "turret_hub", () -> WeaponsConfig.HUB_TURRETS.get(), () -> WeaponsConfig.HUB_CABLE_REACH.get()));
+    public static final RegistryObject<Item> WIRELESS_UPGRADE = ITEMS.register("wireless_upgrade", () -> hinted("wireless_upgrade", 16));
+    public static final RegistryObject<Item> RADIUS_UPGRADE = ITEMS.register("radius_upgrade", () -> hinted("radius_upgrade", 16));
+    public static final RegistryObject<Item> VOLLEY_UPGRADE = ITEMS.register("volley_upgrade", () -> hinted("volley_upgrade", 16));
     public static final RegistryObject<BlockItem> TURRET_CABLE = ITEMS.register("turret_cable", () -> told(ModBlocks.TURRET_CABLE.get(), "turret_cable", () -> WeaponsConfig.TURRET_LINK_RANGE.get()));
     public static final RegistryObject<BlockItem> RANGE_TARGET = ITEMS.register("range_target", () -> new BlockItem(ModBlocks.RANGE_TARGET.get(), new Item.Properties()) {
         @Override
@@ -241,6 +246,10 @@ public final class ModItems {
                     output.accept(TURRET_BASE.get());
                     output.accept(TURRET_AI.get());
                     output.accept(TURRET_CABLE.get());
+                    output.accept(TURRET_HUB.get());
+                    output.accept(WIRELESS_UPGRADE.get());
+                    output.accept(RADIUS_UPGRADE.get());
+                    output.accept(VOLLEY_UPGRADE.get());
                     output.accept(TURRET_WRENCH.get());
                     output.accept(TEST_DUMMY.get());
                     output.accept(RANGE_TARGET.get());

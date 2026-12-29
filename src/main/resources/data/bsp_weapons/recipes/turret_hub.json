@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GGG",
+    "BCB",
+    "PRP"
+  ],
+  "key": {
+    "G": {
+      "tag": "forge:glass_panes"
+    },
+    "B": {
+      "item": "bsp_weapons:control_board"
+    },
+    "C": {
+      "type": "forge:partial_nbt",
+      "item": "bsp_weapons:weapon_core",
+      "nbt": {
+        "Tier": 2
+      }
+    },
+    "P": {
+      "item": "bsp_weapons:turret_plate"
+    },
+    "R": {
+      "item": "minecraft:comparator"
+    }
+  },
+  "result": {
+    "item": "bsp_weapons:turret_hub",
+    "count": 1
+  }
+}

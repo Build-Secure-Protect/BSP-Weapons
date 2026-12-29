@@ -46,10 +46,12 @@ public class TurretAiBlock extends Block implements EntityBlock, Guarded {
     }
 
     public static final EnumProperty<Light> LIGHT = EnumProperty.create("light", Light.class);
+    /** Whether a Wireless Upgrade is in it, whose aerial then stands at a corner. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty WIRELESS = net.minecraft.world.level.block.state.properties.BooleanProperty.create("wireless");
 
     public TurretAiBlock(Properties properties) {
         super(properties);
-        BlockState s = stateDefinition.any().setValue(LIGHT, Light.UNLINKED);
+        BlockState s = stateDefinition.any().setValue(LIGHT, Light.UNLINKED).setValue(WIRELESS, false);
         for (Direction d : Direction.values()) s = s.setValue(TurretCableBlock.side(d), false);
         registerDefaultState(s);
     }
@@ -57,7 +59,7 @@ public class TurretAiBlock extends Block implements EntityBlock, Guarded {
     /** With a socket on every side a cable meets. */
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(LIGHT);
+        builder.add(LIGHT, WIRELESS);
         for (Direction d : Direction.values()) builder.add(TurretCableBlock.side(d));
     }
 
@@ -87,7 +89,10 @@ public class TurretAiBlock extends Block implements EntityBlock, Guarded {
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (!(level.getBlockEntity(pos) instanceof TurretAiBlockEntity be) || !(player instanceof ServerPlayer sp)) return InteractionResult.CONSUME;
-        if (!be.mayUse(player)) player.displayClientMessage(says("not_yours", be.ownerName()), true);
+        ItemStack held = player.getItemInHand(hand);
+        if (be.mayUse(player) && TurretHubBlockEntity.isUpgrade(held)) player.displayClientMessage(be.fit(held), true);
+        else if (be.mayUse(player) && be.wireless() && held.isEmpty() && player.isSecondaryUseActive()) player.displayClientMessage(be.takeOut(player), true);
+        else if (!be.mayUse(player)) player.displayClientMessage(says("not_yours", be.ownerName()), true);
         else NetworkHooks.openScreen(sp, be, buf -> TurretAiMenu.write(buf, be));
         return InteractionResult.CONSUME;
     }
@@ -101,7 +106,10 @@ public class TurretAiBlock extends Block implements EntityBlock, Guarded {
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moving) {
         if (!now.is(this)) {
-            if (level.getBlockEntity(pos) instanceof TurretAiBlockEntity be) be.dark();
+            if (level.getBlockEntity(pos) instanceof TurretAiBlockEntity be) {
+                be.dark();
+                net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), be.upgrade().getStackInSlot(0).copy());
+            }
             TurretLink.changed(level);
         }
         super.onRemove(state, level, pos, now, moving);

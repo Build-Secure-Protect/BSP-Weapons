@@ -1,0 +1,84 @@
+{
+  "credit": "BSP-Weapons, tools/gen_block_models.py",
+  "render_type": "minecraft:solid",
+  "ambientocclusion": false,
+  "textures": {
+    "light": "bsp_weapons:block/turret_ai_off",
+    "particle": "bsp_weapons:item/part_turret_coal"
+  },
+  "elements": [
+    {
+      "from": [
+        13.95,
+        10.75,
+        13.95
+      ],
+      "to": [
+        15.45,
+        12.45,
+        15.45
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            6,
+            16,
+            8
+          ],
+          "texture": "#light"
+        },
+        "south": {
+          "uv": [
+            0,
+            6,
+            16,
+            8
+          ],
+          "texture": "#light"
+        },
+        "east": {
+          "uv": [
+            0,
+            6,
+            16,
+            8
+          ],
+          "texture": "#light"
+        },
+        "west": {
+          "uv": [
+            0,
+            6,
+            16,
+            8
+          ],
+          "texture": "#light"
+        },
+        "up": {
+          "uv": [
+            0,
+            6,
+            16,
+            8
+          ],
+          "texture": "#light"
+        },
+        "down": {
+          "uv": [
+            0,
+            6,
+            16,
+            8
+          ],
+          "texture": "#light"
+        }
+      },
+      "shade": false,
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    }
+  ]
+}

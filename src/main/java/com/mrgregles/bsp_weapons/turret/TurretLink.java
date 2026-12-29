@@ -24,7 +24,7 @@ public final class TurretLink {
     public record Found(BlockPos ai, List<BlockPos> cables) {
     }
 
-    private static final Map<ResourceKey<Level>, Integer> CHANGES = new HashMap<>();
+    private static final Map<ResourceKey<Level>, Integer> CHANGES = new HashMap<>(), JOINS = new HashMap<>();
 
     private TurretLink() {
     }
@@ -38,9 +38,18 @@ public final class TurretLink {
         if (!level.isClientSide) CHANGES.merge(level.dimension(), 1, Integer::sum);
     }
 
-    /** Whether a cable joins what stands {@code way} of it: another cable, an AI block, or a base on any side but the turret's. */
+    /** As {@link #changes}, and another number too whenever a base is joined to another AI block or to none, or an AI block's upgrade is changed: what a Hub goes by. */
+    static int joins(Level level) {
+        return changes(level) + JOINS.getOrDefault(level.dimension(), 0);
+    }
+
+    static void joined(Level level) {
+        if (!level.isClientSide) JOINS.merge(level.dimension(), 1, Integer::sum);
+    }
+
+    /** Whether a cable joins what stands {@code way} of it: another cable, an AI block, a Hub, or a base on any side but the turret's. */
     public static boolean joins(BlockState there, Direction way) {
-        return there.is(ModBlocks.TURRET_CABLE.get()) || there.is(ModBlocks.TURRET_AI.get()) || there.is(ModBlocks.TURRET_BASE.get()) && there.getValue(TurretBaseBlock.FACING) != way.getOpposite();
+        return there.is(ModBlocks.TURRET_CABLE.get()) || there.is(ModBlocks.TURRET_AI.get()) || TurretHubBlock.meets(there, way) || there.is(ModBlocks.TURRET_BASE.get()) && there.getValue(TurretBaseBlock.FACING) != way.getOpposite();
     }
 
     private static boolean within(BlockPos a, BlockPos b, int most) {
@@ -87,5 +96,7 @@ public final class TurretLink {
     /** When a server stops, so that the next one in the same game starts clean. */
     public static void clear() {
         CHANGES.clear();
+        JOINS.clear();
+        TurretHubReach.clear();
     }
 }

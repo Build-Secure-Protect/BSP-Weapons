@@ -1786,6 +1786,35 @@ def component_emitter(v):
             v.fill(x, y, z, x + 1, y, z, PALE if y > 14 else STEEL)
 
 
+EMBER = "turret_eye"  # the orange of a turret that fires
+
+
+def hub_wireless(v):
+    v.edged(-5, -8, -4, 5, -7, 4, INK, EDGE).fill(-3, -6, -2, 3, -4, 2, SLATE).fill(-1, -5, 3, 1, -5, 3, LAMP).fill(0, -3, 0, 0, 6, 0, STEEL)
+    for y, r in ((-1, 3.6), (2, 3.1), (5, 2.3)):
+        v.ring("y", 0, 0, y, y, r, r - 1.2, PALE)
+    v.fill(-1, 7, -1, 1, 9, 1, LAMP)
+    for x in (-5, 5):
+        v.fill(x, -6, 0, x, -1, 0, ASH)
+
+
+def hub_radius(v):
+    v.edged(-5, -8, -5, 5, -7, 3, INK, EDGE).fill(-1, -6, -2, 1, -3, 0, STEEL)
+    for z in range(4):  # a dish that opens to the front, with a lit ring in it and a lit horn before it
+        v.ring("z", 0, 3, z - 1, z - 1, 2.7 + z * 1.7, 0 if z == 0 else 1 + z * 1.6, SLATE)
+    v.ring("z", 0, 3, 3, 3, 7.8, 6.6, EDGE).ring("z", 0, 3, 1, 1, 4.4, 3.2, LAMP).fill(0, 3, 0, 0, 3, 5, STEEL).fill(-1, 2, 6, 1, 4, 7, LAMP)
+
+
+def hub_volley(v):
+    v.edged(-7, -4, -3, 7, 0, 3, SLATE, EDGE)
+    for x in (-5, 0, 5):
+        v.fill(x - 1, -8, -1, x + 1, -5, 1, STEEL).ring("y", x, 0, -9, -9, 2, 0, EDGE).fill(x, -3, 4, x, -1, 4, EMBER)
+        for y in range(1, 6):  # three pipes that meet in one coupling
+            at = rounded(x * (1 - y * 0.13))
+            v.fill(at, y, 0, at + (0 if x == 0 else 1 if x < 0 else 0), y, 0, PIPE)
+    v.ring("y", 0, 0, 6, 8, 3.2, 0, INK).ring("y", 0, 0, 9, 9, 3.2, 0, EDGE).ring("y", 0, 0, 10, 10, 1.6, 0, EMBER)
+
+
 def factory_second_line(v):
     v.edged(-10, 13, -4, 10, 16, 4, COAL, EDGE).ring("y", 0, 0, 0, 1, 7, 0, INK).ring("y", 0, 0, 2, 2, 7, 0, EDGE).ring("y", 0, 0, 3, 3, 4.6, 0, LAMP)
     for s in (-1, 1):
@@ -1848,6 +1877,7 @@ TURRET_ITEMS = {
     "turret_plate": (component_plate, (28, 325)), "servo_gear": (component_gear, (14, 328)), "field_coil": (component_coil, (28, 325)), "logic_wafer": (component_wafer, (48, 336)),
     "servo_motor": (component_motor, (24, 312)), "control_board": (component_board, (48, 336)), "emitter": (component_emitter, (28, 325)),
     "second_line": (factory_second_line, (22, 328)), "speed_upgrade": (factory_speed, (22, 328)),
+    "wireless_upgrade": (hub_wireless, (22, 328)), "radius_upgrade": (hub_radius, (14, 328)), "volley_upgrade": (hub_volley, (22, 328)),
 }
 
 

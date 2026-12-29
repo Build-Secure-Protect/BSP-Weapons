@@ -499,6 +499,11 @@ def recipes():
         # D773: six turret cables from five steel, a lapis lazuli and three redstone
         ("turret_wrench", shaped(["S S", "RC ", " S "], {"S": {"tag": "forge:ingots/steel"}, "C": {"item": "bsp_weapons:weapon_core"}, "R": {"tag": "forge:dusts/redstone"}}, "bsp_weapons:turret_wrench")),  # D788
         ("turret_cable", shaped(["SLS", "RRR", "SSS"], {"S": {"tag": "forge:ingots/steel"}, "L": {"tag": "forge:gems/lapis"}, "R": {"tag": "forge:dusts/redstone"}}, "bsp_weapons:turret_cable", 6)),
+        # D822: the Turret Controller Hub, a Tier II Core between two Control Boards under three panes, a comparator and two Turret Plates below; and its three upgrades
+        ("turret_hub", shaped(["GGG", "BCB", "PRP"], {"G": {"tag": "forge:glass_panes"}, "B": {"item": "bsp_weapons:control_board"}, "C": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "P": {"item": "bsp_weapons:turret_plate"}, "R": {"item": "minecraft:comparator"}}, "bsp_weapons:turret_hub")),
+        ("wireless_upgrade", shaped(["LN", "EB"], {"L": {"item": "minecraft:lightning_rod"}, "N": {"item": "minecraft:ender_pearl"}, "E": {"item": "bsp_weapons:emitter"}, "B": {"item": "bsp_weapons:control_board"}}, "bsp_weapons:wireless_upgrade")),
+        ("radius_upgrade", shaped(["ENE"], {"E": {"item": "bsp_weapons:emitter"}, "N": {"item": "minecraft:ender_pearl"}}, "bsp_weapons:radius_upgrade")),
+        ("volley_upgrade", shaped(["PBP", "MCM", "PBP"], {"P": {"item": "bsp_weapons:turret_plate"}, "B": {"item": "bsp_weapons:control_board"}, "M": {"item": "bsp_weapons:servo_motor"}, "C": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 3}}}, "bsp_weapons:volley_upgrade")),
         ("weapon_enhancer", shaped(["TAT", "TWT", "TRT"], {"T": {"tag": "forge:ingots/tetrium"}, "A": {"item": "minecraft:amethyst_shard"}, "W": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "R": {"tag": "forge:storage_blocks/redstone"}}, "bsp_weapons:weapon_enhancer")),
     ]
     for name, p in PATTERNS.items():  # D102: a class's Engram from a Blank Engram and its signature material
@@ -543,6 +548,10 @@ UNLOCKS = {
     "turret_ai": [{"items": ["bsp_weapons:turret_base"]}],
     "turret_cable": [{"items": ["bsp_weapons:turret_ai"]}],
     "turret_wrench": [{"items": ["bsp_weapons:turret_base"]}],
+    "turret_hub": [{"items": ["bsp_weapons:turret_ai"]}],
+    "wireless_upgrade": [{"items": ["bsp_weapons:turret_hub"]}],
+    "radius_upgrade": [{"items": ["bsp_weapons:turret_hub"]}],
+    "volley_upgrade": [{"items": ["bsp_weapons:turret_hub"]}],
     "faraday_warden": [{"tag": "forge:ingots/illyrium"}],
     "grounding_charm": [{"items": ["minecraft:nether_star"]}],
     "damping_ring_1": [{"items": ["bsp_weapons:faraday_warden"]}],
@@ -611,7 +620,7 @@ def fixed_blocks():
     # nothing that moves blocks takes half a turret or half a machine along (Create, spatial storage and others ask this tag)
     tag = Path(__file__).resolve().parent.parent / "src/main/resources/data/forge/tags/blocks/relocation_not_supported.json"
     tag.parent.mkdir(parents=True, exist_ok=True)
-    tag.write_text(json.dumps({"replace": False, "values": [f"bsp_weapons:{b}" for b in ("turret_base", "turret_body", "turret_ai", "turret_assembler", "turret_assembler_part", "component_factory", "component_factory_part")]}, indent=2) + "\n")
+    tag.write_text(json.dumps({"replace": False, "values": [f"bsp_weapons:{b}" for b in ("turret_base", "turret_body", "turret_ai", "turret_assembler", "turret_assembler_part", "component_factory", "component_factory_part", "turret_hub", "turret_hub_part")]}, indent=2) + "\n")
 
 
 def loot_modifiers():
@@ -672,7 +681,7 @@ def main():
         "type": "minecraft:block",
         "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "bsp_weapons:turret_base"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
     }, indent=2) + "\n")
-    for name in ("turret_ai", "turret_cable", "component_factory"):
+    for name in ("turret_ai", "turret_cable", "component_factory", "turret_hub"):
         (LOOT / f"{name}.json").write_text(json.dumps({
             "type": "minecraft:block",
             "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"bsp_weapons:{name}"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
@@ -694,7 +703,7 @@ def main():
     mineable = Path(__file__).resolve().parent.parent / "src/main/resources/data/minecraft/tags/blocks/mineable"
     mineable.mkdir(parents=True, exist_ok=True)
     (mineable / "pickaxe.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:range_target", "bsp_weapons:faraday_warden"] + [f"bsp_weapons:{b}" for b in (
-        "weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "turret_assembler", "turret_assembler_part", "component_factory", "component_factory_part", "turret_base", "turret_body", "turret_ai", "turret_cable")]}, indent=2) + "\n")
+        "weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "turret_assembler", "turret_assembler_part", "component_factory", "component_factory_part", "turret_hub", "turret_hub_part", "turret_base", "turret_body", "turret_ai", "turret_cable")]}, indent=2) + "\n")
     print("loot_tables: 8 (+1 mining tag)")
     dt = OUT.parent / "damage_type"
     dt.mkdir(parents=True, exist_ok=True)

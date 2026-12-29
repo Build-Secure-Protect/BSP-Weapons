@@ -1,0 +1,13 @@
+# BSP-Weapons, tools/gen_turret_models.js
+mtllib turret_hub.mtl
+v -0.50375 0.85625 0.4775
+v -0.055 0.85625 0.34125
+v -0.0775 1.35 0.26875
+v -0.52625 1.35 0.405
+vt 0 1
+vt 1 1
+vt 1 0
+vt 0 0
+o machine
+usemtl lamp
+f 1/1 2/2 3/3 4/4

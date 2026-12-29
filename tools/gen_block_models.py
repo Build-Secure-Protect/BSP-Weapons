@@ -409,6 +409,104 @@ def component_factory(models, states, item_models, turns):
     print(f"component_factory: blockstates 2, {len(when)} pieces; item models 1")
 
 
+def hub_pictures():
+    """The Hub's three screens: a sweep over the base in the middle, its turrets' charge on the left and their list on the right; blue, orange with red while a turret fights, or dark."""
+    import math
+    size, red, back = 64, 0xE0503C, 0x0D1417
+    def picture(kind, f, n, col, fight):
+        px = [[back] * size for _ in range(size)]
+        def fill(x, y, w, h, c):
+            for j in range(max(0, round(y)), min(size, round(y + h))):
+                for i in range(max(0, round(x)), min(size, round(x + w))):
+                    px[j][i] = c
+        if kind == "mid":
+            turn, mid, far = f / n * 2 * math.pi, 32, 28
+            for y in range(size):
+                for x in range(size):
+                    dx, dy = x + .5 - mid, y + .5 - mid
+                    r = math.hypot(dx, dy)
+                    if any(abs(r - far * q) < .7 for q in (1, .62, .28)):
+                        px[y][x] = dim(col, .45)
+                    behind = (turn - math.atan2(dy, dx)) % (2 * math.pi)  # the sweep, and what it leaves behind it
+                    if r < far and behind < .9:
+                        px[y][x] = dim(col, 1 if behind * r < 1.4 else max(.12, .5 - behind * .45))
+            for i in range(7):
+                fill(mid + math.cos(i * .9) * far * .5 - 1.5, mid + math.sin(i * .9) * far * .5 - 1.5, 3, 3, BLUE)
+            for i in range(3 if fight else 0):
+                a = i * 1.1 + .3 * math.sin(turn)
+                fill(mid + math.cos(a) * far * .84 - 2, mid + math.sin(a) * far * .84 - 2, 4, 4, red)
+        elif kind == "left":
+            for i in range(8):
+                v = .5 + .35 * abs(math.sin(i * 2.3)) + .05 * math.sin(f / n * 2 * math.pi + i)
+                fill(4 + i * 7, 7, 5, 50, dim(col, .25))
+                fill(4 + i * 7, 7 + 50 * (1 - v), 5, 50 * v, red if fight and i == 5 else col)
+        else:
+            for i in range(8):
+                c = red if fight and i == 5 and f % 2 else col
+                fill(4, 6 + i * 7, 4, 4, c)
+                fill(12, 7 + i * 7, 22 + i * 17 % 28, 2, dim(c, .75))
+        return px
+    d = ASSETS / "textures/block"
+    for kind, frames, ticks in (("mid", 24, 3), ("left", 8, 5), ("right", 2, 10)):
+        for light, col in (("watch", BLUE), ("shoot", ORANGE)):
+            rows = [[v for c in row for v in (c >> 16 & 255, c >> 8 & 255, c & 255, 255)] for f in range(frames) for row in picture(kind, f, frames, col, light == "shoot")]
+            (d / f"hub_{kind}_{light}.png").write_bytes(png(size, size * frames, rows))
+            (d / f"hub_{kind}_{light}.png.mcmeta").write_text(json.dumps({"animation": {"frametime": ticks}}, indent=2) + "\n")
+
+
+def turret_hub(models, states, item_models, turns):
+    """The Turret Controller Hub (D807, D811), whose shapes are OBJ files tools/gen_turret_models.js writes. The ground's own mesh shows
+    all of it: the console, each hollow with its upgrade or without, its lights and its three screens."""
+    import math
+    pulse = lambda c, n, low: lambda f: [dim(c, low + (1 - low) * (.5 + .5 * math.sin(f / n * 2 * math.pi)))] * 16
+    light_texture("hub_watch", pulse(BLUE, 12, .55), 12, 4)
+    light_texture("hub_shoot", pulse(ORANGE, 8, .4), 8, 1)
+    light_texture("hub_volley", pulse(ORANGE, 12, .6), 12, 4)
+    light_texture("hub_off", lambda f: [UNLIT] * 16, 1, 1)
+    light_texture("hub_screen_off", lambda f: [0x08090A] * 16, 1, 1)
+    hub_pictures()
+
+    def shape(name, piece, lamp=None):
+        textures = {"particle": "bsp_weapons:item/part_turret_coal", **({"lamp": f"bsp_weapons:block/{lamp}"} if lamp else {})}
+        (models / f"turret_hub{'_' + name if name else ''}.json").write_text(json.dumps({"loader": "forge:obj", "model": f"bsp_weapons:models/block/turret_hub{'_' + piece if piece else ''}.obj", "render_type": "minecraft:solid",
+            "automatic_culling": False, "shade_quads": True, "ambientocclusion": False, "textures": textures}, indent=2) + "\n")
+
+    when = [("", {})]
+    shape("", "")
+    for light in ("off", "watch", "shoot"):
+        shape(f"lamps_{light}", "lamps", f"hub_{light}")
+        when.append((f"lamps_{light}", {"light": light}))
+        for screen in ("left", "mid", "right"):
+            shape(f"{screen}_{light}", f"screen_{screen}", "hub_screen_off" if light == "off" else f"hub_{screen}_{light}")
+            when.append((f"{screen}_{light}", {"light": light}))
+    for up in ("wireless", "radius_1", "radius_2", "volley"):
+        shape(up, up)
+        shape(f"{up}_none", f"{up}_none")
+        when += [(up, {up: "true"}), (f"{up}_none", {up: "false"})]
+        for lit in ("off", "on"):  # a fitted upgrade glows while the Hub works
+            shape(f"{up}_{lit}", f"{up}_light", "hub_off" if lit == "off" else "hub_volley" if up == "volley" else "hub_watch")
+            when.append((f"{up}_{lit}", {up: "true", "light": "off" if lit == "off" else "watch|shoot"}))
+    multipart = [{"when": {"facing": facing, **also}, "apply": {"model": f"bsp_weapons:block/turret_hub{'_' + name if name else ''}", **({"y": y} if y else {})}} for facing, y in turns.items() for name, also in when]
+    (states / "turret_hub.json").write_text(json.dumps({"multipart": multipart}, indent=2) + "\n")
+    (models / "turret_hub_part.json").write_text(json.dumps({"textures": {"particle": "bsp_weapons:item/part_turret_coal"}, "elements": []}, indent=2) + "\n")
+    (states / "turret_hub_part.json").write_text(json.dumps({"variants": {"": {"model": "bsp_weapons:block/turret_hub_part"}}}, indent=2) + "\n")
+    shape("item", "item")
+
+    def held(turn, size, up):
+        return {"rotation": turn, "translation": [0, up, 0], "scale": [size] * 3}
+
+    (item_models / "turret_hub.json").write_text(json.dumps({
+        "loader": "forge:composite", "gui_light": "side", "textures": {"particle": "bsp_weapons:item/part_turret_coal"},
+        "children": {name: {"parent": f"bsp_weapons:block/turret_hub_{name}"} for name in ("item", "lamps_watch", "left_watch", "mid_watch", "right_watch")},
+        "display": {
+            "gui": held([24, 28, 0], .33, -.6), "ground": held([0, 0, 0], .14, 2), "fixed": held([0, 180, 0], .32, 0),
+            "thirdperson_righthand": held([75, 45, 0], .19, 2.5), "thirdperson_lefthand": held([75, 45, 0], .19, 2.5),
+            "firstperson_righthand": held([0, 45, 0], .2, 2), "firstperson_lefthand": held([0, 45, 0], .2, 2),
+        },
+    }, indent=2) + "\n")
+    print(f"turret_hub: blockstates 2, {len(when)} pieces; item models 1")
+
+
 def turret_base(models, states, item_models):
     """The turret's base and the unseen upper half of the turret on it (D700, D720). The base's shapes are OBJ files that
     tools/gen_turret_models.js writes, one for each quarter turn of its front; here each way it can stand picks its shape and the
@@ -536,10 +634,13 @@ def turret_ai(models, states, item_models):
     light_texture("turret_cable_off", lambda f: [UNLIT] * 16, 1, 1)
 
     body = [(16, 2.2, 16, INK, 0, y, 0) for y in (1.1, 14.9)] + [(13, 12, 13, VOID, 0, 8, 0)]
-    for a in (-1, 1):
-        for b in (-1, 1):
-            body.append((2.2, 11.6, 2.2, COAL, a * 6.7, 8, b * 6.7))
-            body += [(2.8, 1.2, 2.8, PALE, a * 6.7, y, b * 6.7) for y in (3.4, 12.6)]
+    pillar = lambda a, b: [(2.2, 11.6, 2.2, COAL, a * 6.7, 8, b * 6.7)] + [(2.8, 1.2, 2.8, PALE, a * 6.7, y, b * 6.7) for y in (3.4, 12.6)]
+    for a, b in ((-1, -1), (-1, 1), (1, -1)):
+        body += pillar(a, b)
+    # the fourth corner is a pillar like the others, or the hollow the Wireless Upgrade stands in: a short aerial with three rings and a lit tip
+    aerial = [(2.6, 1.6, 2.6, INK, 6.65, 3, 6.65), (2.7, .5, 2.7, TGOLD, 6.65, 4, 6.65), (.7, 7, .7, STEEL, 6.7, 7.6, 6.7), (.35, 9.8, .35, ASH, 5.5, 8.9, 5.5), (2.6, .6, 2.6, STEEL, 6.65, 13.5, 6.65)]
+    aerial += [(w, .5, w, PALE, 6.7, y, 6.7) for y, w in ((5.6, 2.4), (7.2, 2.1), (8.8, 1.8))]
+    tip = [(1.5, 1.7, 1.5, "light", 6.7, 11.6, 6.7, 6, 2)]
     body += [(14.2, .8, 14.2, SLATE if i % 2 else ASH, 0, 3.1 + i * 1.96, 0) for i in range(6)]
     side = [(15.9, .6, .3, TGOLD, 0, y, 8) for y in (2, 14)] + [(2.2, .7, .3, STEEL, i * 4, 15, 8) for i in (-1, 0, 1)]
     side += [(.9, 1, .6, TGOLD, x, 4.08 + i * 1.96, 6.7) for i in range(STRIPS) for x in (-5, 5)]
@@ -554,7 +655,12 @@ def turret_ai(models, states, item_models):
     write = lambda name, data: (models / f"{name}.json").write_text(json.dumps(data, indent=2) + "\n")
     write("turret_ai", boxed_model(fixed))
     write("turret_ai_port", boxed_model(boxed(port)))
-    parts = [{"apply": {"model": "bsp_weapons:block/turret_ai"}}]
+    parts = [{"apply": {"model": "bsp_weapons:block/turret_ai"}}, {"when": {"wireless": "false"}, "apply": {"model": "bsp_weapons:block/turret_ai_corner"}}, {"when": {"wireless": "true"}, "apply": {"model": "bsp_weapons:block/turret_ai_aerial"}}]
+    write("turret_ai_corner", boxed_model(boxed(pillar(1, 1))))
+    write("turret_ai_aerial", boxed_model(boxed(aerial)))
+    for lit_, light in (("on", "watch|shoot|unlinked"), ("off", "off")):
+        write(f"turret_ai_aerial_{lit_}", boxed_model(boxed(tip), "bsp_weapons:block/" + ("hub_watch" if lit_ == "on" else "turret_ai_off")))
+        parts.append({"when": {"wireless": "true", "light": light}, "apply": {"model": f"bsp_weapons:block/turret_ai_aerial_{lit_}"}})
     for light in ("off", "watch", "shoot", "unlinked"):
         write(f"turret_ai_{light}", boxed_model(lit, f"bsp_weapons:block/turret_ai_{light}"))
         parts.append({"when": {"light": light}, "apply": {"model": f"bsp_weapons:block/turret_ai_{light}"}})
@@ -586,7 +692,7 @@ def turret_ai(models, states, item_models):
         "gui": {"rotation": [30, 225, 0], "scale": [size] * 3}, "ground": {"translation": [0, 3, 0], "scale": [size * .4] * 3}, "fixed": {"scale": [size * .8] * 3},
         "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [size * .6] * 3},
         "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [size * .64] * 3}, "firstperson_lefthand": {"rotation": [0, 225, 0], "scale": [size * .64] * 3}}, "gui_light": "side"}
-    (item_models / "turret_ai.json").write_text(json.dumps(boxed_model(fixed + lit, "bsp_weapons:block/turret_ai_watch", held(.6)), indent=2) + "\n")
+    (item_models / "turret_ai.json").write_text(json.dumps(boxed_model(fixed + boxed(pillar(1, 1)) + lit, "bsp_weapons:block/turret_ai_watch", held(.6)), indent=2) + "\n")
     whole = boxed(run) + boxed(arm + arm_lit) + boxed(arm + arm_lit, 2)
     (item_models / "turret_cable.json").write_text(json.dumps(boxed_model(whole, "bsp_weapons:block/turret_cable_watch", held(.9)), indent=2) + "\n")
     print(f"turret_ai: {len(fixed) + len(lit)} cubes, turret_cable: {len(run)} to {len(joint) + 1 + 6 * (len(arm) + 2)}; blockstates 2; textures 7; item models 2")
@@ -663,6 +769,7 @@ def main():
     print(f"weapon_assembler: {len(m.cubes)} voxels -> {n} cubes; blockstates 2; item model 1")
     turret_assembler(models, states, item_models, turns)
     component_factory(models, states, item_models, turns)
+    turret_hub(models, states, item_models, turns)
     turret_base(models, states, item_models)
     turret_ai(models, states, item_models)
     e = enhancer()

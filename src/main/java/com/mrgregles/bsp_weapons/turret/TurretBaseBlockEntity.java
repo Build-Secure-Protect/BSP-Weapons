@@ -17,6 +17,7 @@ import com.mrgregles.bsp_weapons.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -110,6 +111,9 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     private final TurretGun gun = new TurretGun(this);
     private final TurretMind mind = new TurretMind(this);
     private final TurretHealth health = new TurretHealth(this);
+    /** The Hub this turret is assigned to: one alone at a time (WP-19). */
+    @Nullable
+    private BlockPos hub;
     private int lastStep = -1;
     /** Until when a client last heard an EMP holds it. */
     private long stoppedUntil;
@@ -140,6 +144,18 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     /** What the turret standing here can still take. */
     public TurretHealth health() {
         return health;
+    }
+
+    /** Where the Hub is that this turret is assigned to, or null. The Hub alone says whether it still is. */
+    @Nullable
+    public BlockPos hub() {
+        return hub;
+    }
+
+    public void assign(@Nullable BlockPos to) {
+        if (java.util.Objects.equals(hub, to)) return;
+        hub = to == null ? null : to.immutable();
+        setChanged();
     }
 
     /** Whether a turret stands here that is no wreck. */
@@ -251,6 +267,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         turret = player.getAbilities().instabuild ? held.copyWithCount(1) : held.split(1);
         health.laid();
         look();
+        TurretLink.joined(level);
         return null;
     }
 
@@ -411,6 +428,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         gun.rest();
         health.rest();
         look();
+        if (level != null) TurretLink.joined(level);
         return off;
     }
 
@@ -506,6 +524,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.put("Rounds", rounds.serializeNBT());
+        if (hub != null) tag.put("Hub", NbtUtils.writeBlockPos(hub));
         shared(tag);
     }
 
@@ -522,6 +541,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     public void load(CompoundTag tag) {
         super.load(tag);
         if (tag.contains("Rounds")) rounds.deserializeNBT(tag.getCompound("Rounds"));
+        hub = tag.contains("Hub") ? NbtUtils.readBlockPos(tag.getCompound("Hub")) : null;
         energy.set(tag.getInt("Energy"));
         turret = tag.contains("Turret") ? ItemStack.of(tag.getCompound("Turret")) : ItemStack.EMPTY;
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;

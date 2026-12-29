@@ -5,19 +5,24 @@ import com.mrgregles.bsp_weapons.compat.BspCore;
 import com.mrgregles.bsp_weapons.machine.EmpStops;
 import com.mrgregles.bsp_weapons.network.TurretOrdersPacket;
 import com.mrgregles.bsp_weapons.registry.ModBlocks;
+import com.mrgregles.bsp_weapons.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.items.ItemHandlerHelper;
+import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -25,7 +30,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /** What an AI block holds: its owner, its orders, and the one base it runs (D768). It has no power of its own: it works on its base's. */
-public class TurretAiBlockEntity extends BlockEntity implements MenuProvider {
+public class TurretAiBlockEntity extends BlockEntity implements MenuProvider, Clearable {
     /** What its screen says it is doing. */
     public static final int UNLINKED = 0, NO_TURRET = 1, STOPPED = 2, NO_POWER = 3, NO_ROUNDS = 4, WATCHING = 5, SHOOTING = 6, MANNED = 7, WRECKED = 8;
     private static final int EVERY = 20;
@@ -37,6 +42,23 @@ public class TurretAiBlockEntity extends BlockEntity implements MenuProvider {
     private BlockPos runs;
     /** The cables it lit. */
     private List<BlockPos> lit = List.of();
+    private final ItemStackHandler upgrade = new ItemStackHandler(1) {
+        @Override
+        protected void onContentsChanged(int slot) {
+            setChanged();
+            heard();
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return stack.is(ModItems.WIRELESS_UPGRADE.get()) && !BspCore.isKit(stack);
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return 1;
+        }
+    };
 
     public TurretAiBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.TURRET_AI_ENTITY.get(), pos, state);
@@ -94,12 +116,19 @@ public class TurretAiBlockEntity extends BlockEntity implements MenuProvider {
     boolean claim(TurretBaseBlockEntity base) {
         if (!(level instanceof ServerLevel server) || !sides(server, base)) return false;
         BlockPos at = base.getBlockPos();
+        boolean mounted = mounted(at, base);
         if (at.equals(runs)) return true;
-        if (runs != null && server.isLoaded(runs) && server.getBlockEntity(runs) instanceof TurretBaseBlockEntity other && sides(server, other)
+        // a base set on it takes it from one on a cable, and nobody takes it from a base set on it
+        boolean was = runs != null && server.isLoaded(runs) && server.getBlockEntity(runs) instanceof TurretBaseBlockEntity b && mounted(runs, b);
+        if ((!mounted || was) && runs != null && server.isLoaded(runs) && server.getBlockEntity(runs) instanceof TurretBaseBlockEntity other && sides(server, other)
                 && TurretLink.find(server, runs, other.mount().facing()).stream().anyMatch(f -> f.ai().equals(worldPosition))) return false;
         runs = at.immutable();
         setChanged();
         return true;
+    }
+
+    private boolean mounted(BlockPos at, TurretBaseBlockEntity base) {
+        return at.relative(base.mount().facing().getOpposite()).equals(worldPosition);
     }
 
     private boolean sides(ServerLevel server, TurretBaseBlockEntity base) {
@@ -110,6 +139,58 @@ public class TurretAiBlockEntity extends BlockEntity implements MenuProvider {
         if (!base.equals(runs)) return;
         runs = null;
         setChanged();
+    }
+
+    // ---- its upgrade
+
+    /** Its one hollow, for a Wireless Upgrade. */
+    public ItemStackHandler upgrade() {
+        return upgrade;
+    }
+
+    public boolean wireless() {
+        return upgrade.getStackInSlot(0).is(ModItems.WIRELESS_UPGRADE.get());
+    }
+
+    /** The upgrade went in or came out, or the block came into the world: its aerial and the list of those a Hub can hear follow. */
+    private void heard() {
+        if (!(level instanceof ServerLevel server) || isRemoved()) return;
+        TurretHubReach.wireless(server, worldPosition, wireless());
+        BlockState s = getBlockState();
+        if (s.getValue(TurretAiBlock.WIRELESS) != wireless()) server.setBlock(worldPosition, s.setValue(TurretAiBlock.WIRELESS, wireless()), 2);
+    }
+
+    public Component fit(ItemStack held) {
+        if (wireless()) return TurretHubBlock.says("no_room", held.getHoverName());
+        if (!upgrade.isItemValid(0, held)) return TurretHubBlock.says("not_here", held.getHoverName());
+        Component name = held.getHoverName();
+        upgrade.setStackInSlot(0, held.split(1));
+        return TurretHubBlock.says("fitted", name);
+    }
+
+    public Component takeOut(Player player) {
+        ItemStack out = upgrade.extractItem(0, 1, false);
+        if (out.isEmpty()) return TurretHubBlock.says("nothing_in");
+        Component name = out.getHoverName();
+        ItemHandlerHelper.giveItemToPlayer(player, out);
+        return TurretHubBlock.says("took", name);
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel server) TurretHubReach.wireless(server, worldPosition, wireless());
+    }
+
+    @Override
+    public void setRemoved() {
+        if (level instanceof ServerLevel server) TurretHubReach.wireless(server, worldPosition, false);
+        super.setRemoved();
+    }
+
+    @Override
+    public void clearContent() {
+        upgrade.setStackInSlot(0, ItemStack.EMPTY);
     }
 
     // ---- the orders
@@ -197,6 +278,7 @@ public class TurretAiBlockEntity extends BlockEntity implements MenuProvider {
         if (owner != null) tag.putUUID("Owner", owner);
         tag.putString("OwnerName", ownerName);
         tag.put("Orders", orders.save());
+        tag.put("Upgrade", upgrade.serializeNBT());
         if (runs != null) tag.put("Runs", NbtUtils.writeBlockPos(runs));
         tag.putLongArray("Lit", lit.stream().mapToLong(BlockPos::asLong).toArray());
     }
@@ -207,6 +289,7 @@ public class TurretAiBlockEntity extends BlockEntity implements MenuProvider {
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         ownerName = tag.getString("OwnerName");
         orders = TurretOrders.load(tag.getCompound("Orders"));
+        if (tag.contains("Upgrade")) upgrade.deserializeNBT(tag.getCompound("Upgrade"));
         runs = tag.contains("Runs") ? NbtUtils.readBlockPos(tag.getCompound("Runs")) : null;
         lit = java.util.Arrays.stream(tag.getLongArray("Lit")).mapToObj(BlockPos::of).toList();
     }

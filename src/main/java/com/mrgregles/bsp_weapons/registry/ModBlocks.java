@@ -77,6 +77,14 @@ public final class ModBlocks {
     public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.factory.ComponentFactoryMenu>> COMPONENT_FACTORY_MENU = MENUS.register("component_factory",
             () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.factory.ComponentFactoryMenu(windowId, inventory, data.readBlockPos())));
 
+    /** The Turret Controller Hub (D807): six blocks, of which the low one in the middle holds everything. */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretHubBlock> TURRET_HUB = BLOCKS.register("turret_hub", () -> new com.mrgregles.bsp_weapons.turret.TurretHubBlock(machine()));
+    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretHubPartBlock> TURRET_HUB_PART = BLOCKS.register("turret_hub_part", () -> new com.mrgregles.bsp_weapons.turret.TurretHubPartBlock(machine().noLootTable()));
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.TurretHubBlockEntity>> TURRET_HUB_ENTITY = BLOCK_ENTITIES.register("turret_hub",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.TurretHubBlockEntity::new, TURRET_HUB.get()).build(null));
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.TurretHubPartBlock.Entity>> TURRET_HUB_PART_ENTITY = BLOCK_ENTITIES.register("turret_hub_part",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.TurretHubPartBlock.Entity::new, TURRET_HUB_PART.get()).build(null));
+
     /** The base a turret stands on, and the turret's upper half in the space before it (D700). */
     public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretBaseBlock> TURRET_BASE = BLOCKS.register("turret_base", () -> new com.mrgregles.bsp_weapons.turret.TurretBaseBlock(machine().dynamicShape().forceSolidOn()));
     public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretBodyBlock> TURRET_BODY = BLOCKS.register("turret_body", () -> new com.mrgregles.bsp_weapons.turret.TurretBodyBlock(machine().noLootTable().forceSolidOn().lightLevel(s -> 0)));

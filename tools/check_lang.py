@@ -84,7 +84,7 @@ def main():
     for key in ("heat", "overheated", "reloading", "no_charge", "no_rounds", "disrupted"):
         needed.add(f"hud.{MOD}.{key}")
     # the fabricator's refusals are built as "fabricate." + MODID + "." + key from cannot("key"); part kinds as part_kind.<id>
-    turret = "\n".join(p.read_text() for p in sorted((SRC / "turret").glob("*.java")))
+    turret = "\n".join(p.read_text() for p in sorted((SRC / "turret").glob("*.java")) if not p.name.startswith("TurretHub"))
     others = "\n".join(p.read_text() for p in SRC.rglob("*.java") if p.parent.name != "turret")
     needed |= {f"fabricate.{MOD}.{k}" for k in re.findall(r'(?<!TurretAssembly\.)\bcannot\("([a-z_]+)"', others)}
     # the Turret Assembler's refusals are built the same way in turret/TurretAssembly, and its screen's words as words("tail")
@@ -96,7 +96,7 @@ def main():
     needed |= {f"gui.{MOD}.turret_assembler.slot.{k}" for k in re.findall(r'"([a-z]+)"', re.search(r"SLOT_NAMES = \{(.*?)\}", screen).group(1))}
     needed |= {f"hud.{MOD}.gunner.{k}" for k in ("overheated", "no_rounds", "no_power", "too_far", "end_of_turn", "let_go")}
     # the base's refusals are says("key"), and its screen's words are named in words(...) or chosen on the lines of `say`
-    needed |= {f"message.{MOD}.turret_base.{k}" for k in re.findall(r'\bsays\("([a-z_]+)"', turret)}
+    needed |= {f"message.{MOD}.turret_base.{k}" for k in re.findall(r'(?<!TurretHubBlock\.)\bsays\("([a-z_]+)"', turret)}
     base = (SRC / "client/TurretBaseScreen.java").read_text()
     needed |= {f"gui.{MOD}.turret_base.{k}" for k in ["title"] + re.findall(r'words\("([a-z_]+)"', base) + re.findall(r'"([a-z_]+)"', re.search(r"String say = (.*?);", base, re.S).group(1))}
     needed |= {f"gui.{MOD}.turret_base.faces.{d}" for d in ("north", "south", "east", "west", "up", "down")}
@@ -111,6 +111,9 @@ def main():
     components = [k.lower() for k in re.findall(r"\b([A-Z]+_?[A-Z]*)\b(?=[,;])", re.search(r"enum TurretComponent \{(.*?;)", factory, re.S).group(1))]
     assert len(components) == 7, components
     needed |= {f"item.{MOD}.{k}" for k in components + ["second_line", "speed_upgrade"]} | {f"tooltip.{MOD}.{k}" for k in ("second_line", "speed_upgrade", "component_factory.use", "component_factory.place")}
+    hub = "\n".join((SRC / f"turret/{n}.java").read_text() for n in ("TurretHubBlock", "TurretHubBlockEntity", "TurretAiBlockEntity"))
+    needed |= {f"block.{MOD}.turret_hub", f"block.{MOD}.turret_hub_part", f"tooltip.{MOD}.turret_hub.use", f"tooltip.{MOD}.turret_hub.place"} | {f"{t}.{MOD}.{k}_upgrade" for t in ("item", "tooltip") for k in ("wireless", "radius", "volley")}
+    needed |= {f"message.{MOD}.turret_hub.{k}" for k in ["no_room", "not_here", "tells", "no_power"] + re.findall(r'\bsays\("([a-z_]+)"', hub)}
     needed |= {f"message.{MOD}.component_factory.{k}" for k in re.findall(r'\bsays\("([a-z_]+)"', factory)}
     needed |= {f"gui.{MOD}.component_factory.{k}" for k in ["title"] + re.findall(r'words\("([a-z_.]+)"', floor) + re.findall(r'"([a-z_0-9]+)"', re.search(r"PORTS = \{(.*?)\}", floor).group(1))}
     needed.add(f"entity.{MOD}.turret_shot.nobody")

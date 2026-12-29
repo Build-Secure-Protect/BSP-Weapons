@@ -28,6 +28,7 @@ public final class WeaponsConfig {
     public static final ForgeConfigSpec.IntValue FABRICATOR_CAPACITY, FABRICATOR_MAX_RECEIVE, PART_CHARGE, CHIP_CHARGE, ENGRAM_CHARGE, CORE_CHARGE_PER_TIER, CATALYST_CHARGE, ROUND_CHARGE, OTHER_CHARGE, FABRICATE_TICKS;
     public static final ForgeConfigSpec.IntValue TURRET_ASSEMBLER_CAPACITY, TURRET_ASSEMBLER_MAX_RECEIVE, TURRET_CHARGE_PER_PART, TURRET_TICKS_PER_PART;
     public static final ForgeConfigSpec.IntValue FACTORY_CAPACITY, FACTORY_MAX_RECEIVE;
+    public static final ForgeConfigSpec.IntValue HUB_CAPACITY, HUB_MAX_RECEIVE, HUB_CHARGE, HUB_WIRELESS_CHARGE, HUB_TURRETS, HUB_CABLE_REACH, HUB_WIRELESS_REACH, HUB_RADIUS_REACH;
     /** A Component Factory's ticks and charge a job with no, one and two Speed Upgrades. */
     public static final ForgeConfigSpec.IntValue[] COMPONENT_TICKS = new ForgeConfigSpec.IntValue[3], COMPONENT_CHARGE = new ForgeConfigSpec.IntValue[3];
     public static final ForgeConfigSpec.IntValue TURRET_BASE_CAPACITY, TURRET_BASE_MAX_RECEIVE, TURRET_IDLE_CHARGE, TURRET_HEAT_TICKS, TURRET_COOL_TICKS, TURRET_LOCK_TICKS, TURRET_LINK_RANGE, TURRETS_PER_TOTEM, TURRET_UNSEEN_RANGE, TURRET_FIGHT_TICKS, TURRET_SHIELD_WAIT, TURRET_SHIELD_FILL, TURRET_SHIELD_CHARGE;
@@ -135,6 +136,16 @@ public final class WeaponsConfig {
         TURRET_SHIELD_WAIT = b.comment("Ticks without a hit before a turret's shield starts to fill again.").defineInRange("turretShieldWait", 160, 0, 72000);
         TURRET_SHIELD_FILL = b.comment("Ticks an empty shield takes to fill.").defineInRange("turretShieldFill", 200, 10, 72000);
         TURRET_SHIELD_CHARGE = b.comment("Forge Energy each point of a shield draws from the base as it fills.").defineInRange("turretShieldCharge", 50, 0, 1000000);
+        b.pop();
+        b.push("turretHub");
+        HUB_CAPACITY = b.comment("Forge Energy a Turret Controller Hub stores. It pays for a second at a time, which must fit.").defineInRange("hubCapacity", 50000, 1, 100000000);
+        HUB_MAX_RECEIVE = b.comment("Forge Energy a Hub takes a tick from cables and chargers.").defineInRange("hubMaxReceive", 1000, 1, 100000000);
+        HUB_CHARGE = b.comment("Forge Energy a Hub draws a tick.").defineInRange("hubCharge", 20, 0, 1000000);
+        HUB_WIRELESS_CHARGE = b.comment("Forge Energy it draws a tick on top of that for each turret it reaches wirelessly.").defineInRange("hubWirelessCharge", 10, 0, 1000000);
+        HUB_TURRETS = b.comment("The most turrets assigned to one Hub.").defineInRange("hubTurrets", 8, 1, 8);
+        HUB_CABLE_REACH = b.comment("How far from a Hub, in blocks, its cable and the turrets on it may be.").defineInRange("hubCableReach", 64, 1, 128);
+        HUB_WIRELESS_REACH = b.comment("How far from a Hub with a Wireless Upgrade, in blocks, the AI blocks it reaches wirelessly may be.").defineInRange("hubWirelessReach", 32, 1, 256);
+        HUB_RADIUS_REACH = b.comment("The blocks each Radius Upgrade adds to that.").defineInRange("hubRadiusReach", 16, 0, 256);
         b.pop();
         b.push("dummy");
         DUMMY_QUIET_SECONDS = b.comment("Seconds without a hit after which a Test Dummy's burst has ended: its hearts fill, and the next hit starts a fresh count.").defineInRange("quietSeconds", 5, 1, 600);

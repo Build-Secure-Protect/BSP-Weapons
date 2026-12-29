@@ -168,7 +168,7 @@ public class TurretAiGameTests {
         }
     }
 
-    private static TurretBaseBlockEntity base(GameTestHelper h, BlockPos at, TurretMount mount, ItemStack turret, ServerPlayer owner) {
+    static TurretBaseBlockEntity base(GameTestHelper h, BlockPos at, TurretMount mount, ItemStack turret, ServerPlayer owner) {
         h.setBlock(at, TurretBaseBlock.standing(mount));
         TurretBaseBlockEntity be = (TurretBaseBlockEntity) h.getBlockEntity(at);
         be.own(owner);

@@ -1,0 +1,12 @@
+{
+  "loader": "forge:obj",
+  "model": "bsp_weapons:models/block/turret_hub_screen_left.obj",
+  "render_type": "minecraft:solid",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "bsp_weapons:item/part_turret_coal",
+    "lamp": "bsp_weapons:block/hub_left_shoot"
+  }
+}

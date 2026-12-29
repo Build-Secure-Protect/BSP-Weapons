@@ -1981,3 +1981,19 @@ To try in a client:
 - [ ] Plan a turret in the Turret Assembler with EVERY PART: the line of what is still to make names the metal and the components of each part.
 - [ ] Set an Applied Energistics 2 pattern for a turret part, its components with its metal.
 - [ ] Look up the Turret Plate in JEI with a mod that brings steel.
+
+## 2026-12-29: the Turret Controller Hub's console (WP-19a, unreleased)
+
+Headless: 649 required GameTests in all, thirteen of them for this. The console stands in six spaces and only where all are free, takes power in each of them, goes as a whole and drops itself once, with its upgrades. Each upgrade goes in its own hollow, two Radius Upgrades and one of the others, only from the owner's side, shows on the console and comes out again. The Hub draws 400 FE a second and 200 more for each turret it reaches wirelessly; without that, or under an EMP, it is dark, commands nothing and keeps its turrets. Its cable meets it from behind, beside and below, reaches 64 blocks and joins turrets at their base or at their AI block, never another side's. It takes eight turrets, the nearest first, and a turret answers to one Hub at a time. Wirelessly it needs an upgrade at both ends and reaches 32, 48 or 64 blocks. A base set on its AI block keeps it on a shared cable. The Hub is saved and moved with a clone command whole. Each rule was taken out in turn, and its test failed each time.
+
+On the server one look at what a Hub reaches takes about 0.16 ms with 100 turrets on one cable, and 1.4 ms in a solid heap of cable; a Hub looks when something changed or every ten seconds. Between looks thirteen Hubs take less than 0.001 ms a tick.
+
+Seen in a client, in a scratch copy of the mod: the console bare, with every upgrade, dark, and orange after an attack, from the front, both sides and the back; its cable; an AI block with and without its aerial; the icons in the pack. 64 Hubs in view with every upgrade: 450 to 464 fps, against 455 to 466 without them. Not measured with a shader pack.
+
+To try in a client:
+- [ ] Place a Hub: its keys face you, and it stands only where three blocks side by side and the three above them are free.
+- [ ] Put each upgrade in with a right-click: it shows in its hollow. Sneak with an empty hand to take them out again.
+- [ ] Lay Turret Cable from behind, beside and below the Hub to a turret's base and to an AI block, right-click the Hub, and see how many turrets it reaches; cut the cable and mend it.
+- [ ] Put a Wireless Upgrade in the Hub and in an AI block without cable between them: the AI block carries an aerial, and the Hub counts its turret.
+- [ ] Attack one of its turrets: the Hub's lights and screens turn orange, and blue again a few seconds later.
+- [ ] Stop the Hub with an EMP or take its power: it goes dark, and its turrets go on shooting by their AI blocks.

@@ -42,6 +42,7 @@ public final class EmpStops {
         else if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity base) base.onStopped();
         else if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof com.mrgregles.bsp_weapons.turret.TurretAiBlockEntity ai) ai.onStopped();
         else if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof com.mrgregles.bsp_weapons.factory.ComponentFactoryBlockEntity factory) factory.onStopped();
+        else if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof com.mrgregles.bsp_weapons.turret.TurretHubBlockEntity hub) hub.onStopped();
     }
 
     /** Whether the block there is stopped now. A time further off than any stop could be is no stop. */

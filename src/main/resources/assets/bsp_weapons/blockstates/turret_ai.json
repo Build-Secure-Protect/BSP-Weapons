@@ -7,6 +7,40 @@
     },
     {
       "when": {
+        "wireless": "false"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_ai_corner"
+      }
+    },
+    {
+      "when": {
+        "wireless": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_ai_aerial"
+      }
+    },
+    {
+      "when": {
+        "wireless": "true",
+        "light": "watch|shoot|unlinked"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_ai_aerial_on"
+      }
+    },
+    {
+      "when": {
+        "wireless": "true",
+        "light": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_ai_aerial_off"
+      }
+    },
+    {
+      "when": {
         "light": "off"
       },
       "apply": {
