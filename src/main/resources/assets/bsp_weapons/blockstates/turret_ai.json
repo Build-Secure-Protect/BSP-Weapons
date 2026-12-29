@@ -1,0 +1,94 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "bsp_weapons:block/turret_ai"
+      }
+    },
+    {
+      "when": {
+        "light": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_ai_off"
+      }
+    },
+    {
+      "when": {
+        "light": "watch"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_ai_watch"
+      }
+    },
+    {
+      "when": {
+        "light": "shoot"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_ai_shoot"
+      }
+    },
+    {
+      "when": {
+        "light": "unlinked"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_ai_unlinked"
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_ai_port"
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_ai_port",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_ai_port",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_ai_port",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_ai_port",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_ai_port",
+        "x": 270
+      }
+    }
+  ]
+}

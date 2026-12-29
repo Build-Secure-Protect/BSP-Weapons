@@ -1789,7 +1789,7 @@ def main():
         d.mkdir(parents=True, exist_ok=True)
     # remove only what this script writes (gen_block_models.py writes the machines' item models)
     for old in list(models_dir.glob("*.json")) + list(textures_dir.glob("part_*.png")):
-        if old.name not in ("weapon_assembler.json", "weapon_enhancer.json", "weapon_fabricator.json", "range_target.json", "faraday_warden.json", "turret_assembler.json", "turret_base.json", "anti_personnel_turret.json"):
+        if old.name not in ("weapon_assembler.json", "weapon_enhancer.json", "weapon_fabricator.json", "range_target.json", "faraday_warden.json", "turret_assembler.json", "turret_base.json", "turret_ai.json", "turret_cable.json", "anti_personnel_turret.json"):
             old.unlink()
     for name, (colour, shades) in TEXTURES.items():
         (textures_dir / f"{name}.png").write_bytes(texture(colour, shades))

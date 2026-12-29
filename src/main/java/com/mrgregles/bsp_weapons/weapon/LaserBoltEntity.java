@@ -48,15 +48,25 @@ public class LaserBoltEntity extends Projectile {
     }
 
     protected LaserBoltEntity(EntityType<? extends LaserBoltEntity> type, Level level, LivingEntity shooter, double damage, double piercing, double range, int colour) {
-        this(type, level);
+        this(type, level, damage, piercing, range, colour);
+        firedBy(shooter);
+        Vec3 eye = shooter.getEyePosition();
+        setPos(eye.x, eye.y - 0.1, eye.z);
+    }
+
+    /** Whose it is, for one whose place is not at their eyes. */
+    protected final void firedBy(LivingEntity shooter) {
         setOwner(shooter);
         firedBy = shooter;
+    }
+
+    /** One that nobody fired. */
+    protected LaserBoltEntity(EntityType<? extends LaserBoltEntity> type, Level level, double damage, double piercing, double range, int colour) {
+        this(type, level);
         this.damage = damage;
         this.piercing = piercing;
         this.range = range;
         entityData.set(COLOUR, colour);
-        Vec3 eye = shooter.getEyePosition();
-        setPos(eye.x, eye.y - 0.1, eye.z);
     }
 
     /** The blocks a hit throws the target back along the shot, on top of the ordinary knockback of a hit (D74). */

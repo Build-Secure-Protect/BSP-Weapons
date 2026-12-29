@@ -149,6 +149,8 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> WEAPON_FABRICATOR = ITEMS.register("weapon_fabricator", () -> new BlockItem(ModBlocks.WEAPON_FABRICATOR.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> TURRET_ASSEMBLER = ITEMS.register("turret_assembler", () -> new BlockItem(ModBlocks.TURRET_ASSEMBLER.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> TURRET_BASE = ITEMS.register("turret_base", () -> new BlockItem(ModBlocks.TURRET_BASE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> TURRET_AI = ITEMS.register("turret_ai", () -> new BlockItem(ModBlocks.TURRET_AI.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> TURRET_CABLE = ITEMS.register("turret_cable", () -> new BlockItem(ModBlocks.TURRET_CABLE.get(), new Item.Properties()));
     public static final RegistryObject<BlockItem> RANGE_TARGET = ITEMS.register("range_target", () -> new BlockItem(ModBlocks.RANGE_TARGET.get(), new Item.Properties()) {
         @Override
         public void appendHoverText(net.minecraft.world.item.ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
@@ -201,6 +203,8 @@ public final class ModItems {
                     output.accept(WEAPON_FABRICATOR.get());
                     output.accept(TURRET_ASSEMBLER.get());
                     output.accept(TURRET_BASE.get());
+                    output.accept(TURRET_AI.get());
+                    output.accept(TURRET_CABLE.get());
                     output.accept(TEST_DUMMY.get());
                     output.accept(RANGE_TARGET.get());
                     output.accept(FARADAY_WARDEN.get());

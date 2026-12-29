@@ -19,7 +19,7 @@ import java.util.function.Supplier;
  */
 public final class BspCore {
     private static final ResourceLocation TOTEM = new ResourceLocation("bsp_core", "shatter_totem");
-    private static boolean broken, plasmaBroken, plasmaFailed, kitFailed, powersFailed, teamsFailed;
+    private static boolean broken, plasmaBroken, plasmaFailed, kitFailed, powersFailed, teamsFailed, totemsFailed;
 
     private BspCore() {
     }
@@ -49,9 +49,66 @@ public final class BspCore {
         }
     }
 
+    /** Whether the teams of two players are allied: never so while the api cannot say. On the server only. */
+    public static boolean allied(net.minecraft.server.MinecraftServer server, java.util.UUID a, java.util.UUID b) {
+        try {
+            return Teams.allied(server, a, b);
+        } catch (LinkageError | RuntimeException e) {
+            if (!teamsFailed) com.mrgregles.bsp_weapons.BspWeapons.LOGGER.error("BSP-Weapons: BSP-Core does not say who is allied", e);
+            teamsFailed = true;
+            return false;
+        }
+    }
+
+    /** A placed totem and whose it is. */
+    public record Totem(@javax.annotation.Nullable java.util.UUID owner, BlockPos at) {
+    }
+
+    /** The placed totems within {@code radius} blocks (D706); none while the api cannot say. */
+    public static List<Totem> totemsNear(ServerLevel level, BlockPos pos, int radius) {
+        return totems(() -> Totems.near(level, pos, radius), List.of());
+    }
+
+    /** How near a thief must stay to a totem. */
+    public static int stealRadius() {
+        return totems(Totems::radius, 5);
+    }
+
+    public static boolean beingStolen(ServerLevel level, BlockPos totem) {
+        return totems(() -> Totems.stolen(level, totem), false);
+    }
+
+    private static <T> T totems(Supplier<T> ask, T none) {
+        try {
+            return ask.get();
+        } catch (LinkageError | RuntimeException e) {
+            if (!totemsFailed) com.mrgregles.bsp_weapons.BspWeapons.LOGGER.error("BSP-Weapons: BSP-Core does not say where totems stand; a turret's AI cannot tell a thief from any other player", e);
+            totemsFailed = true;
+            return none;
+        }
+    }
+
+    private static final class Totems {
+        static List<Totem> near(ServerLevel level, BlockPos pos, int radius) {
+            return com.mrgregles.bsp_core.api.BspTotems.placedNear(level, pos, radius).stream().map(t -> new Totem(t.owner(), t.where().pos())).toList();
+        }
+
+        static int radius() {
+            return com.mrgregles.bsp_core.api.BspTotems.stealRadius();
+        }
+
+        static boolean stolen(ServerLevel level, BlockPos pos) {
+            return com.mrgregles.bsp_core.api.BspTotems.thiefAt(level, pos).isPresent();
+        }
+    }
+
     private static final class Teams {
         static boolean same(net.minecraft.server.MinecraftServer server, java.util.UUID a, java.util.UUID b) {
             return com.mrgregles.bsp_core.api.BspTeams.sameTeam(server, a, b);
+        }
+
+        static boolean allied(net.minecraft.server.MinecraftServer server, java.util.UUID a, java.util.UUID b) {
+            return com.mrgregles.bsp_core.api.BspTeams.allied(server, a, b);
         }
     }
 

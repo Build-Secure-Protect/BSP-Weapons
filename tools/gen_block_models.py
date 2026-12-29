@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gen_part_models import Part, GUNMETAL, GOLD, DARK, TEAL, RED, LIGHT, VIOLET, GLASS, ROLE_TEXTURE, WARDEN_LIT, face_uv  # noqa: E402
+from gen_part_models import Part, GUNMETAL, GOLD, DARK, TEAL, RED, LIGHT, VIOLET, GLASS, ROLE_TEXTURE, WARDEN_LIT, face_uv, png  # noqa: E402
 
 ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/assets/bsp_weapons"
 GLOW = "machine_glow"  # the display grid's brighter pixels, unlit: drawn with the teal texture here
@@ -400,6 +400,137 @@ def turret_base(models, states, item_models):
     print("turret_base: blockstates 2, 48 ways to stand; item models 1")
 
 
+# ---- the turret's AI block and its cable (D762, D768, D769), box for box as tools/preview/turret_ai_refined.html draws them --------
+INK, COAL, SLATE, ASH, STEEL, TGOLD, PALE, PIPE, VOID = (f"part_turret_{n}" for n in ("ink", "coal", "slate", "ash", "steel", "gold", "pale", "pipe", "void"))
+STRIPS = 5  # an AI block's strips of light, each with three rows of its texture
+BLUE, ORANGE, UNLIT, AMBER = 0x9FD8EC, 0xFF8A3D, 0x1B2226, 0xD0A652
+
+
+def boxed(boxes, turn=0):
+    """Elements of (width, height, depth, texture, x, y, z[, row, rows]) about the block's middle line, y from its floor, turned
+    ``turn`` quarters about it. A box with a row is a light: it shows those rows of its texture and glows in the dark."""
+    out = []
+    for w, h, d, tex, x, y, z, *light in boxes:
+        for _ in range(turn % 4):
+            w, d, x, z = d, w, z, -x
+        lo, hi = (x - w / 2 + 8, y - h / 2, z - d / 2 + 8), (x + w / 2 + 8, y + h / 2, z + d / 2 + 8)
+        faces = {}
+        for face in ("north", "south", "east", "west", "up", "down"):
+            if light:
+                uv = [0, light[0], 16, light[0] + light[1]]
+            else:
+                a, b = {"n": ((lo[0], hi[0]), (lo[1], hi[1])), "e": ((lo[2], hi[2]), (lo[1], hi[1])), "u": ((lo[0], hi[0]), (lo[2], hi[2]))}[{"north": "n", "south": "n", "east": "e", "west": "e"}.get(face, "u")]
+                (u0, u1), (v0, v1) = [(max(0.0, min(16.0, p)), max(0.0, min(16.0, q))) for p, q in (a, b)]
+                if u1 <= u0: u0, u1 = 0, 1
+                if v1 <= v0: v0, v1 = 0, 1
+                uv = [u0, 16 - v1, u1, 16 - v0]
+            faces[face] = {"uv": [round(c, 3) for c in uv], "texture": f"#{tex}"}
+        e = {"from": [round(c, 3) for c in lo], "to": [round(c, 3) for c in hi], "faces": faces}
+        if light:
+            e["shade"] = False
+            e["forge_data"] = {"block_light": 15, "sky_light": 15}
+        out.append(e)
+    return out
+
+
+def boxed_model(elements, lights=None, extra=None):
+    used = sorted({f["texture"][1:] for e in elements for f in e["faces"].values()})
+    textures = {t: (lights if t == "light" else f"bsp_weapons:item/{t}") for t in used}
+    textures["particle"] = f"bsp_weapons:item/{COAL}"
+    return {"credit": "BSP-Weapons, tools/gen_block_models.py", "render_type": "minecraft:solid", "ambientocclusion": False, "textures": textures, "elements": elements, **(extra or {})}
+
+
+def light_texture(name, rows_of, frames, ticks):
+    """A strip of 16 x 16 pictures one under another, each row one colour: rows_of(frame) gives the sixteen."""
+    d = ASSETS / "textures/block"
+    d.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for f in range(frames):
+        for c in rows_of(f):
+            rows.append([v for _ in range(16) for v in (c >> 16 & 255, c >> 8 & 255, c & 255, 255)])
+    (d / f"{name}.png").write_bytes(png(16, 16 * frames, rows))
+    meta = d / f"{name}.png.mcmeta"
+    if frames > 1:
+        meta.write_text(json.dumps({"animation": {"frametime": ticks}}, indent=2) + "\n")
+    elif meta.exists():
+        meta.unlink()
+
+
+def dim(colour, k):
+    return sum(max(0, min(255, round((colour >> s & 255) * k))) << s for s in (16, 8, 0))
+
+
+def turret_ai(models, states, item_models):
+    import math
+    strip = lambda per: [per(min(i // 3, STRIPS - 1)) for i in range(16)]
+    # watching, a slow wave runs down the blades; shooting, a quick one; joined to no turret, the middle blade blinks gold
+    light_texture("turret_ai_watch", lambda f: strip(lambda i: dim(BLUE, .45 + .55 * max(0, math.sin(2 * math.pi * f / 28 - i * .8)))), 28, 2)
+    light_texture("turret_ai_shoot", lambda f: strip(lambda i: dim(ORANGE, .5 + .5 * math.sin(2 * math.pi * f / 10 - i * 1.2))), 10, 1)
+    light_texture("turret_ai_off", lambda f: strip(lambda i: UNLIT), 1, 1)
+    light_texture("turret_ai_unlinked", lambda f: strip(lambda i: UNLIT if i != 2 else dim(AMBER, 1 if f else .35)), 2, 12)
+    # a cable's beads: rows 0 to 3 those of one line, 4 to 7 those of the other, the rest its box's
+    beads = lambda colour, turn, f, n: [dim(colour, .22 + .78 * max(0, math.sin(2 * math.pi * f / n - off)) ** 2) for off in [turn] * 4 + [turn * 2.25] * 4 + [0] * 8]
+    light_texture("turret_cable_watch", lambda f: beads(BLUE, 1.0, f, 18), 18, 2)
+    light_texture("turret_cable_shoot", lambda f: beads(ORANGE, 1.0, f, 14), 14, 1)
+    light_texture("turret_cable_off", lambda f: [UNLIT] * 16, 1, 1)
+
+    body = [(16, 2.2, 16, INK, 0, y, 0) for y in (1.1, 14.9)] + [(13, 12, 13, VOID, 0, 8, 0)]
+    for a in (-1, 1):
+        for b in (-1, 1):
+            body.append((2.2, 11.6, 2.2, COAL, a * 6.7, 8, b * 6.7))
+            body += [(2.8, 1.2, 2.8, PALE, a * 6.7, y, b * 6.7) for y in (3.4, 12.6)]
+    body += [(14.2, .8, 14.2, SLATE if i % 2 else ASH, 0, 3.1 + i * 1.96, 0) for i in range(6)]
+    side = [(15.9, .6, .3, TGOLD, 0, y, 8) for y in (2, 14)] + [(2.2, .7, .3, STEEL, i * 4, 15, 8) for i in (-1, 0, 1)]
+    side += [(.9, 1, .6, TGOLD, x, 4.08 + i * 1.96, 6.7) for i in range(STRIPS) for x in (-5, 5)]
+    lamps = [(9.6, .62, .5, "light", 0, 4.08 + i * 1.96, 6.5, i * 3, 2) for i in range(STRIPS)]
+    port = [(7.4, 7.4, 2, INK, 0, 8, 7.2), (6.2, 6.2, .6, TGOLD, 0, 8, 8.1), (4.8, 4.8, .8, COAL, 0, 8, 8.2)]
+    around = lambda boxes: [e for t in range(4) for e in boxed(boxes, t)]
+    fixed, lit = boxed(body) + around(side), around(lamps)
+    for e in fixed:  # its floor and lid are whole: not drawn against a base or the ground
+        for face, edge, i in (("down", 0, 0), ("up", 16, 1)):
+            if (e["from"] if i == 0 else e["to"])[1] == edge and e["to"][0] - e["from"][0] == 16:
+                e["faces"][face]["cullface"] = face
+    write = lambda name, data: (models / f"{name}.json").write_text(json.dumps(data, indent=2) + "\n")
+    write("turret_ai", boxed_model(fixed))
+    write("turret_ai_port", boxed_model(boxed(port)))
+    parts = [{"apply": {"model": "bsp_weapons:block/turret_ai"}}]
+    for light in ("off", "watch", "shoot", "unlinked"):
+        write(f"turret_ai_{light}", boxed_model(lit, f"bsp_weapons:block/turret_ai_{light}"))
+        parts.append({"when": {"light": light}, "apply": {"model": f"bsp_weapons:block/turret_ai_{light}"}})
+    # a model's own way is south; a blockstate's turns are clockwise from above, and x 90 takes south up
+    turns = {"south": {}, "west": {"y": 90}, "north": {"y": 180}, "east": {"y": 270}, "up": {"x": 90}, "down": {"x": 270}}
+    for way, turn in turns.items():
+        parts.append({"when": {way: "true"}, "apply": {"model": "bsp_weapons:block/turret_ai_port", **turn}})
+    (states / "turret_ai.json").write_text(json.dumps({"multipart": parts}, indent=2) + "\n")
+
+    lines = lambda depth, z: [(1.5, 1.5, depth, PIPE if s < 0 else ASH, s, 8, z) for s in (-1.9, 1.9)]
+    arm = lines(6.5, 4.75) + [(6.2, 2.6, 1, SLATE, 0, 8, 7.5), (6.6, .6, 1.2, TGOLD, 0, 9.4, 7.4)]
+    arm_lit = [(1.9, 1.9, .9, "light", s, 8, 5, 1 if s < 0 else 5, 2) for s in (-1.9, 1.9)]
+    joint = [(6.4, 3.6, 6.4, COAL, 0, 8, 0), (4, .5, 4, TGOLD, 0, 9.9, 0)]
+    joint_lit = [(2, .5, 2, "light", 0, 10.2, 0, 10, 2)]
+    run = lines(3, 0) + [(6.2, 2.6, 1, SLATE, 0, 8, 0), (6.6, .6, 1.2, TGOLD, 0, 9.4, 0)]
+    parts = []
+    write("turret_cable_run", boxed_model(boxed(run)))
+    for way in ("south", "east", "up"):
+        parts.append({"when": {"joint": "false", way: "true"}, "apply": {"model": "bsp_weapons:block/turret_cable_run", **turns[way]}})
+    for light in ("off", "watch", "shoot"):
+        write(f"turret_cable_arm_{light}", boxed_model(boxed(arm + arm_lit), f"bsp_weapons:block/turret_cable_{light}"))
+        write(f"turret_cable_joint_{light}", boxed_model(boxed(joint + joint_lit), f"bsp_weapons:block/turret_cable_{light}"))
+        parts.append({"when": {"joint": "true", "light": light}, "apply": {"model": f"bsp_weapons:block/turret_cable_joint_{light}"}})
+        for way, turn in turns.items():
+            parts.append({"when": {way: "true", "light": light}, "apply": {"model": f"bsp_weapons:block/turret_cable_arm_{light}", **turn}})
+    (states / "turret_cable.json").write_text(json.dumps({"multipart": parts}, indent=2) + "\n")
+
+    held = lambda size: {"display": {
+        "gui": {"rotation": [30, 225, 0], "scale": [size] * 3}, "ground": {"translation": [0, 3, 0], "scale": [size * .4] * 3}, "fixed": {"scale": [size * .8] * 3},
+        "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [size * .6] * 3},
+        "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [size * .64] * 3}, "firstperson_lefthand": {"rotation": [0, 225, 0], "scale": [size * .64] * 3}}, "gui_light": "side"}
+    (item_models / "turret_ai.json").write_text(json.dumps(boxed_model(fixed + lit, "bsp_weapons:block/turret_ai_watch", held(.6)), indent=2) + "\n")
+    whole = boxed(run) + boxed(arm + arm_lit) + boxed(arm + arm_lit, 2)
+    (item_models / "turret_cable.json").write_text(json.dumps(boxed_model(whole, "bsp_weapons:block/turret_cable_watch", held(.9)), indent=2) + "\n")
+    print(f"turret_ai: {len(fixed) + len(lit)} cubes, turret_cable: {len(run)} to {len(joint) + 1 + 6 * (len(arm) + 2)}; blockstates 2; textures 7; item models 2")
+
+
 def block_model(part, glass):
     """glass=False: every opaque cube, drawn solid; glass=True: the GLASS cubes alone, drawn translucent."""
     boxes = [b for b in part.boxes() if (b[6] == GLASS) == glass]
@@ -471,6 +602,7 @@ def main():
     print(f"weapon_assembler: {len(m.cubes)} voxels -> {n} cubes; blockstates 2; item model 1")
     turret_assembler(models, states, item_models, turns)
     turret_base(models, states, item_models)
+    turret_ai(models, states, item_models)
     e = enhancer()
     data, ne = block_model(e, False)
     (models / "weapon_enhancer_parked.json").write_text(json.dumps(data, indent=2) + "\n")

@@ -428,8 +428,8 @@ CORE_RECIPES = {  # D103, D115: tier -> (material, extra or None)
 }
 
 
-def shaped(pattern, key, result):
-    return {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": pattern, "key": key, "result": {"item": result, "count": 1}}
+def shaped(pattern, key, result, count=1):
+    return {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": pattern, "key": key, "result": {"item": result, "count": count}}
 
 
 def recipes():
@@ -469,6 +469,10 @@ def recipes():
         ("turret_assembler", shaped(["TPT", "TCT", "TIT"], {"T": {"tag": "forge:ingots/tetrium"}, "P": {"item": "minecraft:piston"}, "C": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "I": {"tag": "forge:storage_blocks/iron"}}, "bsp_weapons:turret_assembler")),
         # D710: the turret's base, a Core of any tier between a redstone block and a hopper, six steel round them
         ("turret_base", shaped(["SRS", "SCS", "SHS"], {"S": {"tag": "forge:ingots/steel"}, "R": {"tag": "forge:storage_blocks/redstone"}, "C": {"item": "bsp_weapons:weapon_core"}, "H": {"item": "minecraft:hopper"}}, "bsp_weapons:turret_base")),
+        # D772: the AI block, a Tier II Core between an observer and a comparator, six steel round them
+        ("turret_ai", shaped(["SOS", "SCS", "SRS"], {"S": {"tag": "forge:ingots/steel"}, "O": {"item": "minecraft:observer"}, "C": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "R": {"item": "minecraft:comparator"}}, "bsp_weapons:turret_ai")),
+        # D773: six turret cables from five steel, a lapis lazuli and three redstone
+        ("turret_cable", shaped(["SLS", "RRR", "SSS"], {"S": {"tag": "forge:ingots/steel"}, "L": {"tag": "forge:gems/lapis"}, "R": {"tag": "forge:dusts/redstone"}}, "bsp_weapons:turret_cable", 6)),
         ("weapon_enhancer", shaped(["TAT", "TWT", "TRT"], {"T": {"tag": "forge:ingots/tetrium"}, "A": {"item": "minecraft:amethyst_shard"}, "W": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "R": {"tag": "forge:storage_blocks/redstone"}}, "bsp_weapons:weapon_enhancer")),
     ]
     for name, p in PATTERNS.items():  # D102: a class's Engram from a Blank Engram and its signature material
@@ -505,6 +509,8 @@ UNLOCKS = {
     "weapon_enhancer": [{"tag": "forge:ingots/tetrium"}],
     "turret_assembler": [{"tag": "forge:ingots/tetrium"}],
     "turret_base": [{"items": ["bsp_weapons:turret_assembler"]}],
+    "turret_ai": [{"items": ["bsp_weapons:turret_base"]}],
+    "turret_cable": [{"items": ["bsp_weapons:turret_ai"]}],
     "faraday_warden": [{"tag": "forge:ingots/illyrium"}],
     "grounding_charm": [{"items": ["minecraft:nether_star"]}],
     "damping_ring_1": [{"items": ["bsp_weapons:faraday_warden"]}],
@@ -623,6 +629,11 @@ def main():
         "type": "minecraft:block",
         "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "bsp_weapons:turret_base"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
     }, indent=2) + "\n")
+    for name in ("turret_ai", "turret_cable"):
+        (LOOT / f"{name}.json").write_text(json.dumps({
+            "type": "minecraft:block",
+            "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"bsp_weapons:{name}"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
+        }, indent=2) + "\n")
     (LOOT / "weapon_fabricator.json").write_text(json.dumps({
         "type": "minecraft:block",
         "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "bsp_weapons:weapon_fabricator"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
@@ -640,8 +651,8 @@ def main():
     mineable = Path(__file__).resolve().parent.parent / "src/main/resources/data/minecraft/tags/blocks/mineable"
     mineable.mkdir(parents=True, exist_ok=True)
     (mineable / "pickaxe.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:range_target", "bsp_weapons:faraday_warden"] + [f"bsp_weapons:{b}" for b in (
-        "weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "turret_assembler", "turret_assembler_part", "turret_base", "turret_body")]}, indent=2) + "\n")
-    print("loot_tables: 6 (+1 mining tag)")
+        "weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "turret_assembler", "turret_assembler_part", "turret_base", "turret_body", "turret_ai", "turret_cable")]}, indent=2) + "\n")
+    print("loot_tables: 8 (+1 mining tag)")
     dt = OUT.parent / "damage_type"
     dt.mkdir(parents=True, exist_ok=True)
     for name in ("laser", "slug", "rail", "turret"):  # the lance of an energy weapon; the slug of a projectile weapon (D204); the Mag Driver's (D331); a turret's shot

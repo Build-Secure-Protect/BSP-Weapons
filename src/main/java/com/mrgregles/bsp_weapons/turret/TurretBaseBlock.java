@@ -143,8 +143,15 @@ public class TurretBaseBlock extends DirectionalBlock implements EntityBlock {
     }
 
     @Override
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        if (!old.is(this)) TurretLink.changed(level);
+    }
+
+    @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!state.is(newState.getBlock())) {
+            TurretLink.changed(level);
             boolean stood = manned(level, pos);
             if (level.getBlockEntity(pos) instanceof TurretBaseBlockEntity be) be.dropContents(level, pos);
             super.onRemove(state, level, pos, newState, moving);

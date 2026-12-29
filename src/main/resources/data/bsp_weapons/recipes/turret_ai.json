@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SOS",
+    "SCS",
+    "SRS"
+  ],
+  "key": {
+    "S": {
+      "tag": "forge:ingots/steel"
+    },
+    "O": {
+      "item": "minecraft:observer"
+    },
+    "C": {
+      "type": "forge:partial_nbt",
+      "item": "bsp_weapons:weapon_core",
+      "nbt": {
+        "Tier": 2
+      }
+    },
+    "R": {
+      "item": "minecraft:comparator"
+    }
+  },
+  "result": {
+    "item": "bsp_weapons:turret_ai",
+    "count": 1
+  }
+}

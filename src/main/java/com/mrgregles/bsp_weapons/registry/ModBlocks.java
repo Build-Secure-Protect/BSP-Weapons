@@ -77,6 +77,14 @@ public final class ModBlocks {
     public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.TurretBaseMenu>> TURRET_BASE_MENU = MENUS.register("turret_base",
             () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.turret.TurretBaseMenu(windowId, inventory, data.readBlockPos())));
 
+    /** What makes a turret work by itself, and the cable that joins it to a base further off (D768). */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretAiBlock> TURRET_AI = BLOCKS.register("turret_ai", () -> new com.mrgregles.bsp_weapons.turret.TurretAiBlock(machine()));
+    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretCableBlock> TURRET_CABLE = BLOCKS.register("turret_cable", () -> new com.mrgregles.bsp_weapons.turret.TurretCableBlock(machine().strength(1.5f, 6).noOcclusion()));
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.TurretAiBlockEntity>> TURRET_AI_ENTITY = BLOCK_ENTITIES.register("turret_ai",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.TurretAiBlockEntity::new, TURRET_AI.get()).build(null));
+    public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.TurretAiMenu>> TURRET_AI_MENU = MENUS.register("turret_ai",
+            () -> IForgeMenuType.create(com.mrgregles.bsp_weapons.turret.TurretAiMenu::new));
+
     /** The second block of each two-block machine, so that a command replacing it takes the whole machine cleanly (D508). */
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.machine.MachinePartBlockEntity>> MACHINE_PART_ENTITY = BLOCK_ENTITIES.register("machine_part",
             () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.machine.MachinePartBlockEntity::new, WEAPON_ASSEMBLER_PART.get(), WEAPON_ENHANCER_TOP.get(), WEAPON_FABRICATOR_CONSOLE.get()).build(null));

@@ -101,6 +101,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     private UUID owner;
     private String ownerName = "";
     private final TurretGun gun = new TurretGun(this);
+    private final TurretMind mind = new TurretMind(this);
     private int lastStep = -1;
     /** Until when a client last heard an EMP holds it. */
     private long stoppedUntil;
@@ -121,6 +122,11 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     /** The gun of the turret standing here, and who fires it. */
     public TurretGun gun() {
         return gun;
+    }
+
+    /** What works the turret with nobody at its controls, where its base is joined to an AI block. */
+    public TurretMind mind() {
+        return mind;
     }
 
     /** The rounds in all its stacks. */
@@ -184,11 +190,13 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         TurretBaseBlockEntity base = state.is(ModBlocks.TURRET_BASE.get()) && event.getLevel().getBlockEntity(event.getPos()) instanceof TurretBaseBlockEntity be ? be
                 : state.is(ModBlocks.TURRET_BODY.get()) ? TurretBodyBlock.base(event.getLevel(), event.getPos(), state) : null;
         if (base != null && base.guards(event.getPlayer())) event.setCanceled(true);
+        if (state.is(ModBlocks.TURRET_AI.get()) && event.getLevel().getBlockEntity(event.getPos()) instanceof TurretAiBlockEntity ai && ai.guards(event.getPlayer())) event.setCanceled(true);
     }
 
-    /** Whether this is a turret, or the base one stands on: no shot or blast breaks either as it would a block. */
+    /** Whether this is a turret, the base one stands on or the AI block that runs one: no shot or blast breaks either as it would a block. */
     public static boolean stands(net.minecraft.world.level.BlockGetter level, BlockPos pos, BlockState state) {
-        return state.is(ModBlocks.TURRET_BODY.get()) || state.is(ModBlocks.TURRET_BASE.get()) && TurretBaseBlock.manned(level, pos);
+        return state.is(ModBlocks.TURRET_BODY.get()) || state.is(ModBlocks.TURRET_BASE.get()) && TurretBaseBlock.manned(level, pos)
+                || state.is(ModBlocks.TURRET_AI.get()) && level.getBlockEntity(pos) instanceof TurretAiBlockEntity ai && ai.guarded();
     }
 
     // ---- the turret
@@ -271,7 +279,10 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
 
     /** One look a second, each base in its own tick: a standing turret draws its idle charge (D710). An empty base draws none. */
     public void serverTick() {
-        if (!gun.idle() && level instanceof ServerLevel server) gun.tick(server);
+        if (level instanceof ServerLevel server) {
+            mind.tick(server);
+            if (!gun.idle()) gun.tick(server);
+        }
         if (level == null || turret.isEmpty() || Math.floorMod(level.getGameTime() + worldPosition.hashCode(), EVERY) != 0) return;
         if (energy.getEnergyStored() > 0) energy.spend(WeaponsConfig.TURRET_IDLE_CHARGE.get() * EVERY);
     }
@@ -376,6 +387,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     @Override
     public void setRemoved() {
         if (level != null && !level.isClientSide) gun.release(null);
+        if (level instanceof ServerLevel server) mind.gone(server);
         super.setRemoved();
     }
 

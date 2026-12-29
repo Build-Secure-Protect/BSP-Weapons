@@ -144,6 +144,7 @@ public final class ClientSetup {
             MenuScreens.register(ModBlocks.FARADAY_WARDEN_MENU.get(), FaradayWardenScreen::new);
             MenuScreens.register(ModBlocks.TURRET_ASSEMBLER_MENU.get(), TurretAssemblerScreen::new);
             MenuScreens.register(ModBlocks.TURRET_BASE_MENU.get(), TurretBaseScreen::new);
+            MenuScreens.register(ModBlocks.TURRET_AI_MENU.get(), TurretAiScreen::new);
             // a finished turret shows the chassis it stands on
             net.minecraft.client.renderer.item.ItemProperties.register(ModItems.ANTI_PERSONNEL_TURRET.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "light"),
                     (stack, level, entity, seed) -> com.mrgregles.bsp_weapons.turret.TurretLook.mantis(com.mrgregles.bsp_weapons.item.TurretItem.specOf(stack)) ? 1 : 0);

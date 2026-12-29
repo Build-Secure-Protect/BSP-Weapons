@@ -5,10 +5,12 @@ import com.mrgregles.bsp_weapons.network.HitPacket;
 import com.mrgregles.bsp_weapons.network.StrikePacket;
 import com.mrgregles.bsp_weapons.registry.ModEntities;
 import com.mrgregles.bsp_weapons.turret.FieldOfFire;
+import com.mrgregles.bsp_weapons.turret.TurretMind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -34,6 +36,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Everything a turret fires at one pull, as one thing in the world (D757): a bolt from each barrel, or from a Scatter barrel seven,
@@ -61,14 +65,22 @@ public class TurretShotEntity extends LaserBoltEntity implements IEntityAddition
     private int pellets = 1;
     private double ring, speed = 1, flown;
     private boolean heavy;
+    /** A shot the turret fired by itself (D709): whose turret it was, whom it passes by unharmed, and its target, the one thing a client stops it at. */
+    private boolean alone;
+    @Nullable
+    private UUID whose;
+    private String whoseName = "";
+    private Predicate<Entity> spares = e -> false;
+    private int target;
 
     public TurretShotEntity(EntityType<? extends TurretShotEntity> type, Level level) {
         super(type, level);
     }
 
-    public TurretShotEntity(Level level, LivingEntity gunner, BlockPos base, Direction facing, Vec3 pivot, List<Barrel> barrels, int pellets, double ring, double damage, double piercing, double range,
+    public TurretShotEntity(Level level, @Nullable LivingEntity gunner, BlockPos base, Direction facing, Vec3 pivot, List<Barrel> barrels, int pellets, double ring, double damage, double piercing, double range,
                             int colour, boolean heavy, double speed, Vec3 way) {
-        super(ModEntities.TURRET_SHOT.get(), level, gunner, damage, piercing, range, colour);
+        super(ModEntities.TURRET_SHOT.get(), level, damage, piercing, range, colour);
+        if (gunner != null) firedBy(gunner);
         this.base = base;
         this.facing = facing;
         this.barrels = List.copyOf(barrels);
@@ -80,6 +92,30 @@ public class TurretShotEntity extends LaserBoltEntity implements IEntityAddition
         setPos(pivot);
         fly(way);
         lay();
+    }
+
+    /** Fired by the turret itself: it is nobody's weapon, so no kill counts as a player's, and the death line names the owner. */
+    public void byItself(@Nullable UUID owner, String name, Predicate<Entity> spares, @Nullable Entity target) {
+        alone = true;
+        whose = owner;
+        whoseName = name;
+        this.spares = spares;
+        this.target = target == null ? 0 : target.getId() + 1;
+    }
+
+    public boolean isByItself() {
+        return alone;
+    }
+
+    @Override
+    protected boolean canHitEntity(Entity who) {
+        return super.canHitEntity(who) && (!alone || (level().isClientSide ? who.getId() + 1 == target : !spares.test(who)));
+    }
+
+    /** What the death line calls it: its owner. */
+    @Override
+    public Component getName() {
+        return !alone ? super.getName() : whoseName.isEmpty() ? Component.translatable("entity." + com.mrgregles.bsp_weapons.BspWeapons.MODID + ".turret_shot.nobody") : Component.literal(whoseName);
     }
 
     /** Every bolt's own way, worked out alike on the server and the clients. */
@@ -225,7 +261,7 @@ public class TurretShotEntity extends LaserBoltEntity implements IEntityAddition
         Vec3 at = HitLook.struckAt(target, position(), getDeltaMovement().normalize().scale(speed));
         StrikePacket.send(level, at, getDeltaMovement(), colour(), owner);
         if (!(target instanceof LivingEntity living)) return;
-        if (target instanceof Player && !(owner instanceof Player gunner && mayHurt(level, gunner, target.blockPosition()))) return;
+        if (target instanceof Player && !(alone ? TurretMind.mayFight(level, base, (Player) target, whose) : owner instanceof Player gunner && mayHurt(level, gunner, target.blockPosition()))) return;
         DamageSource source = source(owner);
         boolean hurt = false;
         for (int n : by) {
@@ -272,6 +308,8 @@ public class TurretShotEntity extends LaserBoltEntity implements IEntityAddition
     public void writeSpawnData(FriendlyByteBuf buf) {
         Entity owner = getOwner();
         buf.writeVarInt(owner == null ? 0 : owner.getId() + 1);
+        buf.writeBoolean(alone);
+        buf.writeVarInt(target);
         buf.writeBlockPos(base);
         buf.writeByte(facing.get3DDataValue());
         point(buf, pivot);
@@ -310,6 +348,8 @@ public class TurretShotEntity extends LaserBoltEntity implements IEntityAddition
         int who = buf.readVarInt() - 1;
         Entity owner = who < 0 ? null : level().getEntity(who);
         if (owner != null) setOwner(owner);
+        alone = buf.readBoolean();
+        target = buf.readVarInt();
         base = buf.readBlockPos();
         facing = Direction.from3DDataValue(buf.readByte());
         pivot = point(buf);

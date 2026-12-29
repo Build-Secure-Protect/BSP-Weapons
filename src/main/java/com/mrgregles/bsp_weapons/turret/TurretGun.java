@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayer;
 
@@ -30,7 +31,8 @@ import java.util.UUID;
 /**
  * The gun of a turret on its base, fired by hand (D702, D734, D755 to D760): where it points, how hot it is and who holds its
  * controls. The gunner only looks and pulls; the server turns the gun after their look at the turret's own speed and decides every
- * shot. One nobody holds, cool and still, does nothing in a tick.
+ * shot. With nobody at it, its base's {@link TurretMind} may point it: it then fires at its own rate, and never heats. One nobody
+ * holds, cool and with nothing to shoot at, does nothing in a tick.
  */
 public final class TurretGun {
     /** How far a gunner's body may be from the gun before they lose hold of it, in blocks: a little over a player's reach. */
@@ -41,6 +43,8 @@ public final class TurretGun {
     private static final double HEAT_STEP = 1 / 64.0;
     /** Nor of the gun turning less than this since it was last told, in radians: a held aim settles and falls silent. */
     private static final double TURN_STEP = 5e-4;
+    /** Ticks between two words to the clients of a gun that turns by itself. */
+    private static final int TOLD_EVERY = 3;
     /** The colour of a Turret Round in flight. */
     public static final int ROUND_COLOUR = 0xFFD08A;
 
@@ -54,6 +58,7 @@ public final class TurretGun {
     // what a client was last told, and when
     private TurretAim.Pose shownFrom = TurretAim.Pose.REST;
     private long shownAt, firedAt;
+    private double shownOver = 75e6;
 
     TurretGun(TurretBaseBlockEntity base) {
         this.base = base;
@@ -131,7 +136,7 @@ public final class TurretGun {
     // ---- a tick on the server
 
     boolean idle() {
-        return gunner == null && heat <= 0 && locked <= 0;
+        return gunner == null && heat <= 0 && locked <= 0 && base.mind().target() == null;
     }
 
     void tick(ServerLevel level) {
@@ -145,7 +150,7 @@ public final class TurretGun {
                 player = null;
             }
         }
-        boolean fired = false, firing = false;
+        boolean fired = false, firing = false, alone = false;
         wait = Math.max(-1, wait - 1); // while it is locked too
         if (locked > 0) {
             locked--;
@@ -167,17 +172,48 @@ public final class TurretGun {
                     level.playSound(null, base.getBlockPos(), ModSounds.WEAPON_OVERHEAT.get(), SoundSource.BLOCKS, 1, 0.7f);
                 }
             } else wait = Math.max(0, wait); // what a wait was rounded up by counts only from one shot of a burst to the next
+        } else if (base.mind().target() != null && (sheet = base.mind().sheet()) != null) {
+            alone = true;
+            TurretSpec spec = TurretItem.specOf(base.turret());
+            if (follow(level, spec, sheet)) {
+                if (wait <= 0) {
+                    fire(level, null, spec, sheet);
+                    fired = true;
+                    wait += 20 / Math.max(0.05, sheet.get(Stat.FIRE_RATE));
+                }
+            } else wait = Math.max(0, wait);
         }
         rest = firing ? 0 : rest + 1;
         if (!firing && locked <= 0 && rest > BREATH) heat = Math.max(0, heat - 1.0 / WeaponsConfig.TURRET_COOL_TICKS.get());
-        if (fired || Math.abs(TurretAim.around(pose.turn() - toldPose.turn())) + Math.abs(pose.up() - toldPose.up()) > TURN_STEP || Math.abs(heat - toldHeat) >= HEAT_STEP || heat == 0 && toldHeat != 0 || toldLocked != locked > 0) {
+        boolean turned = Math.abs(TurretAim.around(pose.turn() - toldPose.turn())) + Math.abs(pose.up() - toldPose.up()) > TURN_STEP;
+        if (fired || turned && (!alone || level.getGameTime() % TOLD_EVERY == 0) || Math.abs(heat - toldHeat) >= HEAT_STEP || heat == 0 && toldHeat != 0 || toldLocked != locked > 0) {
             toldPose = pose;
             toldHeat = heat;
             toldLocked = locked > 0;
             TurretPosePacket.send(level, base, fired);
         }
         if (player != null && (fired || level.getGameTime() % 10 == 0)) GunnerPacket.send(player, base);
-        if (gunner == null && heat <= 0) base.setChanged();
+        if (gunner == null && heat <= 0 && !alone) base.setChanged();
+    }
+
+    /** Turns it by itself towards where its target will be, no faster than it can: whether it is on it and loaded. */
+    private boolean follow(ServerLevel level, TurretSpec spec, TurretSheet sheet) {
+        TurretMount mount = base.mount();
+        Vec3 pivot = TurretAim.pivot(base.getBlockPos(), mount, spec), mark = base.mind().mark(speed(spec));
+        if (mark == null) return false;
+        pose = TurretAim.step(pose, TurretAim.towards(mount, mark.subtract(pivot), sheet.fullCircle(), pose), Math.toRadians(sheet.get(Stat.TURN_RATE)) / 20, sheet.fullCircle());
+        return loaded(sheet) && base.mind().on(pivot, TurretAim.way(mount, pose), mark);
+    }
+
+    private static boolean rounds(TurretSpec spec) {
+        PartSpec barrel = spec.part(PartKind.TURRET_BARREL);
+        PartType type = barrel == null ? null : WeaponData.partType(barrel.type());
+        return type != null && type.turret() != null && type.turret().rounds() > 0;
+    }
+
+    /** How far its shot flies in a tick. */
+    private static double speed(TurretSpec spec) {
+        return rounds(spec) ? WeaponsConfig.SLUG_SPEED.get() : WeaponsConfig.BOLT_SPEED.get();
     }
 
     /** Turns the gun towards what is under its gunner's crosshair, no faster than it can. */
@@ -195,15 +231,19 @@ public final class TurretGun {
         return charge > 0 && charge >= sheet.energy() && base.roundsLeft() >= sheet.rounds();
     }
 
-    private void fire(ServerLevel level, ServerPlayer player, TurretSpec spec, TurretSheet sheet) {
+    /** One volley, a gunner's or, with none, the turret's own. */
+    private void fire(ServerLevel level, @Nullable ServerPlayer player, TurretSpec spec, TurretSheet sheet) {
         TurretMount mount = base.mount();
         BlockPos at = base.getBlockPos();
         PartSpec barrel = spec.part(PartKind.TURRET_BARREL);
         PartType type = barrel == null ? null : WeaponData.partType(barrel.type());
         if (type == null || type.turret() == null) return;
-        boolean rounds = type.turret().rounds() > 0, heavy = spec.part(PartKind.BORE) != null;
+        boolean rounds = rounds(spec), heavy = spec.part(PartKind.BORE) != null;
         int pellets = type.turret().pellets(), guns = Math.max(1, sheet.barrels());
-        Vec3 pivot = TurretAim.pivot(at, mount, spec), mark = TurretAim.sighted(level, pivot, TurretAim.way(mount, pose), at, mount, player);
+        Vec3 pivot = TurretAim.pivot(at, mount, spec), ahead = TurretAim.way(mount, pose), mark;
+        LivingEntity target = player == null ? base.mind().target() : null;
+        if (player != null) mark = TurretAim.sighted(level, pivot, ahead, at, mount, player);
+        else mark = pivot.add(ahead.scale(target == null ? sheet.get(Stat.RANGE) : Math.max(2, target.getBoundingBox().getCenter().distanceTo(pivot))));
         double spread = Math.toRadians(sheet.get(Stat.SPREAD));
         List<TurretShotEntity.Barrel> barrels = new ArrayList<>();
         for (int i = 0; i < guns; i++) {
@@ -212,9 +252,11 @@ public final class TurretGun {
             if (pellets == 1 && spread > 0) way = way.add((level.random.nextDouble() - 0.5) * spread, (level.random.nextDouble() - 0.5) * spread, (level.random.nextDouble() - 0.5) * spread).normalize();
             barrels.add(new TurretShotEntity.Barrel(root.subtract(pivot), way, level.random.nextFloat() * Mth.PI));
         }
-        double damage = sheet.get(Stat.DAMAGE) * Firing.damagePower(player) * Firing.weaknessShare(player); // it counts as their weapon (D709)
+        double damage = sheet.get(Stat.DAMAGE);
+        if (player != null) damage *= Firing.damagePower(player) * Firing.weaknessShare(player); // it counts as their weapon (D709); the turret's own has none of its owner's powers
         TurretShotEntity shot = new TurretShotEntity(level, player, at, mount.facing(), pivot, barrels, pellets, spread / 2, damage, sheet.get(Stat.PIERCING), sheet.get(Stat.RANGE),
-                rounds ? ROUND_COLOUR : TurretItem.glowOf(base.turret()), heavy, rounds ? WeaponsConfig.SLUG_SPEED.get() : WeaponsConfig.BOLT_SPEED.get(), TurretAim.way(mount, pose));
+                rounds ? ROUND_COLOUR : TurretItem.glowOf(base.turret()), heavy, speed(spec), ahead);
+        if (player == null) shot.byItself(base.owner(), base.ownerName(), base.mind().spares(level), target);
         level.addFreshEntity(shot);
         base.energy().spend(sheet.energy());
         base.spendRounds(sheet.rounds());
@@ -226,7 +268,9 @@ public final class TurretGun {
     /** On a client: the server's word on where it points and how hot it is. */
     public void told(TurretAim.Pose to, double heat, boolean locked, boolean fired) {
         shownFrom = shown();
-        shownAt = System.nanoTime();
+        long now = System.nanoTime(), gap = now - shownAt;
+        shownOver = shownAt == 0 || gap > 3e8 ? 75e6 : Mth.clamp(gap + 25e6, 75e6, 2e8); // one that turns by itself is spoken of less often
+        shownAt = now;
         pose = to;
         this.heat = heat;
         this.locked = locked ? 1 : 0;
@@ -235,7 +279,7 @@ public final class TurretGun {
 
     /** Where it is drawn: on its way to where it was last told to be, over a little more than the tick until the next word. */
     public TurretAim.Pose shown() {
-        return shownAt == 0 ? pose : shownFrom.lerp(pose, Math.min(1, (System.nanoTime() - shownAt) / 75e6));
+        return shownAt == 0 ? pose : shownFrom.lerp(pose, Math.min(1, (System.nanoTime() - shownAt) / shownOver));
     }
 
     /** Seconds since its last shot as this client saw it; many when it has seen none. */

@@ -27,7 +27,7 @@ public final class WeaponsConfig {
     public static final ForgeConfigSpec.DoubleValue REPAIR_SHARE;
     public static final ForgeConfigSpec.IntValue FABRICATOR_CAPACITY, FABRICATOR_MAX_RECEIVE, PART_CHARGE, CHIP_CHARGE, ENGRAM_CHARGE, CORE_CHARGE_PER_TIER, CATALYST_CHARGE, ROUND_CHARGE, OTHER_CHARGE, FABRICATE_TICKS;
     public static final ForgeConfigSpec.IntValue TURRET_ASSEMBLER_CAPACITY, TURRET_ASSEMBLER_MAX_RECEIVE, TURRET_CHARGE_PER_PART, TURRET_TICKS_PER_PART;
-    public static final ForgeConfigSpec.IntValue TURRET_BASE_CAPACITY, TURRET_BASE_MAX_RECEIVE, TURRET_IDLE_CHARGE, TURRET_HEAT_TICKS, TURRET_COOL_TICKS, TURRET_LOCK_TICKS;
+    public static final ForgeConfigSpec.IntValue TURRET_BASE_CAPACITY, TURRET_BASE_MAX_RECEIVE, TURRET_IDLE_CHARGE, TURRET_HEAT_TICKS, TURRET_COOL_TICKS, TURRET_LOCK_TICKS, TURRET_LINK_RANGE, TURRETS_PER_TOTEM, TURRET_UNSEEN_RANGE;
     public static final ForgeConfigSpec.DoubleValue TURRET_HAND_RATE;
 
     public static final ForgeConfigSpec.IntValue DUMMY_QUIET_SECONDS, DUMMIES_PER_CHUNK;
@@ -111,6 +111,9 @@ public final class WeaponsConfig {
         TURRET_HEAT_TICKS = b.comment("Ticks of steady fire by hand that overheat a cold turret.").defineInRange("turretHeatTicks", 200, 1, 72000);
         TURRET_COOL_TICKS = b.comment("Ticks a turret takes to cool from its hottest once it stops firing.").defineInRange("turretCoolTicks", 100, 1, 72000);
         TURRET_LOCK_TICKS = b.comment("Ticks an overheated turret neither turns nor fires.").defineInRange("turretLockTicks", 100, 1, 12000);
+        TURRET_LINK_RANGE = b.comment("How far from a turret's base, in blocks along each axis, its AI block and the cable between them may be.").defineInRange("turretLinkRange", 5, 1, 7);
+        TURRETS_PER_TOTEM = b.comment("How many turrets with an AI block may shoot someone who is close enough to a totem to steal it.").defineInRange("turretsPerTotem", 3, 0, 100);
+        TURRET_UNSEEN_RANGE = b.comment("How close an invisible player may come to a turret before its AI sees them, in blocks.").defineInRange("turretUnseenRange", 5, 0, 256);
         b.pop();
         b.push("dummy");
         DUMMY_QUIET_SECONDS = b.comment("Seconds without a hit after which a Test Dummy's burst has ended: its hearts fill, and the next hit starts a fresh count.").defineInRange("quietSeconds", 5, 1, 600);

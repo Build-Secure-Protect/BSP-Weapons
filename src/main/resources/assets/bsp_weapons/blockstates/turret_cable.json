@@ -1,0 +1,237 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "joint": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_run"
+      }
+    },
+    {
+      "when": {
+        "joint": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_run",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "joint": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_run",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "joint": "true",
+        "light": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_joint_off"
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "light": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_off"
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "light": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "light": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "light": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "light": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_off",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "light": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_off",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "joint": "true",
+        "light": "watch"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_joint_watch"
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "light": "watch"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_watch"
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "light": "watch"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_watch",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "light": "watch"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_watch",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "light": "watch"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_watch",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "light": "watch"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_watch",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "light": "watch"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_watch",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "joint": "true",
+        "light": "shoot"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_joint_shoot"
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "light": "shoot"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_shoot"
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "light": "shoot"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_shoot",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "light": "shoot"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_shoot",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "light": "shoot"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_shoot",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "light": "shoot"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_shoot",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "light": "shoot"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/turret_cable_arm_shoot",
+        "x": 270
+      }
+    }
+  ]
+}

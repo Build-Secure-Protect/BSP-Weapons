@@ -1869,3 +1869,18 @@ To try in a client:
 - [ ] Hold fire for ten seconds: the ring fills to red, the muzzles glow, OVERHEATED blinks, and it goes on after five.
 - [ ] Have a second player watch and be shot at: they see the turret turn, flash and glow, and its bolts from as far as it can shoot.
 - [ ] Fire with a barrel shield and with a full shield fitted: your own shield is faint to you.
+
+## 2026-12-28: a turret that works by itself (WP-18h, unreleased)
+
+Headless: 559 required GameTests in all, thirty of them in the `turret_ai` batches. A base on its AI block is joined to it, on a floor, a wall and a ceiling, and one beside it is not; cable joins them with the block and the whole way within five blocks of the base and no further; a cut cable stops the turret at once and a mended one starts it; a block runs one turret and only its owner's side's. A fresh block shoots strangers and hostile mobs; the team, allies, names and every kind can be turned; the owners, admins in creative, spectators, armour stands and the owner's pets never can; a save keeps it all. The turret takes the weakest it can see, passes over many hidden ones, keeps to its reach and its half circle, does not see an invisible player further off than five blocks until they strike or shoot, and hits a sprinting runner with at least half its shots. It fires at its sheet's rate with no heat, each shot for the sheet's Damage; shots pass those it spares; a kill has no player behind it and names the turret's owner; players are safe where the server or a region denies PvP. A gunner, no charge, no rounds and an EMP on either block hold it. Nobody but the owner's side mines, breaks or blasts the block while its turret stands; its lights and the cable's follow what it does; only the owner's side opens the screen, every click is checked by the server, and names are looked up there. Of five turrets near a totem three shoot who comes for it, the nearest that are ready and the defenders' first; one lost during a steal has no successor until it is over; and a steal runs on past three Tier V turrets of S-roll iron parts from behind a wall of dirt, and for a thief they cannot see. In a scratch copy 100 turrets in one room took 0.1 ms of a server tick with nobody about and 0.9 ms with all of them shooting; what they cost a client is not measured.
+
+The block and the cable are written by `tools/gen_block_models.py` after C, the Logic Stack, and B, Twin Lines, of `tools/preview/turret_ai_refined.html`; the screen follows its Two Trays. The screen, the lights and the turret's turning are drawn by a client, which no headless test opens.
+
+To try in a client:
+- [ ] Set a base on an AI block on a floor, a wall and a ceiling, and join another by cable round a corner: the block has a socket where the cable meets it, and the lights go from one amber strip to blue.
+- [ ] Open the screen: move cards between the trays, find a mob by name, spare a player by name, and read the line in gold after each.
+- [ ] Let a zombie come: the lights turn orange, the turret swings to it smoothly and its bolts leave the muzzles.
+- [ ] Have a player it spares stand in its line of fire: the bolts pass through them.
+- [ ] Take the controls while it shoots, then let go: it goes on by itself.
+- [ ] Cut the cable, then mend it.
+- [ ] Look through the trays with the whole modpack loaded: every mob has its picture, and one that has none shows its name.
