@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turret Component Icons</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* The seven components turret parts are made from: three looks side by side, each a row of slots, a large turning view and the item in the hand. */
+  :root { --board: #141516; --panel: #1D1F21; --slot: #101112; --dim: #3A3D41; --muted: #B0B2B4; --text: #F0EEE9; --gold: #D0A652;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; color-scheme: dark; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--board); color: var(--text); font: 15px/1.5 var(--body); padding: 20px 16px 48px; overflow-x: clip; }
+  header, section { max-width: 1380px; margin: 0 auto 26px; }
+  h1 { font: 400 44px/1 var(--pixel); margin: 0 0 6px; color: var(--gold); }
+  h2 { font: 400 30px/1 var(--pixel); margin: 0 0 10px; }
+  h3 { font: 400 26px/1 var(--pixel); margin: 0; }
+  p { margin: 0; color: var(--muted); max-width: 88ch; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 980px) { .three { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--panel); border: 1px solid var(--dim); }
+  .card .text { padding: 12px 14px 14px; display: grid; gap: 6px; }
+  .big { display: block; width: 100%; aspect-ratio: 4 / 3; background: linear-gradient(#A9ACAD, #6F7375 70%, #5C6062); }
+  .cap { font: 20px/1 var(--pixel); color: var(--gold); padding: 9px 14px; border-bottom: 1px solid var(--dim); }
+  .pack { background: #C6C6C6; border: 3px solid; border-color: #FFF #555 #555 #FFF; margin: 14px; padding: 8px; display: grid; grid-template-columns: repeat(7, minmax(0, auto)); justify-content: center; gap: 0; }
+  .cell { background: #8B8B8B; border: 2px solid; border-color: #373737 #FFF #FFF #373737; padding: 0; cursor: pointer; line-height: 0; max-width: 100%; }
+  .cell canvas { display: block; max-width: 100%; }
+  .cell:hover { background: #A3A3A3; }
+  .cell[aria-pressed="true"] { outline: 3px solid var(--gold); outline-offset: -2px; }
+  .cell:focus-visible { outline: 3px solid #FFF; outline-offset: -2px; }
+  .switches { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 12px 0 0; }
+  .group { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+  .group span { font: 18px/1 var(--pixel); color: var(--muted); margin-right: 3px; }
+  .group button { font: 18px/1 var(--pixel); color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 10px 11px; cursor: pointer; }
+  .group button:hover { border-color: var(--muted); }
+  .group button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  .group button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+  .duo { display: flex; align-items: center; gap: 12px; padding: 12px 14px 14px; }
+  .duo .cell { cursor: default; flex: none; }
+  #fail { display: none; padding: 14px; border: 1px solid var(--gold); color: var(--gold); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Turret Component Icons</h1>
+  <p>The seven pieces a player makes before a turret part, in three looks. Click any slot to see that item large in all three.</p>
+  <div class="switches" id="sw"></div>
+  <div id="fail">The 3D pictures could not start: the three.js library did not load.</div>
+</header>
+<section><h2>The components</h2><div class="three" id="looks"></div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const T = window.THREE; if (!T) { document.getElementById('fail').style.display = 'block'; return; }
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, RAD = Math.PI / 180;
+  const INK = 0x17181A, COAL = 0x232527, SLATE = 0x34373A, ASH = 0x4B4F53, STEEL = 0x6E7377, GOLD = 0x9A7434, PALE = 0xB8914A, PIPE = 0x4A4034, BRASS = 0x86693A, VOID = 0x050506;
+  const M = 'M', E = 'E', S = 'S';   // the metal's inlay, a lit cell, a sensor's eye
+
+  const state = { scale: 3, spin: !still, pick: 0, view: 0 };
+
+  // ---- whole voxels, as the item models are made. Forward is +z, up +y.
+  function Vox() { this.c = new Map(); }
+  Vox.prototype.set = function (x, y, z, r) { this.c.set(x + ',' + y + ',' + z, r); return this; };
+  Vox.prototype.fill = function (x0, y0, z0, x1, y1, z1, r) { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) r === null ? this.c.delete(x + ',' + y + ',' + z) : this.set(x, y, z, r); return this; };
+  Vox.prototype.has = function (x, y, z) { return this.c.has(x + ',' + y + ',' + z); };
+  Vox.prototype.bounds = function () { const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; this.c.forEach((r, k) => k.split(',').forEach((n, i) => { a[i] = Math.min(a[i], +n); b[i] = Math.max(b[i], +n); })); return [a, b]; };
+  // a disc or ring about an axis through (u, v), whole-voxel centres; lengths a..b along the axis
+  Vox.prototype.ring = function (axis, u, v, a, b, r1, r0, role) {
+    for (let i = Math.floor(u - r1 - 1); i <= u + r1 + 1; i++) for (let j = Math.floor(v - r1 - 1); j <= v + r1 + 1; j++) { const d = Math.hypot(i - u, j - v); if (d > r1 || d < r0) continue; for (let w = a; w <= b; w++) { const p = axis === 'z' ? [i, j, w] : axis === 'y' ? [i, w, j] : [w, i, j]; if (role === null) this.c.delete(p.join(',')); else this.set(p[0], p[1], p[2], role); } }
+    return this;
+  };
+  // a round bar from (y, z) to (y, z), as wide as x0..x1
+  Vox.prototype.strut = function (y0, z0, y1, z1, r, x0, x1, role) { const n = Math.ceil(Math.hypot(y1 - y0, z1 - z0) * 2); for (let i = 0; i <= n; i++) this.ring('x', y0 + (y1 - y0) * i / n, z0 + (z1 - z0) * i / n, x0, x1, r, 0, role); return this; };
+  Vox.prototype.edged = function (x0, y0, z0, x1, y1, z1, r, edge) { this.fill(x0, y0, z0, x1, y1, z1, r); [[y0, z0], [y0, z1], [y1, z0], [y1, z1]].forEach(p => this.fill(x0, p[0], p[1], x1, p[0], p[1], edge)); [x0, x1].forEach(x => { this.fill(x, y0, z0, x, y0, z1, edge).fill(x, y1, z0, x, y1, z1, edge).fill(x, y0, z0, x, y1, z0, edge).fill(x, y0, z1, x, y1, z1, edge); }); return this; };
+
+  // ---- the seven components
+  const COPPER = 0x8E5A3A, RUST = 0x6E4229;
+  const slab = v => { for (let z = -7; z <= 7; z++) { const w = 10 - Math.max(0, Math.abs(z) - 4); v.fill(-w, 0, z, w, 2, z, SLATE).fill(-w, 1, z, -w, 1, z, GOLD).fill(w, 1, z, w, 1, z, GOLD); } v.fill(-7, 1, 7, 7, 1, 7, GOLD).fill(-7, 1, -7, 7, 1, -7, GOLD).fill(-5, 3, -3, 5, 3, 3, COAL).fill(-4, 3, -2, 4, 3, 2, ASH); for (const x of [-8, 8]) for (const z of [-3, 3]) v.fill(x, 3, z, x, 3, z, STEEL); };
+  const gear = v => { v.ring('z', 0, 0, -1, 1, 7.2, 2.2, STEEL).ring('z', 0, 0, -1, 1, 5.4, 4.2, ASH).ring('z', 0, 0, -2, 2, 3.2, 1.8, GOLD); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, x = Math.sin(a) * 8.4, y = Math.cos(a) * 8.4; v.fill(Math.round(x - .5), Math.round(y - .5), -1, Math.round(x + .5), Math.round(y + .5), 1, STEEL); } };
+  const coil = v => { v.ring('y', 0, 0, 0, 1, 6.6, 1.6, INK).ring('y', 0, 0, 12, 13, 6.6, 1.6, INK).ring('y', 0, 0, 1, 1, 6.6, 5.9, GOLD).ring('y', 0, 0, 12, 12, 6.6, 5.9, GOLD).ring('y', 0, 0, -1, 14, 2, 1, STEEL); for (let y = 2; y <= 11; y++) v.ring('y', 0, 0, y, y, y % 2 ? 5.6 : 5, 1.6, y % 2 ? COPPER : RUST); v.fill(3, 14, 3, 3, 16, 3, PALE).fill(-3, 14, 3, -3, 16, 3, PALE); };
+  const wafer = v => { v.ring('y', 0, 0, 0, 0, 9, 0, INK).ring('y', 0, 0, 1, 1, 9, 0, ASH).fill(-2, 0, 8, 2, 1, 9, null); for (let x = -7; x <= 7; x++) for (let z = -7; z <= 7; z++) if (Math.hypot(x, z) < 7.8 && (x + 21) % 3 && (z + 21) % 3) { const i = Math.floor((x + 21) / 3), j = Math.floor((z + 21) / 3), k = (i * 5 + j * 3) % 7; v.set(x, 1, z, k === 0 ? E : k === 3 ? PALE : COAL); } };
+  const motor = v => { v.ring('z', 0, 0, -8, -7, 5, 0, INK).ring('z', 0, 0, -6, 5, 5.4, 0, SLATE).ring('z', 0, 0, -6, -6, 5.6, 4, GOLD).ring('z', 0, 0, 5, 5, 5.6, 4, GOLD).ring('z', 0, 0, 6, 7, 4, 0, ASH).ring('z', 0, 0, 8, 13, 1.3, 0, STEEL).ring('z', 0, 0, 10, 12, 3.2, 1.3, PALE); for (const z of [-4, -2, 0, 2]) for (const s of [-1, 1]) v.fill(s * 5, -2, z, s * 5, 2, z, COPPER); v.fill(-5, -7, -5, 5, -6, 4, COAL).fill(-3, 5, -4, 3, 7, 1, COAL).fill(-3, 8, -4, 3, 8, 1, GOLD).fill(-2, 6, 2, 2, 6, 2, E); };
+  const board = v => { v.fill(-10, 0, -7, 10, 1, 6, COAL).fill(-10, 1, -7, 10, 1, -7, GOLD).fill(-10, 1, -7, -10, 1, 6, GOLD).fill(10, 1, -7, 10, 1, 6, GOLD); for (let x = -8; x <= 8; x += 2) v.fill(x, 0, 7, x, 1, 8, PALE); v.fill(-3, 2, -4, 3, 3, 2, INK).fill(-2, 4, -3, 2, 4, 1, SLATE).fill(-1, 4, -2, 1, 4, 0, E); for (const z of [-3, -1, 1]) v.fill(-7, 1, z, -4, 1, z, GOLD).fill(4, 1, z, 7, 1, z, GOLD); for (const x of [-8, 8]) v.ring('y', x, -3, 2, 4, 1.5, 0, COPPER).fill(x, 2, 2, x, 2, 4, E); v.fill(-2, 1, 3, -2, 1, 6, GOLD).fill(0, 1, 3, 0, 1, 6, GOLD).fill(2, 1, 3, 2, 1, 6, GOLD); };
+  const emitter = v => { v.ring('y', 0, 0, 0, 1, 6.6, 0, INK).ring('y', 0, 0, 2, 2, 6.8, 0, GOLD).ring('y', 0, 0, 3, 6, 4.6, 0, COPPER).ring('y', 0, 0, 4, 4, 5.2, 0, RUST).ring('y', 0, 0, 6, 6, 5.2, 0, RUST).ring('y', 0, 0, 7, 7, 5, 0, ASH).ring('y', 0, 0, 8, 13, 1.9, 0, E).ring('y', 0, 0, 14, 15, 1, 0, E); for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + .5; for (let y = 7; y <= 16; y++) { const r = 5 - Math.max(0, y - 12) * .5, x = Math.round(Math.sin(a) * r), z = Math.round(Math.cos(a) * r); v.fill(x, y, z, x + 1, y, z, y > 14 ? PALE : STEEL); } } };
+  // a batch of the same piece, as it leaves the factory
+  const put = (v, f, dx, dy, dz) => { const q = new Vox(); f(q); q.c.forEach((r, k) => { const p = k.split(',').map(Number); v.set(p[0] + dx, p[1] + dy, p[2] + dz, r); }); };
+  const BATCH = new Map([[slab, v => { for (let i = 0; i < 3; i++) put(v, slab, 0, i * 5, 0); for (const x of [-7, 7]) { v.fill(x, -1, 8, x, 13, 8, PALE).fill(x, 13, -8, x, 13, 8, PALE).fill(x, -1, -8, x, 13, -8, PALE); } }],
+    [gear, v => { for (let i = 0; i < 3; i++) put(v, gear, 0, 0, i * 6 - 6); v.ring('z', 0, 0, -10, 10, 1.4, 0, INK).ring('z', 0, 0, 10, 11, 2.4, 0, GOLD); }],
+    [coil, v => { put(v, coil, -7, 0, 0); put(v, coil, 7, 0, 0); v.fill(-14, -3, -7, 14, -2, 7, INK).fill(-14, -2, 7, 14, -2, 7, GOLD); }],
+    [wafer, v => { for (let i = 0; i < 4; i++) put(v, wafer, 0, i * 4, 0); for (const x of [-10, 10]) v.fill(x, -2, -2, x, 15, 2, SLATE).fill(x, 15, -2, x, 15, 2, GOLD); v.fill(-10, -3, -5, 10, -2, 5, INK); }],
+    [motor, v => { put(v, motor, -7, 0, 0); put(v, motor, 7, 0, 0); v.fill(-13, -9, -7, 13, -8, 6, INK).fill(-13, -8, 6, 13, -8, 6, GOLD); }],
+    [board, v => { for (let i = 0; i < 3; i++) { const q = new Vox(); board(q); q.c.forEach((r, k) => { const p = k.split(',').map(Number); v.set(p[0], -p[2], p[1] + i * 7 - 7, r); }); } v.fill(-12, -10, -9, 12, -8, 12, INK).fill(-12, -8, 12, 12, -8, 12, GOLD); for (const x of [-12, 12]) v.fill(x, -8, -9, x, 4, 12, SLATE).fill(x, 4, -9, x, 4, 12, GOLD); }],
+    [emitter, v => { put(v, emitter, -7, 0, 0); put(v, emitter, 7, 0, 0); v.fill(-14, -3, -7, 14, -1, 7, INK).fill(-14, -1, 7, 14, -1, 7, GOLD); }]]);
+  const ITEMS = [['Turret Plate', slab, 'flat'], ['Servo Gear', gear, 'face'], ['Field Coil', coil, 'up'], ['Logic Wafer', wafer, 'flat'], ['Servo Motor', motor, 'long'], ['Control Board', board, 'flat'], ['Emitter', emitter, 'up']];
+  const POSE = { up: [28, 325], long: [24, 312], face: [14, 328], flat: [48, 336], tile: [10, 338] };
+  // tiles show a flat piece from above
+  const stand = (v, k) => { if (k !== 'flat' && k !== 'long') return v; const q = new Vox(); v.c.forEach((r, s) => { const p = s.split(',').map(Number); if (k === 'flat') q.set(p[0], -p[2], p[1], r); else q.set(p[2], p[1], -p[0], r); }); return q; };
+
+  // ---- the three looks: the piece alone; the piece strapped in a cradle; the piece in relief on a tile
+  function tile(v, kind) {
+    const [a, b] = v.bounds(), out = new Vox(), flat = new Map(), long = kind === 'long';
+    v.c.forEach((r, k) => { const p = k.split(',').map(Number), u = long ? p[2] : p[0], d = long ? p[0] : p[2], key = u + ',' + p[1], o = flat.get(key); if (!o || d > o[0]) flat.set(key, [d, r]); });
+    const u0 = long ? a[2] : a[0], u1 = long ? b[2] : b[0], w = Math.max(14, Math.ceil((u1 - u0) / 2) + 2), h = Math.max(11, Math.ceil((b[1] - a[1]) / 2) + 2), cu = Math.round((u0 + u1) / 2), cy = Math.round((a[1] + b[1]) / 2), deep = long ? b[0] : b[2];
+    out.fill(-w, -h - 3, 0, w, h, 2, INK).fill(-w + 1, -h - 2, 3, w - 1, h - 1, 3, 0x1D1F22);
+    for (const x of [-w, w]) out.fill(x, -h - 3, 3, x, h, 3, GOLD); out.fill(-w, -h - 3, 3, w, -h - 3, 3, GOLD).fill(-w, h, 3, w, h, 3, GOLD).fill(-w, h, 0, -w, h, 3, null).fill(w, h, 0, w, h, 3, null).fill(-4, -h - 1, 4, 4, -h, 4, M);
+    flat.forEach((o, k) => { const p = k.split(',').map(Number), lift = deep - o[0] < 3 ? 2 : 1; for (let z = 4; z < 4 + lift; z++) out.set(p[0] - cu, p[1] - cy + 1, z, o[1] === INK || o[1] === COAL ? ASH : o[1] === SLATE ? STEEL : o[1] === ASH ? 0x8A9095 : o[1]); });
+    return out;
+  }
+  const LOOKS = [
+    ['A: Loose Pieces', 'One real piece alone in the slot, in the same style as your turret parts. Every outline is different.', (v, k) => v, k => k],
+    ['B: Factory Batches', 'A small batch, stacked or racked as it leaves the factory. They read as goods made in bulk and never look like a turret part, but the detail is finer.', null, k => k === 'flat' ? 'up' : k],
+    ['C: Stamped Tiles', 'Each piece raised on a dark tile with a gold edge. They match neatly, but look the most alike.', (v, k) => tile(stand(v, k), 'face'), () => 'tile']];
+
+  // ---- drawing: only the faces that can be seen, each with the grain of the mod's item textures
+  const FACES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], hash = (x, y, z) => { let h = (x * 73856093) ^ (y * 19349663) ^ (z * 83492791); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; };
+
+  const mats = { lit: new T.MeshLambertMaterial({ vertexColors: true }), M: new T.MeshLambertMaterial({ vertexColors: true }), E: new T.MeshBasicMaterial({ vertexColors: true }), F: new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.35, depthWrite: false }), S: new T.MeshBasicMaterial({ vertexColors: true }), A: new T.MeshBasicMaterial({ vertexColors: true }) };
+  mats.M.color.setHex(0x8A9095); mats.E.color.setHex(0x9FD8EC); mats.S.color.setHex(0xFF8A3C); mats.A.color.setHex(0xC99B48);
+
+  function mesh(v) {
+    const [a, b] = v.bounds(), mid = [0, 1, 2].map(i => (a[i] + b[i]) / 2), buf = {}, g = new T.Group(), col = new T.Color();
+    v.c.forEach((r, k) => { const p = k.split(',').map(Number), key = typeof r === 'string' ? r : 'lit', o = buf[key] || (buf[key] = { p: [], c: [], n: [] }), f = 0.86 + 0.14 * hash(p[0], p[1], p[2]); col.setHex(typeof r === 'string' ? 0xFFFFFF : r).multiplyScalar(f);
+      FACES.forEach(n => { const q = v.c.get((p[0] + n[0]) + ',' + (p[1] + n[1]) + ',' + (p[2] + n[2])); if (q !== undefined && (q !== 'F' || r === 'F')) return; const ax = n[0] ? 0 : n[1] ? 1 : 2, u = (ax + 1) % 3, w = (ax + 2) % 3, s = n[ax], c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(e => { const t = [p[0] - mid[0], p[1] - mid[1], p[2] - mid[2]]; t[ax] += s * 0.5; t[u] += e[0] * 0.5; t[w] += e[1] * 0.5; return t; }); (s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).forEach(i => { o.p.push(...c[i]); o.c.push(col.r, col.g, col.b); o.n.push(...n); }); }); });
+    Object.keys(buf).forEach(k => { const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(buf[k].p, 3)); q.setAttribute('color', new T.Float32BufferAttribute(buf[k].c, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(buf[k].n, 3)); g.add(new T.Mesh(q, mats[k])); });
+    return { g, size: [0, 1, 2].map(i => b[i] - a[i] + 1) };
+  }
+  const made = (f, look, kind) => { const v = new Vox(); f(v); const w = look ? look(v, kind) : v; return Object.assign(mesh(w), { v: w }); };
+  const MODELS = LOOKS.map(L => ITEMS.map(i => Object.assign(made(L[2] ? i[1] : BATCH.get(i[1]), L[2], i[2]), { pose: POSE[L[3](i[2])] })));
+
+
+  const gl = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); gl.setPixelRatio(1);
+  const flat = new T.Scene(), hand = new T.Scene(), ortho = new T.OrthographicCamera(-1, 1, 1, -1, -100, 100), eye = new T.PerspectiveCamera(50, 4 / 3, 0.1, 200);
+  for (const s of [flat, hand]) { s.add(new T.AmbientLight(0xFFFFFF, 0.62)); const a = new T.DirectionalLight(0xFFF6E8, 0.62); a.position.set(-3, 9, 7); s.add(a); const b = new T.DirectionalLight(0xDDE6F2, 0.28); b.position.set(6, 2, 5); s.add(b); }
+  const arm = new T.Group(); [[0x4B4F53, 0, 0, 5, 3.4, 3.4, 9], [0xB98C6B, 0, 0, -1, 3.2, 3.2, 3.4]].forEach(a => { const m = new T.Mesh(new T.BoxGeometry(a[4], a[5], a[6]), new T.MeshLambertMaterial({ color: a[0] })); m.position.set(a[1], a[2], a[3]); arm.add(m); }); hand.add(arm);
+  const euler = (x, y) => new T.Euler(x * RAD, y * RAD, 0, 'XYZ');
+  function reach(m, e) { const q = new T.Matrix4().makeRotationFromEuler(e), k = m.size.map(n => n / 2); const r = q.elements; return Math.max(k[0] * Math.abs(r[0]) + k[1] * Math.abs(r[4]) + k[2] * Math.abs(r[8]), k[0] * Math.abs(r[1]) + k[1] * Math.abs(r[5]) + k[2] * Math.abs(r[9])); }
+  function draw(ctx, w, h, m, angle) {
+    const e = euler(m.pose[0], m.pose[1] + angle); if (gl.domElement.width !== w || gl.domElement.height !== h) gl.setSize(w, h, false);
+    const r = reach(m, euler(m.pose[0], m.pose[1])) * (angle ? 1.18 : 1.06), k = w / h; ortho.left = -r * k; ortho.right = r * k; ortho.top = r; ortho.bottom = -r; ortho.updateProjectionMatrix();
+    m.g.rotation.copy(e); m.g.position.set(0, 0, 0); m.g.scale.setScalar(1); flat.add(m.g); gl.render(flat, ortho); flat.remove(m.g); ctx.clearRect(0, 0, w, h); ctx.drawImage(gl.domElement, 0, 0);
+  }
+  function drawHand(ctx, w, h, m, t) {
+    if (gl.domElement.width !== w || gl.domElement.height !== h) gl.setSize(w, h, false);
+    const k = 8 / Math.max(...m.size), bob = Math.sin(t * 1.6) * 0.18; arm.position.set(6.6, -7.6 + bob, -14.5); arm.rotation.set(0.62, 0.42, 0); m.g.scale.setScalar(k); m.g.position.set(3.4, -1.5 + bob, -18); m.g.rotation.copy(euler(8, m.pose === POSE.long ? 200 : 335)); hand.add(m.g); eye.aspect = w / h; eye.updateProjectionMatrix(); gl.render(hand, eye); hand.remove(m.g); ctx.clearRect(0, 0, w, h); ctx.drawImage(gl.domElement, 0, 0);
+  }
+
+  // ---- the page
+  const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html) n.innerHTML = html; return n; }, bigs = [], slots = [], caps = [];
+  function slot(m, name, onPick) { const b = el(onPick ? 'button' : 'div', 'cell'), c = el('canvas'); b.appendChild(c); b.title = name; if (onPick) { b.setAttribute('aria-label', name); b.addEventListener('click', onPick); } slots.push({ b, c, m, ctx: c.getContext('2d') }); return b; }
+  function big(card, model) { const c = el('canvas', 'big'); c.width = 640; c.height = 480; card.appendChild(c); const o = { c, ctx: c.getContext('2d'), model, on: true }; bigs.push(o); if (window.IntersectionObserver) new IntersectionObserver(x => { o.on = x[x.length - 1].isIntersecting; }).observe(c); return o; }
+  LOOKS.forEach((L, i) => { const card = el('div', 'card'), cap = el('div', 'cap'); caps.push(cap); big(card, () => MODELS[i][state.pick]).part = true; card.appendChild(cap); const pack = el('div', 'pack'); ITEMS.forEach((it, n) => { const s = slot(MODELS[i][n], it[0], () => { state.pick = n; mark(); }); s.dataset.n = n; pack.appendChild(s); }); card.appendChild(pack); card.appendChild(el('div', 'text', '<h3>' + L[0] + '</h3><p>' + L[1] + '</p>')); document.getElementById('looks').appendChild(card); });
+
+  function mark() { caps.forEach(c => { c.textContent = ITEMS[state.pick][0]; }); slots.forEach(s => { if (s.b.dataset.n !== undefined) s.b.setAttribute('aria-pressed', String(+s.b.dataset.n === state.pick)); }); dirty = true; }
+  function drawSlots() { const n = 16 * state.scale; slots.forEach(s => { if (s.c.width !== n) { s.c.width = s.c.height = n; s.c.style.width = n + 'px'; } draw(s.ctx, n, n, s.m, 0); }); }
+  function group(label, key, opts, redo) { const g = el('div', 'group', '<span>' + label + '</span>'); opts.forEach(o => { const b = el('button', '', o[0]); b.setAttribute('aria-pressed', String(state[key] === o[1])); b.addEventListener('click', () => { state[key] = o[1]; g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); redo(); }); g.appendChild(b); }); document.getElementById('sw').appendChild(g); }
+  let dirty = true;
+  const again = () => { drawSlots(); dirty = true; };
+  group('SLOT SIZE', 'scale', [['SMALL', 2], ['MIDDLE', 3], ['LARGE', 4]], again); group('LARGE VIEW', 'view', [['TURNING', 0], ['IN THE HAND', 1]], () => { dirty = true; }); group('MOTION', 'spin', [['ON', true], ['OFF', false]], () => { dirty = true; });
+  mark(); drawSlots();
+  let last = 0, t = 0;
+  function loop(ms) { requestAnimationFrame(loop); if (ms - last < 30) return; const dt = Math.min(0.06, (ms - last) / 1000); last = ms; if (!state.spin && !dirty) return; if (state.spin) t += dt; dirty = false; bigs.forEach(b => { if (!b.on) return; const m = b.model(); state.view && b.part ? drawHand(b.ctx, 640, 480, m, t) : draw(b.ctx, 640, 480, m, state.spin || t ? t * 32 + 0.001 : 0); }); }
+  requestAnimationFrame(loop);
+
+  // for checking: boxes a model would hold after merging, its size, and how unlike the two most alike icons of a look are
+  function boxes(v) { const left = new Map(v.c); let n = 0; const keys = [...left.keys()].map(k => k.split(',').map(Number)).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]); for (const [x0, y0, z0] of keys) { const r = left.get(x0 + ',' + y0 + ',' + z0); if (r === undefined) continue; const ok = (x, y, z) => left.get(x + ',' + y + ',' + z) === r; let x1 = x0, y1 = y0, z1 = z0; while (ok(x1 + 1, y0, z0)) x1++; const row = (y, z) => { for (let x = x0; x <= x1; x++) if (!ok(x, y, z)) return false; return true; }; while (row(y1 + 1, z0)) y1++; const sheet = z => { for (let y = y0; y <= y1; y++) if (!row(y, z)) return false; return true; }; while (sheet(z1 + 1)) z1++; for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) left.delete(x + ',' + y + ',' + z); n++; } return n; }
+  window.iconCheck = () => LOOKS.map((L, i) => { const c = el('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), pics = MODELS[i].map(m => { draw(g, 32, 32, m, 0); return g.getImageData(0, 0, 32, 32).data; }); let least = [1e9]; for (let a = 0; a < ITEMS.length; a++) for (let b = a + 1; b < ITEMS.length; b++) { let d = 0; for (let k = 0; k < 4096; k += 4) { const pa = pics[a], pb = pics[b]; let e = 0; for (let q = 0; q < 3; q++) e += Math.abs((pa[k + q] * pa[k + 3] + 139 * (255 - pa[k + 3])) / 255 - (pb[k + q] * pb[k + 3] + 139 * (255 - pb[k + 3])) / 255); if (e > 60) d++; } if (d < least[0]) least = [d, ITEMS[a][0], ITEMS[b][0]]; } const n = MODELS[i].map(m => boxes(m.v)); return { look: L[0], boxes: n, most: Math.max(...n), size: Math.max(...MODELS[i].map(m => Math.max(...m.size))), alike: least }; });
+  window.pickIcon = (n, view) => { state.pick = n; state.view = view || 0; mark(); };
+})();
+</script>
+</body>
+</html>
