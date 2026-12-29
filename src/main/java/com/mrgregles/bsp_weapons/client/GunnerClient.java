@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mrgregles.bsp_weapons.data.WeaponData;
 import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.item.TurretItem;
+import com.mrgregles.bsp_weapons.network.GunnerOrderPacket;
 import com.mrgregles.bsp_weapons.network.GunnerPacket;
 import com.mrgregles.bsp_weapons.network.TurretPosePacket;
 import com.mrgregles.bsp_weapons.network.TurretTriggerPacket;
@@ -58,7 +59,7 @@ import java.util.Set;
 public final class GunnerClient {
     private static final int GOLD = 0xFFC79A4A, TEXT = 0xFFECEAE4, SOFT = 0xFFA9ABAD, OFF = 0xFF55595D, TROUGH = 0xFF3A3D41, DARK = 0xCC0E0F10, WARM = 0xFFD98A3A, HOT = 0xFFE8622C, LOCKED = 0xFFFF4A2C, FAR = 0xFF8F9295, BRASS = 0xFFB08A46;
     /** The ring's radius, the ticks of its heat and the seconds the way out is shown, in the gui's own pixels. */
-    private static final int RING = 40, TICKS = 22, TIP_TICKS = 100;
+    private static final int RING = 40, TICKS = 22, TIP_TICKS = 100, WHEEL_TICKS = 4;
     private static final Set<net.minecraft.resources.ResourceLocation> HIDDEN = Set.of(VanillaGuiOverlay.CROSSHAIR.id(), VanillaGuiOverlay.HOTBAR.id(), VanillaGuiOverlay.EXPERIENCE_BAR.id(), VanillaGuiOverlay.ITEM_NAME.id(), VanillaGuiOverlay.JUMP_BAR.id());
 
     @Nullable
@@ -67,6 +68,12 @@ public final class GunnerClient {
     /** Whether the trigger was last told to be down, and whether the click that took the controls has been let go. */
     private static boolean pulled, ready;
     private static double fov = 70;
+    /** What one who fires from a Hub is told besides, the look they had at its console, and ticks until the wheel counts again. */
+    @Nullable
+    private static GunnerPacket.AtHub hub;
+    @Nullable
+    private static float[] before;
+    private static int wheel;
     @Nullable
     private static TurretSheet sheet;
     private static ItemStack sheetOf = ItemStack.EMPTY;
@@ -98,12 +105,19 @@ public final class GunnerClient {
             e.setCanceled(true);
             e.setSwingHand(false);
         });
+        bus.addListener(EventPriority.HIGHEST, (InputEvent.MouseScrollingEvent e) -> {
+            if (at == null || hub == null || Minecraft.getInstance().screen != null) return;
+            e.setCanceled(true);
+            if (wheel > 0 || e.getScrollDelta() == 0) return;
+            wheel = WHEEL_TICKS;
+            order(e.getScrollDelta() < 0 ? GunnerOrderPacket.NEXT : GunnerOrderPacket.BEFORE);
+        });
         bus.addListener((RenderHandEvent e) -> { if (at != null) e.setCanceled(true); });
         bus.addListener((RenderHighlightEvent.Block e) -> { if (at != null) e.setCanceled(true); });
         bus.addListener((RenderGuiOverlayEvent.Pre e) -> { if (at != null && HIDDEN.contains(e.getOverlay().id())) e.setCanceled(true); });
         bus.addListener(EventPriority.LOWEST, (ViewportEvent.ComputeFov e) -> { if (at != null && e.usedConfiguredFov()) fov = e.getFOV(); });
-        bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> at = null);
-        bus.addListener((ClientPlayerNetworkEvent.Clone e) -> at = null);
+        bus.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> gone());
+        bus.addListener((ClientPlayerNetworkEvent.Clone e) -> gone());
     }
 
     /** Whether this player is firing a turret. */
@@ -116,18 +130,51 @@ public final class GunnerClient {
         return base.equals(at);
     }
 
+    private static void gone() {
+        at = null;
+        hub = null;
+        before = null;
+    }
+
+    private static void order(int order) {
+        if (Minecraft.getInstance().getConnection() != null) WeaponsNetwork.CHANNEL.sendToServer(new GunnerOrderPacket(order));
+    }
+
     private static void told(GunnerPacket p) {
+        LocalPlayer player = Minecraft.getInstance().player;
         if (p.pos() != null && !p.pos().equals(at)) {
             ticks = 0;
             pulled = ready = false;
+            while (Minecraft.getInstance().options.keyJump.consumeClick()) ; // jumps from before they took it
+            if (p.hub() != null && player != null) {
+                if (before == null) before = new float[]{player.getYRot(), player.getXRot()};
+                face(player, p.hub().yaw(), p.hub().pitch());
+            }
         }
+        if (p.hub() == null && before != null) {
+            if (player != null && p.pos() == null) face(player, before[0], before[1]); // back at the console
+            before = null;
+        }
+        hub = p.hub();
         at = p.pos();
         rounds = p.rounds();
         charge = p.charge();
     }
 
+    private static void face(LocalPlayer player, float yaw, float pitch) {
+        player.setYRot(yaw);
+        player.setXRot(pitch);
+        player.yRotO = player.yHeadRot = player.yHeadRotO = yaw;
+        player.xRotO = pitch;
+    }
+
     @Nullable
     private static TurretBaseBlockEntity base() {
+        return at(at);
+    }
+
+    @Nullable
+    private static TurretBaseBlockEntity at(@Nullable BlockPos at) {
         Minecraft mc = Minecraft.getInstance();
         return at != null && mc.level != null && mc.player != null && mc.level.isLoaded(at) && mc.level.getBlockEntity(at) instanceof TurretBaseBlockEntity base && TurretItem.specOf(base.turret()) != null ? base : null;
     }
@@ -143,6 +190,8 @@ public final class GunnerClient {
         Minecraft mc = Minecraft.getInstance();
         if (at == null || mc.player == null) return;
         ticks++;
+        if (wheel > 0) wheel--;
+        if (hub != null && mc.screen == null) while (mc.options.keyJump.consumeClick()) order(hub.volley() ? GunnerOrderPacket.ALONE : GunnerOrderPacket.VOLLEY);
         boolean down = mc.screen == null && (mc.options.keyUse.isDown() || mc.options.keyAttack.isDown());
         if (!down) ready = true; // the click that took the controls does not fire
         boolean pull = down && ready;
@@ -208,9 +257,23 @@ public final class GunnerClient {
         double[] p = project(camera, mark.subtract(eye), width, height);
         fan.box(cx - 1, cy - 1, 2, 2, TEXT);
         if (p != null) corners(fan, Mth.clamp(p[0], 14, width - 14), Mth.clamp(p[1], 14, height - 14), on ? 5 : 8, far ? FAR : GOLD);
+        // in a volley: a mark for each turret that fires along, gold as soon as its barrels are on the point
+        if (hub != null && hub.volley()) {
+            int n = hub.along().size();
+            for (int i = 0; i < n; i++) {
+                double x = cx - n * 5 + i * 10 + 1;
+                fan.box(x - 1, 27, 10, 5, DARK);
+                fan.box(x, 28, 8, 3, bears(hub.along().get(i), under));
+            }
+        }
         fan.done();
 
         var font = mc.font;
+        if (hub != null) {
+            Component name = hub.name().isEmpty() ? Component.translatable("gui." + BspWeapons.MODID + ".turret_hub.unnamed", hub.place() + 1) : Component.literal(hub.name());
+            int n = hub.along().size();
+            middle(g, !hub.volley() ? name : n == 0 ? words("volley_empty", name) : words("volley", name, n), cx, 14, hub.volley() && n > 0 ? GOLD : TEXT);
+        }
         String count = fired ? String.format(java.util.Locale.ROOT, "%,d", rounds) : charge / 1000 + "k FE";
         int tx = (int) cx - 40, ty = (int) cy + 34;
         if (fired) {
@@ -223,6 +286,7 @@ public final class GunnerClient {
         } else if (fired ? rounds < sheet.rounds() : charge < sheet.energy()) middle(g, words(fired ? "no_rounds" : "no_power"), cx, cy - 56, HOT);
         if (far) middle(g, words("too_far"), cx, cy + 16, FAR);
         if (!mount.reaches(under.subtract(pivot), sheet.fullCircle())) middle(g, words("end_of_turn"), cx, cy + 50, GOLD);
+        if (ticks < TIP_TICKS && hub != null) middle(g, words("at_hub", mc.options.keyJump.getTranslatedKeyMessage()), cx, height - 76, SOFT);
         if (ticks < TIP_TICKS) middle(g, Component.translatable("hud." + BspWeapons.MODID + ".gunner.let_go", mc.options.keyShift.getTranslatedKeyMessage()), cx, height - 64, SOFT);
     }
 
@@ -231,8 +295,17 @@ public final class GunnerClient {
         return left > 0.6 ? 0xFFD8D5CC : left > 0.3 ? 0xFFFFB65C : 0xFFFF7059;
     }
 
-    private static Component words(String key) {
-        return Component.translatable("hud." + BspWeapons.MODID + ".gunner." + key);
+    private static Component words(String key, Object... args) {
+        return Component.translatable("hud." + BspWeapons.MODID + ".gunner." + key, args);
+    }
+
+    /** The colour of a turret that fires along: gold on the point, red while it is locked, grey as it turns or where it cannot reach. */
+    private static int bears(BlockPos where, Vec3 to) {
+        TurretBaseBlockEntity base = at(where);
+        if (base == null) return OFF;
+        if (base.gun().locked()) return LOCKED;
+        Vec3 way = to.subtract(TurretAim.pivot(where, base.mount(), TurretItem.specOf(base.turret())));
+        return TurretAim.way(base.mount(), base.gun().shown()).dot(way.normalize()) > 0.99985 ? GOLD : OFF;
     }
 
     private static void middle(GuiGraphics g, Component text, double x, double y, int colour) {

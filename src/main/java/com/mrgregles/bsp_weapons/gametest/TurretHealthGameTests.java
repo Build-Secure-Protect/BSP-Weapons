@@ -147,7 +147,7 @@ public class TurretHealthGameTests {
         TurretHits.shot(h.getLevel(), be.getBlockPos().above(), amount, at, from.scale(-1), by);
     }
 
-    private static void wreck(GameTestHelper h, TurretBaseBlockEntity be, ServerPlayer by) {
+    static void wreck(GameTestHelper h, TurretBaseBlockEntity be, ServerPlayer by) {
         hit(h, be, 100000, new Vec3(-5, 0, 0), by);
         h.assertTrue(be.health().wrecked(), "enough of a hit wrecks it");
     }

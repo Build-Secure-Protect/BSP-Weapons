@@ -94,7 +94,7 @@ def main():
     needed |= {f"gui.{MOD}.turret_assembler.{k}" for l in screen.splitlines() if "words(" in l for k in re.findall(r'"([a-z_]+)"', l.split(", ", 1)[1] if l.strip().startswith("row(") else l) if k not in ("item", "material")}
     needed |= {f"gui.{MOD}.turret_assembler.row.{k}" for l in screen.splitlines() if l.strip().startswith("row(") for k in re.findall(r'"([a-z_]+)"', l.split(", ")[0])}
     needed |= {f"gui.{MOD}.turret_assembler.slot.{k}" for k in re.findall(r'"([a-z]+)"', re.search(r"SLOT_NAMES = \{(.*?)\}", screen).group(1))}
-    needed |= {f"hud.{MOD}.gunner.{k}" for k in ("overheated", "no_rounds", "no_power", "too_far", "end_of_turn", "let_go")}
+    needed |= {f"hud.{MOD}.gunner.{k}" for k in ("overheated", "no_rounds", "no_power", "too_far", "end_of_turn", "let_go", "at_hub", "volley", "volley_empty")}
     # the base's refusals are says("key"), and its screen's words are named in words(...) or chosen on the lines of `say`
     needed |= {f"message.{MOD}.turret_base.{k}" for k in re.findall(r'(?<!TurretHubBlock\.)\bsays\("([a-z_]+)"', turret)}
     base = (SRC / "client/TurretBaseScreen.java").read_text()
@@ -113,7 +113,7 @@ def main():
     needed |= {f"item.{MOD}.{k}" for k in components + ["second_line", "speed_upgrade"]} | {f"tooltip.{MOD}.{k}" for k in ("second_line", "speed_upgrade", "component_factory.use", "component_factory.place")}
     hub = "\n".join((SRC / f"turret/{n}.java").read_text() for n in ("TurretHubBlock", "TurretHubBlockEntity", "TurretAiBlockEntity"))
     needed |= {f"block.{MOD}.turret_hub", f"block.{MOD}.turret_hub_part", f"tooltip.{MOD}.turret_hub.use", f"tooltip.{MOD}.turret_hub.place"} | {f"{t}.{MOD}.{k}_upgrade" for t in ("item", "tooltip") for k in ("wireless", "radius", "volley")}
-    needed |= {f"message.{MOD}.turret_hub.{k}" for k in ["no_room", "not_here", "no_answer", "no_ai"] + re.findall(r'\bsays\("([a-z_]+)"', hub)}
+    needed |= {f"message.{MOD}.turret_hub.{k}" for k in ["no_room", "not_here", "no_answer", "no_ai", "lost", "hub_too_far", "too_far_to_see", "no_volley"] + re.findall(r'\bsays\("([a-z_]+)"', hub)}
     line = (SRC / "client/TurretHubScreen.java").read_text()
     needed |= {f"gui.{MOD}.turret_hub.{k}" for l in line.splitlines() if "words(" in l or "bar(" in l for k in re.findall(r'"([a-z_]+(?:\.[a-z_]+)?)"', l)} | {f"gui.{MOD}.turret_hub.title"}
     needed |= {f"message.{MOD}.component_factory.{k}" for k in re.findall(r'\bsays\("([a-z_]+)"', factory)}

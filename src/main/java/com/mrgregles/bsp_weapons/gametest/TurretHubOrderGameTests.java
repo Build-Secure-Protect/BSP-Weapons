@@ -53,7 +53,7 @@ public class TurretHubOrderGameTests {
     private static final String EMPTY = SetupGameTests.EMPTY, BATCH = "turret_hub_orders";
 
     /** A Hub with three turrets on its cable: a Mantis and a Yoke, each on an AI block of its own, and a Mantis without one, too far along the cable to be run by either. */
-    private record Base(TurretHubBlockEntity hub, TurretBaseBlockEntity a, TurretBaseBlockEntity b, TurretBaseBlockEntity bare, TurretAiBlockEntity aiA, TurretAiBlockEntity aiB) {
+    record Base(TurretHubBlockEntity hub, TurretBaseBlockEntity a, TurretBaseBlockEntity b, TurretBaseBlockEntity bare, TurretAiBlockEntity aiA, TurretAiBlockEntity aiB) {
         static Base of(GameTestHelper h, ServerPlayer p) {
             TurretHubBlockEntity hub = TurretHubGameTests.hub(h, HUB, p);
             TurretHubGameTests.row(h, 3, 17);
@@ -79,7 +79,7 @@ public class TurretHubOrderGameTests {
         }
     }
 
-    private static TurretHubMenu open(GameTestHelper h, ServerPlayer p, TurretHubBlockEntity hub) {
+    static TurretHubMenu open(GameTestHelper h, ServerPlayer p, TurretHubBlockEntity hub) {
         click(h, p, hub.getBlockPos(), ItemStack.EMPTY, false);
         h.assertTrue(p.containerMenu instanceof TurretHubMenu, "its screen opens");
         return (TurretHubMenu) p.containerMenu;

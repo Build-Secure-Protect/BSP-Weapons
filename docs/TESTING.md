@@ -2011,3 +2011,16 @@ To try in a client:
 - [ ] RENAME a turret, typing the letter of your inventory key: the screen stays open.
 - [ ] Click each hollow with and without its upgrade in your inventory, on the Hub's screen and on an AI block's.
 - [ ] Cut the cable, and stop the Hub with an EMP, with its screen open.
+## 2026-12-29: turrets fired from the Turret Controller Hub (WP-19c, unreleased)
+
+Headless: 675 required GameTests in all, 17 of them for this. TAKE CONTROL gives a turret of the Hub to a player with its screen open and closes the screen, and refuses one that is manned, unpowered, held by an EMP, wrecked, out of the Hub's hands or on ground the player's game does not have. At the Hub a gunner holds on through a push and a hit, and lets go by sneaking, by death, by going more than eight blocks from the Hub, and when the Hub has no power, is held by an EMP, is cut off or is mined. The wheel goes round the row past turrets that cannot be taken, and nobody fires faster by going from one to the next. In a volley the marked turrets turn to the point under the crosshair, fire only on the trigger, from their own rounds and with their own heat, and hold their fire where they cannot hit it; it needs its upgrade, goes on from turret to turret, takes in one marked or powered later and none that another player fires. Against someone close enough to steal a totem a volley and turrets that work by themselves share one limit. Players are hurt only where the Hub too may fight.
+
+Seen in a client, in a scratch copy of the mod: TAKE CONTROL by its key, the view over the barrels with the turret's name, the wheel, the jump key, six turrets hitting one mob with a gold mark for each of the five that fire along, and the view back at the console after sneaking. Not seen: a turret 64 blocks away, a volley with a shader pack.
+
+To try in a client:
+- [ ] TAKE CONTROL of a turret, turn it, fire, and sneak: you look at the console again.
+- [ ] The wheel goes to the next turret and back, past one without power.
+- [ ] Mark three turrets with ADD VOLLEY, take one and press the jump key: they turn to your crosshair and fire together; turn to where one cannot reach and its mark goes grey.
+- [ ] Have someone hit you at the console while you fire: you see your hearts go down, and can go on.
+- [ ] Take a turret near the edge of the Hub's reach with a short render distance.
+

@@ -23,7 +23,7 @@ import java.util.UUID;
 
 /**
  * No totem may be made impossible to steal (D706, D767): someone close enough to steal a totem, and not on its owner's side, is
- * shot by three AI turrets at most: those nearest the totem that stand, are powered and are loaded, the defenders' before any
+ * shot by three turrets at most of those that work by themselves or fire in a volley from a Hub (D810): those nearest the totem that stand, are powered and are loaded, the defenders' before any
  * other's. The rest leave that player alone while they are there. During a steal the three stay the three: one that is lost has no
  * successor until it is over.
  */
@@ -57,7 +57,7 @@ public final class TotemWatch {
         NEAR.clear();
     }
 
-    /** Whether the AI turret on this base may shoot this player as far as totems go. */
+    /** Whether the turret on this base, by itself or in a volley, may shoot this player as far as totems go. */
     public static boolean allows(ServerLevel level, BlockPos base, Player who) {
         for (BspCore.Totem t : near(level, who)) if (!side(level.getServer(), t.owner(), who.getUUID()) && !three(level, t).contains(base)) return false;
         return true;
@@ -113,7 +113,7 @@ public final class TotemWatch {
         }
         List<One> all = new ArrayList<>();
         for (BlockPos at : TURRETS.getOrDefault(level.dimension(), Set.of())) {
-            if (!level.isLoaded(at) || !(level.getBlockEntity(at) instanceof TurretBaseBlockEntity be) || !be.mind().ready()) continue;
+            if (!level.isLoaded(at) || !(level.getBlockEntity(at) instanceof TurretBaseBlockEntity be) || !be.mind().ready() && !be.gun().ready()) continue;
             double far = Math.sqrt(at.distSqr(totem.at()));
             if (far > be.mind().sheet().get(Stat.RANGE) + BspCore.stealRadius() + 1) continue;
             all.add(new One(at, be.owner() != null && side(level.getServer(), totem.owner(), be.owner()), far));

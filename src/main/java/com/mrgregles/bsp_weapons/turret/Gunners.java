@@ -1,8 +1,18 @@
 package com.mrgregles.bsp_weapons.turret;
 
 import com.mrgregles.bsp_weapons.BspWeapons;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -12,15 +22,15 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import javax.annotation.Nullable;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
 /** Who holds which turret's controls, on the server: one player, one turret. Their hands are on it, so they can hit, use and mine nothing else. */
 @Mod.EventBusSubscriber(modid = BspWeapons.MODID)
 public final class Gunners {
     private static final Map<UUID, TurretBaseBlockEntity> AT = new HashMap<>();
+    /** The last shot of each who fires from a Hub: which turret's, and until when that turret's next one would have to wait. */
+    private static final Map<UUID, Shot> SHOTS = new HashMap<>();
+
+    private record Shot(BlockPos base, long until) {
+    }
 
     private Gunners() {
     }
@@ -54,6 +64,57 @@ public final class Gunners {
         if (base != null) base.gun().trigger(player, down);
     }
 
+    // ---- at a Hub
+
+    /** The next turret of the Hub this player fires from, or the one before, that they can take: {@code by} says which way. */
+    public static void step(ServerPlayer player, int by) {
+        TurretBaseBlockEntity base = base(player);
+        TurretHubBlockEntity hub = base == null ? null : base.gun().hub();
+        if (hub == null || by == 0) return;
+        List<TurretHubBlockEntity.Assigned> all = hub.turrets();
+        int n = all.size(), i = 0;
+        while (i < n && !all.get(i).base().equals(base.getBlockPos())) i++;
+        for (int k = 1; k < n; k++) {
+            TurretBaseBlockEntity it = hub.commands(player, all.get(Math.floorMod(i + Integer.signum(by) * k, n)).base());
+            if (it != null && it != base && it.gun().take(player, hub) == null) return;
+        }
+    }
+
+    /** Whether the marked turrets fire along with the one this player fires from a Hub. */
+    public static void volley(ServerPlayer player, boolean on) {
+        TurretBaseBlockEntity base = base(player);
+        Component why = base == null ? null : base.gun().volley(player, on);
+        if (why != null) player.displayClientMessage(why, true);
+    }
+
+    /** Whether a turret far from this player can be fired by them: its ground runs, and their game has it to show. */
+    static boolean sees(ServerPlayer player, BlockPos at) {
+        ServerLevel level = player.serverLevel();
+        return level.isPositionEntityTicking(at) && level.getChunkSource().chunkMap.getPlayers(new ChunkPos(at), false).contains(player);
+    }
+
+    /** One who goes from turret to turret fires no faster than with one: the next waits out the last one's shot. */
+    static boolean rested(ServerPlayer player, TurretBaseBlockEntity base) {
+        Shot last = SHOTS.get(player.getUUID());
+        long now = player.level().getGameTime();
+        return last == null || last.base.equals(base.getBlockPos()) || now >= last.until || last.until - now > 1200;
+    }
+
+    static void fired(ServerPlayer player, TurretBaseBlockEntity base, double wait) {
+        SHOTS.put(player.getUUID(), new Shot(base.getBlockPos(), player.level().getGameTime() + (long) Math.ceil(wait)));
+    }
+
+    /** A turret far off may be on ground that has stopped, and then never finds out by itself that its gunner has gone. */
+    @SubscribeEvent
+    public static void onTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || AT.isEmpty() || event.player.tickCount % 10 != 0 || !(event.player instanceof ServerPlayer player)) return;
+        TurretBaseBlockEntity base = AT.get(player.getUUID());
+        if (base != null && base.gun().hub() != null && (base(player) == null || !sees(player, base.getBlockPos()))) {
+            letGo(player);
+            player.displayClientMessage(TurretHubBlock.says("lost"), true);
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onInteract(PlayerInteractEvent event) {
         if (event.isCancelable() && base(event.getEntity()) != null) event.setCanceled(true);
@@ -78,10 +139,12 @@ public final class Gunners {
     @SubscribeEvent
     public static void onLeave(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) letGo(player);
+        SHOTS.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     public static void onStopped(ServerStoppedEvent event) {
         AT.clear();
+        SHOTS.clear();
     }
 }

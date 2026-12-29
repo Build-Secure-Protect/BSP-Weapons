@@ -85,7 +85,7 @@ public final class TurretMind {
         if (link != null && (found == null || !found.ai().equals(link.ai())) && level.isLoaded(link.ai()) && level.getBlockEntity(link.ai()) instanceof TurretAiBlockEntity old) old.letGo(at);
         if (!Objects.equals(link == null ? null : link.ai(), found == null ? null : found.ai())) TurretLink.joined(level);
         link = found;
-        if (found == null) TotemWatch.off(level, at);
+        if (found == null && !base.gun().inVolley()) TotemWatch.off(level, at);
         else TotemWatch.on(level, at);
     }
 

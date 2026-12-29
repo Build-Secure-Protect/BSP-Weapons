@@ -129,7 +129,7 @@ public class TurretGunnerGameTests {
     }
 
     /** Turns the player's look so that, from over the barrels, it is on {@code target}. */
-    private static void look(ServerPlayer p, TurretBaseBlockEntity be, Vec3 target) {
+    static void look(ServerPlayer p, TurretBaseBlockEntity be, Vec3 target) {
         TurretSpec spec = TurretItem.specOf(be.turret());
         BlockPos at = be.getBlockPos();
         TurretAim.Pose there = TurretAim.towards(be.mount(), target.subtract(TurretAim.pivot(at, be.mount(), spec)), true, TurretAim.Pose.REST);
@@ -158,7 +158,7 @@ public class TurretGunnerGameTests {
         return pig;
     }
 
-    private static List<TurretShotEntity> shots(GameTestHelper h) {
+    static List<TurretShotEntity> shots(GameTestHelper h) {
         return h.getLevel().getEntitiesOfClass(TurretShotEntity.class, new AABB(h.absolutePos(BlockPos.ZERO), h.absolutePos(new BlockPos(24, 10, 24))).inflate(1));
     }
 

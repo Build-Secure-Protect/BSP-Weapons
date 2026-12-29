@@ -71,6 +71,9 @@ public class TurretShotEntity extends LaserBoltEntity implements IEntityAddition
     private UUID whose;
     private String whoseName = "";
     private Predicate<Entity> spares = e -> false;
+    /** The Hub it was fired from by hand, or null: a third place where players must be free to fight. */
+    @Nullable
+    private BlockPos hub;
     private int target;
 
     public TurretShotEntity(EntityType<? extends TurretShotEntity> type, Level level) {
@@ -103,13 +106,24 @@ public class TurretShotEntity extends LaserBoltEntity implements IEntityAddition
         this.target = target == null ? 0 : target.getId() + 1;
     }
 
+    /** Fired by hand from a Hub, in a volley past whom {@code spares} names. */
+    public void fromHub(BlockPos hub, Predicate<Entity> spares) {
+        this.hub = hub;
+        this.spares = spares;
+    }
+
+    /** The base whose turret fired it. */
+    public BlockPos base() {
+        return base;
+    }
+
     public boolean isByItself() {
         return alone;
     }
 
     @Override
     protected boolean canHitEntity(Entity who) {
-        return super.canHitEntity(who) && (!alone || (level().isClientSide ? who.getId() + 1 == target : !spares.test(who)));
+        return super.canHitEntity(who) && (level().isClientSide ? !alone || who.getId() + 1 == target : !spares.test(who));
     }
 
     /** What the death line calls it: its owner. */
@@ -276,9 +290,9 @@ public class TurretShotEntity extends LaserBoltEntity implements IEntityAddition
         if (hurt && owner != null && owner.level() == level) HitPacket.mark(owner, List.of(living), colour());
     }
 
-    /** Players may be fought both where the gunner stands and where the turret does. */
+    /** Players may be fought where the gunner stands, where the turret does, and where the Hub does it was fired from. */
     private boolean mayHurt(ServerLevel level, Player gunner, BlockPos victim) {
-        return RegionGuard.pvpAllowed(level, gunner.blockPosition(), victim, gunner) && RegionGuard.pvpAllowed(level, base, victim, gunner);
+        return RegionGuard.pvpAllowed(level, gunner.blockPosition(), victim, gunner) && RegionGuard.pvpAllowed(level, base, victim, gunner) && (hub == null || RegionGuard.pvpAllowed(level, hub, victim, gunner));
     }
 
     @Override

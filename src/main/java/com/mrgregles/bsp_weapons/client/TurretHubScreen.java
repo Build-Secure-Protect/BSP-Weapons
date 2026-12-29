@@ -307,7 +307,7 @@ public class TurretHubScreen extends AbstractContainerScreen<TurretHubMenu> {
             case HOLD -> r.ai() && !off(r);
             case TRAYS, COPY -> r.ai() && !r.out();
             case MARK -> !off(r) && view().has(TurretHubBlockEntity.VOLLEY);
-            default -> false; // firing a turret from the Hub is WP-19c
+            default -> !off(r);
         };
     }
 
@@ -447,6 +447,7 @@ public class TurretHubScreen extends AbstractContainerScreen<TurretHubMenu> {
             if (!may(k) || !in(mouseX, mouseY, at[0], at[1], at[2], KEY_H)) continue;
             note = null;
             switch (k) {
+                case TAKE -> send(TurretHubActionPacket.of(hub, TurretHubActionPacket.TAKE, r.base(), true));
                 case HOLD -> send(TurretHubActionPacket.of(hub, TurretHubActionPacket.HOLD, r.base(), !r.held()));
                 case TRAYS -> send(TurretHubActionPacket.of(hub, TurretHubActionPacket.TRAYS, r.base(), true));
                 case MARK -> send(TurretHubActionPacket.of(hub, TurretHubActionPacket.MARK, r.base(), !r.marked()));

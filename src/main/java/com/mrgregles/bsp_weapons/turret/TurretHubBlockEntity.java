@@ -296,6 +296,23 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
         return null;
     }
 
+    /** Gives a player at its screen the controls of a turret; with none open, they stay as they are. */
+    @Nullable
+    public Component take(ServerPlayer player, BlockPos base) {
+        TurretBaseBlockEntity it = commands(player, base);
+        if (it == null) return refused(player, base);
+        Component why = it.gun().take(player, this);
+        if (why == null) player.closeContainer();
+        return why;
+    }
+
+    /** The turrets that fire along with the one this player fires from here. */
+    public List<BlockPos> along(Player player) {
+        List<BlockPos> all = new ArrayList<>();
+        if (level instanceof ServerLevel server) for (Assigned t : turrets) if (server.isLoaded(t.base()) && server.getBlockEntity(t.base()) instanceof TurretBaseBlockEntity it && it.gun().follows(player)) all.add(t.base());
+        return all;
+    }
+
     private void order(Set<BlockPos> of, BlockPos base, boolean on) {
         if (!(on ? of.add(base.immutable()) : of.remove(base))) return;
         told++;

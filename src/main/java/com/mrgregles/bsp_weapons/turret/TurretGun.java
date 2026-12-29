@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayer;
 
@@ -37,6 +38,8 @@ import java.util.UUID;
 public final class TurretGun {
     /** How far a gunner's body may be from the gun before they lose hold of it, in blocks: a little over a player's reach. */
     public static final double HOLD = 7;
+    /** The same for one who stands at a Hub, from the middle of its console. */
+    public static final double HUB_HOLD = 8;
     /** Ticks without a shot before it starts to cool. */
     private static final int BREATH = 8;
     /** A client is told of a change of heat no smaller than this. */
@@ -57,6 +60,14 @@ public final class TurretGun {
     private boolean byHand;
     @Nullable
     private ServerPlayer gunner;
+    /** The Hub its gunner stands at, or null when they stand at the turret itself. */
+    @Nullable
+    private TurretHubBlockEntity hub;
+    /** Whether its gunner has the turrets marked for a volley fire along, and whether it is itself one of those: it then follows the crosshair and the trigger of the one they look from. */
+    private boolean volley, follows;
+    /** What was last under its gunner's crosshair. */
+    @Nullable
+    private Vec3 point;
     // what a client was last told, and when
     private TurretAim.Pose shownFrom = TurretAim.Pose.REST;
     private long shownAt, firedAt, drawnAt, watchedAt, foundAt;
@@ -89,48 +100,147 @@ public final class TurretGun {
 
     // ---- the controls
 
-    /** Gives {@code player} the controls: the refusal, or null when they have them. */
+    /** Gives {@code player}, who stands at the turret, the controls: the refusal, or null when they have them. */
     @Nullable
     Component take(ServerPlayer player) {
+        return take(player, null);
+    }
+
+    /** The same, for one who stands at the Hub {@code at}, which has said that they may command it. A player who already fires a turret from there changes over, and a volley goes on. */
+    @Nullable
+    Component take(ServerPlayer player, @Nullable TurretHubBlockEntity at) {
         if (player instanceof FakePlayer || !base.mayUse(player)) return TurretBaseBlock.says("not_yours", base.ownerName());
+        if (at != null && !Gunners.sees(player, base.getBlockPos())) return TurretHubBlock.says("too_far_to_see");
         if (base.health().wrecked()) return TurretBaseBlock.says("wrecked");
         if (base.sheet() == null) return TurretBaseBlock.says("no_build");
         if (base.stopped()) return TurretBaseBlock.says("emp_holds");
         if (base.energy().getEnergyStored() <= 0) return TurretBaseBlock.says("unpowered");
         if (gunner != null && gunner != player && leaves(gunner, base.sheet()) == null) return TurretBaseBlock.says("manned", gunner.getGameProfile().getName());
+        TurretBaseBlockEntity was = Gunners.base(player);
+        boolean over = at != null && was != null && was.gun().hub == at, goesOn = over && was.gun().volley;
+        Vec3 to = goesOn ? was.gun().point : null;
+        if (over) was.gun().leave(); // from one of the Hub's turrets to another: their hands are never empty
         release(null);
-        Gunners.letGo(player);
+        if (!over) Gunners.letGo(player);
         gunner = player;
+        hub = at;
+        volley = goesOn;
         trigger = false;
         player.stopUsingItem();
         Gunners.took(player, base);
+        if (volley) gather();
+        if (at != null) face(player, to);
         GunnerPacket.send(player, base);
         return null;
+    }
+
+    /** Turns the look of one who takes it from a Hub to where its barrels point, or to what a volley they go on with is aimed at: it does not swing round to the console. */
+    private void face(ServerPlayer player, @Nullable Vec3 to) {
+        TurretMount mount = base.mount();
+        BlockPos at = base.getBlockPos();
+        TurretSpec spec = TurretItem.specOf(base.turret());
+        Vec3 way = TurretAim.way(mount, pose);
+        if (to != null) way = to.subtract(TurretAim.eye(at, mount, spec, TurretAim.towards(mount, to.subtract(pivot()), true, pose))).normalize();
+        player.setYRot((float) -Math.toDegrees(Math.atan2(way.x, way.z)));
+        player.setXRot((float) -Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, way.y)))));
+        player.setYHeadRot(player.getYRot());
+    }
+
+    /** The Hub it is fired from, or null. */
+    @Nullable
+    public TurretHubBlockEntity hub() {
+        return hub;
+    }
+
+    /** Whether it is one of the turrets that fire along with the one this player looks from. */
+    public boolean follows(Player player) {
+        return follows && gunner == player;
+    }
+
+    /** Whether it is fired with others at one point: the one the gunner looks from, or one that joined. */
+    public boolean inVolley() {
+        return gunner != null && (follows || volley);
+    }
+
+    /** Whether it could fire in a volley now. */
+    boolean ready() {
+        TurretSheet s = base.mind().sheet();
+        return inVolley() && s != null && base.standing() && !base.stopped() && !locked() && loaded(s);
+    }
+
+    /** Its gunner, at a Hub, has the marked turrets fire along, or fires this one alone: the refusal, or null. */
+    @Nullable
+    Component volley(ServerPlayer player, boolean on) {
+        if (player != gunner || follows || hub == null) return null;
+        if (on && !hub.has(TurretHubBlockEntity.VOLLEY)) return TurretHubBlock.says("no_volley");
+        volley = on;
+        if (on) gather();
+        GunnerPacket.send(player, base);
+        return null;
+    }
+
+    /** Each turret marked for a volley that can and that nobody fires joins in. */
+    private void gather() {
+        if (hub == null || gunner == null || !(base.getLevel() instanceof ServerLevel level)) return;
+        TotemWatch.on(level, base.getBlockPos());
+        for (TurretHubBlockEntity.Assigned t : hub.turrets()) {
+            TurretBaseBlockEntity it = hub.volleys(t.base()) ? hub.commands(gunner, t.base()) : null;
+            if (it != null && it != base) it.gun().join(level, gunner, hub);
+        }
+    }
+
+    private void join(ServerLevel level, ServerPlayer player, TurretHubBlockEntity at) {
+        if (gunner != null || base.health().wrecked() || base.sheet() == null || base.stopped() || base.energy().getEnergyStored() <= 0) return;
+        gunner = player;
+        hub = at;
+        follows = true;
+        volley = trigger = false;
+        TotemWatch.on(level, base.getBlockPos());
+    }
+
+    /** The gun whose crosshair and trigger it follows, or null when it has no more part in a volley. */
+    @Nullable
+    private TurretGun lead(ServerPlayer player) {
+        TurretBaseBlockEntity it = Gunners.base(player);
+        return it != null && it != base && it.gun().volley && it.gun().hub == hub && hub != null && hub.volleys(base.getBlockPos()) ? it.gun() : null;
     }
 
     /** Whoever holds the controls loses them, and is told why if there is something to tell. */
     void release(@Nullable Component why) {
         if (gunner == null) return;
         ServerPlayer player = gunner;
-        Gunners.left(player.getUUID(), base);
-        gunner = null;
-        trigger = false;
+        if (!leave()) return; // its gunner looks from another, and goes on
         GunnerPacket.send(player, null);
         if (why != null) player.displayClientMessage(why, true);
     }
 
+    /** Nobody fires it from here on: whether it was the one its gunner looked from. */
+    private boolean leave() {
+        ServerPlayer player = gunner;
+        boolean along = follows;
+        gunner = null;
+        hub = null;
+        point = null;
+        trigger = volley = follows = false;
+        if (!along) Gunners.left(player.getUUID(), base);
+        return !along;
+    }
+
     /** The gunner's finger: only the one who holds the controls has one. */
     void trigger(ServerPlayer player, boolean down) {
-        if (player == gunner) trigger = down;
+        if (player == gunner && !follows) trigger = down;
     }
 
     /** Why this gunner cannot stay on it: an empty line for a reason they know, or null when they can. */
     @Nullable
     private Component leaves(ServerPlayer p, @Nullable TurretSheet sheet) {
         if (p.isRemoved() || p.hasDisconnected() || !p.isAlive() || p.isSpectator() || p.isShiftKeyDown() || p.level() != base.getLevel() || sheet == null) return Component.empty();
-        if (p.getEyePosition().distanceToSqr(pivot()) > HOLD * HOLD) return TurretBaseBlock.says("too_far_off");
+        if (hub == null && p.getEyePosition().distanceToSqr(pivot()) > HOLD * HOLD) return TurretBaseBlock.says("too_far_off");
+        if (hub != null && p.position().distanceToSqr(Vec3.atCenterOf(hub.getBlockPos())) > HUB_HOLD * HUB_HOLD) return TurretHubBlock.says("hub_too_far");
         if (base.stopped()) return TurretBaseBlock.says("emp_holds");
         if (base.energy().getEnergyStored() <= 0) return TurretBaseBlock.says("unpowered");
+        if (hub != null && hub.commands(p, base.getBlockPos()) != base) return TurretHubBlock.says("lost");
+        if (follows && lead(p) == null) return Component.empty();
         return base.mayUse(p) ? null : TurretBaseBlock.says("not_yours", base.ownerName());
     }
 
@@ -155,6 +265,13 @@ public final class TurretGun {
                 player = null;
             }
         }
+        if (player != null && !follows) {
+            TurretSpec spec = TurretItem.specOf(base.turret());
+            point = TurretAim.sighted(level, TurretAim.eye(base.getBlockPos(), base.mount(), spec, pose), player.getLookAngle(), base.getBlockPos(), base.mount(), player);
+            if (volley && !hub.has(TurretHubBlockEntity.VOLLEY)) volley(player, false);
+            if (volley && level.getGameTime() % 10 == 0) gather();
+        }
+        TurretGun lead = player == null || !follows ? this : lead(player);
         boolean fired = false, firing = false, alone = false;
         wait = Math.max(-1, wait - 1); // while it is locked too
         if (locked > 0) {
@@ -162,13 +279,14 @@ public final class TurretGun {
             heat = (double) locked / WeaponsConfig.TURRET_LOCK_TICKS.get();
         } else if (player != null) {
             TurretSpec spec = TurretItem.specOf(base.turret());
-            aim(level, player, spec, sheet);
-            if (trigger && loaded(sheet)) {
+            if (lead.point != null) aim(lead.point, spec, sheet);
+            if (lead.trigger && loaded(sheet) && (follows ? bears(level, lead.point, spec, sheet) : hub == null || Gunners.rested(player, base))) {
                 firing = true;
                 if (wait <= 0) {
                     fire(level, player, spec, sheet);
                     fired = byHand = true;
                     wait += 20 / Math.max(0.05, sheet.get(Stat.FIRE_RATE) * WeaponsConfig.TURRET_HAND_RATE.get());
+                    if (hub != null && !follows) Gunners.fired(player, base, wait);
                 }
             } else wait = Math.max(0, wait); // what a wait was rounded up by counts only from one shot of a burst to the next
         } else if (base.mind().target() != null && (sheet = base.mind().sheet()) != null) {
@@ -203,7 +321,7 @@ public final class TurretGun {
             toldLocked = locked > 0;
             TurretPosePacket.send(level, base, fired);
         }
-        if (player != null && (fired || level.getGameTime() % 10 == 0)) GunnerPacket.send(player, base);
+        if (player != null && !follows && (fired || level.getGameTime() % 10 == 0)) GunnerPacket.send(player, base);
         if (gunner == null && heat <= 0 && !alone) base.setChanged();
     }
 
@@ -246,12 +364,21 @@ public final class TurretGun {
     }
 
     /** Turns the gun towards what is under its gunner's crosshair, no faster than it can. */
-    private void aim(ServerLevel level, ServerPlayer player, TurretSpec spec, TurretSheet sheet) {
+    private void aim(Vec3 under, TurretSpec spec, TurretSheet sheet) {
         TurretMount mount = base.mount();
-        BlockPos at = base.getBlockPos();
-        Vec3 under = TurretAim.sighted(level, TurretAim.eye(at, mount, spec, pose), player.getLookAngle(), at, mount, player);
-        TurretAim.Pose want = TurretAim.towards(mount, under.subtract(TurretAim.pivot(at, mount, spec)), sheet.fullCircle(), pose);
+        TurretAim.Pose want = TurretAim.towards(mount, under.subtract(TurretAim.pivot(base.getBlockPos(), mount, spec)), sheet.fullCircle(), pose);
         pose = TurretAim.step(pose, want, Math.toRadians(sheet.get(Stat.TURN_RATE)) / 20, sheet.fullCircle());
+    }
+
+    /** Whether a turret that fires along would hit the point: it is on it, it shoots that far and no wall is between. */
+    private boolean bears(ServerLevel level, @Nullable Vec3 at, TurretSpec spec, TurretSheet sheet) {
+        if (at == null) return false;
+        TurretMount mount = base.mount();
+        Vec3 pivot = TurretAim.pivot(base.getBlockPos(), mount, spec), to = at.subtract(pivot);
+        double far = to.length();
+        if (far > sheet.get(Stat.RANGE) + 0.5 || TurretAim.way(mount, pose).dot(to.normalize()) < Math.cos(Math.atan(0.25 / Math.max(0.5, far)) + Math.toRadians(0.3))) return false;
+        var wall = FieldOfFire.first(level, pivot, at, base.getBlockPos(), base.getBlockPos().relative(mount.facing()));
+        return wall == null || wall.getLocation().distanceToSqr(at) < 0.75 * 0.75;
     }
 
     /** Whether the base holds enough for every barrel to fire once. */
@@ -285,6 +412,7 @@ public final class TurretGun {
         if (player != null) damage *= Firing.damagePower(player) * Firing.weaknessShare(player); // it counts as their weapon (D709); the turret's own has none of its owner's powers
         TurretShotEntity shot = new TurretShotEntity(level, player, at, mount.facing(), pivot, barrels, pellets, spread / 2, damage, sheet.get(Stat.PIERCING), sheet.get(Stat.RANGE),
                 rounds ? ROUND_COLOUR : TurretItem.glowOf(base.turret()), heavy, speed(spec), ahead);
+        if (hub != null) shot.fromHub(hub.getBlockPos(), inVolley() ? e -> e instanceof Player p && !TotemWatch.allows(level, at, p) : e -> false);
         if (player == null) shot.byItself(base.owner(), base.ownerName(), base.mind().spares(level), target);
         level.addFreshEntity(shot);
         base.energy().spend(sheet.energy());

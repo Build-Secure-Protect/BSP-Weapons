@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
  * @param to   the turrets that take over the settings, for {@link #COPY}
  */
 public record TurretHubActionPacket(BlockPos hub, int action, BlockPos base, boolean on, int slot, String name, List<BlockPos> to) {
-    public static final int HOLD = 0, HOLD_ALL = 1, MARK = 2, NAME = 3, TRAYS = 4, COPY = 5, UPGRADE = 6, BACK = 7;
+    public static final int HOLD = 0, HOLD_ALL = 1, MARK = 2, NAME = 3, TRAYS = 4, COPY = 5, UPGRADE = 6, BACK = 7, TAKE = 8;
     private static final int LONGEST = 64, MOST = 8;
 
     public static TurretHubActionPacket of(BlockPos hub, int action, BlockPos base, boolean on) {
@@ -89,6 +89,7 @@ public record TurretHubActionPacket(BlockPos hub, int action, BlockPos base, boo
             case NAME -> it.rename(player, base, name);
             case TRAYS -> it.openTrays(player, base);
             case COPY -> it.copy(player, base, to);
+            case TAKE -> it.take(player, base);
             case UPGRADE -> it.upgrade(player, slot, on);
             default -> null;
         };
