@@ -2,13 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "SRS",
-    "SCS",
-    "SHS"
+    "PRP",
+    "MCM",
+    "PHP"
   ],
   "key": {
-    "S": {
-      "tag": "forge:ingots/steel"
+    "P": {
+      "item": "bsp_weapons:turret_plate"
+    },
+    "M": {
+      "item": "bsp_weapons:servo_motor"
     },
     "R": {
       "tag": "forge:storage_blocks/redstone"

@@ -91,6 +91,8 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
                 buf.writeVarInt(u.chassis().size());
                 for (ResourceLocation c : u.chassis()) buf.writeResourceLocation(c);
             }
+            buf.writeBoolean(t.extra() != null);
+            if (t.extra() != null) t.extra().write(buf);
         }
         buf.writeVarInt(patterns.size());
         for (Pattern p : patterns.values()) {
@@ -212,8 +214,9 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
             int more = Math.max(0, Math.min(Pattern.MAX_THROUGH, buf.readByte()));
             double disrupt = buf.readDouble();
             TurretTraits turret = buf.readBoolean() ? readTraits(buf) : null;
+            Need extra = buf.readBoolean() ? Need.read(buf) : null;
             if ((turret != null) != k.turret()) continue; // a bad packet's part is left out, never a throw on the client
-            types.put(id, new PartType(id, k, m, classes, energy ? PartType.ENERGY : PartType.ROUNDS, cost, more, disrupt >= 0 && disrupt <= Pattern.Pulse.MAX_DISRUPT ? disrupt : 0, turret));
+            types.put(id, new PartType(id, k, m, classes, energy ? PartType.ENERGY : PartType.ROUNDS, cost, more, disrupt >= 0 && disrupt <= Pattern.Pulse.MAX_DISRUPT ? disrupt : 0, turret, extra));
         }
         Map<ResourceLocation, Pattern> patterns = new HashMap<>();
         int pn = Math.min(MAX_ENTRIES, buf.readVarInt());

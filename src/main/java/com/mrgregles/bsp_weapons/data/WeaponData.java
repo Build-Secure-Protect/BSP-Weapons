@@ -242,7 +242,8 @@ public final class WeaponData {
         String ammo = o.has("ammo") ? o.get("ammo").getAsString() : PartType.ENERGY;
         if (!ammo.equals(PartType.ENERGY) && !ammo.equals(PartType.ROUNDS)) throw new IllegalArgumentException("ammo must be energy or rounds, not '" + ammo + "'");
         int cost = o.has("cost") ? o.get("cost").getAsInt() : PartType.defaultCost(kind);
-        return new PartType(id, kind, m, ids(o, "classes"), ammo, cost, o.has("passes_through") ? o.get("passes_through").getAsInt() : 0, o.has("disrupt") ? Modifiers.finite(o.get("disrupt").getAsDouble(), "disrupt") : 0, turretTraits(o));
+        return new PartType(id, kind, m, ids(o, "classes"), ammo, cost, o.has("passes_through") ? o.get("passes_through").getAsInt() : 0, o.has("disrupt") ? Modifiers.finite(o.get("disrupt").getAsDouble(), "disrupt") : 0, turretTraits(o),
+                o.has("extra") ? Need.fromJson(o.getAsJsonObject("extra")) : null);
     }
 
     static Augment readAugment(ResourceLocation id, JsonObject o) {

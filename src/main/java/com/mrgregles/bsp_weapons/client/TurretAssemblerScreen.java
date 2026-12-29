@@ -257,14 +257,16 @@ public class TurretAssemblerScreen extends AbstractContainerScreen<TurretAssembl
         sayColour = colour;
     }
 
-    /** What the plan still needs made, each part with the metal it takes at the Weapon Fabricator. */
+    /** What the plan still needs made, each part with the metal and the components it takes at the Weapon Fabricator. */
     private String missing() {
         StringBuilder out = new StringBuilder();
         if (planCore > 0) out.append(words("core_of", CoreItem.roman(planCore)).getString());
         for (int s : TurretAssembly.PART_SLOTS) {
             if (PLAN[s] == null) continue;
             PartType type = WeaponData.partType(PLAN[s].type());
-            out.append(out.length() == 0 ? "" : ", ").append(words("part_cost", name("item", PLAN[s].type()), type == null ? 0 : type.cost(), name("material", PLAN[s].material())).getString());
+            out.append(out.length() == 0 ? "" : ", ").append((type == null || type.extra() == null
+                    ? words("part_cost", name("item", PLAN[s].type()), type == null ? 0 : type.cost(), name("material", PLAN[s].material()))
+                    : words("part_cost_also", name("item", PLAN[s].type()), type.cost(), name("material", PLAN[s].material()), type.extra().count(), type.extra().name())).getString());
         }
         return out.toString();
     }

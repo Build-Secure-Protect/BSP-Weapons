@@ -25,5 +25,9 @@
     "weight": 15,
     "rounds": 1,
     "pellets": 7
+  },
+  "extra": {
+    "item": "bsp_weapons:servo_motor",
+    "count": 1
   }
 }

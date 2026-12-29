@@ -84,6 +84,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
     private List<net.minecraft.util.FormattedCharSequence> status = List.of();
     private int gaugeFill, progressFill, need1Tint = GLYPH_METAL, need2Tint = GLYPH_METAL;
     private String need1Glyph = "", need2Glyph = "", outGlyph = "";
+    private ItemStack need2Icon = ItemStack.EMPTY;
     private int outTint = GLYPH_METAL;
     /** For a part, the materials the first need cycles through (R28); for a tag need, the tag's items. */
     private List<Cycle> cycle = List.of();
@@ -268,23 +269,21 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
     /** The needs line: the first need (cycling for a tag or a part's material), then the second need or the optional catalyst. */
     private void needs(Job job, Level level) {
         cycle = new ArrayList<>();
-        need2Glyph = ""; need2Text = ""; need2Count = "";
+        need2Glyph = ""; need2Text = ""; need2Count = ""; need2Icon = ItemStack.EMPTY;
         if (job.kind() == Job.Kind.PART) {
             PartType type = WeaponData.partType(job.id());
             PartKind kind = type == null ? PartKind.BARREL : type.kind();
             for (WeaponMaterial m : Fabricating.materialsFor(kind)) cycle.add(new Cycle(new Need(m.tag(), true, 1).name(), 0xFF000000 | m.colour()));
             need1Glyph = kind == PartKind.OPTIC ? "gem" : "ingot";
             need1Count = count(type == null ? 1 : type.cost());
+            secondNeed(Fabricating.extraNeed(job, level));
         } else {
             Need n1 = Fabricating.materialNeed(job, level), n2 = Fabricating.extraNeed(job, level);
             if (n1 != null) {
                 for (Cycle c : cyclesOf(n1)) cycle.add(c);
                 need1Glyph = glyphOfNeed(n1); need1Count = count(n1.count());
             } else { need1Glyph = ""; need1Count = ""; }
-            if (n2 != null) {
-                need2Glyph = glyphOfNeed(n2); need2Count = count(n2.count()); need2Tint = tintOfNeed(n2);
-                need2Text = Text.cut(font, n2.name(), NEED_W);
-            }
+            secondNeed(n2);
             int plasma = Fabricating.plasmaNeed(job, level);
             if (plasma > 0) {
                 need2Glyph = "cell"; need2Count = count(1); need2Tint = GLYPH_PLASMA;
@@ -295,6 +294,15 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
             need2Glyph = "catalyst"; need2Count = count(1); need2Tint = GLYPH_METAL;
             need2Text = Text.cut(font, Component.translatable("gui." + BspWeapons.MODID + ".fabricator.optional_roll"), NEED_W);
         }
+    }
+
+    /** The needs line's second row: a chip's or recipe's second ingredient, or the turret components a part takes, shown by their own picture. */
+    private void secondNeed(@Nullable Need need) {
+        if (need == null) return;
+        need2Glyph = glyphOfNeed(need); need2Count = count(need.count()); need2Tint = tintOfNeed(need);
+        need2Text = Text.cut(font, need.name(), NEED_W);
+        if (!need.tag() && need.id().getNamespace().equals(BspWeapons.MODID) && com.mrgregles.bsp_weapons.factory.TurretComponent.byId(need.id().getPath()) != null)
+            need2Icon = new ItemStack(ForgeRegistries.ITEMS.getValue(need.id()));
     }
 
     private void applyCycle(int index) {
@@ -331,7 +339,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
     }
 
     private String count(int n) {
-        return Component.translatable("gui." + BspWeapons.MODID + ".fabricator.count", n, "").getString().trim();
+        return String.valueOf(n);
     }
 
     /** "3 Iron Ingot, 2 Redstone Dust": what MAKE will take from the slots right now; the catalyst is left to the odds line (R29), so the line fits two rows. */
@@ -341,6 +349,7 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         if (job.kind() == Job.Kind.PART) {
             PartType type = WeaponData.partType(job.id());
             parts.add(Component.translatable("gui." + BspWeapons.MODID + ".fabricator.count", type == null ? 1 : type.cost(), material.getHoverName()).getString());
+            if (type != null && type.extra() != null) parts.add(Component.translatable("gui." + BspWeapons.MODID + ".fabricator.count", type.extra().count(), extra.getHoverName()).getString());
         } else {
             Need n1 = Fabricating.materialNeed(job, level), n2 = Fabricating.extraNeed(job, level);
             if (n1 != null) parts.add(Component.translatable("gui." + BspWeapons.MODID + ".fabricator.count", n1.count(), material.getHoverName()).getString());
@@ -441,8 +450,8 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         g.drawString(font, nameText, x + RIGHT_X, y + LIST_Y, nameText.isEmpty() || chosenRow < 0 && menu.chosenIndex() < 0 ? FAINT : TEXT, false);
         if (!need1Glyph.isEmpty() || !need2Glyph.isEmpty()) {
             g.drawString(font, needsLabel, x + RIGHT_X, y + NEEDS_Y, MUTED, false);
-            if (!need1Glyph.isEmpty()) ghost(g, x + GHOST_X, y + NEEDS_Y - 1, need1Glyph, need1Tint, need1Count, need1Text);
-            if (!need2Glyph.isEmpty()) ghost(g, x + GHOST_X, y + NEEDS_Y + 13, need2Glyph, need2Tint, need2Count, need2Text);
+            if (!need1Glyph.isEmpty()) ghost(g, x + GHOST_X, y + NEEDS_Y - 1, need1Glyph, ItemStack.EMPTY, need1Tint, need1Count, need1Text);
+            if (!need2Glyph.isEmpty()) ghost(g, x + GHOST_X, y + NEEDS_Y + 13, need2Glyph, need2Icon, need2Tint, need2Count, need2Text);
         }
         // the slots
         for (int i = 0; i < Fabricating.SLOTS; i++) {
@@ -484,10 +493,17 @@ public class WeaponFabricatorScreen extends AbstractContainerScreen<WeaponFabric
         return level == null || level.getGameTime() / 5 % 2 == 0;
     }
 
-    private void ghost(GuiGraphics g, int x, int y, String kind, int tint, String count, String name) {
+    private void ghost(GuiGraphics g, int x, int y, String kind, ItemStack icon, int tint, String count, String name) {
         g.fill(x, y, x + 12, y + 12, SLOT);
         frame(g, x, y, 12, 12, FAINT);
-        glyphFaint(g, kind, x + 2, y + 2, tint);
+        if (icon.isEmpty()) glyphFaint(g, kind, x + 2, y + 2, tint);
+        else {
+            g.pose().pushPose();
+            g.pose().translate(x + 1, y + 1, 0);
+            g.pose().scale(0.625f, 0.625f, 1);
+            g.renderFakeItem(icon, 0, 0);
+            g.pose().popPose();
+        }
         g.drawString(font, "×" + count, x + 14, y + 2, MUTED, false);
         g.drawString(font, name, x + NEED_TEXT_X - GHOST_X, y + 2, FAINT, false);
     }

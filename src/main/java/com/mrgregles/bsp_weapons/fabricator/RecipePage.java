@@ -86,6 +86,7 @@ public record RecipePage(Job job, List<ItemStack> materials, List<ItemStack> ext
                         outputs.add(item.of(m.id(), Rarity.NORMAL));
                     }
                 }
+                if (type.extra() != null) extras.addAll(type.extra().stacks());
             }
             case CHIP -> {
                 Augment a = WeaponData.augment(job.id());

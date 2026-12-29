@@ -12,5 +12,9 @@
   "turret": {
     "weight": 15,
     "uses": 2
+  },
+  "extra": {
+    "item": "bsp_weapons:turret_plate",
+    "count": 4
   }
 }

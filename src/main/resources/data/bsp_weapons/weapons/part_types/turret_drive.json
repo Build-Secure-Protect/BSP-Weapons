@@ -9,5 +9,9 @@
   "turret": {
     "weight": 8,
     "full_circle": true
+  },
+  "extra": {
+    "item": "bsp_weapons:servo_motor",
+    "count": 3
   }
 }

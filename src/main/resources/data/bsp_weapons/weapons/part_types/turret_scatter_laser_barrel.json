@@ -25,5 +25,9 @@
     "weight": 15,
     "energy": 250,
     "pellets": 7
+  },
+  "extra": {
+    "item": "bsp_weapons:emitter",
+    "count": 2
   }
 }

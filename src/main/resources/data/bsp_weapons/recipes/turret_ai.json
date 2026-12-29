@@ -2,13 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "SOS",
-    "SCS",
-    "SRS"
+    "POP",
+    "BCB",
+    "PRP"
   ],
   "key": {
-    "S": {
-      "tag": "forge:ingots/steel"
+    "P": {
+      "item": "bsp_weapons:turret_plate"
+    },
+    "B": {
+      "item": "bsp_weapons:control_board"
     },
     "O": {
       "item": "minecraft:observer"

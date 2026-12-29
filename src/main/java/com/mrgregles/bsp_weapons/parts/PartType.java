@@ -11,9 +11,10 @@ import java.util.Set;
  * {@code through} is how many more living things a slug goes through with this part fitted (D349). {@code disrupt} is the
  * seconds a hit Disrupts for with this part on a weapon whose class has no Disruption of its own (D385): the EMP Cell's one.
  * {@code turret} is what a turret's part weighs, carries and spends; a weapon's part has none.
+ * {@code extra} is what the Fabricator takes in its second slot besides the material, or null: a turret part's components (D822).
  */
 public record PartType(ResourceLocation id, PartKind kind, Modifiers modifiers, Set<ResourceLocation> classes, String ammo, int cost, int through, double disrupt,
-                       @javax.annotation.Nullable com.mrgregles.bsp_weapons.turret.TurretTraits turret) {
+                       @javax.annotation.Nullable com.mrgregles.bsp_weapons.turret.TurretTraits turret, @javax.annotation.Nullable Need extra) {
     public static final String ENERGY = "energy", ROUNDS = "rounds";
 
     public PartType {
@@ -21,6 +22,11 @@ public record PartType(ResourceLocation id, PartKind kind, Modifiers modifiers, 
         if (through < 0 || through > Pattern.MAX_THROUGH) throw new IllegalArgumentException(id + ": passes_through must be 0 to " + Pattern.MAX_THROUGH + ", not " + through);
         if (Double.isNaN(disrupt) || disrupt < 0 || disrupt > Pattern.Pulse.MAX_DISRUPT) throw new IllegalArgumentException(id + ": disrupt must be 0 to " + Pattern.Pulse.MAX_DISRUPT + ", not " + disrupt);
         if ((turret != null) != kind.turret()) throw new IllegalArgumentException(id + ": a turret's part, and no other, names its turret figures");
+    }
+
+    public PartType(ResourceLocation id, PartKind kind, Modifiers modifiers, Set<ResourceLocation> classes, String ammo, int cost, int through, double disrupt,
+                    @javax.annotation.Nullable com.mrgregles.bsp_weapons.turret.TurretTraits turret) {
+        this(id, kind, modifiers, classes, ammo, cost, through, disrupt, turret, null);
     }
 
     public PartType(ResourceLocation id, PartKind kind, Modifiers modifiers, Set<ResourceLocation> classes, String ammo, int cost, int through, double disrupt) {

@@ -331,7 +331,7 @@ public class TurretPartGameTests {
     public void the_fabricator_makes_the_parts_the_engram_and_the_rounds(GameTestHelper h) {
         for (PartType t : WeaponData.partTypes().values()) {
             if (!t.kind().turret()) continue;
-            ItemStack out = made(h, Job.part(t.id()), new ItemStack(Items.IRON_INGOT, t.cost()), ItemStack.EMPTY);
+            ItemStack out = made(h, Job.part(t.id()), new ItemStack(Items.IRON_INGOT, t.cost()), t.extra().stacks().get(0));
             h.assertTrue(PartItem.specOf(out) != null && PartItem.specOf(out).equals(new PartSpec(t.kind(), t.id(), id("iron"), Rarity.NORMAL)), t.id() + " of iron: " + PartItem.specOf(out));
         }
         ItemStackHandler gem = new ItemStackHandler(Fabricating.SLOTS);

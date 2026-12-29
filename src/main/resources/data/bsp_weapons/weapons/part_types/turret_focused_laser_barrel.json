@@ -24,5 +24,9 @@
   "turret": {
     "weight": 15,
     "energy": 250
+  },
+  "extra": {
+    "item": "bsp_weapons:emitter",
+    "count": 2
   }
 }

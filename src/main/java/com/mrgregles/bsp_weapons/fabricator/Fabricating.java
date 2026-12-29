@@ -80,7 +80,10 @@ public final class Fabricating {
     public static boolean offered(@Nullable Job job, Level level) {
         if (job == null) return false;
         return switch (job.kind()) {
-            case PART -> WeaponData.partType(job.id()) != null && ModItems.part(job.id()) != null;
+            case PART -> {
+                PartType type = WeaponData.partType(job.id());
+                yield type != null && ModItems.part(job.id()) != null && (type.extra() == null || type.extra().obtainable());
+            }
             case CHIP -> {
                 Augment a = WeaponData.augment(job.id());
                 yield a != null && a.available() && !a.ingredients().isEmpty() && a.ingredients().stream().allMatch(Need::obtainable);
@@ -190,7 +193,10 @@ public final class Fabricating {
     @Nullable
     public static Need extraNeed(Job job, Level level) {
         return switch (job.kind()) {
-            case PART -> null;
+            case PART -> {
+                PartType type = WeaponData.partType(job.id());
+                yield type == null ? null : type.extra();
+            }
             case CHIP -> {
                 Augment a = WeaponData.augment(job.id());
                 yield a == null || a.ingredients().size() < 2 ? null : a.ingredients().get(1);
@@ -308,6 +314,7 @@ public final class Fabricating {
             if (m == null) return cannot("not_a_material", material.getHoverName());
             if (!m.allows(type.kind())) return cannot("wrong_kind", materialName(m), Component.translatable("part_kind." + BspWeapons.MODID + "." + type.kind().id()));
             if (material.getCount() < type.cost()) return cannot("too_few", type.cost(), material.getHoverName(), material.getCount());
+            if (type.extra() != null && !type.extra().satisfiedBy(extra)) return cannot("need_extra", type.extra().count(), type.extra().name());
         } else {
             Need needMaterial = materialNeed(job, level), needExtra = extraNeed(job, level);
             if (needMaterial == null) return cannot("no_job");
@@ -345,6 +352,7 @@ public final class Fabricating {
                 WeaponMaterial m = materialOf(material);
                 made = item.of(m.id(), roll(inv, random));
                 material.shrink(type.cost());
+                if (type.extra() != null) extra.shrink(type.extra().count());
             }
             case CHIP -> {
                 Augment a = WeaponData.augment(job.id());

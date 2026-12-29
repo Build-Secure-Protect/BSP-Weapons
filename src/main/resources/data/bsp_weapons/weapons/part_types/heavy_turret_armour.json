@@ -11,5 +11,9 @@
     "chassis": [
       "bsp_weapons:heavy_turret_chassis"
     ]
+  },
+  "extra": {
+    "item": "bsp_weapons:turret_plate",
+    "count": 8
   }
 }

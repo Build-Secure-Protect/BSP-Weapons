@@ -3,6 +3,10 @@
   "values": [
     "bsp_weapons:blast_powder",
     "minecraft:gunpowder",
+    "bsp_weapons:control_board",
+    "bsp_weapons:emitter",
+    "bsp_weapons:servo_motor",
+    "bsp_weapons:turret_plate",
     {
       "id": "#forge:ingots/tetrium",
       "required": false

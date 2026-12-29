@@ -43,6 +43,16 @@ public record ComponentRecipe(ResourceLocation id, List<Need> needs, ItemStack r
         return level == null || component == null ? null : level.getRecipeManager().byKey(component.recipe()).filter(ComponentRecipe.class::isInstance).map(ComponentRecipe.class::cast).orElse(null);
     }
 
+    /** Every component this world's factories can make, in the screen's order: what the recipe pages show. */
+    public static List<ComponentRecipe> all(Level level) {
+        List<ComponentRecipe> out = new ArrayList<>();
+        for (TurretComponent c : TurretComponent.values()) {
+            ComponentRecipe r = of(level, c);
+            if (r != null && r.needs.stream().allMatch(Need::obtainable)) out.add(r);
+        }
+        return out;
+    }
+
     @Override
     public boolean matches(Container container, Level level) {
         for (int i = 0; i < needs.size(); i++) if (i >= container.getContainerSize() || !needs.get(i).satisfiedBy(container.getItem(i))) return false;

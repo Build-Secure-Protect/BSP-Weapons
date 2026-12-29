@@ -92,7 +92,7 @@ public class RecipePageGameTests {
             }
             List<WeaponMaterial> allowed = Fabricating.materialsFor(type.kind());
             h.assertTrue(seen.size() == allowed.size(), t[0] + ": every material its kind takes is shown, " + allowed.size() + " allowed, " + seen.size() + " shown");
-            h.assertTrue(p.extras().isEmpty(), t[0] + " takes nothing in the second slot");
+            h.assertTrue(p.extras().isEmpty() != type.kind().turret(), t[0] + " takes something in the second slot only if it is a turret's");
             h.assertTrue(p.charge() == WeaponsConfig.PART_CHARGE.get(), t[0] + " shows the part charge");
         }
         RecipePage barrel = RecipePage.of(Job.part(id("focused_barrel")), level);

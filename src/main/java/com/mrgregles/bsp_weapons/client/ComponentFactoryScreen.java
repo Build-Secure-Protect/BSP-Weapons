@@ -42,6 +42,8 @@ import org.joml.Matrix4f;
 public class ComponentFactoryScreen extends AbstractContainerScreen<ComponentFactoryMenu> {
     private static final int PANEL = 0xFF1B1C1E, EDGE = 0xFF4A4D51, DEEP = 0xFF0C0D0E, SLOT = 0xFF101112, DIM = 0xFF3A3D41, MUTED = 0xFFB0B2B4, TEXT = 0xFFF0EEE9, GOLD = 0xFFD0A652, FAINT = 0xFF7D8184,
             BAD = 0xFFFF8A6E, KEY = 0xFF2A2C2F, KEY_EDGE = 0xFF6E7377, KEY_OVER = 0xFF383B3F, CHOSEN = 0xFF4A3A1E, CHARGE = 0xFF4F7E94, BLUE = 0xFF9FD8EC, AMBER = 0xFFE08A3C, UNLIT = 0xFF24282B, VEIL = 0xB4101112;
+    /** The gold bar over the words under the stage: a click there opens the recipe pages. */
+    public static final int PAGES_X = 39, PAGES_Y = 145, PAGES_W = 186, PAGES_H = 16;
     private static final int STAGE_X = 39, STAGE_Y = 20, STAGE_W = 186, STAGE_H = 124, BAR_Y = 146, SAY_Y = 152, TAB_X = 243, TAB_Y = 4, TAB_W = 45, TAB_H = 13, RIGHT = 231, RIGHT_W = 103,
             PORT_Y = 20, PORT_H = 19, PORT_STEP = 21, POWER_Y = 98, GAUGE_Y = 105, GAUGE_H = 9, RATE_Y = 119, HINT_Y = 128, CARD_X = 175, CARD_Y = 161, CARD_W = 39, CARD_H = 37, ACROSS = 4, DONE_Y = 67;
     private static final float SCALE = 3.35f;

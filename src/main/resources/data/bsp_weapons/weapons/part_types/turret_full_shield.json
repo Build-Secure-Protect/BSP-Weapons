@@ -9,5 +9,9 @@
   "turret": {
     "weight": 20,
     "arc": 360
+  },
+  "extra": {
+    "item": "bsp_weapons:emitter",
+    "count": 4
   }
 }

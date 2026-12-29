@@ -262,6 +262,15 @@ PART_TYPES.update({
     "turret_full_shield": {"kind": "SHIELD", "modifiers": flat(shield=80), "cost": 4, "turret": {"weight": 20, "arc": 360}},  # D725
     "turret_barrel_shield": {"kind": "SHIELD", "modifiers": flat(shield=160), "cost": 4, "turret": {"weight": 16, "arc": 90}},
 })
+# D822: what a turret's part takes besides its metal, in the Fabricator's second slot
+TURRET_EXTRAS = {
+    "heavy_turret_chassis": ("servo_motor", 4), "light_turret_chassis": ("servo_motor", 2),
+    **{f"turret_{sort}{gun}_barrel": (("emitter", 2) if gun == "laser" else ("servo_motor", 1)) for gun in TURRET_BARRELS for sort in TURRET_SORTS},
+    "turret_siege_bore": ("turret_plate", 4), "turret_feed": ("servo_motor", 2), "turret_drive": ("servo_motor", 3), "turret_sensor": ("control_board", 2),
+    "light_turret_armour": ("turret_plate", 4), "heavy_turret_armour": ("turret_plate", 8), "turret_full_shield": ("emitter", 4), "turret_barrel_shield": ("emitter", 3),
+}
+for _part, (_component, _n) in TURRET_EXTRAS.items():
+    PART_TYPES[_part]["extra"] = {"item": f"bsp_weapons:{_component}", "count": _n}
 # the turrets themselves: the figures every build starts from, the most barrels (D712), how many times over its Core, metals and rolls
 # may raise a shot's damage, the furthest it reaches, and what a Core of each tier multiplies its health and shield by (D727)
 TURRETS = {
@@ -483,10 +492,10 @@ def recipes():
         ("component_factory", shaped(["SGS", "PCP", "SRS"], {"S": {"tag": "forge:ingots/steel"}, "G": {"tag": "forge:glass"}, "P": {"item": "minecraft:piston"}, "C": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "R": {"tag": "forge:storage_blocks/redstone"}}, "bsp_weapons:component_factory")),
         ("second_line", shaped(["PGP", "MBM", "PCP"], {"P": {"item": "bsp_weapons:turret_plate"}, "G": {"tag": "forge:glass"}, "M": {"item": "bsp_weapons:servo_motor"}, "B": {"item": "bsp_weapons:control_board"}, "C": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}}, "bsp_weapons:second_line")),
         ("speed_upgrade", shaped(["GRG", "FEF", "GRG"], {"G": {"tag": "forge:ingots/gold"}, "R": {"tag": "forge:dusts/redstone"}, "F": {"item": "bsp_weapons:field_coil"}, "E": {"item": "bsp_weapons:emitter"}}, "bsp_weapons:speed_upgrade")),
-        # D710: the turret's base, a Core of any tier between a redstone block and a hopper, six steel round them
-        ("turret_base", shaped(["SRS", "SCS", "SHS"], {"S": {"tag": "forge:ingots/steel"}, "R": {"tag": "forge:storage_blocks/redstone"}, "C": {"item": "bsp_weapons:weapon_core"}, "H": {"item": "minecraft:hopper"}}, "bsp_weapons:turret_base")),
-        # D772: the AI block, a Tier II Core between an observer and a comparator, six steel round them
-        ("turret_ai", shaped(["SOS", "SCS", "SRS"], {"S": {"tag": "forge:ingots/steel"}, "O": {"item": "minecraft:observer"}, "C": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "R": {"item": "minecraft:comparator"}}, "bsp_weapons:turret_ai")),
+        # D710, D822: the turret's base, a Core of any tier between a redstone block and a hopper, two Servo Motors beside it and four Turret Plates
+        ("turret_base", shaped(["PRP", "MCM", "PHP"], {"P": {"item": "bsp_weapons:turret_plate"}, "M": {"item": "bsp_weapons:servo_motor"}, "R": {"tag": "forge:storage_blocks/redstone"}, "C": {"item": "bsp_weapons:weapon_core"}, "H": {"item": "minecraft:hopper"}}, "bsp_weapons:turret_base")),
+        # D772, D822: the AI block, a Tier II Core between an observer and a comparator, two Control Boards beside it and four Turret Plates
+        ("turret_ai", shaped(["POP", "BCB", "PRP"], {"P": {"item": "bsp_weapons:turret_plate"}, "B": {"item": "bsp_weapons:control_board"}, "O": {"item": "minecraft:observer"}, "C": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "R": {"item": "minecraft:comparator"}}, "bsp_weapons:turret_ai")),
         # D773: six turret cables from five steel, a lapis lazuli and three redstone
         ("turret_wrench", shaped(["S S", "RC ", " S "], {"S": {"tag": "forge:ingots/steel"}, "C": {"item": "bsp_weapons:weapon_core"}, "R": {"tag": "forge:dusts/redstone"}}, "bsp_weapons:turret_wrench")),  # D788
         ("turret_cable", shaped(["SLS", "RRR", "SSS"], {"S": {"tag": "forge:ingots/steel"}, "L": {"tag": "forge:gems/lapis"}, "R": {"tag": "forge:dusts/redstone"}}, "bsp_weapons:turret_cable", 6)),
@@ -723,7 +732,7 @@ def main():
     # machine's tag stays as it was. MATERIAL takes any weapon material by the material's own tag
     metals = [{"id": f"#forge:ingots/{name}", "required": False} for name in ("tetrium", "magnatite", "charged_magnatite", "illyrium")]
     (item_tags / "fabricator_materials.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:rocket_casing"]}, indent=2) + "\n")
-    (item_tags / "fabricator_extras.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:blast_powder", "minecraft:gunpowder"] + metals}, indent=2) + "\n")
+    (item_tags / "fabricator_extras.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:blast_powder", "minecraft:gunpowder"] + sorted({t["extra"]["item"] for t in PART_TYPES.values() if "extra" in t}) + metals}, indent=2) + "\n")
     # D413, D416: Curios gives players no slot by itself, so this mod's data gives them one charm slot, and the Grounding Charm
     # goes in it by Curios' own tag. Without Curios the game reads neither file
     curios = OUT.parent / "curios" / "entities"

@@ -8,5 +8,9 @@
   "cost": 3,
   "turret": {
     "weight": 10
+  },
+  "extra": {
+    "item": "bsp_weapons:servo_motor",
+    "count": 2
   }
 }

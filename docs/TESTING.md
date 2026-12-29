@@ -1968,3 +1968,16 @@ To try in a client:
 - [ ] Set each port in turn to line 1, line 2, both and shut, and see what comes out.
 - [ ] Shift-click ingredients and upgrades in, and finished components out.
 - [ ] Hit a factory at work with an EMP: its lamps go dark, and the job goes on afterwards.
+
+## 2026-12-29: turret parts from components (WP-18n, unreleased)
+
+Headless: 636 required GameTests in all, seven of them for this. Every turret part asks for the components the changelog names, no other part asks for any, and a client hears the same. Without its components, or with one too few, a part is not made, nothing is spent and the machine says what is missing; with them it takes exactly that many, its metal and its charge. The second slot takes the components turret parts ask for, and with a job card in, a pipe brings only the one its part wants. A part whose component nothing on the server can be is not offered. The Turret Base and the Turret AI Block are crafted from components, the AI block with a Tier II Weapon Core alone. A turret part's recipe page shows its components, each component has a page of its own in the order of the factory's screen, one whose ingredient the server lacks has none, and the Component Factory's information page tells the server's own figures and names all seven. Each of these rules was taken out in turn, and a test failed each time.
+
+Seen in a client with JEI, in a scratch copy of the mod: the Weapon Fabricator set to a Heavy Chassis with its Servo Motors missing, the recipe pages of a Heavy Chassis and of the components, and the start of the factory's information page.
+
+To try in a client:
+- [ ] Make a turret from raw materials alone, through factories and the Weapon Fabricator, and take it apart: the parts come back, not the components.
+- [ ] Click the gold bar under the chambers in the factory's screen: its recipes open in JEI.
+- [ ] Plan a turret in the Turret Assembler with EVERY PART: the line of what is still to make names the metal and the components of each part.
+- [ ] Set an Applied Energistics 2 pattern for a turret part, its components with its metal.
+- [ ] Look up the Turret Plate in JEI with a mod that brings steel.

@@ -11,5 +11,9 @@
   "cost": 2,
   "turret": {
     "weight": 6
+  },
+  "extra": {
+    "item": "bsp_weapons:control_board",
+    "count": 2
   }
 }

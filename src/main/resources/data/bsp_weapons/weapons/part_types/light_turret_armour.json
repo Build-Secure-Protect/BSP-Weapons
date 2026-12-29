@@ -8,5 +8,9 @@
   "cost": 4,
   "turret": {
     "weight": 12
+  },
+  "extra": {
+    "item": "bsp_weapons:turret_plate",
+    "count": 4
   }
 }

@@ -14,5 +14,9 @@
   "cost": 5,
   "turret": {
     "carries": 55
+  },
+  "extra": {
+    "item": "bsp_weapons:servo_motor",
+    "count": 2
   }
 }
