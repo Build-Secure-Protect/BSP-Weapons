@@ -566,16 +566,19 @@ RARE_TABLES = ["minecraft:chests/stronghold_*", "minecraft:chests/bastion_*", "m
 # D191: how likely each class's Engram is against the others when a chest gives one: the rifle's half as likely as the pistol's
 LOOT_WEIGHT = {"laser_pistol": 2, "pulse_repeater_rifle": 1, "longshot_lance": 1, "mag_driver": 1, "arc_disruptor": 1, "siege_launcher": 1}  # D331, D530: at the Lance's chance
 # D213: the classes whose Engram the ordinary chests never hold; the rare chests' rule and the mod's own table do
-RARE_ONLY = {"longshot_lance", "mag_driver", "arc_disruptor", "arc_grenade", "plasma_grenade", "siege_launcher"}  # D389, D530: at the Lance's chance
+RARE_ONLY = {"longshot_lance", "mag_driver", "arc_disruptor", "arc_grenade", "plasma_grenade", "siege_launcher", "anti_personnel_turret"}  # D389, D530: at the Lance's chance
 # the Engrams that open a Fabricator job rather than a weapon class (D477), drawn from the same chests
 JOB_ENGRAMS = ["arc_grenade", "plasma_grenade"]
+# and a turret's, which the Turret Assembler builds from (D795)
+TURRET_ENGRAMS = ["anti_personnel_turret"]
 LOOT_WEIGHT["arc_grenade"] = 1  # D460: in the rare chests at the Arc Disruptor's chance
 LOOT_WEIGHT["plasma_grenade"] = 1  # D671: at the Arc Grenade's chance
+LOOT_WEIGHT["anti_personnel_turret"] = 1  # D795: at the Lance's chance
 
 
 def loot_modifiers():
     data = Path(__file__).resolve().parent.parent / "src/main/resources/data"
-    names = list(PATTERNS) + JOB_ENGRAMS
+    names = list(PATTERNS) + JOB_ENGRAMS + TURRET_ENGRAMS
     engrams = [f"bsp_weapons:{name}_engram" for name in names]
     weights = [LOOT_WEIGHT[name] for name in names]
     mods = data / "bsp_weapons/loot_modifiers"

@@ -2,6 +2,7 @@ package com.mrgregles.bsp_weapons.item;
 
 import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.parts.PartKind;
+import com.mrgregles.bsp_weapons.parts.Rarity;
 import com.mrgregles.bsp_weapons.parts.PartSpec;
 import com.mrgregles.bsp_weapons.parts.Stat;
 import com.mrgregles.bsp_weapons.registry.ModItems;
@@ -45,6 +46,14 @@ public class TurretItem extends Item {
         ItemStack stack = new ItemStack(this);
         stack.getOrCreateTag().put(TurretSpec.TAG, spec.toTag());
         return stack;
+    }
+
+    /** The plainest turret there is, a Tier I Core with a chassis and a barrel in iron: for a page that shows the item, which with no build is no turret. */
+    public ItemStack plain() {
+        ResourceLocation iron = new ResourceLocation(BspWeapons.MODID, "iron");
+        return of(new TurretSpec(pattern, 1, List.of(
+                new PartSpec(PartKind.CHASSIS, new ResourceLocation(BspWeapons.MODID, "heavy_turret_chassis"), iron, Rarity.NORMAL),
+                new PartSpec(PartKind.TURRET_BARREL, new ResourceLocation(BspWeapons.MODID, "turret_laser_barrel"), iron, Rarity.NORMAL))));
     }
 
     /** The build a stack holds, or null for a stack that is no turret or has none. */

@@ -1923,3 +1923,11 @@ To try in a client:
 - [ ] Look at turrets of different builds in the pack, in the hand and on the ground: each shows its own head and barrels.
 - [ ] Walk up to a crowd of turrets: the nearest fill in their detail with no flicker.
 - [ ] With a shader pack: a shield is its lines alone, and the turret inside it shows.
+
+## 2026-12-29: the turrets' texts, JEI pages and loot (WP-18k, unreleased)
+
+Headless: 598 required GameTests in all, three of them in the `turret_texts` batch. The base, the AI block and the cable each have two lines of their own on their tooltip, the cable's with this server's reach; the pages for the base, the AI block and the wrench say the rounds, power, distances, times and numbers the game goes by as it is shipped, and the Weapon Fabricator's names turret parts and Turret Rounds; the turret a page shows is one the server can build. The two loot rules draw from nine Engrams, the turret's at 1 in the rare chests and 0 in the ordinary ones, and of 3,000 drawn from the rare chests about a tenth are the turret's.
+
+In a client with JEI 15.74: the base, the finished turret, the AI block, the cable, the wrench and the Weapon Fabricator each have one information page, and the wrench's and the turret's were read on the screen.
+
+The figures on the pages are the ones the mod ships with: a server that changes its config does not change the words.

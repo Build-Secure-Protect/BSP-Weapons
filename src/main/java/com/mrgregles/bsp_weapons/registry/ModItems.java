@@ -1,6 +1,7 @@
 package com.mrgregles.bsp_weapons.registry;
 
 import com.mrgregles.bsp_weapons.BspWeapons;
+import com.mrgregles.bsp_weapons.WeaponsConfig;
 import com.mrgregles.bsp_weapons.data.WeaponData;
 import com.mrgregles.bsp_weapons.fabricator.Fabricating;
 import com.mrgregles.bsp_weapons.item.AugmentChipItem;
@@ -149,10 +150,23 @@ public final class ModItems {
         }
     });
     public static final RegistryObject<BlockItem> WEAPON_FABRICATOR = ITEMS.register("weapon_fabricator", () -> new BlockItem(ModBlocks.WEAPON_FABRICATOR.get(), new Item.Properties()));
+    /** A block's item with two grey lines under its name: what it is for, and where it goes, with the figures that line names. */
+    @SafeVarargs
+    private static BlockItem told(net.minecraft.world.level.block.Block block, String name, java.util.function.Supplier<Object>... figures) {
+        return new BlockItem(block, new Item.Properties()) {
+            @Override
+            public void appendHoverText(net.minecraft.world.item.ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+                String key = "tooltip." + BspWeapons.MODID + "." + name;
+                lines.add(Component.translatable(key + ".use").withStyle(net.minecraft.ChatFormatting.GRAY));
+                lines.add(Component.translatable(key + ".place", java.util.Arrays.stream(figures).map(java.util.function.Supplier::get).toArray()).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+            }
+        };
+    }
+
     public static final RegistryObject<BlockItem> TURRET_ASSEMBLER = ITEMS.register("turret_assembler", () -> new BlockItem(ModBlocks.TURRET_ASSEMBLER.get(), new Item.Properties()));
-    public static final RegistryObject<BlockItem> TURRET_BASE = ITEMS.register("turret_base", () -> new BlockItem(ModBlocks.TURRET_BASE.get(), new Item.Properties()));
-    public static final RegistryObject<BlockItem> TURRET_AI = ITEMS.register("turret_ai", () -> new BlockItem(ModBlocks.TURRET_AI.get(), new Item.Properties()));
-    public static final RegistryObject<BlockItem> TURRET_CABLE = ITEMS.register("turret_cable", () -> new BlockItem(ModBlocks.TURRET_CABLE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockItem> TURRET_BASE = ITEMS.register("turret_base", () -> told(ModBlocks.TURRET_BASE.get(), "turret_base"));
+    public static final RegistryObject<BlockItem> TURRET_AI = ITEMS.register("turret_ai", () -> told(ModBlocks.TURRET_AI.get(), "turret_ai"));
+    public static final RegistryObject<BlockItem> TURRET_CABLE = ITEMS.register("turret_cable", () -> told(ModBlocks.TURRET_CABLE.get(), "turret_cable", () -> WeaponsConfig.TURRET_LINK_RANGE.get()));
     public static final RegistryObject<BlockItem> RANGE_TARGET = ITEMS.register("range_target", () -> new BlockItem(ModBlocks.RANGE_TARGET.get(), new Item.Properties()) {
         @Override
         public void appendHoverText(net.minecraft.world.item.ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
