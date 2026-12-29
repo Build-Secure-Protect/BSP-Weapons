@@ -1889,7 +1889,7 @@ To try in a client:
 
 Headless: 586 required GameTests in all, 27 of them in the `turret_health` batches. A shot hurts a turret by its Damage and Block damage together, on its base as on itself; armour takes its share; a full shield takes hits from every side first and passes on what it cannot take; a barrel shield covers the front alone, its open middle lets a shot through and no blast; a shield fills in ten seconds after eight without a hit, for 50 FE a point, and is down without power. An EMP drops the shield, empties the base and stops it for ten seconds, seven under a Faraday Warden with one ring, which does not save the power. The owner, their team, allies and an admin in creative never hurt it; a stranger, a mob and a blast with nobody behind it do; no player where the server or the region denies PvP, and any that may fight there in a region that protects blocks. An arrow, any other shot, an explosion (less further off, none behind obsidian), a rocket once by both its damages, a blow by how rested it is, and another player's turret all hurt it; a snowball does not. Out of health it stays with every part, lets its gunner go, aims at nothing, draws nothing and is none of a totem's three; a raider then mines its base and AI block; the wreck lies where only its owner's side picks it up, survives lava, blows, blasts, an hour, a save and the void. Within ten seconds of a hit it is neither repaired, lifted off, picked up nor mined by its owner, and a wreck moved to another base waits there; an overheat costs a twentieth and never the last; damage goes along when it is lifted off, taken apart, built again and saved. The wrench turns, takes the turret and then the base with its rounds, one use a press; repairs a quarter for one ingot of the chassis's metal, never a raid kit's, and names what is missing; does nothing for a stranger; and changes its mode only while sneaking.
 
-The wrench follows A of each choice in `tools/preview/turret_wrench_concepts.html`: the Spanner, the Dial, Smoke and Sparks, and the Ripple. The dial, the smoke, the scorched wreck, the ripple and the ring's health are drawn by a client, which no headless test opens. The wrench's worm wheel does not turn yet.
+The wrench follows A of each choice in `tools/preview/turret_wrench_concepts.html`: the Spanner, the Dial, Smoke and Sparks, and the Ripple. The dial, the smoke, the scorched wreck, the ripple and the ring's health are drawn by a client, which no headless test opens.
 
 To try in a client:
 - [ ] Hold the wrench, sneak and turn the wheel: the dial turns, the hotbar stays where it is; look at a turret and the line under the dial says what a click would do.
@@ -1900,3 +1900,26 @@ To try in a client:
 - [ ] Mine the base from under a wreck as a raider, walk over the wreck, then have its owner do so.
 - [ ] Fire by hand while someone shoots the turret: the ring shows its health and shield going down.
 - [ ] Hit a turret with an EMP, with and without a Faraday Warden near it.
+
+## 2026-12-29: a turret's motion, sounds and many together (WP-18j, unreleased)
+
+Headless: 595 required GameTests in all, nine of them in the `turret_motion` batches. The 16 nearest of a crowd are drawn in full by the frame before, without flicker at the edge and with none where the config says none; the sweep goes from side to side in six seconds with no jump, each turret from its own place in it; clients are told once when a turret starts watching, finds someone, stops or is held by an EMP, and one who comes later is told the same; every word of a turret's packet comes through whole; losing its power and getting it back is heard, at most once in five seconds each time it changes; the wrench is heard as it lands and only for work done; a shot's sound is left to each client; what is stored as one shape moves as one; and every model and sound the code asks for is there.
+
+The motion follows `tools/preview/turret_motion_concepts.html`: Sweep, Clean Kick, Tap and Gun Portrait.
+
+Seen in a client, in a scratch copy of the mod: turrets of both chassis on a floor, a wall and a ceiling, a wreck, one without power, the Turret Assembler, the item in the pack and in the hand, the wrench's Tap, the Sweep, and 64 turrets firing; the stored shapes against the plain drawing they replace.
+
+Frames a second in that client on one machine, at 1708 x 960 with Embeddium and Entity Culling, the mean of two rounds of five seconds; "drawn plainly" is every turret in full, each face sent every frame:
+
+| | No turrets | 64 in view, drawn plainly | 64 in view | 64 firing, drawn plainly | 64 firing | 64 behind a wall |
+|---|---|---|---|---|---|---|
+| No shader pack | 1,020 | 111 | 510 | 102 | 456 | 1,014 |
+| Bliss shaders | 166 | 32 | 57 | 30 | 53 | 154 |
+
+To try in a client:
+- [ ] Leave a turret with an AI block alone: its head sweeps slowly; let a zombie come and it snaps round with a chirp.
+- [ ] Hear a laser, a round and the Siege Bore, the motor as the head turns, a shield hit, a shield break, a wreck and the power going and coming back; the subtitles name each.
+- [ ] Use the wrench on a turret in each mode: it is raised, lands with sparks and a knock, and its worm wheel turns.
+- [ ] Look at turrets of different builds in the pack, in the hand and on the ground: each shows its own head and barrels.
+- [ ] Walk up to a crowd of turrets: the nearest fill in their detail with no flicker.
+- [ ] With a shader pack: a shield is its lines alone, and the turret inside it shows.

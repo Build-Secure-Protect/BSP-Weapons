@@ -95,52 +95,89 @@ public final class TurretLook {
 
     /** The same, its gun thrown back by a shot: {@code kick} is 1 at the furthest, straight back along the barrels, which slide further than the body that holds them. */
     public static void compose(TurretSpec spec, double turn, double up, double spin, double kick, boolean far, boolean base, Out out) {
-        Design d = of(spec);
-        Matrix4f yaw = yaw(turn), pitch = pitch(spec, turn, up).translate(0, 0, (float) (-0.45 * kick));
-        String at = far ? d.name + "far." : d.name;
-        if (base) out.piece(at + "base", new Matrix4f());
+        compose(spec, turn, up, spin, kick, 0, far, base, out);
+    }
+
+    /** The same, its belt moved on by a share of one link. */
+    public static void compose(TurretSpec spec, double turn, double up, double spin, double kick, double belt, boolean far, boolean base, Out out) {
+        if (base) out.piece(of(spec).name + (far ? "far.base" : "base"), new Matrix4f());
+        for (Group g : Group.values()) {
+            Matrix4f at = frame(spec, g, turn, up, spin, kick);
+            pieces(spec, g, up, belt, far, (shape, in) -> out.piece(shape, new Matrix4f(at).mul(in)));
+        }
+    }
+
+    /** What of a turret moves as one: a client keeps each group's faces together and only moves the whole. The hinge is what bends between the turning part and the gun: the belt and the rams, whose shape goes by how far the gun is tipped. */
+    public enum Group {
+        YAW, HINGE, PITCH, DRUM, GUNS
+    }
+
+    /** Whether a build has anything in its hinge: a belt, or the Mantis's rams. */
+    public static boolean bends(TurretSpec spec) {
+        return spec.part(PartKind.FEED) != null || of(spec).rams.length > 0;
+    }
+
+    /** Where a group stands now. */
+    public static Matrix4f frame(TurretSpec spec, Group group, double turn, double up, double spin, double kick) {
+        if (group == Group.YAW || group == Group.HINGE) return yaw(turn);
+        Matrix4f gun = pitch(spec, turn, up).translate(0, 0, (float) (-0.45 * kick));
+        return group == Group.DRUM ? gun.rotateZ((float) spin) : group == Group.GUNS ? gun.translate(0, 0, (float) (-2.6 * kick)) : gun;
+    }
+
+    /** The shapes of one group, each where it stands in the group's own frame. Only the hinge's go by {@code up} and by {@code belt}, the share of one link the belt has moved on. */
+    public static void pieces(TurretSpec spec, Group group, double up, double belt, boolean far, Out out) {
         if (spec.part(PartKind.CHASSIS) == null) return;
-        out.piece(at + "yaw", yaw);
-        out.piece(at + "pitch", pitch);
-        List<PartSpec> barrels = spec.all(PartKind.TURRET_BARREL);
-        boolean bore = spec.part(PartKind.BORE) != null;
-        int guns = bore ? Math.min(1, barrels.size()) : Math.min(2, barrels.size());
-        for (int i = 0; i < guns; i++) {
-            Matrix4f gun = new Matrix4f(pitch).translate(guns == 1 ? 0 : i == 0 ? -d.apart : d.apart, 0, (float) (-2.6 * kick));
-            if (far) out.piece(d.name + "far.barrel", bore ? gun.scale(1.7f, 1.7f, 1) : gun);
-            else out.piece(d.name + (bore ? "bore." : guns == 2 ? "two." : "one.") + gun(barrels.get(i)), gun);
-        }
-        if (spec.part(PartKind.FEED) != null) out.piece(d.name + "feed", yaw);
-        if (far) return;
-        if (d == MANTIS) out.piece("mantis.drum", new Matrix4f(pitch).rotateZ((float) spin));
+        Design d = of(spec);
+        String at = far ? d.name + "far." : d.name;
         PartSpec armour = spec.part(PartKind.ARMOUR), shield = spec.part(PartKind.SHIELD);
-        if (armour != null) {
-            out.piece(d.name + "armour1.yaw", yaw);
-            out.piece(d.name + "armour1.pitch", pitch);
-            if (d == YOKE && armour.type().getPath().startsWith("heavy")) {
-                out.piece("yoke.armour2.yaw", yaw);
-                out.piece("yoke.armour2.pitch", pitch);
+        boolean heavy = d == YOKE && armour != null && armour.type().getPath().startsWith("heavy");
+        List<PartSpec> barrels = spec.all(PartKind.TURRET_BARREL);
+        switch (group) {
+            case YAW -> {
+                out.piece(at + "yaw", new Matrix4f());
+                if (spec.part(PartKind.FEED) != null) out.piece(d.name + "feed", new Matrix4f());
+                if (far) return;
+                if (armour != null) out.piece(d.name + "armour1.yaw", new Matrix4f());
+                if (heavy) out.piece("yoke.armour2.yaw", new Matrix4f());
+                if (spec.part(PartKind.DRIVE) != null) out.piece(d.name + "drive.yaw", new Matrix4f());
+                if (shield != null && !front(shield)) out.piece(d.name + "shield.yaw", new Matrix4f());
             }
-        }
-        if (spec.part(PartKind.SENSOR) != null) out.piece(d.name + "sensor.pitch", pitch);
-        if (spec.part(PartKind.DRIVE) != null) out.piece(d.name + "drive.yaw", yaw);
-        if (shield != null) {
-            if (front(shield)) out.piece(d.name + "front.pitch", pitch);
-            else out.piece(d.name + "shield.yaw", yaw);
-        }
-        Matrix4f tilt = pitch(spec, 0, up); // the gun's frame within the turning one
-        for (float[] r : d.rams) {
-            Vector3f a = new Vector3f(r[0], r[1], r[2]), b = tilt.transformPosition(new Vector3f(r[3], r[4], r[5])), along = new Vector3f(b).sub(a).normalize();
-            out.piece("ram.a", new Matrix4f(yaw).translate(a).rotate(new Quaternionf().rotationTo(new Vector3f(0, 0, 1), along)));
-            out.piece("ram.b", new Matrix4f(yaw).translate(b).rotate(new Quaternionf().rotationTo(new Vector3f(0, 0, 1), along.negate())));
-        }
-        if (spec.part(PartKind.FEED) != null) {
-            String link = !barrels.isEmpty() && gun(barrels.get(0)).startsWith("cannon") ? "link.cannon" : "link.laser";
-            Vector3f end = tilt.transformPosition(new Vector3f(d.to));
-            for (int i = 0; i < LINKS; i++) {
-                float q = (float) i / LINKS;
-                Vector3f along = belt(d, end, Math.min(1, q + 0.02f)).sub(belt(d, end, Math.max(0, q - 0.02f))).normalize();
-                out.piece(link, new Matrix4f(yaw).translate(belt(d, end, q)).rotate(new Quaternionf().rotationTo(new Vector3f(0, 0, 1), along)));
+            case PITCH -> {
+                out.piece(at + "pitch", new Matrix4f());
+                if (far) return;
+                if (armour != null) out.piece(d.name + "armour1.pitch", new Matrix4f());
+                if (heavy) out.piece("yoke.armour2.pitch", new Matrix4f());
+                if (spec.part(PartKind.SENSOR) != null) out.piece(d.name + "sensor.pitch", new Matrix4f());
+                if (shield != null && front(shield)) out.piece(d.name + "front.pitch", new Matrix4f());
+            }
+            case DRUM -> {
+                if (d == MANTIS && !far) out.piece("mantis.drum", new Matrix4f());
+            }
+            case GUNS -> {
+                boolean bore = spec.part(PartKind.BORE) != null;
+                int guns = bore ? Math.min(1, barrels.size()) : Math.min(2, barrels.size());
+                for (int i = 0; i < guns; i++) {
+                    Matrix4f gun = new Matrix4f().translate(guns == 1 ? 0 : i == 0 ? -d.apart : d.apart, 0, 0);
+                    if (far) out.piece(d.name + "far.barrel", bore ? gun.scale(1.7f, 1.7f, 1) : gun);
+                    else out.piece(d.name + (bore ? "bore." : guns == 2 ? "two." : "one.") + gun(barrels.get(i)), gun);
+                }
+            }
+            case HINGE -> {
+                if (far) return;
+                Matrix4f tilt = pitch(spec, 0, up); // the gun's frame within the turning one
+                for (float[] r : d.rams) {
+                    Vector3f a = new Vector3f(r[0], r[1], r[2]), b = tilt.transformPosition(new Vector3f(r[3], r[4], r[5])), along = new Vector3f(b).sub(a).normalize();
+                    out.piece("ram.a", new Matrix4f().translate(a).rotate(new Quaternionf().rotationTo(new Vector3f(0, 0, 1), along)));
+                    out.piece("ram.b", new Matrix4f().translate(b).rotate(new Quaternionf().rotationTo(new Vector3f(0, 0, 1), along.negate())));
+                }
+                if (spec.part(PartKind.FEED) == null) return;
+                String link = !barrels.isEmpty() && gun(barrels.get(0)).startsWith("cannon") ? "link.cannon" : "link.laser";
+                Vector3f end = tilt.transformPosition(new Vector3f(d.to));
+                for (int i = 0; i < LINKS; i++) {
+                    float q = (float) (i + belt) / LINKS;
+                    Vector3f along = belt(d, end, Math.min(1, q + 0.02f)).sub(belt(d, end, Math.max(0, q - 0.02f))).normalize();
+                    out.piece(link, new Matrix4f().translate(belt(d, end, q)).rotate(new Quaternionf().rotationTo(new Vector3f(0, 0, 1), along)));
+                }
             }
         }
     }

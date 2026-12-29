@@ -37,7 +37,7 @@ final class TurretShapes {
     private static String[] names = {};
     private static int metal = -1, cell = -1, eye = -1, muzzle = -1;
     /** The orange of a turret's eyes. */
-    private static final int EYE = 0xFFB070;
+    static final int EYE = 0xFFB070;
 
     static {
         try (InputStream in = TurretShapes.class.getResourceAsStream("/assets/" + BspWeapons.MODID + "/turret_shapes.json")) {
@@ -136,6 +136,8 @@ final class TurretShapes {
         float heat;
         /** How much of its own colour is left on it: a wreck is scorched. */
         float clean = 1;
+        /** Whether a shield shows its panes. Not in the world with a shader pack, which may draw faint panes solid and hide the turret in them: it is then its lines alone, drawn stronger. */
+        boolean panes = true;
 
         Brush(PoseStack.Pose frame, int light, boolean sideways) {
             this.pose = new Matrix4f(frame.pose());
@@ -166,6 +168,35 @@ final class TurretShapes {
                 for (int k = 0; k < 4; k++) {
                     full.transformPosition(f[o + k * 3], f[o + k * 3 + 1], f[o + k * 3 + 2], v);
                     out.vertex(v.x, v.y, v.z).color(r, g, b, 1).uv(sprite.getU(f[o + 15 + k * 2]), sprite.getV(f[o + 16 + k * 2])).uv2(lit ? LightTexture.FULL_BRIGHT : light).normal(n.x, n.y, n.z).endVertex();
+                }
+            }
+        }
+
+        /** Those faces of a shape that a kept mesh of this kind holds, unshaded: what is lit by the world for an entity layer, in its own colours, the rest white for {@code RenderType.solid()}. */
+        void plain(VertexConsumer out, String shape, Matrix4f at, TurretMeshes.Faces faces) {
+            float[] f = FACES.get(shape);
+            if (f == null) return;
+            byte[] texture = TEXTURES.get(shape);
+            place(at);
+            for (int i = 0; i < texture.length; i++) {
+                int t = texture[i], o = i * STRIDE;
+                boolean mine = switch (faces) {
+                    case BODY -> t != cell && t != eye && t != muzzle;
+                    case CELLS -> t == cell;
+                    case EYES -> t == eye;
+                    case COLD, HOT -> t == muzzle;
+                };
+                if (!mine) continue;
+                int colour = t == metal ? metalColour : 0xFFFFFF;
+                n.set(f[o + 12], f[o + 13], f[o + 14]);
+                turned.transform(n).normalize();
+                float r = (colour >> 16 & 255) / 255f, g = (colour >> 8 & 255) / 255f, b = (colour & 255) / 255f;
+                TextureAtlasSprite sprite = sprites[faces == TurretMeshes.Faces.HOT ? cell : t];
+                for (int k = 0; k < 4; k++) {
+                    full.transformPosition(f[o + k * 3], f[o + k * 3 + 1], f[o + k * 3 + 2], v);
+                    out.vertex(v.x, v.y, v.z).color(r, g, b, 1).uv(sprite.getU(f[o + 15 + k * 2]), sprite.getV(f[o + 16 + k * 2]));
+                    if (faces.lit()) out.overlayCoords(OverlayTexture.NO_OVERLAY);
+                    out.uv2(faces.lit() ? light : LightTexture.FULL_BRIGHT).normal(n.x, n.y, n.z).endVertex();
                 }
             }
         }

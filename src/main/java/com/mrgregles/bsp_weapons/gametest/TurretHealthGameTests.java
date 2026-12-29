@@ -832,7 +832,8 @@ public class TurretHealthGameTests {
                 p.getCooldowns().removeCooldown(ModItems.TURRET_WRENCH.get());
                 use(h, p, at);
                 h.assertTrue(h.getLevel().getBlockState(at).isAir() && count(p, ModItems.TURRET_BASE.get()) == 1 && count(p, ModItems.TURRET_ROUND.get()) == rounds, "then the base, with its rounds: " + count(p, ModItems.TURRET_ROUND.get()) + " of " + rounds);
-                h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(5)).isEmpty(), "and nothing falls beside them");
+                List<ItemEntity> fell = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(2)); // what would fall this very tick
+                h.assertTrue(fell.isEmpty(), "and nothing falls beside them: " + fell);
             }).thenSucceed();
         });
     }

@@ -342,9 +342,13 @@ def turret_assembler(models, states, item_models, turns):
             "firstperson_righthand": held([0, 45, 0], 0.2, 0), "firstperson_lefthand": held([0, 45, 0], 0.2, 0, True),
         },
     }, indent=2) + "\n")
-    # the finished turret (D743's page): its chassis's own picture, the Light Chassis's where the turret stands on one
-    (item_models / "anti_personnel_turret.json").write_text(json.dumps({"parent": "bsp_weapons:item/heavy_turret_chassis", "overrides": [
-        {"predicate": {"bsp_weapons:light": 1}, "model": "bsp_weapons:item/light_turret_chassis"}]}, indent=2) + "\n")
+    # the finished turret (D792): its own head and barrels as built, drawn by code about its middle (client/TurretItemRenderer)
+    def head(turn, size, up=0, ahead=0):
+        return {"rotation": turn, "translation": [0, up, ahead], "scale": [size] * 3}
+    (item_models / "anti_personnel_turret.json").write_text(json.dumps({"parent": "builtin/entity", "gui_light": "side", "textures": {"particle": "bsp_weapons:item/part_turret_slate"}, "display": {
+        "gui": head([24, -80, 0], 0.53), "ground": head([0, 0, 0], 0.4, 3), "fixed": head([0, 100, 0], 0.55),
+        "thirdperson_righthand": head([75, 180, 0], 0.4, 3, 1), "thirdperson_lefthand": head([75, 180, 0], 0.4, 3, 1),
+        "firstperson_righthand": head([0, 170, 0], 0.45, 3), "firstperson_lefthand": head([0, 190, 0], 0.45, 3)}}, indent=2) + "\n")
     print("turret_assembler: blockstates 2; item models 2")
 
 

@@ -77,6 +77,7 @@ public final class ClientSetup {
         ScopeClient.register(modBus);
         GunnerClient.register(modBus);
         WrenchClient.register(modBus);
+        TurretMeshes.register(modBus);
         // the ready cue (D245): a click, for the one holding the weapon only, on the tick its charge becomes complete
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ClientTickEvent e) -> {
             if (e.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
@@ -147,9 +148,6 @@ public final class ClientSetup {
             MenuScreens.register(ModBlocks.TURRET_ASSEMBLER_MENU.get(), TurretAssemblerScreen::new);
             MenuScreens.register(ModBlocks.TURRET_BASE_MENU.get(), TurretBaseScreen::new);
             MenuScreens.register(ModBlocks.TURRET_AI_MENU.get(), TurretAiScreen::new);
-            // a finished turret shows the chassis it stands on
-            net.minecraft.client.renderer.item.ItemProperties.register(ModItems.ANTI_PERSONNEL_TURRET.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "light"),
-                    (stack, level, entity, seed) -> com.mrgregles.bsp_weapons.turret.TurretLook.mantis(com.mrgregles.bsp_weapons.item.TurretItem.specOf(stack)) ? 1 : 0);
             // the weapon's model is picked by how many chips it carries and which stock it has: one model for each number of lit breech lamps and each stock
             for (var w : ModItems.WEAPON_ITEMS) {
                 net.minecraft.client.renderer.item.ItemProperties.register(w.get(), new net.minecraft.resources.ResourceLocation(com.mrgregles.bsp_weapons.BspWeapons.MODID, "chips"), (stack, level, entity, seed) -> WeaponItem.lampCount(stack));
@@ -181,7 +179,6 @@ public final class ClientSetup {
         for (RegistryObject<PartItem> p : ModItems.PARTS) {
             event.register((stack, tint) -> tint == 0 ? PartItem.colourOf(stack) : tint == 1 ? PartItem.glowOf(stack) : 0xFFFFFF, p.get());
         }
-        event.register((stack, tint) -> tint == 0 ? com.mrgregles.bsp_weapons.item.TurretItem.colourOf(stack) : tint == 1 ? com.mrgregles.bsp_weapons.item.TurretItem.glowOf(stack) : 0xFFFFFF, ModItems.ANTI_PERSONNEL_TURRET.get());
         event.register((stack, tint) -> tint == 1 ? com.mrgregles.bsp_weapons.item.TurretWrenchItem.modeOf(stack).colour : 0xFFFFFF, ModItems.TURRET_WRENCH.get());
         event.register((stack, tint) -> tint == 1 ? CoreItem.colourOf(stack) : 0xFFFFFF, ModItems.WEAPON_CORE.get());
         for (var w : ModItems.WEAPON_ITEMS) event.register(ClientSetup::weaponTint, w.get());

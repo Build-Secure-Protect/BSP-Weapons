@@ -40,6 +40,11 @@ public class TurretWrenchItem extends Item {
     }
 
     private static final String MODE = "Mode";
+    /** Ticks from a click until the wrench lands on the turret, and the whole of the Tap (D791). */
+    public static final int LANDS = 5, TAP = 10;
+    /** On a client: this player has just used it. The client supplies it. */
+    public static Runnable USED = () -> {
+    };
 
     public TurretWrenchItem(Properties properties) {
         super(properties);
@@ -73,7 +78,10 @@ public class TurretWrenchItem extends Item {
         Player player = ctx.getPlayer();
         TurretBaseBlockEntity base = TurretBaseBlockEntity.of(ctx.getLevel(), ctx.getClickedPos());
         if (player == null || base == null) return InteractionResult.PASS;
-        if (ctx.getLevel().isClientSide) return InteractionResult.SUCCESS;
+        if (ctx.getLevel().isClientSide) {
+            if (!player.getCooldowns().isOnCooldown(this)) USED.run();
+            return InteractionResult.SUCCESS;
+        }
         if (player.getCooldowns().isOnCooldown(this)) return InteractionResult.CONSUME; // a button held down
         Mode mode = modeOf(stack);
         player.getCooldowns().addCooldown(this, mode == Mode.PICK_UP ? 20 : 10);
@@ -100,5 +108,21 @@ public class TurretWrenchItem extends Item {
         lines.add(Component.translatable(at + "mode", mode.title().copy().withStyle(s -> s.withColor(mode.colour))).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable(at + "use").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Component.translatable(at + "wheel").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    /** Drawn by code: its worm wheel turns, and the Tap raises it (D791); the client only. */
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
+            @Override
+            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return com.mrgregles.bsp_weapons.client.TurretItemRenderer.instance();
+            }
+
+            @Override
+            public boolean applyForgeHandTransform(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.player.LocalPlayer player, net.minecraft.world.entity.HumanoidArm arm, ItemStack stack, float partial, float equip, float swing) {
+                return com.mrgregles.bsp_weapons.client.WrenchMotion.apply(pose, arm);
+            }
+        });
     }
 }

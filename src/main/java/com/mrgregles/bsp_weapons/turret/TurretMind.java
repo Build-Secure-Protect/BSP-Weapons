@@ -120,11 +120,17 @@ public final class TurretMind {
     // ---- a tick on the server
 
     void tick(ServerLevel level) {
+        boolean ready = look(level);
+        base.gun().doing(level, ready && target == null, ready && target != null);
+    }
+
+    /** Whether it can shoot now, with whom it would shoot in {@link #target}. */
+    private boolean look(ServerLevel level) {
         long now = level.getGameTime();
         if (changes != TurretLink.changes(level) || now >= search || now + 1000 < search) join(level, now);
         if (link == null || base.turret().isEmpty() || base.gun().gunner() != null || !ready()) {
             target = null;
-            return;
+            return false;
         }
         if (target != null) {
             Vec3 at = target.position();
@@ -137,16 +143,17 @@ public final class TurretMind {
                 look = Math.min(look, now + AGAIN);
             }
         }
-        if (now < look && now + 1000 >= look) return;
+        if (now < look && now + 1000 >= look) return true;
         look = look == 0 ? now + 1 + Math.floorMod(base.getBlockPos().hashCode(), LOOK) : now + LOOK;
         LivingEntity then = find(level);
-        if (then == target) return;
+        if (then == target) return true;
         target = then;
         line = now + LINE;
         if (then != null) {
             was = then.position();
             going = Vec3.ZERO;
         }
+        return true;
     }
 
     private FieldOfFire field() {

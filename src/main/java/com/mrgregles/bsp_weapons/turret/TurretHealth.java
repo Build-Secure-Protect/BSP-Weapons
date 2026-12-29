@@ -4,13 +4,12 @@ import com.mrgregles.bsp_weapons.WeaponsConfig;
 import com.mrgregles.bsp_weapons.item.TurretItem;
 import com.mrgregles.bsp_weapons.network.TurretHealthPacket;
 import com.mrgregles.bsp_weapons.parts.PartKind;
+import com.mrgregles.bsp_weapons.registry.ModSounds;
 import com.mrgregles.bsp_weapons.parts.Stat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -90,12 +89,12 @@ public final class TurretHealth {
             amount -= took;
             if (shield < 1e-6) shield = 0;
             told = shield > 0 ? TurretHealthPacket.MET : TurretHealthPacket.BROKE;
-            level.playSound(null, base.getBlockPos(), shield > 0 ? SoundEvents.AMETHYST_BLOCK_HIT : SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1, shield > 0 ? 1.4f : 0.7f);
+            ModSounds.play(level, base.getBlockPos(), shield > 0 ? ModSounds.TURRET_SHIELD_HIT : ModSounds.TURRET_SHIELD_BREAK);
         }
         if (amount > 1e-9) {
             hurt(level, s.afterArmour(amount) / Math.max(1, s.get(Stat.HEALTH)));
             if (wrecked()) return;
-            if (told == TurretHealthPacket.HURT) level.playSound(null, base.getBlockPos(), SoundEvents.IRON_GOLEM_DAMAGE, SoundSource.BLOCKS, 0.5f, 1.3f);
+            if (told == TurretHealthPacket.HURT) ModSounds.play(level, base.getBlockPos(), ModSounds.TURRET_HIT);
         }
         base.setChanged();
         TurretHealthPacket.send(level, base, told, on);
@@ -109,7 +108,7 @@ public final class TurretHealth {
         shield = 0;
         base.wrecked();
         Vec3 at = Vec3.atCenterOf(base.getBlockPos().relative(base.mount().facing()));
-        level.playSound(null, base.getBlockPos(), SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 0.7f, 1.4f);
+        ModSounds.play(level, base.getBlockPos(), ModSounds.TURRET_WRECK);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 24, 0.4, 0.4, 0.4, 0.02);
     }
 

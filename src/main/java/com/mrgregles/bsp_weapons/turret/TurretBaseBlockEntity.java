@@ -32,9 +32,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.core.particles.ParticleTypes;
+import com.mrgregles.bsp_weapons.registry.ModSounds;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraftforge.common.capabilities.Capability;
@@ -308,9 +308,42 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
             case PICK_UP -> turret.isEmpty() ? pickUp(server, player) : run(OP_LIFT, player);
             case REPAIR -> repair(player);
         };
-        if (why == null) level.playSound(null, worldPosition, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.7f, mode == TurretWrenchItem.Mode.REPAIR ? 1 : 1.3f);
+        if (why == null) tap(server);
         if (why != null || mode != TurretWrenchItem.Mode.REPAIR) return why;
         return TurretBaseBlock.says("repaired", (int) Math.ceil(health.left() * 100 - 1e-9));
+    }
+
+    /** The world's time at which the wrench that has just done its work lands on the turret, or 0. */
+    private long tapAt;
+
+    /** The wrench is raised first (D791): it is heard, with a few sparks, as it lands. One that has no more ticks to wait in is heard at once. */
+    private void tap(ServerLevel server) {
+        if (isRemoved() || stopped()) land(server);
+        else tapAt = server.getGameTime() + TurretWrenchItem.LANDS;
+    }
+
+    private void land(ServerLevel server) {
+        tapAt = 0;
+        ModSounds.play(server, worldPosition, ModSounds.TURRET_WRENCH);
+        if (isRemoved()) return;
+        Vec3 at = Vec3.atCenterOf(worldPosition).add(Vec3.atLowerCornerOf(mount().facing().getNormal()).scale(0.6));
+        server.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 7, 0.2, 0.2, 0.2, 0.25);
+    }
+
+    /** Whether it had power when last asked, for the sound of losing it and getting it back: null for no turret, or one just loaded or set. And when it last made that sound: a base that lives from hand to mouth does not click on and off. */
+    @Nullable
+    private Boolean alive;
+    private long spoke = -POWER_QUIET;
+    private static final int POWER_QUIET = 100;
+
+    private void power() {
+        if (!(level instanceof ServerLevel server)) return;
+        Boolean now = standing() ? (Boolean) (!stopped() && energy.getEnergyStored() > 0) : null;
+        if (now != null && alive != null && !now.equals(alive) && Math.abs(server.getGameTime() - spoke) >= POWER_QUIET) {
+            spoke = server.getGameTime();
+            ModSounds.play(server, worldPosition, now ? ModSounds.TURRET_POWER_UP : ModSounds.TURRET_POWER_DOWN);
+        }
+        alive = now;
     }
 
     /** The empty base into the holder's pack with its rounds; its charge is lost, as when it is mined. */
@@ -405,6 +438,8 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
             mind.tick(server);
             health.tick(server);
             if (!gun.idle()) gun.tick(server);
+            if (tapAt != 0 && server.getGameTime() >= tapAt) land(server);
+            power();
         }
         if (level == null || !standing() || Math.floorMod(level.getGameTime() + worldPosition.hashCode(), EVERY) != 0) return;
         if (energy.getEnergyStored() > 0) energy.spend(WeaponsConfig.TURRET_IDLE_CHARGE.get() * EVERY);
@@ -422,6 +457,8 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     public void onStopped() {
         gun.release(TurretBaseBlock.says("emp_holds")); // at once: a stopped machine has no ticks to find out in
         health.drop();
+        if (level instanceof ServerLevel server) gun.doing(server, false, false);
+        power();
         sync();
     }
 
@@ -486,6 +523,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         ownerName = tag.getString("OwnerName");
         gun.load(tag.getCompound("Gun"));
         health.load(tag.getCompound("Health"));
+        if (tag.contains("Doing")) gun.heard(tag.getByte("Doing") == 1, tag.getByte("Doing") == 2);
         stoppedUntil = (level == null ? 0 : level.getGameTime()) + tag.getInt("Stopped");
     }
 
@@ -495,6 +533,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         CompoundTag tag = new CompoundTag();
         shared(tag);
         if (level != null) tag.putInt("Stopped", EmpStops.left(level, worldPosition));
+        tag.putByte("Doing", (byte) (gun.watching() ? 1 : gun.hunting() ? 2 : 0));
         return tag;
     }
 

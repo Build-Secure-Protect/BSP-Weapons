@@ -44,6 +44,22 @@ SOUNDS = {
     "blast_boom": (["minecraft:random/explode1", "minecraft:random/explode2", "minecraft:random/explode3", "minecraft:random/explode4"], 1.0, 0.7, "Blast booms", 96),
     "launcher_click": ("minecraft:block.lever.click", 0.6, 1.4, "Rocket clicks into the drum"),
     "launcher_clunk": ("minecraft:item.crossbow.loading_end", 0.7, 0.8, "Drum clunks round"),
+    # the turrets (D793): a shot of each kind, heard about as far as a turret shoots, the Siege Bore's further; the head's motor,
+    # a chirp as it finds someone, its power going and coming back, hits on its shield and its hull, its end, and the wrench's tap.
+    # The shots, the motor and the chirp are played by each client, which hears only the nearest few (client/TurretNoise)
+    "turret_laser": ([f"minecraft:entity/shulker/shoot{i}" for i in range(1, 5)], 0.7, 1.15, "Turret fires a laser", 48),
+    "turret_cannon": (["minecraft:fireworks/blast1"], 0.9, 0.95, "Turret fires", 48),
+    "turret_bore": (["minecraft:fireworks/largeblast1"], 1.0, 0.65, "Siege Bore thunders", 64),
+    "turret_turn": ("minecraft:block.piston.contract", 0.22, 1.9, "Turret turns"),
+    "turret_found": (["minecraft:note/bit"], 0.6, 1.7, "Turret finds a target", 24),
+    "turret_power_down": ("minecraft:block.beacon.deactivate", 0.8, 1.5, "Turret loses power"),
+    "turret_power_up": ("minecraft:block.beacon.activate", 0.7, 1.5, "Turret powers up"),
+    "turret_shield_hit": ("minecraft:block.amethyst_block.hit", 1.0, 1.4, "Turret shield hit"),
+    "turret_shield_break": ("minecraft:block.glass.break", 1.0, 0.7, "Turret shield breaks"),
+    "turret_hit": ("minecraft:entity.iron_golem.damage", 0.5, 1.3, "Turret hit"),
+    "turret_wreck": ([f"minecraft:random/explode{i}" for i in range(1, 5)], 0.8, 1.3, "Turret wrecked", 48),
+    "turret_overheat": ("minecraft:block.fire.extinguish", 0.9, 0.6, "Turret overheats"),
+    "turret_wrench": ("minecraft:block.anvil.land", 0.22, 1.9, "Turret Wrench taps"),
 }
 
 

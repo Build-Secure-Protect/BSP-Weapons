@@ -1708,8 +1708,11 @@ def turret_engram(v):
                 v.fill(3 + x, 4, 3 + z, 3 + x, 4, 3 + z, GLYPH if c == "#" else PALE)
 
 
-def turret_wrench(v):
+def turret_wrench(v, body=True, wheel=True):
     """D783, the Spanner: a ribbed grip, a shaft with two lit strips, a heavy head with a fixed and a moving jaw, and the worm wheel under them. The strips take the colour of its mode."""
+    if not body:
+        v.ring("x", 23, 0, -1, 1, 3.2, 0, BRASS).ring("x", 23, 0, 0, 0, 3.2, 2.4, INK)
+        return
     v.fill(-2, 1, -1, 2, 11, 1, COAL).edged(-2, 0, -2, 2, 1, 2, SLATE, EDGE)
     for y in (3, 5, 7, 9):
         v.fill(-2, y, -2, 2, y, 2, INK)
@@ -1719,7 +1722,8 @@ def turret_wrench(v):
     v.fill(-5, 20, -2, 5, 24, 2, SLATE).fill(-5, 20, 2, 5, 20, 2, EDGE).fill(-5, 20, -2, 5, 20, -2, EDGE).fill(5, 20, -2, 5, 24, -2, EDGE).fill(5, 20, 2, 5, 24, 2, EDGE)
     v.fill(-6, 23, -2, -3, 31, 2, COAL).fill(-6, 23, 2, -6, 31, 2, EDGE).fill(-6, 23, -2, -6, 31, -2, EDGE).fill(-6, 31, -1, -1, 33, 1, STEEL).fill(-6, 33, -1, -1, 33, 1, PALE)
     v.fill(2, 25, -1, 5, 27, 1, ASH).fill(1, 28, -1, 5, 30, 1, STEEL).fill(1, 30, -1, 5, 30, 1, PALE)
-    v.ring("x", 23, 0, -1, 1, 3.2, 0, BRASS).ring("x", 23, 0, 0, 0, 3.2, 2.4, INK)
+    if wheel:
+        v.ring("x", 23, 0, -1, 1, 3.2, 0, BRASS).ring("x", 23, 0, 0, 0, 3.2, 2.4, INK)
     for x in (-3, 3):
         v.fill(x, 22, 3, x, 22, 3, PALE).fill(x, 22, -3, x, 22, -3, PALE)
 
@@ -1840,9 +1844,17 @@ def main():
         print(f"{name}: {len(part.cubes)} voxels -> {n} cubes, {sum(len(e['faces']) for e in data['elements'])} faces, gui scale {data['display']['gui']['scale'][0]}")
     part = TurretPart("turret_wrench")
     turret_wrench(part)
-    data, n = model(part, wrench_display(), hide_covered=True)
-    (models_dir / "turret_wrench.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
-    print(f"turret_wrench: {len(part.cubes)} voxels -> {n} cubes, {sum(len(e['faces']) for e in data['elements'])} faces")
+    # drawn by code from two pieces, its body and its worm wheel, which turns (client/TurretItemRenderer)
+    (models_dir / "turret_wrench.json").write_text(json.dumps({"parent": "builtin/entity", "gui_light": "side", "textures": {"particle": "bsp_weapons:item/part_turret_slate"}, "display": wrench_display()}, indent=2) + "\n")
+    boxes = part.boxes()
+    middle = [8 - (min(b[a] for b in boxes) + max(b[a + 3] for b in boxes) + 1) / 2 + at + 0.5 for a, at in ((1, 23), (2, 0))]
+    assert middle == [14.5, 8], f"client/TurretItemRenderer turns the wheel about y 14.5, z 8; it is at {middle}"
+    for name, keep in (("body", {"wheel": False}), ("wheel", {"body": False})):
+        piece = TurretPart(f"turret_wrench_{name}")
+        turret_wrench(piece, **keep)
+        data, n = model(piece, wrench_display(), centre=part, hide_covered=True)
+        (models_dir / f"turret_wrench_{name}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
+        print(f"turret_wrench_{name}: {len(piece.cubes)} voxels -> {n} cubes, {sum(len(e['faces']) for e in data['elements'])} faces")
     # the Arc Grenade (D472 to D475): its item model says it is drawn by code (client/GrenadeItemRenderer), which draws the body
     # with the tab shut and then the ball turning; a thrown one (client/ArcGrenadeRenderer) is drawn from the body with the tab
     # open, lamps lit or dark as it blinks, and the ball lit or dark. Every piece is placed by the whole grenade, so they line up

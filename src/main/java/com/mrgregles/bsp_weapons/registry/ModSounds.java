@@ -57,6 +57,21 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> LAUNCHER_CLICK = sound("launcher_click");
     public static final RegistryObject<SoundEvent> LAUNCHER_CLUNK = sound("launcher_clunk");
 
+    /** The turrets (D793). Their shots, motor and chirp are played by each client ({@code client/TurretNoise}); the rest by the server. */
+    public static final RegistryObject<SoundEvent> TURRET_LASER = sound("turret_laser", 48);
+    public static final RegistryObject<SoundEvent> TURRET_CANNON = sound("turret_cannon", 48);
+    public static final RegistryObject<SoundEvent> TURRET_BORE = sound("turret_bore", 64);
+    public static final RegistryObject<SoundEvent> TURRET_TURN = sound("turret_turn");
+    public static final RegistryObject<SoundEvent> TURRET_FOUND = sound("turret_found", 24);
+    public static final RegistryObject<SoundEvent> TURRET_POWER_DOWN = sound("turret_power_down");
+    public static final RegistryObject<SoundEvent> TURRET_POWER_UP = sound("turret_power_up");
+    public static final RegistryObject<SoundEvent> TURRET_SHIELD_HIT = sound("turret_shield_hit");
+    public static final RegistryObject<SoundEvent> TURRET_SHIELD_BREAK = sound("turret_shield_break");
+    public static final RegistryObject<SoundEvent> TURRET_HIT = sound("turret_hit");
+    public static final RegistryObject<SoundEvent> TURRET_WRECK = sound("turret_wreck", 48);
+    public static final RegistryObject<SoundEvent> TURRET_OVERHEAT = sound("turret_overheat");
+    public static final RegistryObject<SoundEvent> TURRET_WRENCH = sound("turret_wrench");
+
     private ModSounds() {
     }
 

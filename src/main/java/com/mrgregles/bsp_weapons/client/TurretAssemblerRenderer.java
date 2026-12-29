@@ -3,6 +3,7 @@ package com.mrgregles.bsp_weapons.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.mrgregles.bsp_weapons.compat.Shaders;
 import com.mrgregles.bsp_weapons.item.PartItem;
 import com.mrgregles.bsp_weapons.parts.PartKind;
 import com.mrgregles.bsp_weapons.parts.PartSpec;
@@ -104,13 +105,15 @@ public class TurretAssemblerRenderer implements BlockEntityRenderer<TurretAssemb
         if (plate != null) {
             ItemStack chassis = item(plate.part(PartKind.CHASSIS));
             int glow = PartItem.glowOf(chassis);
-            brush.metalColour = PartItem.colourOf(chassis);
-            brush.cellColour = stopped ? DARK : mix(DARK, glow, 0.86f + 0.14f * Mth.sin(now * 3.2f));
-            if (stopped) brush.eyeColour = EYE_OFF;
-            TurretLook.compose(plate, turn, 0, spin, far, false, (shape, at) -> brush.draw(out, shape, new Matrix4f(place).mul(at)));
+            TurretMeshes.Paint paint = new TurretMeshes.Paint(stopped ? DARK : mix(DARK, glow, 0.86f + 0.14f * Mth.sin(now * 3.2f)), stopped ? EYE_OFF : TurretShapes.EYE, 0, 1);
+            stack.pushPose();
+            stack.last().pose().mul(place); // the same size every way: the directions of its faces stay as they are
+            TurretMeshes.turret(stack, buffers, light, plate, TurretMeshes.Build.of(plate, PartItem.colourOf(chassis)), paint, new TurretMeshes.Stance(turn, 0, spin, 0, 0), far, null, facing.getAxis() == Direction.Axis.X);
+            stack.popPose();
         }
         // what comes after draws in buffers of its own, so the machine's is finished with here
         if (m.carried() >= 0 && !far) carried(job.parts().get(m.carried()), m.carrier(), stack, buffers, light);
+        brush.panes = !Shaders.inUse();
         if (plate != null && !far && !stopped && plate.part(PartKind.SHIELD) != null) shield(brush, buffers.getBuffer(Sheets.translucentCullBlockSheet()), plate, turn, 0, now, place);
         stack.popPose();
     }
@@ -120,14 +123,27 @@ public class TurretAssemblerRenderer implements BlockEntityRenderer<TurretAssemb
         shield(brush, out, spec, turn, up, now, place, 1);
     }
 
+    /** The same from the kept shapes, for a turret in the world. Only while they are usable. */
+    static void shield(PoseStack stack, TurretSpec spec, int glow, double turn, double up, float now, float strength) {
+        TurretLook.shield(spec, turn, up, (shape, at) -> TurretMeshes.haze(stack, shape, at, glow, breath(shape, now) * strength));
+    }
+
+    /** How strongly a shield's panes and lines show: they breathe slowly. */
+    private static float breath(String shape, float now) {
+        boolean line = shape.endsWith("line");
+        return shape.startsWith("front") ? line ? 0.7f + 0.2f * Mth.sin(now * 2.2f + 1) : 0.22f + 0.05f * Mth.sin(now * 2.2f) : line ? 0.2f + 0.07f * Mth.sin(now * 2 + 1) : 0.08f + 0.04f * Mth.sin(now * 2);
+    }
+
     /** The same at a share of its strength. */
     static void shield(TurretShapes.Brush brush, VertexConsumer out, TurretSpec spec, double turn, double up, float now, Matrix4f place, float strength) {
         int glow = PartItem.glowOf(item(spec.part(PartKind.CHASSIS)));
         TurretLook.shield(spec, turn, up, (shape, at) -> {
-            boolean front = shape.startsWith("front"), line = shape.endsWith("line");
-            float alpha = front ? line ? 0.7f + 0.2f * Mth.sin(now * 2.2f + 1) : 0.22f + 0.05f * Mth.sin(now * 2.2f) : line ? 0.2f + 0.07f * Mth.sin(now * 2 + 1) : 0.08f + 0.04f * Mth.sin(now * 2);
-            brush.haze(out, shape, new Matrix4f(place).mul(at), glow, alpha * strength);
+            if (brush.panes || shape.endsWith("line")) brush.haze(out, shape, new Matrix4f(place).mul(at), glow, bold(brush, breath(shape, now)) * strength);
         });
+    }
+
+    private static float bold(TurretShapes.Brush brush, float alpha) {
+        return brush.panes ? alpha : Math.min(1, alpha * 3);
     }
 
     /** The shield of a turret in the world, with the Ripple (D786): light runs outward from where a hit met it, and as it breaks it opens from that point. {@code on} is that point in the shield's own frame. */
@@ -144,8 +160,9 @@ public class TurretAssemblerRenderer implements BlockEntityRenderer<TurretAssemb
         };
         TurretLook.shield(spec, turn, up, (shape, at) -> {
             boolean front = shape.startsWith("front"), line = shape.endsWith("line");
+            if (!brush.panes && !line) return;
             float alpha = front ? line ? 0.7f : 0.22f : line ? 0.2f : 0.08f;
-            brush.haze(out, shape, new Matrix4f(place).mul(at), glow, alpha * strength, look);
+            brush.haze(out, shape, new Matrix4f(place).mul(at), glow, bold(brush, alpha) * strength, look);
         });
     }
 

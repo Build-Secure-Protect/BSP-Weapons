@@ -354,7 +354,7 @@ public class TurretAiScreen extends AbstractContainerScreen<TurretAiMenu> {
         TurretSpec spec = base == null ? null : TurretItem.specOf(base.turret());
         if (spec == null) return;
         boolean live = menu.doing() >= TurretAiBlockEntity.WATCHING;
-        var pointing = base.gun().shown();
+        var pointing = live ? base.gun().drawn(clock) : base.gun().shown();
         double kick = TurretBaseRenderer.kick(base.gun().sinceFired());
         g.flush();
         g.enableScissor(x + 1, y + 1, x + VIEW_W - 1, y + VIEW_H - 1);

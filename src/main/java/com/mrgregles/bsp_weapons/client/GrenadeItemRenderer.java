@@ -56,6 +56,7 @@ public final class GrenadeItemRenderer extends BlockEntityWithoutLevelRenderer {
     public static void registerModels(ModelEvent.RegisterAdditional event) {
         for (ResourceLocation id : new ResourceLocation[]{BODY, BALL, BALL_OFF, THROWN_ON, THROWN_OFF}) event.register(id);
         PlasmaFlask.registerModels(event);
+        TurretItemRenderer.registerModels(event);
     }
 
     /** The models have been made afresh (a resource reload): the ball's middle is measured again. */

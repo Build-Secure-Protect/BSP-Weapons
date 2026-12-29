@@ -383,7 +383,8 @@ public class TurretBaseGameTests {
         level.explode(null, abs.getX() + 2, abs.getY() + 0.3, abs.getZ() + 0.5, 6, Level.ExplosionInteraction.TNT);
         h.assertTrue(level.getBlockState(abs).is(ModBlocks.TURRET_BASE.get()) && level.getBlockState(abs.above()).is(ModBlocks.TURRET_BODY.get()), "nor by any blast");
         h.runAfterDelay(210, () -> { // no turret is lifted off within ten seconds of a blast
-            h.assertTrue(be.run(TurretBaseBlockEntity.OP_LIFT, owner) == null, "the owner lifts it");
+            Component no = be.run(TurretBaseBlockEntity.OP_LIFT, owner);
+            h.assertTrue(no == null, "the owner lifts it: " + no + ", " + be.health().calm() + " ticks after the last hit");
             h.assertTrue(level.getBlockState(abs).getDestroyProgress(other, level, abs) > 0 && other.gameMode.destroyBlock(abs), "an empty base is mined like any machine");
             sweep(h);
             h.succeed();

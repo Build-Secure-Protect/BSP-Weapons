@@ -78,11 +78,18 @@ public final class GunnerClient {
         GunnerPacket.SHOWN = GunnerClient::told;
         TurretPosePacket.SHOWN = p -> {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.level != null && mc.level.isLoaded(p.pos()) && mc.level.getBlockEntity(p.pos()) instanceof TurretBaseBlockEntity base) base.gun().told(p.pose(), p.heat(), p.locked(), p.fired());
+            if (mc.level != null && mc.level.isLoaded(p.pos()) && mc.level.getBlockEntity(p.pos()) instanceof TurretBaseBlockEntity base) {
+                TurretNoise.told(base, p);
+                base.gun().told(p);
+            }
         };
         modBus.addListener((RegisterGuiOverlaysEvent e) -> e.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "gunner", GunnerClient::draw));
         IEventBus bus = MinecraftForge.EVENT_BUS;
-        bus.addListener((TickEvent.ClientTickEvent e) -> { if (e.phase == TickEvent.Phase.END) tick(); });
+        bus.addListener((TickEvent.ClientTickEvent e) -> {
+            if (e.phase != TickEvent.Phase.END) return;
+            tick();
+            TurretNoise.tick();
+        });
         bus.addListener(EventPriority.LOWEST, GunnerClient::still);
         bus.addListener(EventPriority.HIGHEST, (InputEvent.InteractionKeyMappingTriggered e) -> {
             if (at == null) return;

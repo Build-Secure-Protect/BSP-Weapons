@@ -61,6 +61,7 @@ public final class WrenchClient {
         };
         modBus.addListener((RegisterGuiOverlaysEvent e) -> e.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "turret_wrench", WrenchClient::draw));
         MinecraftForge.EVENT_BUS.addListener(EventPriority.HIGH, WrenchClient::onScroll);
+        WrenchMotion.register();
     }
 
     private static void onScroll(InputEvent.MouseScrollingEvent e) {

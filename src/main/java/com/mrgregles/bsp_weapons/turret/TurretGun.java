@@ -57,8 +57,10 @@ public final class TurretGun {
     private ServerPlayer gunner;
     // what a client was last told, and when
     private TurretAim.Pose shownFrom = TurretAim.Pose.REST;
-    private long shownAt, firedAt;
-    private double shownOver = 75e6;
+    private long shownAt, firedAt, drawnAt, watchedAt, foundAt;
+    private double shownOver = 75e6, swing;
+    /** Whether it works by itself and sees nobody to shoot, and whether it sees someone: on the server as last told, on a client as last heard. */
+    private boolean watching, hunting;
 
     TurretGun(TurretBaseBlockEntity base) {
         this.base = base;
@@ -170,7 +172,7 @@ public final class TurretGun {
                 if (heat >= 1 - 1e-9) {
                     heat = 1;
                     locked = WeaponsConfig.TURRET_LOCK_TICKS.get();
-                    level.playSound(null, base.getBlockPos(), ModSounds.WEAPON_OVERHEAT.get(), SoundSource.BLOCKS, 1, 0.7f);
+                    level.playSound(null, base.getBlockPos(), ModSounds.TURRET_OVERHEAT.get(), SoundSource.BLOCKS, 1, 1);
                     base.health().overheat(level);
                 }
             } else wait = Math.max(0, wait); // what a wait was rounded up by counts only from one shot of a burst to the next
@@ -196,6 +198,24 @@ public final class TurretGun {
         }
         if (player != null && (fired || level.getGameTime() % 10 == 0)) GunnerPacket.send(player, base);
         if (gunner == null && heat <= 0 && !alone) base.setChanged();
+    }
+
+    /** Told by its {@link TurretMind} once a tick what it is doing by itself; the clients hear only of a change. */
+    void doing(ServerLevel level, boolean watching, boolean hunting) {
+        if (this.watching == watching && this.hunting == hunting) return;
+        this.watching = watching;
+        this.hunting = hunting;
+        TurretPosePacket.send(level, base, false);
+    }
+
+    /** Whether it works by itself and sees nobody to shoot: its head sweeps. */
+    public boolean watching() {
+        return watching;
+    }
+
+    /** Whether it works by itself and has someone to shoot. */
+    public boolean hunting() {
+        return hunting;
     }
 
     /** Turns it by itself towards where its target will be, no faster than it can: whether it is on it and loaded. */
@@ -262,21 +282,45 @@ public final class TurretGun {
         level.addFreshEntity(shot);
         base.energy().spend(sheet.energy());
         base.spendRounds(sheet.rounds());
-        level.playSound(null, pivot.x, pivot.y, pivot.z, ModSounds.WEAPON_FIRE.get(), SoundSource.BLOCKS, 1, heavy ? 0.55f : rounds ? 0.75f : 0.9f);
     }
 
     // ---- what a client draws
 
-    /** On a client: the server's word on where it points and how hot it is. */
-    public void told(TurretAim.Pose to, double heat, boolean locked, boolean fired) {
+    /** On a client: the server's word on where it points, how hot it is and what it does by itself. */
+    public void told(TurretPosePacket p) {
         shownFrom = shown();
         long now = System.nanoTime(), gap = now - shownAt;
         shownOver = shownAt == 0 || gap > 3e8 ? 75e6 : Mth.clamp(gap + 25e6, 75e6, 2e8); // one that turns by itself is spoken of less often
         shownAt = now;
-        pose = to;
-        this.heat = heat;
-        this.locked = locked ? 1 : 0;
-        if (fired) firedAt = shownAt;
+        pose = p.pose();
+        heat = p.heat();
+        locked = p.locked() ? 1 : 0;
+        if (p.fired()) firedAt = now;
+        heard(p.watching(), p.hunting());
+    }
+
+    /** On a client: what it does by itself, by a packet or with its chunk. */
+    void heard(boolean watching, boolean hunting) {
+        if (watching && !this.watching) watchedAt = System.nanoTime();
+        this.watching = watching;
+        this.hunting = hunting;
+    }
+
+    /** On a client: whether it was drawn in full the last time it was drawn. */
+    public boolean drawnInFull = true;
+
+    /** Seconds it keeps still after its last target before its head begins to sweep, takes to fall into the swing, and to leave it: at once for a target, slower for anything else. */
+    private static final double PAUSE = 2, INTO = 1.5, SNAP = 0.15, OUT = 0.8;
+
+    /** Where a client draws its head: where the server has it, or sweeping while it watches. {@code seconds} is the world's clock. */
+    public TurretAim.Pose drawn(double seconds) {
+        long now = System.nanoTime();
+        double dt = drawnAt == 0 ? 10 : (now - drawnAt) / 1e9;
+        drawnAt = now;
+        TurretAim.Pose at = shown();
+        if (!watching) swing = Math.max(0, swing - dt / (hunting ? SNAP : OUT));
+        else if (watchedAt == 0 || now - watchedAt > PAUSE * 1e9) swing = Math.min(1, swing + dt / INTO);
+        return swing <= 0 ? at : at.lerp(TurretSweep.at(seconds, Math.floorMod(base.getBlockPos().hashCode() * 31, 97) / 97.0), TurretSweep.ease(swing));
     }
 
     /** Where it is drawn: on its way to where it was last told to be, over a little more than the tick until the next word. */

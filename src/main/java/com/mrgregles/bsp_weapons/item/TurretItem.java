@@ -121,4 +121,15 @@ public class TurretItem extends Item {
         double r = Math.round(v * 10) / 10.0;
         return r == Math.rint(r) ? Long.toString(Math.round(r)) : String.format(Locale.ROOT, "%.1f", r);
     }
+
+    /** Drawn by code: its own head and barrels, as built (D792); the client only. */
+    @Override
+    public void initializeClient(java.util.function.Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
+            @Override
+            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return com.mrgregles.bsp_weapons.client.TurretItemRenderer.instance();
+            }
+        });
+    }
 }

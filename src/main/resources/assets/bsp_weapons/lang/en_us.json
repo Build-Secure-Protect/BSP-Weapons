@@ -799,5 +799,18 @@
   "subtitles.bsp_weapons.rocket_whistle": "Rocket whistles",
   "subtitles.bsp_weapons.blast_boom": "Blast booms",
   "subtitles.bsp_weapons.launcher_click": "Rocket clicks into the drum",
-  "subtitles.bsp_weapons.launcher_clunk": "Drum clunks round"
+  "subtitles.bsp_weapons.launcher_clunk": "Drum clunks round",
+  "subtitles.bsp_weapons.turret_laser": "Turret fires a laser",
+  "subtitles.bsp_weapons.turret_cannon": "Turret fires",
+  "subtitles.bsp_weapons.turret_bore": "Siege Bore thunders",
+  "subtitles.bsp_weapons.turret_turn": "Turret turns",
+  "subtitles.bsp_weapons.turret_found": "Turret finds a target",
+  "subtitles.bsp_weapons.turret_power_down": "Turret loses power",
+  "subtitles.bsp_weapons.turret_power_up": "Turret powers up",
+  "subtitles.bsp_weapons.turret_shield_hit": "Turret shield hit",
+  "subtitles.bsp_weapons.turret_shield_break": "Turret shield breaks",
+  "subtitles.bsp_weapons.turret_hit": "Turret hit",
+  "subtitles.bsp_weapons.turret_wreck": "Turret wrecked",
+  "subtitles.bsp_weapons.turret_overheat": "Turret overheats",
+  "subtitles.bsp_weapons.turret_wrench": "Turret Wrench taps"
 }

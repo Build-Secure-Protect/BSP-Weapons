@@ -3,7 +3,13 @@ package com.mrgregles.bsp_weapons.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mrgregles.bsp_weapons.item.TurretItem;
+import com.mrgregles.bsp_weapons.WeaponsClientConfig;
+import com.mrgregles.bsp_weapons.compat.Shaders;
 import com.mrgregles.bsp_weapons.turret.TurretAim;
+import com.mrgregles.bsp_weapons.turret.TurretCalculator;
+import com.mrgregles.bsp_weapons.turret.TurretCrowd;
+import com.mrgregles.bsp_weapons.turret.TurretSweep;
+import com.mrgregles.bsp_weapons.turret.TurretValidation;
 import com.mrgregles.bsp_weapons.turret.TurretBaseBlock;
 import com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity;
 import com.mrgregles.bsp_weapons.turret.TurretLook;
@@ -23,9 +29,15 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
+import javax.annotation.Nullable;
+import java.util.Map;
+import java.util.WeakHashMap;
+
 /** The turret on its base, at rest: its cells pulse with charge, and with none, or held by an EMP, they go dark and its barrels droop. The base is an ordinary block and an empty one costs nothing here; beyond {@link TurretLook#FAR} blocks only the outer shape is drawn. */
 public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEntity> {
-    private static final int DARK = 0x15181B, EYE_OFF = 0x3A2A22;
+    static final int DARK = 0x15181B, EYE_OFF = 0x3A2A22;
+    /** How much of its own colour a wreck has left. */
+    static final float SCORCHED = 0.45f;
     private static final float DROOP = -0.35f, LEAN = 0.11f;
     /** As far as the longest a turret can shoot, so that what fires at a player can be seen. */
     private static final int SEEN = 128;
@@ -38,13 +50,16 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
         return s < 0.05 ? s / 0.05 : s < 0.42 ? Math.pow(1 - (s - 0.05) / 0.37, 2) : 0;
     }
 
+    /** Seconds the belt takes to draw one link on after a shot. */
+    private static final double LINK = 0.25;
+
     /** A star of light before each muzzle; its gunner sees it small and faint, or it would hide what they fire at. */
-    private static void flash(PoseStack stack, VertexConsumer out, TurretSpec spec, double turn, double up, double kick, boolean heavy, boolean mine, int cell) {
+    private static void flash(Matrix4f frame, VertexConsumer out, TurretSpec spec, double turn, double up, double kick, boolean heavy, boolean mine, int cell) {
         boolean rounds = TurretLook.firesRounds(spec);
         int c = rounds ? 0xFFC46A : cell;
         float r = (c >> 16 & 255) / 255f, g = (c >> 8 & 255) / 255f, b = (c & 255) / 255f, size = (heavy ? 1.7f : 1) * (mine ? 0.5f : 1), a = mine ? 0.4f : 0.9f;
         for (Matrix4f at : TurretLook.muzzles(spec, turn, up, kick)) {
-            Matrix4f m = new Matrix4f(stack.last().pose()).mul(at).scale(size);
+            Matrix4f m = new Matrix4f(frame).mul(at).scale(size);
             for (int i = 0; i < 5; i++) {
                 float x = Mth.cos(i * Mth.PI / 5), y = Mth.sin(i * Mth.PI / 5);
                 out.vertex(m, 0, 0, 11).color(r, g, b, 0).endVertex();
@@ -54,6 +69,21 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
             }
         }
     }
+
+    /** What a stack is drawn as: read once for as long as the stack is the same, not each frame. */
+    record Shown(@Nullable TurretSpec spec, TurretMeshes.Build build, int glow, @Nullable TurretSheet sheet) {
+        private static final Map<ItemStack, Shown> KEPT = new WeakHashMap<>();
+
+        static Shown of(ItemStack turret) {
+            return KEPT.computeIfAbsent(turret, t -> {
+                TurretSpec spec = TurretItem.specOf(t);
+                if (spec != null && spec.part(PartKind.CHASSIS) == null) spec = null;
+                return new Shown(spec, spec == null ? null : TurretMeshes.Build.of(spec, TurretItem.colourOf(t)), TurretItem.glowOf(t), spec == null || !TurretValidation.isValid(spec) ? null : TurretCalculator.compute(spec));
+            });
+        }
+    }
+
+    private static final TurretCrowd CROWD = new TurretCrowd();
 
     public TurretBaseRenderer(BlockEntityRendererProvider.Context ctx) {
     }
@@ -65,10 +95,16 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
 
     @Override
     public void render(TurretBaseBlockEntity be, float partial, PoseStack stack, MultiBufferSource buffers, int light, int overlay) {
-        TurretSpec spec = TurretItem.specOf(be.turret());
-        if (spec == null || spec.part(PartKind.CHASSIS) == null || be.getLevel() == null || !be.getBlockState().hasProperty(TurretBaseBlock.TURN)) return;
-        Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        boolean far = eye.distanceToSqr(Vec3.atCenterOf(be.getBlockPos())) > TurretLook.FAR * TurretLook.FAR;
+        Shown shown = be.turret().isEmpty() ? null : Shown.of(be.turret());
+        if (shown == null || shown.spec == null || be.getLevel() == null || !be.getBlockState().hasProperty(TurretBaseBlock.TURN)) return;
+        TurretSpec spec = shown.spec;
+        double away = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(Vec3.atCenterOf(be.getBlockPos())), reach = WeaponsClientConfig.TURRET_DETAIL.get();
+        boolean near = away <= reach * reach, shadow = Shaders.shadows(), far = shadow || !near;
+        if (shadow && !near) return; // with a shader pack only the near ones throw a shadow
+        if (near && !shadow) {
+            be.gun().drawnInFull = CROWD.full(TurretMeshes.frame(), away, WeaponsClientConfig.TURRETS_IN_FULL.get(), be.gun().drawnInFull);
+            far = !be.gun().drawnInFull;
+        }
         boolean wreck = be.health().wrecked(), live = !wreck && !be.stopped() && be.energy().getEnergyStored() > 0;
         float now = (be.getLevel().getGameTime() % 72000 + partial) / 20f;
         Matrix4f frame = be.mount().frame();
@@ -81,34 +117,40 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
         stack.translate(0, -0.5, 0);
         if (wreck) stack.mulPose(com.mojang.math.Axis.ZP.rotation(LEAN));
         stack.scale(1 / 16f, 1 / 16f, 1 / 16f);
-        TurretShapes.Brush brush = new TurretShapes.Brush(stack.last(), lit, false);
-        brush.stood = new Matrix3f(frame);
-        ItemStack chassis = TurretItem.chassisOf(be.turret());
-        brush.metalColour = TurretItem.colourOf(be.turret());
-        brush.cellColour = live ? TurretAssemblerRenderer.mix(DARK, TurretItem.glowOf(be.turret()), 0.8f + 0.2f * Mth.sin(now * 2.2f)) : DARK;
-        if (!live || chassis.isEmpty()) brush.eyeColour = EYE_OFF;
-        TurretAim.Pose pose = be.gun().shown();
         boolean mine = GunnerClient.manning(be.getBlockPos()), heavy = spec.part(PartKind.BORE) != null;
+        TurretAim.Pose pose = live && !mine ? be.gun().drawn(now) : be.gun().shown();
         double turn = pose.turn(), up = live ? pose.up() : DROOP, since = be.gun().sinceFired(), kick = kick(heavy ? since / 1.9 : since) * (heavy ? 1.45 : 1);
-        brush.heat = wreck ? 0 : (float) be.gun().heat();
-        if (wreck) brush.clean = 0.45f;
-        TurretSmoke.over(be);
-        VertexConsumer out = buffers.getBuffer(RenderType.solid());
-        TurretLook.compose(spec, turn, up, live ? now * 0.5 : 0, kick, far, false, (shape, at) -> brush.draw(out, shape, at));
-        if (since < FLASH) flash(stack, buffers.getBuffer(GlowType.GLOW), spec, turn, up, kick, heavy, mine, TurretItem.glowOf(be.turret()));
-        if (!far && spec.part(PartKind.SHIELD) != null) shield(be, brush, buffers, spec, turn, up, now, mine);
+        TurretMeshes.Paint paint = new TurretMeshes.Paint(live ? TurretAssemblerRenderer.mix(DARK, shown.glow, 0.8f + 0.2f * Mth.sin(now * 2.2f)) : DARK, live ? TurretShapes.EYE : EYE_OFF,
+                wreck ? 0 : (float) be.gun().heat(), wreck ? SCORCHED : 1);
+        TurretMeshes.Stance stance = new TurretMeshes.Stance(turn, up, live ? now * 0.5 : 0, kick, since < LINK ? TurretSweep.ease(since / LINK) : 0);
+        TurretMeshes.turret(stack, buffers, lit, spec, shown.build, paint, stance, far, new Matrix3f(frame), false);
+        if (!shadow) {
+            TurretSmoke.over(be);
+            if (since < FLASH) {
+                Matrix4f at = new Matrix4f(stack.last().pose());
+                TurretMeshes.after(buffers, to -> flash(at, to.getBuffer(GlowType.GLOW), spec, turn, up, kick, heavy, mine, shown.glow));
+            }
+            if (near && spec.part(PartKind.SHIELD) != null) shield(be, stack, buffers, lit, spec, shown, turn, up, now, mine);
+        }
         stack.popPose();
     }
 
     /** The shield while it stands, fainter as it weakens, with the ripple of a hit, and for a moment as it breaks. */
-    private static void shield(TurretBaseBlockEntity be, TurretShapes.Brush brush, MultiBufferSource buffers, TurretSpec spec, double turn, double up, float now, boolean mine) {
-        TurretSheet s = sheet(be);
+    private static void shield(TurretBaseBlockEntity be, PoseStack stack, MultiBufferSource buffers, int lit, TurretSpec spec, Shown shown, double turn, double up, float now, boolean mine) {
+        TurretSheet s = shown.sheet;
         double left = s == null ? 0 : be.health().shieldShare(s), broke = be.health().sinceBroke(), met = be.health().sinceMet();
         boolean breaking = broke < TurretAssemblerRenderer.BREAKS && left <= 0;
         if (left <= 0 && !breaking) return;
-        VertexConsumer out = buffers.getBuffer(Sheets.translucentCullBlockSheet());
         float strength = (mine ? 0.25f : 1) * (breaking ? 0.7f : 0.45f + 0.55f * (float) left);
-        if (!breaking && met >= TurretAssemblerRenderer.RIPPLE) {
+        boolean still = !breaking && met >= TurretAssemblerRenderer.RIPPLE;
+        if (still && TurretMeshes.usable()) {
+            TurretAssemblerRenderer.shield(stack, spec, shown.glow, turn, up, now, strength);
+            return;
+        }
+        TurretShapes.Brush brush = new TurretShapes.Brush(stack.last(), lit, false);
+        brush.panes = !Shaders.inUse();
+        VertexConsumer out = buffers.getBuffer(Sheets.translucentCullBlockSheet());
+        if (still) {
             TurretAssemblerRenderer.shield(brush, out, spec, turn, up, now, new Matrix4f(), strength);
             return;
         }
@@ -119,13 +161,5 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
         org.joml.Vector3f on = turned.invert().transformDirection(be.health().met().toVector3f()).normalize(front ? 18.5f : 17.5f);
         if (!front) on.add(0, 11.5f, 0);
         TurretAssemblerRenderer.shield(brush, out, spec, turn, up, now, new Matrix4f(), strength, on, met, breaking ? broke : 60);
-    }
-
-    /** The figures of the turrets last drawn: worked out once for each stack, not each frame. */
-    private static final java.util.Map<ItemStack, java.util.Optional<TurretSheet>> SHEETS = new java.util.WeakHashMap<>();
-
-    @javax.annotation.Nullable
-    private static TurretSheet sheet(TurretBaseBlockEntity be) {
-        return SHEETS.computeIfAbsent(be.turret(), t -> java.util.Optional.ofNullable(be.sheet())).orElse(null);
     }
 }
