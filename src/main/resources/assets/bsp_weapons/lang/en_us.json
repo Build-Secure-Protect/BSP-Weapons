@@ -372,6 +372,7 @@
   "gui.bsp_weapons.turret_ai.card.others": "EVERYONE ELSE",
   "gui.bsp_weapons.turret_ai.state.unlinked": "NO TURRET LINKED: SET ITS BASE ON THIS BLOCK, OR USE A CABLE",
   "gui.bsp_weapons.turret_ai.state.no_turret": "NO TURRET ON THE BASE",
+  "gui.bsp_weapons.turret_ai.state.wrecked": "WRECKED: REPAIR IT WITH A TURRET WRENCH",
   "gui.bsp_weapons.turret_ai.state.stopped": "STOPPED BY AN EMP",
   "gui.bsp_weapons.turret_ai.state.no_power": "NO POWER",
   "gui.bsp_weapons.turret_ai.state.no_rounds": "NO ROUNDS",

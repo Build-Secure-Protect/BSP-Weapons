@@ -429,6 +429,7 @@ KEYS = {
     f"gui.{MOD}.turret_ai.card.others": "EVERYONE ELSE",
     f"gui.{MOD}.turret_ai.state.unlinked": "NO TURRET LINKED: SET ITS BASE ON THIS BLOCK, OR USE A CABLE",
     f"gui.{MOD}.turret_ai.state.no_turret": "NO TURRET ON THE BASE",
+    f"gui.{MOD}.turret_ai.state.wrecked": "WRECKED: REPAIR IT WITH A TURRET WRENCH",
     f"gui.{MOD}.turret_ai.state.stopped": "STOPPED BY AN EMP",
     f"gui.{MOD}.turret_ai.state.no_power": "NO POWER",
     f"gui.{MOD}.turret_ai.state.no_rounds": "NO ROUNDS",

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "bsp_weapons:turret_base",
+    "bsp_weapons:turret_body",
+    "bsp_weapons:turret_ai",
+    "bsp_weapons:turret_assembler",
+    "bsp_weapons:turret_assembler_part"
+  ]
+}

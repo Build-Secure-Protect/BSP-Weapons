@@ -332,12 +332,16 @@ public class TurretAiScreen extends AbstractContainerScreen<TurretAiMenu> {
         // on strokes of its own: one whose model fails half way leaves nothing of itself on the screen's
         GuiGraphics own = new GuiGraphics(minecraft, g.bufferSource());
         own.pose().last().pose().set(g.pose().last().pose());
+        g.flush();
+        g.enableScissor(x + 1, y + 1, x + CARD_W - 1, y + CARD_H - 1); // wings and long legs stay on their own card
         try {
             InventoryScreen.renderEntityInInventory(own, x + CARD_W / 2, y + 4 + Math.round((25 + high * size) / 2), Math.max(1, Math.round(size)), stand, null, who);
         } catch (RuntimeException | LinkageError e) {
             faces.remove(kind);
             faceless.add(kind);
             minecraft.getEntityRenderDispatcher().setRenderShadow(true);
+        } finally {
+            g.disableScissor();
         }
     }
 
@@ -353,7 +357,7 @@ public class TurretAiScreen extends AbstractContainerScreen<TurretAiMenu> {
         TurretBaseBlockEntity base = base();
         TurretSpec spec = base == null ? null : TurretItem.specOf(base.turret());
         if (spec == null) return;
-        boolean live = menu.doing() >= TurretAiBlockEntity.WATCHING;
+        boolean live = menu.doing() >= TurretAiBlockEntity.WATCHING && menu.doing() != TurretAiBlockEntity.WRECKED;
         var pointing = live ? base.gun().drawn(clock) : base.gun().shown();
         double kick = TurretBaseRenderer.kick(base.gun().sinceFired());
         g.flush();
@@ -385,6 +389,7 @@ public class TurretAiScreen extends AbstractContainerScreen<TurretAiMenu> {
         String text = switch (doing) {
             case TurretAiBlockEntity.UNLINKED -> words("state.unlinked").getString();
             case TurretAiBlockEntity.NO_TURRET -> words("state.no_turret").getString();
+            case TurretAiBlockEntity.WRECKED -> words("state.wrecked").getString();
             case TurretAiBlockEntity.STOPPED -> words("state.stopped").getString();
             case TurretAiBlockEntity.NO_POWER -> words("state.no_power").getString();
             case TurretAiBlockEntity.NO_ROUNDS -> words("state.no_rounds").getString();
@@ -450,8 +455,12 @@ public class TurretAiScreen extends AbstractContainerScreen<TurretAiMenu> {
     }
 
     private void send(int action, String what) {
+        send(action, what, false);
+    }
+
+    private void send(int action, String what, boolean shoot) {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
-        WeaponsNetwork.CHANNEL.sendToServer(new TurretAiActionPacket(menu.pos(), action, what));
+        WeaponsNetwork.CHANNEL.sendToServer(new TurretAiActionPacket(menu.pos(), action, what, shoot));
     }
 
     @Override
@@ -475,7 +484,7 @@ public class TurretAiScreen extends AbstractContainerScreen<TurretAiMenu> {
                 if (locked(c)) return true;
                 moved = c.key;
                 movedAt = clock;
-                send(c.kind != null ? TurretAiActionPacket.KIND : c.key.equals("team") ? TurretAiActionPacket.TEAM : c.key.equals("allies") ? TurretAiActionPacket.ALLIES : TurretAiActionPacket.OTHERS, c.kind != null ? c.key : "");
+                send(c.kind != null ? TurretAiActionPacket.KIND : c.key.equals("team") ? TurretAiActionPacket.TEAM : c.key.equals("allies") ? TurretAiActionPacket.ALLIES : TurretAiActionPacket.OTHERS, c.kind != null ? c.key : "", t == 1); // to the other tray
                 return true;
             }
             for (Tag tag : tags()) if (in(mouseX, mouseY, tag.x, NAMES_Y, tag.w, KEY_H)) {

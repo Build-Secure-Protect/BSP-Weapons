@@ -235,6 +235,8 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         if (BspCore.isKit(held)) return TurretBaseBlock.says("kit");
         TurretSpec spec = TurretItem.specOf(held);
         if (spec == null || !TurretValidation.isValid(spec)) return TurretBaseBlock.says("no_build");
+        // one shot down is not made good by a fresh one while the fight goes on; its wreck may stand here again
+        if (TurretItem.hurtOf(held) < 1 && !player.isCreative() && health.fight() > 0) return inFight();
         Direction facing = getBlockState().getValue(TurretBaseBlock.FACING);
         BlockPos before = worldPosition.relative(facing);
         BlockState body = ModBlocks.TURRET_BODY.get().defaultBlockState().setValue(TurretBodyBlock.FACING, facing);
@@ -257,7 +259,9 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     public Component run(int op, Player player) {
         if (level == null || level.isClientSide || !mayUse(player)) return TurretBaseBlock.says("not_yours", ownerName);
         if (op == OP_TURN) {
+            TurretMount was = mount();
             level.setBlock(worldPosition, getBlockState().cycle(TurretBaseBlock.TURN), 3);
+            gun.turned((ServerLevel) level, was);
             return null;
         }
         if (op != OP_LIFT || turret.isEmpty()) return TurretBaseBlock.says("no_turret");
@@ -402,6 +406,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     private ItemStack takeOff() {
         ItemStack off = turret;
         turret = ItemStack.EMPTY;
+        if (level instanceof ServerLevel server) TotemWatch.lost(server, worldPosition);
         gun.release(null);
         gun.rest();
         health.rest();
@@ -560,6 +565,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     /** Drops the turret and the rounds; the charge is lost, as with every machine. */
     void dropContents(Level level, BlockPos pos) {
         fall(level, pos, turret, health.wrecked());
+        if (level instanceof ServerLevel server) TotemWatch.lost(server, pos);
         turret = ItemStack.EMPTY;
         for (int i = 0; i < rounds.getSlots(); i++) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), rounds.getStackInSlot(i));
     }

@@ -123,13 +123,14 @@ public class TurretBaseScreen extends AbstractContainerScreen<TurretBaseMenu> {
         g.pose().scale(2, 2, 1);
         g.drawString(font, lasts / 60 + ":" + String.format(Locale.ROOT, "%02d", lasts % 60), 0, 0, TEXT, false);
         g.pose().popPose();
-        String say = s == null ? "no_turret" : menu.blockEntity().health().wrecked() ? "wrecked" : menu.stopped() ? "stopped" : charge < Math.max(1, s.energy()) ? "no_power" : s.rounds() > rounds ? "no_rounds"
+        boolean bare = base().turret().isEmpty();
+        String say = bare ? "no_turret" : s == null || menu.blockEntity().health().wrecked() ? "wrecked" : menu.stopped() ? "stopped" : charge < Math.max(1, s.energy()) ? "no_power" : s.rounds() > rounds ? "no_rounds"
                 : lasts >= SHORT ? "ready" : TurretBaseBlockEntity.lasts(s, charge, Integer.MAX_VALUE) <= lasts ? "low_power" : "low_rounds";
-        g.drawString(font, words(say), right, y + SAY_Y, s == null ? MUTED : say.equals("ready") ? GOOD : BAD, false);
+        g.drawString(font, words(say), right, y + SAY_Y, bare ? MUTED : say.equals("ready") ? GOOD : BAD, false);
 
         key(g, right, y + TURN_Y, TURN_W, words("turn").getString(), over(mouseX, mouseY, RIGHT, TURN_Y, TURN_W));
         small(g, words("faces." + mount().front().getName()).getString(), right + TURN_W + 7, y + TURN_Y + 7, MUTED);
-        if (s != null) {
+        if (!bare) {
             g.renderItem(base().turret(), right + LIFT_W + 6, y + LIFT_Y);
             key(g, right, y + LIFT_Y, LIFT_W, words("lift").getString(), over(mouseX, mouseY, RIGHT, LIFT_Y, LIFT_W));
         }
@@ -140,12 +141,14 @@ public class TurretBaseScreen extends AbstractContainerScreen<TurretBaseMenu> {
     private void map(GuiGraphics g, int x, int y) {
         g.fill(x, y, x + MAP_W, y + MAP_H, DEEP);
         int ox = x + (MAP_W - ACROSS * 2) / 2, oy = y + (MAP_H - ACROSS * 2) / 2;
-        for (int r = 0; r < ACROSS; r++) for (int from = 0; from < ACROSS; ) {
-            int colour = square(from, r), to = from + 1;
-            while (to < ACROSS && square(to, r) == colour) to++;
-            if (colour != 0) g.fill(ox + from * 2, oy + r * 2, ox + to * 2, oy + r * 2 + 2, colour);
-            from = to;
-        }
+        g.drawManaged(() -> { // its squares go in one draw, not in thousands
+            for (int r = 0; r < ACROSS; r++) for (int from = 0; from < ACROSS; ) {
+                int colour = square(from, r), to = from + 1;
+                while (to < ACROSS && square(to, r) == colour) to++;
+                if (colour != 0) g.fill(ox + from * 2, oy + r * 2, ox + to * 2, oy + r * 2 + 2, colour);
+                from = to;
+            }
+        });
         bevel(g, x, y, MAP_W, MAP_H, DEEP, EDGE);
         int cx = ox + REACH * 2 + 1, cy = oy + REACH * 2 + 1;
         g.fill(cx - 4, cy - 4, cx + 4, cy + 4, GOLD);

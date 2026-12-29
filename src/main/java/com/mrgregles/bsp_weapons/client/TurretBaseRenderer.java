@@ -2,6 +2,7 @@ package com.mrgregles.bsp_weapons.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mrgregles.bsp_weapons.data.WeaponData;
 import com.mrgregles.bsp_weapons.item.TurretItem;
 import com.mrgregles.bsp_weapons.WeaponsClientConfig;
 import com.mrgregles.bsp_weapons.compat.Shaders;
@@ -73,8 +74,13 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
     /** What a stack is drawn as: read once for as long as the stack is the same, not each frame. */
     record Shown(@Nullable TurretSpec spec, TurretMeshes.Build build, int glow, @Nullable TurretSheet sheet) {
         private static final Map<ItemStack, Shown> KEPT = new WeakHashMap<>();
+        private static int known;
 
         static Shown of(ItemStack turret) {
+            if (known != WeaponData.changes()) { // the server's parts and metals have changed under it
+                known = WeaponData.changes();
+                KEPT.clear();
+            }
             return KEPT.computeIfAbsent(turret, t -> {
                 TurretSpec spec = TurretItem.specOf(t);
                 if (spec != null && spec.part(PartKind.CHASSIS) == null) spec = null;
@@ -105,7 +111,7 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
             be.gun().drawnInFull = CROWD.full(TurretMeshes.frame(), away, WeaponsClientConfig.TURRETS_IN_FULL.get(), be.gun().drawnInFull);
             far = !be.gun().drawnInFull;
         }
-        boolean wreck = be.health().wrecked(), live = !wreck && !be.stopped() && be.energy().getEnergyStored() > 0;
+        boolean wreck = be.health().left() <= 0 || shown.sheet == null, live = !wreck && !be.stopped() && be.energy().getEnergyStored() > 0;
         float now = (be.getLevel().getGameTime() % 72000 + partial) / 20f;
         Matrix4f frame = be.mount().frame();
         // the base is a full block to light, so the turret is lit by the space it stands in

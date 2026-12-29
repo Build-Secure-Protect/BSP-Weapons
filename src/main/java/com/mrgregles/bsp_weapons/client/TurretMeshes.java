@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mrgregles.bsp_weapons.data.WeaponData;
 import com.mrgregles.bsp_weapons.compat.Shaders;
 import com.mrgregles.bsp_weapons.parts.PartKind;
 import com.mrgregles.bsp_weapons.parts.PartSpec;
@@ -76,7 +77,15 @@ public final class TurretMeshes {
     }
 
     /** A mesh, or none for a group with no such faces. */
-    private record Mesh(@javax.annotation.Nullable VertexBuffer buffer) {
+    private static final class Mesh {
+        @javax.annotation.Nullable
+        final VertexBuffer buffer;
+        /** The last frame it was asked for in. */
+        long used = frame;
+
+        Mesh(@javax.annotation.Nullable VertexBuffer buffer) {
+            this.buffer = buffer;
+        }
     }
 
     private record Placed(Matrix4f at, Matrix3f turn, float r, float g, float b, float a) {
@@ -89,6 +98,7 @@ public final class TurretMeshes {
     private static BufferBuilder builder;
     private static boolean inWorld;
     private static long frame;
+    private static int known;
     /** For a measurement: how many meshes have been made. */
     static int made;
 
@@ -219,8 +229,15 @@ public final class TurretMeshes {
 
     @javax.annotation.Nullable
     private static VertexBuffer mesh(Key key, boolean entity, Consumer<VertexConsumer> faces) {
+        if (known != WeaponData.changes()) { // a part may fire something else now, on this server or on another
+            known = WeaponData.changes();
+            clear();
+        }
         Mesh m = MESHES.get(key);
-        if (m != null) return m.buffer;
+        if (m != null) {
+            m.used = frame;
+            return m.buffer;
+        }
         if (builder == null) builder = new BufferBuilder(1 << 16); // one, kept: its native memory is never given back
         RenderType layer = entity ? Sheets.solidBlockSheet() : RenderType.solid();
         builder.begin(layer.mode(), layer.format());
@@ -236,9 +253,10 @@ public final class TurretMeshes {
             VertexBuffer.unbind();
         }
         MESHES.put(key, new Mesh(buffer));
-        if (MESHES.size() > KEPT) {
-            Iterator<Mesh> oldest = MESHES.values().iterator();
+        // the longest unused goes first, and none that this frame or the last one drew: a crowd that needs more than are kept has them all, not each made again every frame
+        for (Iterator<Mesh> oldest = MESHES.values().iterator(); MESHES.size() > KEPT && oldest.hasNext(); ) {
             Mesh gone = oldest.next();
+            if (gone.used >= frame - 1) break;
             if (gone.buffer != null) gone.buffer.close();
             oldest.remove();
         }

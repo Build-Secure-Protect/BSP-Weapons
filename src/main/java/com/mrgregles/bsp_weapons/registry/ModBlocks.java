@@ -68,8 +68,8 @@ public final class ModBlocks {
             () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.turret.TurretAssemblerMenu(windowId, inventory, data.readBlockPos())));
 
     /** The base a turret stands on, and the turret's upper half in the space before it (D700). */
-    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretBaseBlock> TURRET_BASE = BLOCKS.register("turret_base", () -> new com.mrgregles.bsp_weapons.turret.TurretBaseBlock(machine().dynamicShape()));
-    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretBodyBlock> TURRET_BODY = BLOCKS.register("turret_body", () -> new com.mrgregles.bsp_weapons.turret.TurretBodyBlock(machine().noLootTable().lightLevel(s -> 0)));
+    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretBaseBlock> TURRET_BASE = BLOCKS.register("turret_base", () -> new com.mrgregles.bsp_weapons.turret.TurretBaseBlock(machine().dynamicShape().forceSolidOn()));
+    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretBodyBlock> TURRET_BODY = BLOCKS.register("turret_body", () -> new com.mrgregles.bsp_weapons.turret.TurretBodyBlock(machine().noLootTable().forceSolidOn().lightLevel(s -> 0)));
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity>> TURRET_BASE_ENTITY = BLOCK_ENTITIES.register("turret_base",
             () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity::new, TURRET_BASE.get()).build(null));
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.TurretBodyBlock.Body>> TURRET_BODY_ENTITY = BLOCK_ENTITIES.register("turret_body",
@@ -79,7 +79,7 @@ public final class ModBlocks {
 
     /** What makes a turret work by itself, and the cable that joins it to a base further off (D768). */
     public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretAiBlock> TURRET_AI = BLOCKS.register("turret_ai", () -> new com.mrgregles.bsp_weapons.turret.TurretAiBlock(machine()));
-    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretCableBlock> TURRET_CABLE = BLOCKS.register("turret_cable", () -> new com.mrgregles.bsp_weapons.turret.TurretCableBlock(machine().strength(1.5f, 6).noOcclusion()));
+    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretCableBlock> TURRET_CABLE = BLOCKS.register("turret_cable", () -> new com.mrgregles.bsp_weapons.turret.TurretCableBlock(machine().strength(1.5f, 6).noOcclusion().forceSolidOn()));
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.TurretAiBlockEntity>> TURRET_AI_ENTITY = BLOCK_ENTITIES.register("turret_ai",
             () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.TurretAiBlockEntity::new, TURRET_AI.get()).build(null));
     public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.TurretAiMenu>> TURRET_AI_MENU = MENUS.register("turret_ai",

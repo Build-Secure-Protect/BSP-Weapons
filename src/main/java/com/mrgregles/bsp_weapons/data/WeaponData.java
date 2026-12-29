@@ -49,22 +49,24 @@ public final class WeaponData {
     private static volatile Map<ResourceLocation, Augment> augments = Map.of();
     private static volatile Map<ResourceLocation, Catalyst> catalysts = Map.of();
     private static volatile Map<ResourceLocation, TurretPattern> turrets = Map.of();
+    private static volatile int changes;
 
     private WeaponData() {
     }
 
     public static void register(AddReloadListenerEvent event) {
-        event.addListener(new Loader<>("weapons/patterns", WeaponData::readPattern, m -> patterns = m));
-        event.addListener(new Loader<>("weapons/materials", WeaponData::readMaterial, m -> materials = m));
+        event.addListener(new Loader<>("weapons/patterns", WeaponData::readPattern, m -> { patterns = m; changes++; }));
+        event.addListener(new Loader<>("weapons/materials", WeaponData::readMaterial, m -> { materials = m; changes++; }));
         event.addListener(new Loader<>("weapons/bands", WeaponData::readBand, m -> {
             Map<Integer, BandDefaults> byBand = new HashMap<>();
             m.values().forEach(b -> byBand.put(b.band(), b));
             bands = Collections.unmodifiableMap(byBand);
+            changes++;
         }));
-        event.addListener(new Loader<>("weapons/part_types", WeaponData::readPartType, m -> partTypes = m));
-        event.addListener(new Loader<>("weapons/augments", WeaponData::readAugment, m -> augments = m));
-        event.addListener(new Loader<>("weapons/catalysts", WeaponData::readCatalyst, m -> catalysts = m));
-        event.addListener(new Loader<>("weapons/turrets", WeaponData::readTurret, m -> turrets = m));
+        event.addListener(new Loader<>("weapons/part_types", WeaponData::readPartType, m -> { partTypes = m; changes++; }));
+        event.addListener(new Loader<>("weapons/augments", WeaponData::readAugment, m -> { augments = m; changes++; }));
+        event.addListener(new Loader<>("weapons/catalysts", WeaponData::readCatalyst, m -> { catalysts = m; changes++; }));
+        event.addListener(new Loader<>("weapons/turrets", WeaponData::readTurret, m -> { turrets = m; changes++; }));
     }
 
     public static Map<ResourceLocation, Pattern> patterns() { return patterns; }
@@ -74,6 +76,8 @@ public final class WeaponData {
     public static Map<ResourceLocation, Augment> augments() { return augments; }
     public static Map<ResourceLocation, Catalyst> catalysts() { return catalysts; }
     public static Map<ResourceLocation, TurretPattern> turrets() { return turrets; }
+    /** Goes up whenever any of this is read again or comes from another server: what was worked out from it before is out of date. */
+    public static int changes() { return changes; }
 
     /** The client's copy of the part data, from {@code WeaponDataPacket}; on a single-player client it matches what the server loaded. */
     public static void acceptSync(Map<ResourceLocation, WeaponMaterial> m, Map<Integer, BandDefaults> b, Map<ResourceLocation, PartType> t,
@@ -85,6 +89,7 @@ public final class WeaponData {
         patterns = Collections.unmodifiableMap(new HashMap<>(p));
         catalysts = Collections.unmodifiableMap(new HashMap<>(c));
         augments = Collections.unmodifiableMap(new HashMap<>(a));
+        changes++;
     }
 
     public static Pattern pattern(ResourceLocation id) { return patterns.get(id); }

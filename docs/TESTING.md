@@ -1931,3 +1931,15 @@ Headless: 598 required GameTests in all, three of them in the `turret_texts` bat
 In a client with JEI 15.74: the base, the finished turret, the AI block, the cable, the wrench and the Weapon Fabricator each have one information page, and the wrench's and the turret's were read on the screen.
 
 The figures on the pages are the ones the mod ships with: a server that changes its config does not change the words.
+
+## 2026-12-29: the turrets looked over once more (WP-18l, unreleased)
+
+Headless: 609 required GameTests in all, 11 more than before. Water and lava, from a bucket or flowing for four seconds, leave a base, a turret, an AI block and a cable standing. A machine that asks how hard a block is finds a standing turret, its base and its AI block as hard as bedrock, while their owner mines them as fast as any machine; under a wreck they are blocks like others. The turret's blocks and the Turret Assembler are in `forge:relocation_not_supported`. A gun's wait for its next shot runs out while it sees nobody, and is no shorter for a turret lifted off and set again; a tapped trigger heats a gun as much as a held one. A turret turned by its base keeps its barrels where they pointed. No working turret is set on a base within ten seconds of a hit there. Each steal has its own three turrets, picked as it begins, and one set in the place of another is none of them. TNT lit by redstone and an end crystal hurt a turret; a player's blows count at most twice a second. A gunner who changes dimension or leaves has their hands back at once. Rounds put in by a shift-click are saved. A card clicked twice in the AI block's screen stays where the first click put it, and the block says WRECKED over a wreck.
+
+With Create 0.5.1j in a scratch copy: a mechanical drill at full speed worked for fifty seconds on a standing turret and on its base and broke neither, while the drills beside it broke stone in under five seconds and an empty base in ten.
+
+Three older tests that failed at times do so no longer: one did not wait for its ground, one counted ten seconds while something else could hit its turret, and one looked for a dropped turret too close by.
+
+In a client, from pictures: the base screen draws its map in one go; the AI block's screen says WRECKED over a wreck and keeps each creature's picture on its own card; a scope that is open closes as a turret's controls are taken, and its key does nothing there; 64 turrets look the same before and after `/reload`, and with fewer shapes kept stored than are in view.
+
+- [ ] Turn a turret with the wrench while it aims: the base turns under it, and the barrels swing back at their own speed.

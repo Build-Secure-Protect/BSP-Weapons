@@ -574,6 +574,41 @@ public class TurretGunnerGameTests {
     }
 
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 500)
+    public void a_tapped_trigger_heats_it_as_much_as_a_held_one(GameTestHelper h) {
+        run(h, () -> {
+            ServerPlayer p = player(h);
+            TurretBaseBlockEntity be = manned(h, AT, turret("heavy_turret_chassis", "turret_autocannon_barrel", "turret_siege_bore"), p);
+            click(h, p, AT.above());
+            look(p, new Vec3(1, 0, 0));
+            int every = (int) Math.ceil(20 / (be.sheet().get(com.mrgregles.bsp_weapons.parts.Stat.FIRE_RATE) * WeaponsConfig.TURRET_HAND_RATE.get())) + 1, had = rounds(be), start = (int) h.getTick();
+            h.onEachTick(() -> Gunners.trigger(p, h.getTick() - start <= 100 && (h.getTick() - start) % every == 0)); // one tick for each shot
+            h.runAfterDelay(100, () -> {
+                double shots = (had - rounds(be)) / (double) be.sheet().rounds(), held = shots * (every - 1) / WeaponsConfig.TURRET_HEAT_TICKS.get();
+                h.assertTrue(shots >= 3 && be.gun().heat() > held * 0.7, "as hot as its shots make it: " + be.gun().heat() + " after " + shots);
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void whoever_leaves_the_world_or_the_server_has_their_hands_back(GameTestHelper h) {
+        run(h, () -> {
+            ServerPlayer p = player(h);
+            TurretBaseBlockEntity be = manned(h, AT, yoke(), p);
+            // asked straight: other mods that hear of a real change of world know nothing of a test's player
+            for (Runnable gone : new Runnable[]{
+                    () -> Gunners.onAway(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(p, net.minecraft.world.level.Level.OVERWORLD, net.minecraft.world.level.Level.NETHER)),
+                    () -> Gunners.onLeave(new net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p))}) {
+                click(h, p, AT.above());
+                h.assertTrue(holds(be, p), "at the controls");
+                gone.run();
+                h.assertTrue(Gunners.base(p) == null && be.gun().gunner() == null, "off them at once, whether or not the turret's own ground still runs");
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 500)
     public void it_cools_in_five_seconds_with_nobody_on_it(GameTestHelper h) {
         run(h, () -> {
             ServerPlayer p = player(h);
@@ -586,7 +621,10 @@ public class TurretGunnerGameTests {
                 hot[0] = be.gun().heat();
                 h.assertTrue(near(hot[0], 0.5, 0.03), "five seconds are half of it: " + hot[0]);
                 Gunners.letGo(p);
-            }).thenIdle(28).thenExecute(() -> h.assertTrue(near(be.gun().heat(), hot[0] - 0.2, 0.03), "a fifth is gone in a second: " + be.gun().heat()))
+            }).thenIdle(20).thenExecute(() -> { // the last shot's own time heats it still, and a breath follows
+                h.assertTrue(be.gun().heat() < hot[0] + 0.06, "it heats no further than its last shot: " + be.gun().heat());
+                hot[0] = be.gun().heat();
+            }).thenIdle(20).thenExecute(() -> h.assertTrue(near(be.gun().heat(), hot[0] - 0.2, 0.03), "a fifth is gone in a second: " + be.gun().heat()))
                     .thenIdle(40).thenExecute(() -> h.assertTrue(be.gun().heat() == 0, "and all of it soon")).thenSucceed();
         });
     }

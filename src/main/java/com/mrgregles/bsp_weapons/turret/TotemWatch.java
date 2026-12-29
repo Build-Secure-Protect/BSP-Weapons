@@ -87,13 +87,25 @@ public final class TotemWatch {
         if (w != null && now >= w.at) {
             if (steal && w.steal) return w.turrets;
             if (!w.steal && now - w.at < EVERY) {
-                if (steal) WATCHES.put(key, w = new Watch(w.turrets, now, true));
+                if (steal) WATCHES.put(key, w = new Watch(w.turrets, now, true)); // before the word of its start came
                 return w.turrets;
             }
         }
         if (WATCHES.size() > 1000) WATCHES.values().removeIf(old -> !old.steal);
-        WATCHES.put(key, w = new Watch(list(level, totem), now, steal));
+        WATCHES.put(key, w = new Watch(new ArrayList<>(list(level, totem)), now, steal));
         return w.turrets;
+    }
+
+    /** A steal has just begun: the three are picked now, whoever sees the thief and when, and those of an earlier steal are forgotten. */
+    public static void begun(ServerLevel level, BspCore.Totem totem) {
+        WATCHES.put(GlobalPos.of(level.dimension(), totem.at()), new Watch(new ArrayList<>(list(level, totem)), level.getGameTime(), true));
+    }
+
+    /** This base's turret is gone: another set on it is not the one that was picked. A wreck that is still there may be mended and go on. */
+    static void lost(ServerLevel level, BlockPos base) {
+        WATCHES.forEach((totem, w) -> {
+            if (totem.dimension() == level.dimension()) w.turrets.remove(base);
+        });
     }
 
     private static List<BlockPos> list(ServerLevel level, BspCore.Totem totem) {

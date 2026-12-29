@@ -379,19 +379,21 @@ public class DummyGameTests {
 
     @GameTest(template = EMPTY, batch = "dummy")
     public void a_sneaking_punch_picks_it_up_with_what_it_wears_and_any_other_punch_is_a_hit(GameTestHelper h) {
-        clear(h);
-        ServerLevel level = h.getLevel();
-        TestDummyEntity d = dummy(h, new BlockPos(8, 2, 4));
-        ServerPlayer p = player(h, new BlockPos(7, 2, 4));
-        d.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-        h.assertTrue(!d.skipAttackInteraction(p) && !d.isRemoved(), "a standing player's punch is left to be a hit");
-        p.setShiftKeyDown(true);
-        h.assertTrue(d.skipAttackInteraction(p) && d.isRemoved(), "a sneaking player's punch picks it up");
-        List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, box(h));
-        h.assertTrue(drops.stream().anyMatch(e -> e.getItem().is(ModItems.TEST_DUMMY.get())) && drops.stream().anyMatch(e -> e.getItem().is(Items.IRON_HELMET)) && drops.size() == 2,
-                "its item and its helmet lie there: " + drops.size());
-        clear(h);
-        h.succeed();
+        TestGround.whenRunning(h, () -> {
+            clear(h);
+            ServerLevel level = h.getLevel();
+            TestDummyEntity d = dummy(h, new BlockPos(8, 2, 4));
+            ServerPlayer p = player(h, new BlockPos(7, 2, 4));
+            d.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+            h.assertTrue(!d.skipAttackInteraction(p) && !d.isRemoved(), "a standing player's punch is left to be a hit");
+            p.setShiftKeyDown(true);
+            h.assertTrue(d.skipAttackInteraction(p) && d.isRemoved(), "a sneaking player's punch picks it up");
+            List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, box(h));
+            h.assertTrue(drops.stream().anyMatch(e -> e.getItem().is(ModItems.TEST_DUMMY.get())) && drops.stream().anyMatch(e -> e.getItem().is(Items.IRON_HELMET)) && drops.size() == 2,
+                    "its item and its helmet lie there: " + drops.size());
+            clear(h);
+            h.succeed();
+        });
     }
 
     @GameTest(template = EMPTY, batch = "dummy_blast", timeoutTicks = 200)

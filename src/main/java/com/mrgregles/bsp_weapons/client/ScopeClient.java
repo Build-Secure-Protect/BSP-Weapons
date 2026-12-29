@@ -116,7 +116,7 @@ public final class ScopeClient {
     /** The key was pressed in the world: with a weapon that has a scope in hand it switches the scope and the press goes no further. */
     private static boolean pressed() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen != null || mc.player == null || !mc.player.isAlive() || mc.player.isSpectator()) return false;
+        if (mc.screen != null || mc.player == null || !mc.player.isAlive() || mc.player.isSpectator() || GunnerClient.manning()) return false;
         if (Scoping.scopeWeapon(mc.player).isEmpty()) return false;
         set(!scoped);
         return true;
@@ -154,7 +154,7 @@ public final class ScopeClient {
             return;
         }
         ItemStack weapon = scoped ? Scoping.scopeWeapon(player) : ItemStack.EMPTY;
-        if (scoped && (weapon.isEmpty() || !player.isAlive() || player.isSpectator())) set(false);
+        if (scoped && (weapon.isEmpty() || !player.isAlive() || player.isSpectator() || GunnerClient.manning())) set(false); // a gunner's hands are on the turret
         double target = 1;
         if (scoped) {
             sheetZoom = Scoping.zoomOf(weapon);

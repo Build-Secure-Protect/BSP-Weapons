@@ -16,19 +16,25 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-/** A click in the AI block's screen; the server checks the player has that block's screen open and may use it, and changes its own orders. What the player says is only which card, name or key it was. */
-public record TurretAiActionPacket(BlockPos pos, int action, String what) {
+/** A click in the AI block's screen; the server checks the player has that block's screen open and may use it, and changes its own orders. What the player says is only which card, name or key it was, and for a card which tray it goes to. */
+public record TurretAiActionPacket(BlockPos pos, int action, String what, boolean shoot) {
     public static final int MODE = 0, TEAM = 1, ALLIES = 2, OTHERS = 3, KIND = 4, SPARE_MOBS = 5, SHOOT_HOSTILE = 6, NAME = 7, UNNAME = 8;
     private static final int LONGEST = 256;
+
+    /** Any click but one on a card. */
+    public TurretAiActionPacket(BlockPos pos, int action, String what) {
+        this(pos, action, what, false);
+    }
 
     public void encode(FriendlyByteBuf buf) {
         buf.writeBlockPos(pos);
         buf.writeByte(action);
         buf.writeUtf(what, LONGEST);
+        buf.writeBoolean(shoot);
     }
 
     public static TurretAiActionPacket decode(FriendlyByteBuf buf) {
-        return new TurretAiActionPacket(buf.readBlockPos(), buf.readByte(), buf.readUtf(LONGEST));
+        return new TurretAiActionPacket(buf.readBlockPos(), buf.readByte(), buf.readUtf(LONGEST), buf.readBoolean());
     }
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {
@@ -47,12 +53,12 @@ public record TurretAiActionPacket(BlockPos pos, int action, String what) {
         TurretOrders orders = ai.orders();
         switch (action) {
             case MODE -> orders.mode("0".equals(what) ? TurretOrders.PLAYERS : "1".equals(what) ? TurretOrders.MOBS : "2".equals(what) ? TurretOrders.BOTH : orders.mode());
-            case TEAM -> orders.flipTeam();
-            case ALLIES -> orders.flipAllies();
-            case OTHERS -> orders.flipOthers();
+            case TEAM -> orders.team(shoot);
+            case ALLIES -> orders.allies(shoot);
+            case OTHERS -> orders.others(shoot);
             case KIND -> {
                 ResourceLocation id = ResourceLocation.tryParse(what);
-                if (id != null) orders.flipKind(id);
+                if (id != null) orders.kind(id, shoot);
             }
             case SPARE_MOBS -> orders.spareAllMobs();
             case SHOOT_HOSTILE -> orders.shootAllHostile();

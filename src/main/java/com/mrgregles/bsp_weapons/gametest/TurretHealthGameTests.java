@@ -469,7 +469,8 @@ public class TurretHealthGameTests {
             double first = lost(be);
             h.assertTrue(near(first, 9), "a rested blow of nine: " + first);
             ForgeHooks.onLeftClickBlock(raider, body, Direction.EAST, net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK);
-            h.assertTrue(lost(be) - first < 3, "one straight after is weak: " + (lost(be) - first));
+            for (int i = 0; i < 50; i++) ForgeHooks.onLeftClickBlock(raider, body, Direction.EAST, net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK);
+            h.assertTrue(lost(be) == first, "no other counts straight after, however many come: " + (lost(be) - first));
             double was = lost(be);
             rested(raider);
             ForgeHooks.onLeftClickBlock(raider, body, Direction.EAST, net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK);
@@ -477,7 +478,50 @@ public class TurretHealthGameTests {
             raider.setPos(h.absoluteVec(new Vec3(17, 2, 5.5)));
             ForgeHooks.onLeftClickBlock(raider, body, Direction.EAST, net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK);
             h.assertTrue(lost(be) == was, "nor one from out of reach");
-            h.succeed();
+            raider.setPos(h.absoluteVec(new Vec3(6, 2, 5.5)));
+            h.runAfterDelay(11, () -> {
+                rested(raider);
+                ForgeHooks.onLeftClickBlock(raider, body, Direction.EAST, net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK);
+                h.assertTrue(near(lost(be) - was, 9), "half a second later the next does: " + (lost(be) - was));
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public void tnt_nobody_lit_by_hand_and_an_end_crystal_hurt_it(GameTestHelper h) {
+        run(h, () -> {
+            ServerPlayer p = owner(h), raider = raider(h);
+            TurretBaseBlockEntity be = base(h, TurretAiGameTests.yoke(), p);
+            Vec3 at = h.absoluteVec(new Vec3(8.5, 2, 5.5));
+            var tnt = new net.minecraft.world.entity.item.PrimedTnt(h.getLevel(), at.x, at.y, at.z, null);
+            tnt.setFuse(2);
+            h.getLevel().addFreshEntity(tnt);
+            h.runAfterDelay(10, () -> {
+                double by = lost(be);
+                h.assertTrue(by > 0, "TNT lit by a dispenser or redstone");
+                var crystal = new net.minecraft.world.entity.boss.enderdragon.EndCrystal(h.getLevel(), at.x, at.y, at.z);
+                h.getLevel().addFreshEntity(crystal);
+                crystal.hurt(h.getLevel().damageSources().playerAttack(raider), 1);
+                h.assertTrue(lost(be) > by || be.health().wrecked(), "an end crystal: " + (lost(be) - by));
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 500)
+    public void no_fresh_turret_takes_the_place_of_one_shot_down_while_the_fight_goes_on(GameTestHelper h) {
+        run(h, () -> {
+            ServerPlayer p = owner(h), raider = raider(h);
+            TurretBaseBlockEntity be = base(h, mantis(), p);
+            wreck(h, be, raider);
+            h.assertTrue(be.run(TurretBaseBlockEntity.OP_LIFT, p) == null, "the wreck comes off");
+            ItemStack fresh = mantis();
+            h.assertTrue(why(be.set(fresh, p)).equals("in_fight") && be.turret().isEmpty() && fresh.getCount() == 1, "a spare waits, and stays in the hand");
+            h.runAfterDelay(203, () -> {
+                h.assertTrue(be.set(fresh, p) == null && be.standing(), "ten seconds without a hit, and it goes on");
+                h.succeed();
+            });
         });
     }
 

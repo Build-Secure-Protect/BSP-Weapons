@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mrgregles.bsp_weapons.data.WeaponData;
 import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.item.TurretItem;
 import com.mrgregles.bsp_weapons.network.GunnerPacket;
@@ -69,6 +70,7 @@ public final class GunnerClient {
     @Nullable
     private static TurretSheet sheet;
     private static ItemStack sheetOf = ItemStack.EMPTY;
+    private static int sheetKnown;
     private static ItemStack round = ItemStack.EMPTY;
 
     private GunnerClient() {
@@ -163,8 +165,9 @@ public final class GunnerClient {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (base == null || player == null || mc.options.hideGui) return;
-        if (base.turret() != sheetOf) {
+        if (base.turret() != sheetOf || sheetKnown != WeaponData.changes()) {
             sheetOf = base.turret();
+            sheetKnown = WeaponData.changes();
             sheet = base.sheet();
         }
         if (sheet == null) return;

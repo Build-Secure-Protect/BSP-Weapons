@@ -41,7 +41,7 @@ import org.jetbrains.annotations.Nullable;
  * turret is then set on it. An ordinary block model, like stone; {@code LIGHT} gives it the Mantis's legs under a turret on a Light
  * Chassis (D720). Only its owner and their team may use it (D751), and while a turret stands nobody else can mine it (D752).
  */
-public class TurretBaseBlock extends DirectionalBlock implements EntityBlock {
+public class TurretBaseBlock extends DirectionalBlock implements EntityBlock, Guarded {
     public static final IntegerProperty TURN = IntegerProperty.create("turn", 0, 3);
     public static final BooleanProperty LIGHT = BooleanProperty.create("light");
     /** What a base under a turret, and the turret itself, stand up to: any blast, for a turret is brought down by being shot. */
@@ -168,10 +168,15 @@ public class TurretBaseBlock extends DirectionalBlock implements EntityBlock {
         super.onRemove(state, level, pos, newState, moving);
     }
 
+    @Override
+    public boolean guarded(BlockGetter level, BlockPos pos, BlockState state) {
+        return defended(level, pos);
+    }
+
     /** Nobody but the owner's side makes any headway on a base under a turret. */
     @Override
     public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof TurretBaseBlockEntity be && be.holds(player) ? 0 : super.getDestroyProgress(state, player, level, pos);
+        return level.getBlockEntity(pos) instanceof TurretBaseBlockEntity be && be.holds(player) ? 0 : Guarded.progress(state, player, pos);
     }
 
     @Override

@@ -4,6 +4,7 @@ import com.mrgregles.bsp_weapons.BspWeapons;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
@@ -37,7 +38,7 @@ public final class Gunners {
     public static TurretBaseBlockEntity base(Player player) {
         if (AT.isEmpty() || player.level().isClientSide) return null;
         TurretBaseBlockEntity base = AT.get(player.getUUID());
-        return base != null && !base.isRemoved() && player.getUUID().equals(base.gun().gunner()) ? base : null;
+        return base != null && !base.isRemoved() && player.level() == base.getLevel() && player.getUUID().equals(base.gun().gunner()) ? base : null;
     }
 
     /** Takes this player off whatever turret they hold. */
@@ -66,6 +67,17 @@ public final class Gunners {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (event.getPlayer() != null && base(event.getPlayer()) != null) event.setCanceled(true);
+    }
+
+    /** The base may have no ticks of its own to find out in. */
+    @SubscribeEvent
+    public static void onAway(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) letGo(player);
+    }
+
+    @SubscribeEvent
+    public static void onLeave(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) letGo(player);
     }
 
     @SubscribeEvent

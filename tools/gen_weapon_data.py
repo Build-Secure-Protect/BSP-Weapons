@@ -576,6 +576,13 @@ LOOT_WEIGHT["plasma_grenade"] = 1  # D671: at the Arc Grenade's chance
 LOOT_WEIGHT["anti_personnel_turret"] = 1  # D795: at the Lance's chance
 
 
+def fixed_blocks():
+    # nothing that moves blocks takes half a turret or half a machine along (Create, spatial storage and others ask this tag)
+    tag = Path(__file__).resolve().parent.parent / "src/main/resources/data/forge/tags/blocks/relocation_not_supported.json"
+    tag.parent.mkdir(parents=True, exist_ok=True)
+    tag.write_text(json.dumps({"replace": False, "values": [f"bsp_weapons:{b}" for b in ("turret_base", "turret_body", "turret_ai", "turret_assembler", "turret_assembler_part")]}, indent=2) + "\n")
+
+
 def loot_modifiers():
     data = Path(__file__).resolve().parent.parent / "src/main/resources/data"
     names = list(PATTERNS) + JOB_ENGRAMS + TURRET_ENGRAMS
@@ -722,6 +729,7 @@ def main():
         "snowball", "egg", "ender_pearl", "eye_of_ender", "experience_bottle", "potion", "fishing_bobber", "llama_spit")]}, indent=2) + "\n")
     print("block tags: 4, entity tags: 1")
     loot_modifiers()
+    fixed_blocks()
     write("bands", [(f"band_{n}", band(n)) for n in range(1, 6)])
     write("materials", MATERIALS)
     write("part_types", list(PART_TYPES.items()))

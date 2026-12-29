@@ -53,6 +53,8 @@ public final class TurretGun {
     private double heat, wait, toldHeat;
     private int locked, rest;
     private boolean toldLocked, trigger;
+    /** Whether the shot whose wait still runs was fired by hand: it heats the gun for as long as it takes, however short the pull was. */
+    private boolean byHand;
     @Nullable
     private ServerPlayer gunner;
     // what a client was last told, and when
@@ -139,7 +141,7 @@ public final class TurretGun {
     // ---- a tick on the server
 
     boolean idle() {
-        return gunner == null && heat <= 0 && locked <= 0 && base.mind().target() == null;
+        return gunner == null && heat <= 0 && locked <= 0 && wait <= 0 && base.mind().target() == null;
     }
 
     void tick(ServerLevel level) {
@@ -165,15 +167,8 @@ public final class TurretGun {
                 firing = true;
                 if (wait <= 0) {
                     fire(level, player, spec, sheet);
-                    fired = true;
+                    fired = byHand = true;
                     wait += 20 / Math.max(0.05, sheet.get(Stat.FIRE_RATE) * WeaponsConfig.TURRET_HAND_RATE.get());
-                }
-                heat += 1.0 / WeaponsConfig.TURRET_HEAT_TICKS.get();
-                if (heat >= 1 - 1e-9) {
-                    heat = 1;
-                    locked = WeaponsConfig.TURRET_LOCK_TICKS.get();
-                    level.playSound(null, base.getBlockPos(), ModSounds.TURRET_OVERHEAT.get(), SoundSource.BLOCKS, 1, 1);
-                    base.health().overheat(level);
                 }
             } else wait = Math.max(0, wait); // what a wait was rounded up by counts only from one shot of a burst to the next
         } else if (base.mind().target() != null && (sheet = base.mind().sheet()) != null) {
@@ -183,9 +178,21 @@ public final class TurretGun {
                 if (wait <= 0) {
                     fire(level, null, spec, sheet);
                     fired = true;
+                    byHand = false;
                     wait += 20 / Math.max(0.05, sheet.get(Stat.FIRE_RATE));
                 }
             } else wait = Math.max(0, wait);
+        }
+        if (locked > 0 || !firing && wait <= 0) byHand = false;
+        else if (firing || byHand) {
+            firing = true;
+            heat += 1.0 / WeaponsConfig.TURRET_HEAT_TICKS.get();
+            if (heat >= 1 - 1e-9) {
+                heat = 1;
+                locked = WeaponsConfig.TURRET_LOCK_TICKS.get();
+                level.playSound(null, base.getBlockPos(), ModSounds.TURRET_OVERHEAT.get(), SoundSource.BLOCKS, 1, 1);
+                base.health().overheat(level);
+            }
         }
         rest = firing ? 0 : rest + 1;
         if (!firing && locked <= 0 && rest > BREATH) heat = Math.max(0, heat - 1.0 / WeaponsConfig.TURRET_COOL_TICKS.get());
@@ -351,9 +358,16 @@ public final class TurretGun {
         locked = Mth.clamp(t.getInt("Locked"), 0, 20 * 600);
     }
 
-    /** Another turret stands here: it points ahead. What heat the base holds it keeps, so that a turret is not cooled by lifting it off. */
+    /** Its base was turned under it: the barrels point where they did, as nearly as they can, and swing from there at their own speed. */
+    void turned(ServerLevel level, TurretMount was) {
+        TurretSheet sheet = base.mind().sheet();
+        if (sheet == null) return;
+        pose = toldPose = TurretAim.towards(base.mount(), TurretAim.way(was, pose), sheet.fullCircle(), pose);
+        TurretPosePacket.send(level, base, false);
+    }
+
+    /** Another turret stands here: it points ahead. What heat the base holds it keeps, and the wait for its next shot, so that neither is cut short by lifting a turret off. */
     void rest() {
         pose = toldPose = TurretAim.Pose.REST;
-        wait = 0;
     }
 }

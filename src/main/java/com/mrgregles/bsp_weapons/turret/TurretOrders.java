@@ -58,16 +58,17 @@ public final class TurretOrders {
         return others;
     }
 
-    public void flipTeam() {
-        team = !team;
+    // each is told where to stand, never to change over: a second click before the first is answered, or a mate's, undoes nothing
+    public void team(boolean shot) {
+        team = !shot;
     }
 
-    public void flipAllies() {
-        allies = !allies;
+    public void allies(boolean shot) {
+        allies = !shot;
     }
 
-    public void flipOthers() {
-        others = !others;
+    public void others(boolean shot) {
+        others = shot;
     }
 
     public Map<UUID, String> names() {
@@ -100,9 +101,9 @@ public final class TurretOrders {
         return (isHostile(type) ? hostile : peaceful) != turned.contains(ForgeRegistries.ENTITY_TYPES.getKey(type));
     }
 
-    public void flipKind(ResourceLocation id) {
+    public void kind(ResourceLocation id, boolean shot) {
         EntityType<?> type = ForgeRegistries.ENTITY_TYPES.containsKey(id) ? ForgeRegistries.ENTITY_TYPES.getValue(id) : null;
-        if (type == null || !isKind(type)) return;
+        if (type == null || !isKind(type) || shootsKind(type) == shot) return;
         if (!turned.remove(id) && turned.size() < MOST_KINDS) turned.add(id);
     }
 

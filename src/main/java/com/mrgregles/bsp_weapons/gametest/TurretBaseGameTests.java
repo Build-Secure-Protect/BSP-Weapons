@@ -119,14 +119,15 @@ public class TurretBaseGameTests {
         return ((BlockItem) stack.getItem()).place(new BlockPlaceContext(p, InteractionHand.MAIN_HAND, stack, hit)).consumesAction() && stack.isEmpty();
     }
 
+    /** How many of an item lie about: one that drops onto the base slides off it, and is four blocks away within a second. */
     private static int lying(GameTestHelper h, Item item) {
         int n = 0;
-        for (ItemEntity e : h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(AT)).inflate(4))) if (e.getItem().is(item)) n += e.getItem().getCount();
+        for (ItemEntity e : h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(AT)).inflate(8))) if (e.getItem().is(item)) n += e.getItem().getCount();
         return n;
     }
 
     private static void sweep(GameTestHelper h) {
-        h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(AT)).inflate(6)).forEach(ItemEntity::discard);
+        h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(AT)).inflate(8)).forEach(ItemEntity::discard);
     }
 
     /** Puts two players in one team of BSP-Core's, by its own ledger: its api only reads. */
@@ -336,6 +337,34 @@ public class TurretBaseGameTests {
         h.succeed();
     }
 
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void turned_its_barrels_point_where_they_did(GameTestHelper h) {
+        TurretBaseBlockEntity be = base(h);
+        ServerPlayer p = player(h);
+        be.own(p);
+        be.set(yoke(), p);
+        Vec3 was = com.mrgregles.bsp_weapons.turret.TurretAim.way(be.mount(), be.gun().pose());
+        h.assertTrue(be.run(TurretBaseBlockEntity.OP_TURN, p) == null, "turned");
+        Vec3 now = com.mrgregles.bsp_weapons.turret.TurretAim.way(be.mount(), be.gun().pose());
+        h.assertTrue(be.mount().front() == Direction.WEST && was.dot(now) > 0.999, "its front has turned, its barrels swing at their own speed: " + was + ", " + now);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void rounds_put_in_by_a_shift_click_are_saved(GameTestHelper h) {
+        TurretBaseBlockEntity be = base(h);
+        ServerPlayer p = player(h);
+        be.own(p);
+        be.rounds().setStackInSlot(0, new ItemStack(ModItems.TURRET_ROUND.get(), 10));
+        p.getInventory().setItem(9, new ItemStack(ModItems.TURRET_ROUND.get(), 5));
+        TurretBaseMenu menu = new TurretBaseMenu(1, p.getInventory(), be);
+        var chunk = h.getLevel().getChunkAt(be.getBlockPos());
+        chunk.setUnsaved(false);
+        menu.quickMoveStack(p, TurretBaseBlockEntity.RACK);
+        h.assertTrue(be.rounds().getStackInSlot(0).getCount() == 15 && chunk.isUnsaved(), "onto a stack that was there, and the world knows it has changed");
+        h.succeed();
+    }
+
     // ---- whose it is
 
     @GameTest(template = EMPTY, batch = BATCH)
@@ -382,7 +411,9 @@ public class TurretBaseGameTests {
         level.explode(null, abs.getX() + 0.5, abs.getY() + 2.5, abs.getZ() + 0.5, 6, Level.ExplosionInteraction.TNT);
         level.explode(null, abs.getX() + 2, abs.getY() + 0.3, abs.getZ() + 0.5, 6, Level.ExplosionInteraction.TNT);
         h.assertTrue(level.getBlockState(abs).is(ModBlocks.TURRET_BASE.get()) && level.getBlockState(abs.above()).is(ModBlocks.TURRET_BODY.get()), "nor by any blast");
-        h.runAfterDelay(210, () -> { // no turret is lifted off within ten seconds of a blast
+        long blast = level.getGameTime();
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(be.health().fight() == 0, "ten seconds without a hit, " + be.health().fight() + " ticks to go")).thenExecute(() -> { // something wild may have shot it since
+            h.assertTrue(level.getGameTime() - blast >= 200, "no turret is lifted off within ten seconds of a blast");
             Component no = be.run(TurretBaseBlockEntity.OP_LIFT, owner);
             h.assertTrue(no == null, "the owner lifts it: " + no + ", " + be.health().calm() + " ticks after the last hit");
             h.assertTrue(level.getBlockState(abs).getDestroyProgress(other, level, abs) > 0 && other.gameMode.destroyBlock(abs), "an empty base is mined like any machine");

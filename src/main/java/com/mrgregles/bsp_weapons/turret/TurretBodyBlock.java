@@ -29,7 +29,7 @@ import net.minecraftforge.common.util.LazyOptional;
 import org.jetbrains.annotations.Nullable;
 
 /** The upper half of a turret, in the space before its base: it is there only while a turret stands, draws nothing itself, gives whoever clicks it the turret's controls (D758), or the base's screen if they sneak, and passes pipes and cables on to it. Mined, it lifts the turret off; the base stays. */
-public class TurretBodyBlock extends DirectionalBlock implements EntityBlock {
+public class TurretBodyBlock extends DirectionalBlock implements EntityBlock, Guarded {
     private static final VoxelShape[] SHAPES = new VoxelShape[6];
 
     static {
@@ -92,9 +92,15 @@ public class TurretBodyBlock extends DirectionalBlock implements EntityBlock {
     }
 
     @Override
+    public boolean guarded(BlockGetter level, BlockPos pos, BlockState state) {
+        TurretBaseBlockEntity base = base(level, pos, state);
+        return base != null && base.standing();
+    }
+
+    @Override
     public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         TurretBaseBlockEntity base = base(level, pos, state);
-        return base != null && base.holds(player) ? 0 : super.getDestroyProgress(state, player, level, pos);
+        return base != null && base.holds(player) ? 0 : Guarded.progress(state, player, pos);
     }
 
     @Override

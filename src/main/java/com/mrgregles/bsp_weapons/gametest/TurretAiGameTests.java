@@ -384,8 +384,8 @@ public class TurretAiGameTests {
         var server = h.getLevel().getServer();
         h.assertTrue(o.shoots(server, other, a, b), "a stranger");
         h.assertTrue(!o.shoots(server, mate, a, b) && !o.shoots(server, ally, a, b), "not the team, nor allies");
-        o.flipTeam();
-        o.flipAllies();
+        o.team(true);
+        o.allies(true);
         h.assertTrue(o.shoots(server, mate, a, b) && o.shoots(server, ally, a, b), "either can be shot when told so");
         h.assertTrue(!o.shoots(server, owner, a, b) && !o.shoots(server, placer, a, b), "but never whoever owns the base or the AI block");
         h.assertTrue(!o.shoots(server, admin, a, b) && !o.shoots(server, ghost, a, b), "nor an admin in creative or a spectator");
@@ -394,17 +394,17 @@ public class TurretAiGameTests {
         h.assertTrue(!o.shoots(server, other, a, b) && !o.shoots(server, mate, a, b), "nor anyone named");
         o.drop(other.getUUID());
         h.assertTrue(o.shoots(server, other, a, b), "until the name is taken off");
-        o.flipOthers();
+        o.others(false);
         h.assertTrue(!o.shoots(server, other, a, b), "strangers can be spared too");
-        o.flipOthers();
+        o.others(true);
 
         LivingEntity zombie = EntityType.ZOMBIE.create(h.getLevel()), cow = EntityType.COW.create(h.getLevel()), villager = EntityType.VILLAGER.create(h.getLevel()), stand = EntityType.ARMOR_STAND.create(h.getLevel());
         Wolf wolf = EntityType.WOLF.create(h.getLevel());
         h.assertTrue(o.shoots(server, zombie, a, b) && !o.shoots(server, cow, a, b) && !o.shoots(server, villager, a, b) && !o.shoots(server, wolf, a, b), "hostile mobs, and no others");
         ResourceLocation stands = new ResourceLocation("armor_stand"), wolves = new ResourceLocation("wolf");
-        o.flipKind(stands);
+        o.kind(stands, true);
         h.assertTrue(!o.shoots(server, stand, a, b), "an armour stand is no creature");
-        o.flipKind(wolves);
+        o.kind(wolves, true);
         h.assertTrue(o.shoots(server, wolf, a, b), "a peaceful kind that was picked is");
         wolf.setOwnerUUID(a);
         h.assertTrue(!o.shoots(server, wolf, a, b), "but not the owner's own");
@@ -424,9 +424,9 @@ public class TurretAiGameTests {
         TurretOrders o = new TurretOrders();
         o.mode(TurretOrders.MOBS);
         o.spareAllMobs();
-        o.flipKind(new ResourceLocation("creeper"));
-        o.flipKind(new ResourceLocation("nobody", "knows"));
-        o.flipAllies();
+        o.kind(new ResourceLocation("creeper"), true);
+        o.kind(new ResourceLocation("nobody", "knows"), true);
+        o.allies(true);
         UUID friend = UUID.randomUUID();
         o.name(friend, "Robin");
         TurretOrders again = TurretOrders.load(o.save());
@@ -434,7 +434,7 @@ public class TurretAiGameTests {
             h.assertTrue(t.shootsKind(EntityType.CREEPER) && !t.shootsKind(EntityType.ZOMBIE) && !t.shootsKind(EntityType.COW), "creepers alone");
             h.assertTrue(t.mode() == TurretOrders.MOBS && t.sparesTeam() && !t.sparesAllies() && "Robin".equals(t.names().get(friend)), "the mode, the groups and the names");
         }
-        again.flipKind(new ResourceLocation("cow"));
+        again.kind(new ResourceLocation("cow"), true);
         again.shootAllHostile();
         h.assertTrue(again.shootsKind(EntityType.ZOMBIE) && again.shootsKind(EntityType.CREEPER) && again.shootsKind(EntityType.COW), "every hostile kind, and the peaceful ones as they were");
         TurretOrders many = new TurretOrders();
@@ -797,18 +797,25 @@ public class TurretAiGameTests {
         try {
             h.getLevel().addNewPlayer(p);
             stranger.containerMenu = new TurretAiMenu(9, stranger.getInventory(), ai);
-            new TurretAiActionPacket(at, TurretAiActionPacket.TEAM, "").apply(stranger);
+            new TurretAiActionPacket(at, TurretAiActionPacket.TEAM, "", true).apply(stranger);
             h.assertTrue(ai.orders().sparesTeam() && told.isEmpty(), "a stranger with its screen open somehow changes nothing");
             stranger.containerMenu = stranger.inventoryMenu;
-            new TurretAiActionPacket(at.above(), TurretAiActionPacket.TEAM, "").apply(p);
+            new TurretAiActionPacket(at.above(), TurretAiActionPacket.TEAM, "", true).apply(p);
             h.assertTrue(ai.orders().sparesTeam(), "nor does a click for another block");
-            new TurretAiActionPacket(at, TurretAiActionPacket.TEAM, "").apply(p);
-            new TurretAiActionPacket(at, TurretAiActionPacket.ALLIES, "").apply(p);
+            new TurretAiActionPacket(at, TurretAiActionPacket.TEAM, "", true).apply(p);
+            new TurretAiActionPacket(at, TurretAiActionPacket.ALLIES, "", true).apply(p);
             new TurretAiActionPacket(at, TurretAiActionPacket.OTHERS, "").apply(p);
             new TurretAiActionPacket(at, TurretAiActionPacket.MODE, "1").apply(p);
-            new TurretAiActionPacket(at, TurretAiActionPacket.KIND, "minecraft:cow").apply(p);
+            new TurretAiActionPacket(at, TurretAiActionPacket.KIND, "minecraft:cow", true).apply(p);
             h.assertTrue(!ai.orders().sparesTeam() && !ai.orders().sparesAllies() && !ai.orders().shootsOthers() && ai.orders().mode() == TurretOrders.MOBS && ai.orders().shootsKind(EntityType.COW), "its owner's clicks do");
             h.assertTrue(told.size() == 5 && told.stream().allMatch(t -> t == p), "and those in the world who look at it are told each time: " + told.size());
+            for (int i = 0; i < 2; i++) { // a mate, or an impatient finger, clicks the same cards again
+                new TurretAiActionPacket(at, TurretAiActionPacket.TEAM, "", true).apply(p);
+                new TurretAiActionPacket(at, TurretAiActionPacket.ALLIES, "", true).apply(p);
+                new TurretAiActionPacket(at, TurretAiActionPacket.OTHERS, "").apply(p);
+                new TurretAiActionPacket(at, TurretAiActionPacket.KIND, "minecraft:cow", true).apply(p);
+                h.assertTrue(!ai.orders().sparesTeam() && !ai.orders().sparesAllies() && !ai.orders().shootsOthers() && ai.orders().shootsKind(EntityType.COW), "a click made twice leaves each card where the first put it");
+            }
             new TurretAiActionPacket(at, TurretAiActionPacket.MODE, "9").apply(p);
             new TurretAiActionPacket(at, TurretAiActionPacket.KIND, "not a kind!").apply(p);
             new TurretAiActionPacket(at, TurretAiActionPacket.UNNAME, "nonsense").apply(p);
@@ -841,8 +848,8 @@ public class TurretAiGameTests {
         TurretAiMenu client = new TurretAiMenu(3, mate.getInventory(), buf);
         h.assertTrue(client.pos().equals(at) && client.orders().mode() == TurretOrders.MOBS && client.owner().equals(p.getGameProfile().getName()), "a client's screen opens with the orders as they are");
         FriendlyByteBuf two = new FriendlyByteBuf(Unpooled.buffer());
-        new TurretAiActionPacket(at, TurretAiActionPacket.KIND, "minecraft:cow").encode(two);
-        h.assertTrue(TurretAiActionPacket.decode(two).equals(new TurretAiActionPacket(at, TurretAiActionPacket.KIND, "minecraft:cow")), "a click travels whole");
+        new TurretAiActionPacket(at, TurretAiActionPacket.KIND, "minecraft:cow", true).encode(two);
+        h.assertTrue(TurretAiActionPacket.decode(two).equals(new TurretAiActionPacket(at, TurretAiActionPacket.KIND, "minecraft:cow", true)), "a click travels whole");
         h.succeed();
     }
 
@@ -994,6 +1001,35 @@ public class TurretAiGameTests {
                 ServerPlayer thief = player(h, 13.5, 2, 7.5);
                 h.assertTrue(!TotemWatch.allows(h.getLevel(), h.absolutePos(FIVE[0]), thief) && TotemWatch.allows(h.getLevel(), h.absolutePos(FIVE[4]), thief), "a stranger's turret stands back from a thief, the owner's does not");
                 h.setBlock(new BlockPos(13, 2, 9), Blocks.AIR);
+            }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "turret_ai_two_steals", timeoutTicks = 900) // by itself: turrets of the next test's ground reach this totem
+    public void each_steal_picks_its_own_three_and_a_spare_is_none_of_them(GameTestHelper h) {
+        run(h, () -> {
+            ServerPlayer p = player(h, 2, 2, 2);
+            TestPlayers.setMode(p, GameType.CREATIVE); // no fight holds an admin's hand
+            BlockPos at = new BlockPos(13, 2, 9);
+            BspCore.Totem totem = totem(h, at, p);
+            List<TurretBaseBlockEntity> all = five(h, p);
+            ServerPlayer thief = raider(h, 13.5, 2, 7.5);
+            thief.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+            thief.setHealth(1000);
+            h.startSequence().thenIdle(50).thenExecute(() -> {
+                online(thief, true);
+                ((com.mrgregles.bsp_core.totem.ShatterTotemBlockEntity) h.getBlockEntity(at)).tryStartSteal(thief);
+                TurretBaseBlockEntity second = all.get(1);
+                h.assertTrue(second.run(TurretBaseBlockEntity.OP_LIFT, p) == null && second.set(mantis(), p) == null, "a spare on the second base");
+                h.assertTrue(TotemWatch.three(h.getLevel(), totem).equals(places(h, 0, 2)), "shoots at no thief of this steal: " + TotemWatch.three(h.getLevel(), totem));
+                for (int i = 0; i < 3; i++) h.setBlock(FIVE[i], Blocks.AIR);
+                h.setBlock(at, Blocks.AIR);
+                totem(h, at, p); // the steal is over, and before any turret has looked again the next one begins
+                ((com.mrgregles.bsp_core.totem.ShatterTotemBlockEntity) h.getBlockEntity(at)).tryStartSteal(thief);
+                h.assertTrue(BspCore.beingStolen(h.getLevel(), totem.at()), "a second steal runs");
+                h.assertTrue(TotemWatch.three(h.getLevel(), totem).equals(places(h, 3, 4)), "with those that stand now, not those of the first: " + TotemWatch.three(h.getLevel(), totem));
+                gone(thief);
+                h.setBlock(at, Blocks.AIR);
             }).thenSucceed();
         });
     }

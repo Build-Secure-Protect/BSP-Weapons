@@ -43,7 +43,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 /**
  * Everything that hurts a turret (D731, D779): this mod's shots and blasts, which count their Damage and Block damage together,
@@ -55,6 +57,9 @@ public final class TurretHits {
     public static final TagKey<EntityType<?>> HARMLESS = TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(BspWeapons.MODID, "harmless_to_turrets"));
     /** How far back along a shot's flight its line is followed to where it came in through a shield. */
     private static final double BACK = 4;
+    /** Ticks between two blows of one player that count, as a mob that was just struck is safe for a while. */
+    private static final int BLOW = 10;
+    private static final Map<Player, Long> STRUCK = new WeakHashMap<>();
 
     private TurretHits() {
     }
@@ -150,7 +155,8 @@ public final class TurretHits {
         LivingEntity by = blast.getIndirectSourceEntity();
         for (TurretBaseBlockEntity base : within(level, at, reach)) {
             double felt = (1 - gap(base, at) / reach) * seen(level, base, at);
-            if (felt > 0 && mayHurt(level, base, by != null ? by : blast.getDirectSourceEntity())) wide(level, base, Math.floor((felt * felt + felt) / 2 * 7 * reach + 1), at);
+            // one nobody living set off, as TNT lit by redstone, is nobody's; what blew up is gone by now and cannot be asked
+            if (felt > 0 && mayHurt(level, base, by)) wide(level, base, Math.floor((felt * felt + felt) / 2 * 7 * reach + 1), at);
         }
     }
 
@@ -167,11 +173,15 @@ public final class TurretHits {
         return n / 3.0;
     }
 
-    /** A blow with whatever the player holds, as strong as it would be against a mob: one for each click, weaker the sooner after the last. */
+    /** A blow with whatever the player holds, as strong as it would be against a mob: one at most in half a second, weaker the sooner after the last. */
     public static void onStrike(PlayerInteractEvent.LeftClickBlock e) {
         if (e.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START || !(e.getEntity() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) return;
         TurretBaseBlockEntity base = at(level, e.getPos());
         if (base == null || !player.canReach(e.getPos(), 1.5) || !mayHurt(level, base, player)) return;
+        Long last = STRUCK.get(player);
+        long now = level.getGameTime();
+        if (last != null && now >= last && now - last < BLOW) return;
+        STRUCK.put(player, now);
         ItemStack held = player.getMainHandItem();
         float ready = player.getAttackStrengthScale(0.5f);
         double amount = player.getAttributeValue(Attributes.ATTACK_DAMAGE) * (0.2 + ready * ready * 0.8) + EnchantmentHelper.getDamageBonus(held, MobType.UNDEFINED) * ready;

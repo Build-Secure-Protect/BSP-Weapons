@@ -35,7 +35,7 @@ import org.jetbrains.annotations.Nullable;
  * by itself after the orders given here. An ordinary block model, whose lights are its state. While its turret stands, nobody but
  * the owner's side can mine it (D766).
  */
-public class TurretAiBlock extends Block implements EntityBlock {
+public class TurretAiBlock extends Block implements EntityBlock, Guarded {
     public enum Light implements StringRepresentable {
         OFF, WATCH, SHOOT, UNLINKED;
 
@@ -113,9 +113,14 @@ public class TurretAiBlock extends Block implements EntityBlock {
     }
 
     @Override
+    public boolean guarded(BlockGetter level, BlockPos pos, BlockState state) {
+        return guarded(level, pos) != null;
+    }
+
+    @Override
     public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         TurretAiBlockEntity be = guarded(level, pos);
-        return be != null && be.guards(player) ? 0 : super.getDestroyProgress(state, player, level, pos);
+        return be != null && be.guards(player) ? 0 : Guarded.progress(state, player, pos);
     }
 
     @Override

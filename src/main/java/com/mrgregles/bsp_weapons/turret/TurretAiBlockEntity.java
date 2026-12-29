@@ -27,7 +27,7 @@ import java.util.UUID;
 /** What an AI block holds: its owner, its orders, and the one base it runs (D768). It has no power of its own: it works on its base's. */
 public class TurretAiBlockEntity extends BlockEntity implements MenuProvider {
     /** What its screen says it is doing. */
-    public static final int UNLINKED = 0, NO_TURRET = 1, STOPPED = 2, NO_POWER = 3, NO_ROUNDS = 4, WATCHING = 5, SHOOTING = 6, MANNED = 7;
+    public static final int UNLINKED = 0, NO_TURRET = 1, STOPPED = 2, NO_POWER = 3, NO_ROUNDS = 4, WATCHING = 5, SHOOTING = 6, MANNED = 7, WRECKED = 8;
     private static final int EVERY = 20;
     @Nullable
     private UUID owner;
@@ -132,8 +132,9 @@ public class TurretAiBlockEntity extends BlockEntity implements MenuProvider {
     public int doing() {
         TurretBaseBlockEntity base = base();
         if (base == null) return UNLINKED;
+        if (base.turret().isEmpty()) return NO_TURRET;
         TurretSheet s = base.mind().sheet();
-        if (s == null) return NO_TURRET;
+        if (s == null || !base.standing()) return WRECKED;
         if (base.stopped() || EmpStops.stopped(level, worldPosition)) return STOPPED;
         if (base.energy().getEnergyStored() < Math.max(1, s.energy())) return NO_POWER;
         if (base.roundsLeft() < s.rounds()) return NO_ROUNDS;

@@ -78,6 +78,18 @@ public final class BspCore {
         return totems(() -> Totems.stolen(level, totem), false);
     }
 
+    /** Has the turrets told of every steal as it begins. */
+    public static void hearSteals() {
+        try {
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((com.mrgregles.bsp_core.api.event.TotemEvent.StealStarted e) -> {
+                ServerLevel level = e.getServer().getLevel(e.getWhere().dimension());
+                if (level != null) com.mrgregles.bsp_weapons.turret.TotemWatch.begun(level, new Totem(e.getOwner(), e.getWhere().pos()));
+            });
+        } catch (LinkageError e) {
+            com.mrgregles.bsp_weapons.BspWeapons.LOGGER.error("BSP-Weapons: BSP-Core does not say when a steal begins; the turrets that may shoot a thief are picked when one first sees them", e);
+        }
+    }
+
     private static <T> T totems(Supplier<T> ask, T none) {
         try {
             return ask.get();

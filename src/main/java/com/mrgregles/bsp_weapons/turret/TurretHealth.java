@@ -48,7 +48,7 @@ public final class TurretHealth {
 
     /** Whether what stands here is a wreck: out of health, or of a build this server no longer knows. */
     public boolean wrecked() {
-        return !base.turret().isEmpty() && (left() <= 0 || TurretItem.specOf(base.turret()) == null || !TurretValidation.isValid(TurretItem.specOf(base.turret())));
+        return !base.turret().isEmpty() && (left() <= 0 || base.mind().sheet() == null); // asked many times a tick: the build is read once in a while, not each time
     }
 
     /** The shield's health as it is. */
