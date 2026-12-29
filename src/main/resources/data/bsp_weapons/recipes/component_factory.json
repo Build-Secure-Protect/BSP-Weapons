@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SGS",
+    "PCP",
+    "SRS"
+  ],
+  "key": {
+    "S": {
+      "tag": "forge:ingots/steel"
+    },
+    "G": {
+      "tag": "forge:glass"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "C": {
+      "type": "forge:partial_nbt",
+      "item": "bsp_weapons:weapon_core",
+      "nbt": {
+        "Tier": 2
+      }
+    },
+    "R": {
+      "tag": "forge:storage_blocks/redstone"
+    }
+  },
+  "result": {
+    "item": "bsp_weapons:component_factory",
+    "count": 1
+  }
+}

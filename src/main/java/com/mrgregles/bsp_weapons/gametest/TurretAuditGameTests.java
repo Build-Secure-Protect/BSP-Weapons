@@ -110,7 +110,7 @@ public class TurretAuditGameTests {
     @GameTest(template = EMPTY, batch = BATCH)
     public void nothing_moves_a_part_of_a_turret_or_its_assembler(GameTestHelper h) {
         TagKey<Block> fixed = TagKey.create(Registries.BLOCK, new ResourceLocation("forge", "relocation_not_supported"));
-        for (Block b : List.of(ModBlocks.TURRET_BASE.get(), ModBlocks.TURRET_BODY.get(), ModBlocks.TURRET_AI.get(), ModBlocks.TURRET_ASSEMBLER.get(), ModBlocks.TURRET_ASSEMBLER_PART.get()))
+        for (Block b : List.of(ModBlocks.TURRET_BASE.get(), ModBlocks.TURRET_BODY.get(), ModBlocks.TURRET_AI.get(), ModBlocks.TURRET_ASSEMBLER.get(), ModBlocks.TURRET_ASSEMBLER_PART.get(), ModBlocks.COMPONENT_FACTORY.get(), ModBlocks.COMPONENT_FACTORY_PART.get()))
             h.assertTrue(b.defaultBlockState().is(fixed), b + " is told to every mover of blocks as one that stays");
         h.succeed();
     }

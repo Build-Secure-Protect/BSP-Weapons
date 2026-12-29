@@ -59,6 +59,9 @@ SOUNDS = {
     "turret_hit": ("minecraft:entity.iron_golem.damage", 0.5, 1.3, "Turret hit"),
     "turret_wreck": ([f"minecraft:random/explode{i}" for i in range(1, 5)], 0.8, 1.3, "Turret wrecked", 48),
     "turret_overheat": ("minecraft:block.fire.extinguish", 0.9, 0.6, "Turret overheats"),
+    # the Component Factory (D826): the shutter that rolls up for a Second Line, and a weld now and then while it works
+    "factory_shutter": ("minecraft:block.iron_trapdoor.open", 0.8, 0.7, "Factory shutter rolls"),
+    "factory_weld": ("minecraft:block.fire.extinguish", 0.16, 1.9, "Component Factory welds"),
     "turret_wrench": ("minecraft:block.anvil.land", 0.22, 1.9, "Turret Wrench taps"),
 }
 

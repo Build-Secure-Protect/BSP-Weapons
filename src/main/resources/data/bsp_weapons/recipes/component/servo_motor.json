@@ -1,0 +1,17 @@
+{
+  "type": "bsp_weapons:component",
+  "ingredients": [
+    {
+      "item": "bsp_weapons:servo_gear",
+      "count": 2
+    },
+    {
+      "item": "bsp_weapons:field_coil",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "bsp_weapons:servo_motor",
+    "count": 1
+  }
+}

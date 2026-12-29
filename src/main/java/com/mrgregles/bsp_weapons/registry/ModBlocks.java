@@ -67,6 +67,16 @@ public final class ModBlocks {
     public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.TurretAssemblerMenu>> TURRET_ASSEMBLER_MENU = MENUS.register("turret_assembler",
             () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.turret.TurretAssemblerMenu(windowId, inventory, data.readBlockPos())));
 
+    /** The Component Factory (D826): four blocks, of which the low left one holds everything. */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.factory.ComponentFactoryBlock> COMPONENT_FACTORY = BLOCKS.register("component_factory", () -> new com.mrgregles.bsp_weapons.factory.ComponentFactoryBlock(machine()));
+    public static final RegistryObject<com.mrgregles.bsp_weapons.factory.ComponentFactoryPartBlock> COMPONENT_FACTORY_PART = BLOCKS.register("component_factory_part", () -> new com.mrgregles.bsp_weapons.factory.ComponentFactoryPartBlock(machine().noLootTable()));
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.factory.ComponentFactoryBlockEntity>> COMPONENT_FACTORY_ENTITY = BLOCK_ENTITIES.register("component_factory",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.factory.ComponentFactoryBlockEntity::new, COMPONENT_FACTORY.get()).build(null));
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.factory.ComponentFactoryPartBlock.Entity>> COMPONENT_FACTORY_PART_ENTITY = BLOCK_ENTITIES.register("component_factory_part",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.factory.ComponentFactoryPartBlock.Entity::new, COMPONENT_FACTORY_PART.get()).build(null));
+    public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.factory.ComponentFactoryMenu>> COMPONENT_FACTORY_MENU = MENUS.register("component_factory",
+            () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.factory.ComponentFactoryMenu(windowId, inventory, data.readBlockPos())));
+
     /** The base a turret stands on, and the turret's upper half in the space before it (D700). */
     public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretBaseBlock> TURRET_BASE = BLOCKS.register("turret_base", () -> new com.mrgregles.bsp_weapons.turret.TurretBaseBlock(machine().dynamicShape().forceSolidOn()));
     public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretBodyBlock> TURRET_BODY = BLOCKS.register("turret_body", () -> new com.mrgregles.bsp_weapons.turret.TurretBodyBlock(machine().noLootTable().forceSolidOn().lightLevel(s -> 0)));

@@ -432,6 +432,18 @@ def shaped(pattern, key, result, count=1):
     return {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": pattern, "key": key, "result": {"item": result, "count": count}}
 
 
+# D820: the turret components, how many a job makes and what of; in the order of factory/TurretComponent
+COMPONENTS = {
+    "turret_plate": (2, ("forge:ingots/steel", 3), ("minecraft:obsidian", 1)),
+    "servo_gear": (2, ("forge:ingots/iron", 2), ("forge:ingots/copper", 1)),
+    "field_coil": (2, ("forge:ingots/copper", 3), ("forge:dusts/redstone", 2)),
+    "logic_wafer": (1, ("forge:ingots/gold", 1), ("forge:gems/quartz", 1)),
+    "servo_motor": (1, ("bsp_weapons:servo_gear", 2), ("bsp_weapons:field_coil", 1)),
+    "control_board": (1, ("bsp_weapons:logic_wafer", 2), ("bsp_weapons:field_coil", 1)),
+    "emitter": (1, ("bsp_weapons:field_coil", 2), ("minecraft:amethyst_shard", 1)),
+}
+
+
 def recipes():
     out = [
         # R32: the Blank Engram on the crafting table
@@ -467,6 +479,10 @@ def recipes():
                           "result": {"item": "bsp_weapons:blast_powder", "count": 2}}),
         # D748: the Turret Assembler, a piston over a Tier II Core and an iron block between six Tetrium
         ("turret_assembler", shaped(["TPT", "TCT", "TIT"], {"T": {"tag": "forge:ingots/tetrium"}, "P": {"item": "minecraft:piston"}, "C": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "I": {"tag": "forge:storage_blocks/iron"}}, "bsp_weapons:turret_assembler")),
+        # D832, D833: the Component Factory, a Tier II Core among glass, pistons, redstone and four steel; its Second Line and its Speed Upgrade, from its own components
+        ("component_factory", shaped(["SGS", "PCP", "SRS"], {"S": {"tag": "forge:ingots/steel"}, "G": {"tag": "forge:glass"}, "P": {"item": "minecraft:piston"}, "C": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "R": {"tag": "forge:storage_blocks/redstone"}}, "bsp_weapons:component_factory")),
+        ("second_line", shaped(["PGP", "MBM", "PCP"], {"P": {"item": "bsp_weapons:turret_plate"}, "G": {"tag": "forge:glass"}, "M": {"item": "bsp_weapons:servo_motor"}, "B": {"item": "bsp_weapons:control_board"}, "C": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}}, "bsp_weapons:second_line")),
+        ("speed_upgrade", shaped(["GRG", "FEF", "GRG"], {"G": {"tag": "forge:ingots/gold"}, "R": {"tag": "forge:dusts/redstone"}, "F": {"item": "bsp_weapons:field_coil"}, "E": {"item": "bsp_weapons:emitter"}}, "bsp_weapons:speed_upgrade")),
         # D710: the turret's base, a Core of any tier between a redstone block and a hopper, six steel round them
         ("turret_base", shaped(["SRS", "SCS", "SHS"], {"S": {"tag": "forge:ingots/steel"}, "R": {"tag": "forge:storage_blocks/redstone"}, "C": {"item": "bsp_weapons:weapon_core"}, "H": {"item": "minecraft:hopper"}}, "bsp_weapons:turret_base")),
         # D772: the AI block, a Tier II Core between an observer and a comparator, six steel round them
@@ -488,6 +504,8 @@ def recipes():
     out.append(("blast_rocket", fabricating("round", need("bsp_weapons:rocket_casing", 2), {"item": "bsp_weapons:blast_rocket", "count": 2}, need("bsp_weapons:blast_powder", 2))))
     for name, signature in TURRET_SIGNATURES.items():  # D728: a turret's Engram, written as a weapon's
         out.append((f"{name}_engram", fabricating("engram", signature, {"item": f"bsp_weapons:{name}_engram"}, need("bsp_weapons:blank_engram", 1))))
+    for name, (made, *needs) in COMPONENTS.items():  # D820: what the Component Factory makes, each found by its name
+        out.append((f"component/{name}", {"type": "bsp_weapons:component", "ingredients": [need(i, n) for i, n in needs], "result": {"item": f"bsp_weapons:{name}", "count": made}}))
     out.append(("turret_round", fabricating("round", need("forge:ingots/iron", 1), {"item": "bsp_weapons:turret_round", "count": 16}, need("minecraft:gunpowder", 1))))  # D710, D736
     out.append(("energy_round", fabricating("round", need("forge:ingots/iron", 1), {"item": "bsp_weapons:energy_round", "count": 8}, need("forge:dusts/redstone", 1))))  # D104, D117
     # D460, D477: four Arc Grenades from four Charged Magnatite and four redstone, with the grenade's Engram in the catalyst slot, kept
@@ -509,6 +527,9 @@ UNLOCKS = {
     "weapon_assembler": [{"items": ["bsp_weapons:weapon_core"]}],
     "weapon_enhancer": [{"tag": "forge:ingots/tetrium"}],
     "turret_assembler": [{"tag": "forge:ingots/tetrium"}],
+    "component_factory": [{"items": ["bsp_weapons:turret_assembler"]}],
+    "second_line": [{"items": ["bsp_weapons:component_factory"]}],
+    "speed_upgrade": [{"items": ["bsp_weapons:component_factory"]}],
     "turret_base": [{"items": ["bsp_weapons:turret_assembler"]}],
     "turret_ai": [{"items": ["bsp_weapons:turret_base"]}],
     "turret_cable": [{"items": ["bsp_weapons:turret_ai"]}],
@@ -552,6 +573,7 @@ def write(folder, items, root=None):
         shutil.rmtree(d)
     d.mkdir(parents=True)
     for name, data in sorted(items):
+        (d / f"{name}.json").parent.mkdir(exist_ok=True)
         (d / f"{name}.json").write_text(json.dumps(data, indent=2) + "\n")
     print(f"{folder}: {len(items)}")
 
@@ -580,7 +602,7 @@ def fixed_blocks():
     # nothing that moves blocks takes half a turret or half a machine along (Create, spatial storage and others ask this tag)
     tag = Path(__file__).resolve().parent.parent / "src/main/resources/data/forge/tags/blocks/relocation_not_supported.json"
     tag.parent.mkdir(parents=True, exist_ok=True)
-    tag.write_text(json.dumps({"replace": False, "values": [f"bsp_weapons:{b}" for b in ("turret_base", "turret_body", "turret_ai", "turret_assembler", "turret_assembler_part")]}, indent=2) + "\n")
+    tag.write_text(json.dumps({"replace": False, "values": [f"bsp_weapons:{b}" for b in ("turret_base", "turret_body", "turret_ai", "turret_assembler", "turret_assembler_part", "component_factory", "component_factory_part")]}, indent=2) + "\n")
 
 
 def loot_modifiers():
@@ -641,7 +663,7 @@ def main():
         "type": "minecraft:block",
         "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "bsp_weapons:turret_base"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
     }, indent=2) + "\n")
-    for name in ("turret_ai", "turret_cable"):
+    for name in ("turret_ai", "turret_cable", "component_factory"):
         (LOOT / f"{name}.json").write_text(json.dumps({
             "type": "minecraft:block",
             "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"bsp_weapons:{name}"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
@@ -663,7 +685,7 @@ def main():
     mineable = Path(__file__).resolve().parent.parent / "src/main/resources/data/minecraft/tags/blocks/mineable"
     mineable.mkdir(parents=True, exist_ok=True)
     (mineable / "pickaxe.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:range_target", "bsp_weapons:faraday_warden"] + [f"bsp_weapons:{b}" for b in (
-        "weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "turret_assembler", "turret_assembler_part", "turret_base", "turret_body", "turret_ai", "turret_cable")]}, indent=2) + "\n")
+        "weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "turret_assembler", "turret_assembler_part", "component_factory", "component_factory_part", "turret_base", "turret_body", "turret_ai", "turret_cable")]}, indent=2) + "\n")
     print("loot_tables: 8 (+1 mining tag)")
     dt = OUT.parent / "damage_type"
     dt.mkdir(parents=True, exist_ok=True)

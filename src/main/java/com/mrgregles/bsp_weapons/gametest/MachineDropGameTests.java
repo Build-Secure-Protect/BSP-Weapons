@@ -32,8 +32,9 @@ public class MachineDropGameTests {
                 ModBlocks.WEAPON_ASSEMBLER.get(), ModItems.WEAPON_ASSEMBLER.get(),
                 ModBlocks.WEAPON_ENHANCER.get(), ModItems.WEAPON_ENHANCER.get(),
                 ModBlocks.WEAPON_FABRICATOR.get(), ModItems.WEAPON_FABRICATOR.get(),
-                ModBlocks.TURRET_ASSEMBLER.get(), ModItems.TURRET_ASSEMBLER.get());
-        List<Block> halves = List.of(ModBlocks.WEAPON_ASSEMBLER_PART.get(), ModBlocks.WEAPON_ENHANCER_TOP.get(), ModBlocks.WEAPON_FABRICATOR_CONSOLE.get(), ModBlocks.TURRET_ASSEMBLER_PART.get());
+                ModBlocks.TURRET_ASSEMBLER.get(), ModItems.TURRET_ASSEMBLER.get(),
+                ModBlocks.COMPONENT_FACTORY.get(), ModItems.COMPONENT_FACTORY.get());
+        List<Block> halves = List.of(ModBlocks.WEAPON_ASSEMBLER_PART.get(), ModBlocks.WEAPON_ENHANCER_TOP.get(), ModBlocks.WEAPON_FABRICATOR_CONSOLE.get(), ModBlocks.TURRET_ASSEMBLER_PART.get(), ModBlocks.COMPONENT_FACTORY_PART.get());
         ItemStack pick = new ItemStack(Items.WOODEN_PICKAXE), axe = new ItemStack(Items.IRON_AXE);
         BlockPos at = h.absolutePos(new BlockPos(4, 2, 4));
         for (Map.Entry<Block, Item> machine : machines.entrySet()) {

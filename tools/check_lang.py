@@ -46,7 +46,7 @@ def main():
         needed.add(f"item.{MOD}.{p.stem}_engram")
     for kind in ("engram", "core", "barrel", "cell", "grip", "optic", "stock", "warhead", "roll", "weapon", "part", "chip_in", "repair", "book", "material", "extra", "blank", "plasma", "out"):
         needed.add(f"slot.{MOD}.{kind}")
-    for block in ("weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "range_target", "faraday_warden", "turret_assembler", "turret_assembler_part", "turret_base", "turret_body", "turret_ai", "turret_cable"):
+    for block in ("weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "range_target", "faraday_warden", "turret_assembler", "turret_assembler_part", "turret_base", "turret_body", "turret_ai", "turret_cable", "component_factory", "component_factory_part"):
         needed.add(f"block.{MOD}.{block}")
     for key in ("laser", "laser.item", "laser.player", "slug", "slug.item", "slug.player", "rail", "rail.item", "rail.player", "turret", "turret.item", "turret.player", "emp", "emp.item", "emp.player", "emp_shock", "emp_shock.player", "blast", "blast.item", "blast.player",
                 "plasma", "plasma.item", "plasma.player", "plasma_pool", "plasma_pool.item", "plasma_pool.player", "plasma_spill", "plasma_spill.player"):
@@ -105,6 +105,14 @@ def main():
     trays = (SRC / "client/TurretAiScreen.java").read_text()
     needed |= {f"gui.{MOD}.turret_ai.{k}" for k in ["title", "find", "type_name", "mode.0", "mode.1", "mode.2"] + [f"card.{c}" for c in ("you", "team", "allies", "friends", "others")] + [f"says.{c}" for c in ("team", "allies", "others")]}
     needed |= {f"gui.{MOD}.turret_ai.{k}" for l in trays.splitlines() if "words(" in l or "list(out" in l for k in re.findall(r'"([a-z_]+(?:\.[a-z_]+)?)"', l) if k not in ("others", "team", "allies", "you", "friends")}
+    # the Component Factory's: the components and its two upgrades, its refusals says("key"), and its screen's words by their quoted tails
+    factory = "\n".join(p.read_text() for p in sorted((SRC / "factory").glob("*.java")))
+    floor = (SRC / "client/ComponentFactoryScreen.java").read_text()
+    components = [k.lower() for k in re.findall(r"\b([A-Z]+_?[A-Z]*)\b(?=[,;])", re.search(r"enum TurretComponent \{(.*?;)", factory, re.S).group(1))]
+    assert len(components) == 7, components
+    needed |= {f"item.{MOD}.{k}" for k in components + ["second_line", "speed_upgrade"]} | {f"tooltip.{MOD}.{k}" for k in ("second_line", "speed_upgrade", "component_factory.use", "component_factory.place")}
+    needed |= {f"message.{MOD}.component_factory.{k}" for k in re.findall(r'\bsays\("([a-z_]+)"', factory)}
+    needed |= {f"gui.{MOD}.component_factory.{k}" for k in ["title"] + re.findall(r'words\("([a-z_.]+)"', floor) + re.findall(r'"([a-z_0-9]+)"', re.search(r"PORTS = \{(.*?)\}", floor).group(1))}
     needed.add(f"entity.{MOD}.turret_shot.nobody")
     needed |= {f"tooltip.{MOD}.turret.{k}" for k in re.findall(r'at \+ "([a-z_]+)"', (SRC / "item/TurretItem.java").read_text())}
     needed |= {f"item.{MOD}.anti_personnel_turret", f"jei.{MOD}.info.turret_assembler"}

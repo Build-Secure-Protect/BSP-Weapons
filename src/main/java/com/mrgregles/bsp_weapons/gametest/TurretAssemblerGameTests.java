@@ -548,7 +548,7 @@ public class TurretAssemblerGameTests {
                 used.add(shape);
             });
         }
-        for (String s : shapes) h.assertTrue(used.contains(s) || s.startsWith("arm.") || s.equals("door") || s.equals("cube"), "no shape is left unused: " + s);
+        for (String s : shapes) h.assertTrue(used.contains(s) || s.startsWith("arm.") || s.startsWith("factory.") || s.equals("door") || s.equals("cube"), "no shape is left unused: " + s);
         // a turret aimed at a point has its barrels along the line to it
         TurretSpec yoke = new TurretSpec(id("anti_personnel_turret"), 1, List.of(PartItem.specOf(part("heavy_turret_chassis")), PartItem.specOf(part("turret_laser_barrel"))));
         Vector3f way = TurretLook.pitch(yoke, 0.7, 0.3).transformDirection(new Vector3f(0, 0, 1));

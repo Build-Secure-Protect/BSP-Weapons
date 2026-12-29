@@ -1,0 +1,17 @@
+{
+  "type": "bsp_weapons:component",
+  "ingredients": [
+    {
+      "item": "bsp_weapons:logic_wafer",
+      "count": 2
+    },
+    {
+      "item": "bsp_weapons:field_coil",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "bsp_weapons:control_board",
+    "count": 1
+  }
+}

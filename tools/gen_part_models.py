@@ -74,6 +74,8 @@ TEXTURES = {  # name: (base colour, the three pixel shades as factors)
     "part_turret_pale": (0xB8914A, (1.0, 0.93, 0.86)),
     "part_turret_pipe": (0x4A4034, (1.0, 0.93, 0.86)),
     "part_turret_brass": (0x86693A, (1.0, 0.93, 0.86)),
+    "part_turret_copper": (0x8E5A3A, (1.0, 0.93, 0.86)),
+    "part_turret_rust": (0x6E4229, (1.0, 0.93, 0.86)),
     "part_turret_cell": (0x9FC4D2, (1.0, 0.96, 1.0)),
     "part_turret_void": (0x050506, (1.0, 0.93, 0.86)),
     "part_turret_glyph": (0xC99B48, (1.0, 0.93, 0.86)),
@@ -96,6 +98,8 @@ for r in WARDEN_ROLES:
 INK, COAL, SLATE, ASH, STEEL, EDGE, PALE, PIPE, BRASS, VOID, GLYPH = TURRET_ROLES = ["turret_" + c for c in ("ink", "coal", "slate", "ash", "steel", "gold", "pale", "pipe", "brass", "void", "glyph")]
 for r in TURRET_ROLES:
     ROLE_TEXTURE[r] = f"part_{r}"
+WOUND, UNDER, LAMP = "turret_copper", "turret_rust", "turret_lamp"  # the components' windings and their own light, which takes no metal's colour
+ROLE_TEXTURE[WOUND], ROLE_TEXTURE[UNDER], ROLE_TEXTURE[LAMP] = "part_turret_copper", "part_turret_rust", "part_turret_cell"
 CELL, FIELD = "turret_cell", "turret_field"
 ROLE_TEXTURE["turret_eye"] = "part_ember"
 ROLE_TEXTURE[CELL], ROLE_TEXTURE[FIELD] = "part_glow", "part_turret_field"
@@ -730,7 +734,7 @@ ROLE_TEXTURE["core_glow"] = "part_glow"
 TINT["core_glow"] = TINT_CORE_IN_WEAPON
 ROLE_TEXTURE["weapon_teal"] = "part_glow"
 TINT["weapon_teal"] = 5
-LIT = set(WARDEN_LIT) | {"plasma", "plasma_hot", "plasma_lit", "plasma_white", "plasma_hot_dark", "power_on", CELL, FIELD, GLYPH, "turret_eye"}  # roles drawn at full brightness whatever the light
+LIT = set(WARDEN_LIT) | {"plasma", "plasma_hot", "plasma_lit", "plasma_white", "plasma_hot_dark", "power_on", CELL, FIELD, GLYPH, LAMP, "turret_eye"}  # roles drawn at full brightness whatever the light
 for i in range(len(LAMPS)):
     ROLE_TEXTURE[f"lamp{i}"] = "part_glow"
     TINT[f"lamp{i}"] = TINT_LAMP + i
@@ -1708,6 +1712,98 @@ def turret_engram(v):
                 v.fill(3 + x, 4, 3 + z, 3 + x, 4, 3 + z, GLYPH if c == "#" else PALE)
 
 
+# ---- the turret components (D818: Loose Pieces, tools/preview/turret_components_concepts.html) and the Component Factory's two upgrades
+# (tools/preview/component_factory_refined.html), voxel for voxel -------------------------------------------------------------------
+def rounded(x):  # as the page rounds: a half goes up
+    return math.floor(x + 0.5)
+
+
+def component_plate(v):
+    for z in range(-7, 8):
+        w = 10 - max(0, abs(z) - 4)
+        v.fill(-w, 0, z, w, 2, z, SLATE).fill(-w, 1, z, -w, 1, z, EDGE).fill(w, 1, z, w, 1, z, EDGE)
+    v.fill(-7, 1, 7, 7, 1, 7, EDGE).fill(-7, 1, -7, 7, 1, -7, EDGE).fill(-5, 3, -3, 5, 3, 3, COAL).fill(-4, 3, -2, 4, 3, 2, ASH)
+    for x in (-8, 8):
+        for z in (-3, 3):
+            v.fill(x, 3, z, x, 3, z, STEEL)
+
+
+def component_gear(v):
+    v.ring("z", 0, 0, -1, 1, 7.2, 2.2, STEEL).ring("z", 0, 0, -1, 1, 5.4, 4.2, ASH).ring("z", 0, 0, -2, 2, 3.2, 1.8, EDGE)
+    for i in range(10):
+        x, y = math.sin(i * math.pi / 5) * 8.4, math.cos(i * math.pi / 5) * 8.4
+        v.fill(rounded(x - 0.5), rounded(y - 0.5), -1, rounded(x + 0.5), rounded(y + 0.5), 1, STEEL)
+
+
+def component_coil(v):
+    v.ring("y", 0, 0, 0, 1, 6.6, 1.6, INK).ring("y", 0, 0, 12, 13, 6.6, 1.6, INK).ring("y", 0, 0, 1, 1, 6.6, 5.9, EDGE).ring("y", 0, 0, 12, 12, 6.6, 5.9, EDGE).ring("y", 0, 0, -1, 14, 2, 1, STEEL)
+    for y in range(2, 12):
+        v.ring("y", 0, 0, y, y, 5.6 if y % 2 else 5, 1.6, WOUND if y % 2 else UNDER)
+    v.fill(3, 14, 3, 3, 16, 3, PALE).fill(-3, 14, 3, -3, 16, 3, PALE)
+
+
+def component_wafer(v):
+    v.ring("y", 0, 0, 0, 0, 9, 0, INK).ring("y", 0, 0, 1, 1, 9, 0, ASH)
+    for k in [k for k in v.cubes if abs(k[0]) <= 2 and k[2] in (8, 9)]:
+        del v.cubes[k]
+    for x in range(-7, 8):
+        for z in range(-7, 8):
+            if math.hypot(x, z) < 7.8 and (x + 21) % 3 and (z + 21) % 3:
+                k = ((x + 21) // 3 * 5 + (z + 21) // 3 * 3) % 7
+                v.fill(x, 1, z, x, 1, z, LAMP if k == 0 else PALE if k == 3 else COAL)
+
+
+def component_motor(v):
+    v.ring("z", 0, 0, -9, -9, 3, 1.3, PALE).ring("z", 0, 0, -8, -7, 5, 0, ASH).ring("z", 0, 0, -6, 5, 5.4, 0, SLATE).ring("z", 0, 0, -6, -6, 5.6, 4, EDGE).ring("z", 0, 0, 5, 5, 5.6, 4, EDGE)
+    v.ring("z", 0, 0, 6, 7, 4, 0, ASH).ring("z", 0, 0, 8, 13, 1.3, 0, STEEL).ring("z", 0, 0, 10, 12, 3.2, 1.3, PALE)
+    for z in (-4, -2, 0, 2):
+        for s in (-1, 1):
+            v.fill(s * 5, -2, z, s * 5, 2, z, WOUND)
+    v.fill(-5, -7, -5, 5, -6, 4, COAL).fill(-3, 5, -4, 3, 7, 1, COAL).fill(-3, 8, -4, 3, 8, 1, EDGE).fill(-2, 6, 2, 2, 6, 2, LAMP)
+
+
+def component_board(v):
+    v.fill(-10, 0, -7, 10, 1, 6, COAL).fill(-10, 1, -7, 10, 1, -7, EDGE).fill(-10, 1, -7, -10, 1, 6, EDGE).fill(10, 1, -7, 10, 1, 6, EDGE)
+    for x in range(-8, 9, 2):
+        v.fill(x, 0, 7, x, 1, 8, PALE)
+    v.fill(-3, 2, -4, 3, 3, 2, INK).fill(-2, 4, -3, 2, 4, 1, SLATE).fill(-1, 4, -2, 1, 4, 0, LAMP)
+    for z in (-3, -1, 1):
+        v.fill(-7, 1, z, -4, 1, z, EDGE).fill(4, 1, z, 7, 1, z, EDGE)
+    for x in (-8, 8):
+        v.ring("y", x, -3, 2, 4, 1.5, 0, WOUND).fill(x, 2, 2, x, 2, 4, LAMP)
+    for x in (-2, 0, 2):
+        v.fill(x, 1, 3, x, 1, 6, EDGE)
+
+
+def component_emitter(v):
+    v.ring("y", 0, 0, 0, 1, 6.6, 0, INK).ring("y", 0, 0, 2, 2, 6.8, 0, EDGE).ring("y", 0, 0, 3, 6, 4.6, 0, WOUND).ring("y", 0, 0, 4, 4, 5.2, 0, UNDER).ring("y", 0, 0, 6, 6, 5.2, 0, UNDER)
+    v.ring("y", 0, 0, 7, 7, 5, 0, ASH).ring("y", 0, 0, 8, 13, 1.9, 0, LAMP).ring("y", 0, 0, 14, 15, 1, 0, LAMP)
+    for i in range(3):
+        a = i * math.pi * 2 / 3 + 0.5
+        for y in range(7, 17):
+            r = 5 - max(0, y - 12) * 0.5
+            x, z = rounded(math.sin(a) * r), rounded(math.cos(a) * r)
+            v.fill(x, y, z, x + 1, y, z, PALE if y > 14 else STEEL)
+
+
+def factory_second_line(v):
+    v.edged(-10, 13, -4, 10, 16, 4, COAL, EDGE).ring("y", 0, 0, 0, 1, 7, 0, INK).ring("y", 0, 0, 2, 2, 7, 0, EDGE).ring("y", 0, 0, 3, 3, 4.6, 0, LAMP)
+    for s in (-1, 1):
+        for y in range(5, 13):
+            x = s * rounded(2 + (y - 5) * 0.7)
+            v.fill(x, y, 0, x + 1, y, 1, EDGE if y < 8 else STEEL)
+        v.fill(s * 2, 4, 0, s * 2, 4, 0, LAMP).fill(s * 9, 0, -3, s * 9, 12, -2, SLATE)
+    v.fill(-9, 0, -3, 9, 1, -2, SLATE)
+
+
+def factory_speed(v):
+    v.ring("y", 0, 0, 0, 2, 5, 0, EDGE).ring("y", 0, 0, 3, 15, 3.4, 0, LAMP).ring("y", 0, 0, 16, 18, 5, 0, EDGE).ring("y", 0, 0, 19, 20, 2.4, 0, STEEL).ring("y", 0, 0, -2, -1, 2.4, 0, STEEL)
+    for y in (5, 9, 13):
+        v.ring("y", 0, 0, y, y, 4.4, 3.2, ASH)
+    for s in (-1, 1):
+        v.fill(s * 5, 2, 0, s * 5, 16, 0, INK)
+
+
 def turret_wrench(v, body=True, wheel=True):
     """D783, the Spanner: a ribbed grip, a shaft with two lit strips, a heavy head with a fixed and a moving jaw, and the worm wheel under them. The strips take the colour of its mode."""
     if not body:
@@ -1749,6 +1845,9 @@ TURRET_ITEMS = {
     "light_turret_armour": (lambda v: turret_plate(v, False), TURRET_FACE), "heavy_turret_armour": (lambda v: turret_plate(v, True), TURRET_FACE),
     "turret_full_shield": (turret_full_shield, TURRET_UP), "turret_barrel_shield": (turret_barrel_shield, TURRET_FACE),
     "turret_round": (turret_round, (26, 306)), "anti_personnel_turret_engram": (turret_engram, (52, 24)),
+    "turret_plate": (component_plate, (28, 325)), "servo_gear": (component_gear, (14, 328)), "field_coil": (component_coil, (28, 325)), "logic_wafer": (component_wafer, (48, 336)),
+    "servo_motor": (component_motor, (24, 312)), "control_board": (component_board, (48, 336)), "emitter": (component_emitter, (28, 325)),
+    "second_line": (factory_second_line, (22, 328)), "speed_upgrade": (factory_speed, (22, 328)),
 }
 
 
@@ -1818,7 +1917,7 @@ def main():
         d.mkdir(parents=True, exist_ok=True)
     # remove only what this script writes (gen_block_models.py writes the machines' item models)
     for old in list(models_dir.glob("*.json")) + list(textures_dir.glob("part_*.png")):
-        if old.name not in ("weapon_assembler.json", "weapon_enhancer.json", "weapon_fabricator.json", "range_target.json", "faraday_warden.json", "turret_assembler.json", "turret_base.json", "turret_ai.json", "turret_cable.json", "anti_personnel_turret.json"):
+        if old.name not in ("weapon_assembler.json", "weapon_enhancer.json", "weapon_fabricator.json", "range_target.json", "faraday_warden.json", "turret_assembler.json", "turret_base.json", "turret_ai.json", "turret_cable.json", "anti_personnel_turret.json", "component_factory.json"):
             old.unlink()
     for name, (colour, shades) in TEXTURES.items():
         (textures_dir / f"{name}.png").write_bytes(texture(colour, shades))

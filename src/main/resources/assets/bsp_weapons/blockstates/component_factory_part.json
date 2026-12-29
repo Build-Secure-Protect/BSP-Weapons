@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "bsp_weapons:block/component_factory_part"
+    }
+  }
+}

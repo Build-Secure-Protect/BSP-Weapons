@@ -182,6 +182,33 @@ public final class TurretMeshes {
         }
     }
 
+    /** One shape at a place of the frame, its cells in the colour of the moment, for a machine whose moving things are few (the Component Factory). Only while {@link #usable}. */
+    static void shape(PoseStack stack, int light, String shape, Matrix4f place, int cell) {
+        for (Faces faces : PLAIN) {
+            VertexBuffer mesh = mesh(new Key(shape, PLAIN, false, 0, faces, faces.lit() ? light : 0), faces.lit(), out -> new TurretShapes.Brush(new PoseStack().last(), light, false).plain(out, shape, new Matrix4f(), faces));
+            int c = faces.lit() ? 0xFFFFFF : cell;
+            if (mesh != null) queue(WAITING, faces.lit() ? Sheets.solidBlockSheet() : RenderType.solid(), mesh, new Placed(new Matrix4f(stack.last().pose()).mul(place), turned(stack, place), (c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f, 1));
+        }
+    }
+
+    private static final Faces[] PLAIN = {Faces.BODY, Faces.CELLS};
+
+    /** An item's own model at a place of the frame, in blocks from its corner, kept like the shapes: many machines show the same few. Only while {@link #usable}. */
+    static void model(PoseStack stack, int light, net.minecraft.world.item.ItemStack item, Matrix4f place) {
+        VertexBuffer mesh = mesh(new Key(item.getItem(), PLAIN, false, 0, Faces.BODY, light), true, out -> model(new PoseStack(), out, light, item));
+        if (mesh != null) queue(WAITING, Sheets.solidBlockSheet(), mesh, new Placed(new Matrix4f(stack.last().pose()).mul(place), turned(stack, place), 1, 1, 1, 1));
+    }
+
+    static void model(PoseStack stack, VertexConsumer out, int light, net.minecraft.world.item.ItemStack item) {
+        var items = Minecraft.getInstance().getItemRenderer();
+        items.renderModelLists(items.getItemModelShaper().getItemModel(item), item, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, stack, out);
+    }
+
+    /** Which way the world's lights fall on what stands so in the frame. */
+    private static Matrix3f turned(PoseStack stack, Matrix4f place) {
+        return new Matrix3f(VIEW).transpose().mul(new Matrix3f(stack.last().normal())).mul(place.normalize3x3(new Matrix3f())).transpose();
+    }
+
     /** A see-through shape in one colour, evenly bright, after everything solid. Only while {@link #usable}. */
     static void haze(PoseStack stack, String shape, Matrix4f place, int colour, float alpha) {
         VertexBuffer mesh = mesh(new Key(shape, null, false, 0, Faces.CELLS, 0), true, out -> new TurretShapes.Brush(new PoseStack().last(), 0, false).haze(out, shape, new Matrix4f(), 0xFFFFFF, 1));

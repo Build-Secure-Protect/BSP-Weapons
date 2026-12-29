@@ -150,6 +150,16 @@ public final class ModItems {
         }
     });
     public static final RegistryObject<BlockItem> WEAPON_FABRICATOR = ITEMS.register("weapon_fabricator", () -> new BlockItem(ModBlocks.WEAPON_FABRICATOR.get(), new Item.Properties()));
+    /** An item with one grey line under its name that says what it does. */
+    private static Item hinted(String name, int stack) {
+        return new Item(new Item.Properties().stacksTo(stack)) {
+            @Override
+            public void appendHoverText(net.minecraft.world.item.ItemStack held, @javax.annotation.Nullable net.minecraft.world.level.Level level, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+                lines.add(Component.translatable("tooltip." + BspWeapons.MODID + "." + name).withStyle(net.minecraft.ChatFormatting.GRAY));
+            }
+        };
+    }
+
     /** A block's item with two grey lines under its name: what it is for, and where it goes, with the figures that line names. */
     @SafeVarargs
     private static BlockItem told(net.minecraft.world.level.block.Block block, String name, java.util.function.Supplier<Object>... figures) {
@@ -164,6 +174,11 @@ public final class ModItems {
     }
 
     public static final RegistryObject<BlockItem> TURRET_ASSEMBLER = ITEMS.register("turret_assembler", () -> new BlockItem(ModBlocks.TURRET_ASSEMBLER.get(), new Item.Properties()));
+    /** The Component Factory (D826), its two kinds of upgrade, and the seven components it makes. */
+    public static final RegistryObject<BlockItem> COMPONENT_FACTORY = ITEMS.register("component_factory", () -> told(ModBlocks.COMPONENT_FACTORY.get(), "component_factory"));
+    public static final RegistryObject<Item> SECOND_LINE = ITEMS.register("second_line", () -> hinted("second_line", 16));
+    public static final RegistryObject<Item> SPEED_UPGRADE = ITEMS.register("speed_upgrade", () -> hinted("speed_upgrade", 16));
+    public static final java.util.Map<com.mrgregles.bsp_weapons.factory.TurretComponent, RegistryObject<Item>> COMPONENTS = new java.util.EnumMap<>(com.mrgregles.bsp_weapons.factory.TurretComponent.class);
     public static final RegistryObject<BlockItem> TURRET_BASE = ITEMS.register("turret_base", () -> told(ModBlocks.TURRET_BASE.get(), "turret_base"));
     public static final RegistryObject<BlockItem> TURRET_AI = ITEMS.register("turret_ai", () -> told(ModBlocks.TURRET_AI.get(), "turret_ai"));
     public static final RegistryObject<BlockItem> TURRET_CABLE = ITEMS.register("turret_cable", () -> told(ModBlocks.TURRET_CABLE.get(), "turret_cable", () -> WeaponsConfig.TURRET_LINK_RANGE.get()));
@@ -195,6 +210,7 @@ public final class ModItems {
             parts.add(ITEMS.register(t[0], () -> new PartItem(kind, t[0], new Item.Properties().stacksTo(16))));
         }
         PARTS = Collections.unmodifiableList(parts);
+        for (com.mrgregles.bsp_weapons.factory.TurretComponent c : com.mrgregles.bsp_weapons.factory.TurretComponent.values()) COMPONENTS.put(c, ITEMS.register(c.id(), () -> new Item(new Item.Properties())));
         List<RegistryObject<WeaponItem>> weapons = new ArrayList<>();
         List<RegistryObject<EngramItem>> engrams = new ArrayList<>();
         for (String w : WEAPONS) {
@@ -218,6 +234,10 @@ public final class ModItems {
                     output.accept(WEAPON_ENHANCER.get());
                     output.accept(WEAPON_FABRICATOR.get());
                     output.accept(TURRET_ASSEMBLER.get());
+                    output.accept(COMPONENT_FACTORY.get());
+                    output.accept(SECOND_LINE.get());
+                    output.accept(SPEED_UPGRADE.get());
+                    for (RegistryObject<Item> c : COMPONENTS.values()) output.accept(c.get());
                     output.accept(TURRET_BASE.get());
                     output.accept(TURRET_AI.get());
                     output.accept(TURRET_CABLE.get());

@@ -27,6 +27,9 @@ public final class WeaponsConfig {
     public static final ForgeConfigSpec.DoubleValue REPAIR_SHARE;
     public static final ForgeConfigSpec.IntValue FABRICATOR_CAPACITY, FABRICATOR_MAX_RECEIVE, PART_CHARGE, CHIP_CHARGE, ENGRAM_CHARGE, CORE_CHARGE_PER_TIER, CATALYST_CHARGE, ROUND_CHARGE, OTHER_CHARGE, FABRICATE_TICKS;
     public static final ForgeConfigSpec.IntValue TURRET_ASSEMBLER_CAPACITY, TURRET_ASSEMBLER_MAX_RECEIVE, TURRET_CHARGE_PER_PART, TURRET_TICKS_PER_PART;
+    public static final ForgeConfigSpec.IntValue FACTORY_CAPACITY, FACTORY_MAX_RECEIVE;
+    /** A Component Factory's ticks and charge a job with no, one and two Speed Upgrades. */
+    public static final ForgeConfigSpec.IntValue[] COMPONENT_TICKS = new ForgeConfigSpec.IntValue[3], COMPONENT_CHARGE = new ForgeConfigSpec.IntValue[3];
     public static final ForgeConfigSpec.IntValue TURRET_BASE_CAPACITY, TURRET_BASE_MAX_RECEIVE, TURRET_IDLE_CHARGE, TURRET_HEAT_TICKS, TURRET_COOL_TICKS, TURRET_LOCK_TICKS, TURRET_LINK_RANGE, TURRETS_PER_TOTEM, TURRET_UNSEEN_RANGE, TURRET_FIGHT_TICKS, TURRET_SHIELD_WAIT, TURRET_SHIELD_FILL, TURRET_SHIELD_CHARGE;
     public static final ForgeConfigSpec.DoubleValue TURRET_REPAIR_SHARE, TURRET_OVERHEAT_SHARE, TURRET_OTHER_SHOT;
     public static final ForgeConfigSpec.DoubleValue TURRET_HAND_RATE;
@@ -103,6 +106,16 @@ public final class WeaponsConfig {
         TURRET_ASSEMBLER_MAX_RECEIVE = b.comment("Forge Energy the Turret Assembler takes a tick from a cable or charger.").defineInRange("turretAssemblerMaxReceive", 1000, 1, 100000000);
         TURRET_CHARGE_PER_PART = b.comment("Forge Energy a build draws for each part as it starts; taking a turret apart draws none. A turret has up to eight parts, so eight times this must fit in the store.").defineInRange("turretChargePerPart", 1000, 0, 100000000);
         TURRET_TICKS_PER_PART = b.comment("Ticks the Turret Assembler's arms work on each part of a turret, building it or taking it apart.").defineInRange("turretTicksPerPart", 32, 1, 1200);
+        b.pop();
+        b.push("componentFactory");
+        FACTORY_CAPACITY = b.comment("Forge Energy a Component Factory stores.").defineInRange("factoryCapacity", 20000, 1, 100000000);
+        FACTORY_MAX_RECEIVE = b.comment("Forge Energy a Component Factory takes a tick from cables and chargers.").defineInRange("factoryMaxReceive", 1000, 1, 100000000);
+        String[] speeds = {"no Speed Upgrade", "one Speed Upgrade", "two Speed Upgrades"}, keys = {"", "OneSpeed", "TwoSpeeds"};
+        int[] ticks = {200, 140, 100}, charges = {1000, 1500, 2000};
+        for (int i = 0; i < speeds.length; i++) {
+            COMPONENT_TICKS[i] = b.comment("Ticks a job takes in a Component Factory with " + speeds[i] + ".").defineInRange("componentTicks" + keys[i], ticks[i], 1, 72000);
+            COMPONENT_CHARGE[i] = b.comment("Forge Energy such a job draws as it starts; it must fit in the store.").defineInRange("componentCharge" + keys[i], charges[i], 0, 100000000);
+        }
         b.pop();
         b.push("turretBase");
         TURRET_BASE_CAPACITY = b.comment("Forge Energy a turret's base stores.").defineInRange("turretBaseCapacity", 100000, 1, 100000000);

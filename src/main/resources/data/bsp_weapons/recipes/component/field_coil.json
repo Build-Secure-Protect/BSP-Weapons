@@ -1,0 +1,17 @@
+{
+  "type": "bsp_weapons:component",
+  "ingredients": [
+    {
+      "tag": "forge:ingots/copper",
+      "count": 3
+    },
+    {
+      "tag": "forge:dusts/redstone",
+      "count": 2
+    }
+  ],
+  "result": {
+    "item": "bsp_weapons:field_coil",
+    "count": 2
+  }
+}

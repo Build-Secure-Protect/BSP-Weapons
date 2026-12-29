@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PGP",
+    "MBM",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "item": "bsp_weapons:turret_plate"
+    },
+    "G": {
+      "tag": "forge:glass"
+    },
+    "M": {
+      "item": "bsp_weapons:servo_motor"
+    },
+    "B": {
+      "item": "bsp_weapons:control_board"
+    },
+    "C": {
+      "type": "forge:partial_nbt",
+      "item": "bsp_weapons:weapon_core",
+      "nbt": {
+        "Tier": 2
+      }
+    }
+  },
+  "result": {
+    "item": "bsp_weapons:second_line",
+    "count": 1
+  }
+}

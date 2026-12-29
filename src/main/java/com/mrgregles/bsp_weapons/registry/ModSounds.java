@@ -72,6 +72,10 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> TURRET_OVERHEAT = sound("turret_overheat");
     public static final RegistryObject<SoundEvent> TURRET_WRENCH = sound("turret_wrench");
 
+    /** The Component Factory: its shutter as the Second Line goes in or out, and its welders, played by each client for one factory at a time. */
+    public static final RegistryObject<SoundEvent> FACTORY_SHUTTER = sound("factory_shutter");
+    public static final RegistryObject<SoundEvent> FACTORY_WELD = sound("factory_weld");
+
     private ModSounds() {
     }
 

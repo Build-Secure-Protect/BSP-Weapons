@@ -1,0 +1,17 @@
+{
+  "type": "bsp_weapons:component",
+  "ingredients": [
+    {
+      "tag": "forge:ingots/steel",
+      "count": 3
+    },
+    {
+      "item": "minecraft:obsidian",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "bsp_weapons:turret_plate",
+    "count": 2
+  }
+}

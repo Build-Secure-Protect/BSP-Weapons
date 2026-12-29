@@ -1943,3 +1943,28 @@ Three older tests that failed at times do so no longer: one did not wait for its
 In a client, from pictures: the base screen draws its map in one go; the AI block's screen says WRECKED over a wreck and keeps each creature's picture on its own card; a scope that is open closes as a turret's controls are taken, and its key does nothing there; 64 turrets look the same before and after `/reload`, and with fewer shapes kept stored than are in view.
 
 - [ ] Turn a turret with the wrench while it aims: the base turns under it, and the barrels swing back at their own speed.
+
+## 2026-12-29: turret components and the Component Factory (WP-18m, unreleased)
+
+Headless: 629 required GameTests in all, 20 of them for this. The seven components cost and give what the changelog says, and a client hears the same; a datapack's recipe the machine has no spaces for is refused. Each space takes only what its line asks for, an upgrade goes only in its own, and a raid kit's items go nowhere. The three ports are on the back alone in all four facings, and a cable fits every side; the ingredient port refuses all else, keeps a space for each kind, gives nothing back and shares what both lines want; an output port gives what it is set to. A job takes its ingredients and charge at its start and gives its piece after 200, 140 or 100 ticks for 1,000, 1,500 or 2,000 FE. A line stands without ingredients or power, at 64 finished, on a redstone signal at any of the four spaces, and while an EMP holds it, and goes on from where it stood. Another component gives back all that the last one held, a job under way and its charge too. Broken by any of its spaces in the middle of a job it drops all that went in, once; saved, loaded and moved by `/clone` in every facing it keeps its jobs and drops nothing. The screen's clicks count only from that machine's own open screen, in reach. Each of these rules was taken out in turn, and a test failed each time.
+
+The look follows `tools/preview/component_factory_refined.html` and `tools/preview/turret_components_concepts.html` (Loose Pieces).
+
+Seen in a client, in a scratch copy of the mod: the factory in all four facings and from behind, bare, with one Speed Upgrade and with every upgrade; the shutter rolling up; both chambers at work; the screen with one line, with two and out of power; the nine items in the pack and one in the hand; and the chambers with a shader pack.
+
+Frames a second in that client on one machine, at 1708 x 960 with Embeddium and Entity Culling, the mean of two rounds of five seconds, each factory with both lines and every upgrade:
+
+| | No factories | 64 at work in view | 64 standing in view | 64 behind a wall |
+|---|---|---|---|---|
+| No shader pack | 1,013 | 560 | 599 | 1,018 |
+| Bliss shaders | 157 | 149 | not measured again | 153 |
+
+On the server 100 factories take about 0.05 ms a tick or less, at work or standing.
+
+To try in a client:
+- [ ] Put pipes of Mekanism, Ender IO or AE2 on the three ports: ingredients go in above, components come out below, and a pipe anywhere else finds nothing.
+- [ ] Set a row of factories to make a Servo Motor from raw metal, one to a component, with pipes between them.
+- [ ] Hear the shutter as a Second Line goes in and the welders at work, and see their subtitles.
+- [ ] Set each port in turn to line 1, line 2, both and shut, and see what comes out.
+- [ ] Shift-click ingredients and upgrades in, and finished components out.
+- [ ] Hit a factory at work with an EMP: its lamps go dark, and the job goes on afterwards.

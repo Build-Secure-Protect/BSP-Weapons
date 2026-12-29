@@ -445,6 +445,28 @@
       }
     ]
   },
+  "factory_shutter": {
+    "subtitle": "subtitles.bsp_weapons.factory_shutter",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_trapdoor.open",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "factory_weld": {
+    "subtitle": "subtitles.bsp_weapons.factory_weld",
+    "sounds": [
+      {
+        "name": "minecraft:block.fire.extinguish",
+        "type": "event",
+        "volume": 0.16,
+        "pitch": 1.9
+      }
+    ]
+  },
   "turret_wrench": {
     "subtitle": "subtitles.bsp_weapons.turret_wrench",
     "sounds": [

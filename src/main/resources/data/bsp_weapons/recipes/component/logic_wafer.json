@@ -1,0 +1,17 @@
+{
+  "type": "bsp_weapons:component",
+  "ingredients": [
+    {
+      "tag": "forge:ingots/gold",
+      "count": 1
+    },
+    {
+      "tag": "forge:gems/quartz",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "bsp_weapons:logic_wafer",
+    "count": 1
+  }
+}

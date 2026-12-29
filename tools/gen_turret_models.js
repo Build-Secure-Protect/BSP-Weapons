@@ -133,12 +133,36 @@ function field() {
 field();
 put('cube', s => s.box(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5, 0, 'E')); // a lamp, a bar or a spark, sized and coloured where it is drawn
 // how tall and how wide each part's own item is, in its model's units, so the claw takes it by its top
-const held = {}; for (const f of fs.readdirSync(path.join(ASSETS, 'models/item'))) if (/turret/.test(f) && !/assembler|engram|round|_base|_body|^anti/.test(f)) { const e = JSON.parse(fs.readFileSync(path.join(ASSETS, 'models/item', f))).elements, size = i => Math.max(...e.map(x => x.to[i])) - Math.min(...e.map(x => x.from[i])); held[f.slice(0, -5)] = [size(1), Math.max(size(0), size(1), size(2))]; }
+
+const LIT = 'part_turret_cell', at = (x, y, z) => new Matrix4().makeTranslation(x, y, z), box = (x0, y0, z0, x1, y1, z1) => quads(s => s.box(x0, y0, z0, x1, y1, z1, 0, 'E'));
+// ---- the Component Factory (D826): the Twin Chambers of tools/preview/component_factory_refined.html, its numbers as they stand there:
+// 32 wide, 32 high and 16 deep about the middle of its floor, its glass to +z. What stays still is block models, what moves is shapes
+const F = {}, bx = (s, w, h, d, c, x, y, z) => s.box(x - w / 2, y - h / 2, z - d / 2, x + w / 2, y + h / 2, z + d / 2, 0, c), tub = (s, r, h, c, x, y, z, ax) => ax === 'z' ? s.rod('z', x, y, z - h / 2, r, h, 8, c) : s.rod('y', x, y - h / 2, z, r, h, 8, c), VOID = 0x08090A;
+const hoopAt = (s, r, w, c, x, y, z, n) => s.ring('y', x, y - w, z, r - w, r + w, w * 2, n || 8, c);
+const room = (s, x) => { bx(s, 10, 21, 0.4, INK, x, 17, -5); for (let i = 0; i < 4; i++) bx(s, 8, 0.4, 0.4, ASH, x, 10 + i * 4.6, -4.7); for (const k of [-1, 1]) { bx(s, 0.4, 19, 0.4, PIPE, x + k * 4.4, 17, -4.6); bx(s, 1.6, 2, 1.6, ASH, x + k * 3.6, 27, 1); } tub(s, 4.4, 1.6, SLATE, x, 7.4, 1); tub(s, 4.6, 0.5, GOLD, x, 8.2, 1); };
+const roomLight = (s, x) => { bx(s, 8.6, 0.5, 1, 'E', x, 26.9, 5); tub(s, 3, 0.3, 'E', x, 8.6, 1); };
+const backPort = (s, x, y, n) => { bx(s, 11, 11, 1.2, INK, x, y, -7.6); for (const k of [-1, 1]) { bx(s, 11, 1, 1.2, n ? GOLD : STEEL, x, y + k * 5, -7.7); bx(s, 1, 11, 1.2, n ? GOLD : STEEL, x + k * 5, y, -7.7); } bx(s, 6.4, 6.4, 0.6, VOID, x, y, -7.95); if (n) tub(s, 2.6, 1, SLATE, x, y, -7.7, 'z'); else for (let i = 0; i < 4; i++) s.at(at(x + (i % 2 ? 1.7 : -1.7), y + (i > 1 ? 1.7 : -1.7), -7.9).multiply(new Matrix4().makeRotationZ(Math.PI / 4)), q => bx(q, 2.6, 2.6, 0.8, ASH, 0, 0, 0)); };
+F.body = quads(s => {
+  bx(s, 32, 32, 2, COAL, 0, 16, -6.2); bx(s, 32, 6, 15.6, INK, 0, 3, -0.2); bx(s, 32, 4, 15.6, INK, 0, 30, -0.2); for (const y of [6.1, 27.9]) bx(s, 31.98, 0.6, 15.8, GOLD, 0, y, -0.2);
+  for (const k of [-1, 1]) { bx(s, 2.4, 22, 14.6, SLATE, k * 14.8, 17, -0.4); bx(s, 0.5, 22, 0.6, GOLD, k * 13.6, 17, 7); bx(s, 0.5, 22, 0.6, GOLD, k * 3.1, 17, 7); for (const y of [30.6, 29.2]) bx(s, 8, 0.7, 0.5, ASH, k * 8.4, y, 7.7); }
+  bx(s, 6, 22, 13.4, SLATE, 0, 17, -1); bx(s, 5, 1, 0.8, GOLD, 0, 16.9, 6); for (const y of [22, 11.6]) bx(s, 4.4, 8.6, 0.5, INK, 0, y, 5.8);
+  room(s, -8.4); backPort(s, 8, 24, 0); backPort(s, 8, 8, 1); backPort(s, -8, 8, 2); for (const y of [20, 22.6, 25.2, 27.8]) bx(s, 10, 1, 0.6, INK, -8, y, -7.9); for (const x of [1.2, -1.2]) tub(s, 0.7, 8, PIPE, x, 16, -7.3); });
+F.second = quads(s => room(s, 8.4));
+const shut = s => { for (let i = 0; i < 6; i++) { bx(s, 10.2, 3.3, 1, i % 2 ? SLATE : ASH, 8.4, 8.1 + i * 3.56, 5.8); bx(s, 10.2, 0.4, 1.1, INK, 8.4, 9.9 + i * 3.56, 5.8); } bx(s, 4, 1.2, 0.8, GOLD, 8.4, 17, 6.6); }; F.shut = quads(shut);
+[22, 11.6].forEach((y, i) => { F['cell_' + (i + 1)] = quads(s => { for (const k of [-1, 1]) tub(s, 1.9, 1.2, GOLD, 0, y + k * 3.4, 6); for (const k of [-1, 0, 1]) hoopAt(s, 1.6, 0.25, ASH, 0, y + k * 1.6, 6); });
+  F['cell_' + (i + 1) + '_light'] = quads(s => tub(s, 1.4, 6, 'E', 0, y, 6)); F['cell_' + (i + 1) + '_none'] = quads(s => { bx(s, 3.4, 7.6, 0.3, VOID, 0, y, 6); for (const k of [-1, 1]) bx(s, 2, 0.7, 0.8, PALE, 0, y + k * 3.2, 6.1); }); });
+F.line_1 = quads(s => { for (let i = 0; i < 4; i++) bx(s, 1.6, 1.6, 0.6, 'E', -12 + i * 2.6, 3, 7.7); roomLight(s, -8.4); bx(s, 1, 1, 0.5, 'E', 8, 12, -8); });
+F.line_2 = quads(s => { for (let i = 0; i < 4; i++) bx(s, 1.6, 1.6, 0.6, 'E', 12 - i * 2.6, 3, 7.7); for (const x of [-9, -7]) bx(s, 1, 1, 0.5, 'E', x, 12, -8); }); F.room_2 = quads(s => roomLight(s, 8.4));
+const pane = x => [CELL, x - 5.1, 6.3, 6.7, x + 5.1, 6.3, 6.7, x + 5.1, 27.7, 6.7, x - 5.1, 27.7, 6.7].map((n, i) => i ? Math.round(n * 50) : n), panes = x => { const o = []; split([0, 1, 2, 3].map(i => { const p = pane(x); return V(p[1 + i * 3] / 50, p[2 + i * 3] / 50, p[3 + i * 3] / 50); }), CELL, o); return o; };
+F.glass_1 = panes(-8.4); F.glass_2 = panes(8.4);
+put('factory.ring', s => hoopAt(s, 4.9, 0.3, 'E', 0, 0, 0, 12)); put('factory.arm', s => { s.rod('y', 0, -7, 0, 0.5, 7, 6, STEEL); tub(s, 0.9, 1, GOLD, 0, -6.6, 0); }); put('factory.tip', s => bx(s, 0.7, 0.9, 0.7, 'E', 0, -7.5, 0));
+for (let i = 0; i < 6; i++) put('factory.slat.' + i, s => { bx(s, 10.2, 3.3, 1, i % 2 ? SLATE : ASH, 8.4, 8.1 + i * 3.56, 5.8); bx(s, 10.2, 0.4, 1.1, INK, 8.4, 9.9 + i * 3.56, 5.8); if (i === 2) bx(s, 4, 1.2, 0.8, GOLD, 8.4, 17, 6.6); });
+
+const held = {}; for (const f of fs.readdirSync(path.join(ASSETS, 'models/item'))) if (/turret/.test(f) && !/assembler|engram|round|_base|_body|wrench|turret_ai|cable|turret_plate|^anti/.test(f)) { const e = JSON.parse(fs.readFileSync(path.join(ASSETS, 'models/item', f))).elements, size = i => Math.max(...e.map(x => x.to[i])) - Math.min(...e.map(x => x.from[i])); held[f.slice(0, -5)] = [size(1), Math.max(size(0), size(1), size(2))]; }
 fs.writeFileSync(path.join(ASSETS, 'turret_shapes.json'), JSON.stringify({ textures: TEX, scale: 50, heat: HEAT, held, shapes: Object.fromEntries(Object.entries(shapes).map(([k, q]) => [k, [].concat(...q)])) }) + '\n');
 
 // ---- the fixed frame, and the whole machine at rest for its item
 const FRAME = quads(frame), parked = FRAME.slice(), move = (list, m, to) => list.forEach(q => { const p = [q[0]]; for (let i = 0; i < 4; i++) { const v = V(q[1 + i * 3] / 50, q[2 + i * 3] / 50, q[3 + i * 3] / 50).applyMatrix4(m); p.push(v.x * 50, v.y * 50, v.z * 50); } to.push(p); });
-const LIT = 'part_turret_cell', at = (x, y, z) => new Matrix4().makeTranslation(x, y, z), box = (x0, y0, z0, x1, y1, z1) => quads(s => s.box(x0, y0, z0, x1, y1, z1, 0, 'E'));
 for (const a of [-1, 1]) for (const b of [-1, 1]) for (let i = 0; i < 4; i++) parked.push(...box(a * 13.4 - 0.9, 7.2 + i * 3.6, b * 15.45 - 0.25, a * 13.4 + 0.9, 10.2 + i * 3.6, b * 15.45 + 0.25));
 [0, 1, 2, 3].forEach(i => move(box(-[3.4, 2.1, 2.8, 1.5][i], -0.1, -0.225, [3.4, 2.1, 2.8, 1.5][i], 0.1, 0.225), at(-3.7 + [3.4, 2.1, 2.8, 1.5][i], 8.95 - i * 0.62, 13.3 + i * 0.5).multiply(new Matrix4().makeRotationX(0.89)), parked));
 parked.push(...shapes.door); move(shapes.door, new Matrix4().set([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, -26.5]), parked);
@@ -146,14 +170,15 @@ parked.push(...shapes.door); move(shapes.door, new Matrix4().set([-1, 0, 0, 0, 0
   const x = 12.4 - 13.4, h = 25.4 - 20, D = Math.hypot(x, h), up = Math.atan2(x, h) + Math.acos((8.4 * 8.4 + D * D - 8.6 * 8.6) / (2 * 8.4 * D)), fore = Math.PI - Math.acos((8.4 * 8.4 + 8.6 * 8.6 - D * D) / (2 * 8.4 * 8.6)), c = new Matrix4().makeRotationY(a), u = c.clone().multiply(at(0, 25.4, 12.4)).multiply(new Matrix4().makeRotationX(up)), f = u.clone().multiply(at(0, -8.4, 0)).multiply(new Matrix4().makeRotationX(-fore));
   move(shapes['arm.mount'], c, parked); move(shapes['arm.upper'], u, parked); move(shapes[tip], f, parked); });
 /** An OBJ in blocks, the machine's low front left space being the block itself: x 0 to 2, z -1 to 1, its front to +z. */
-function obj(file, list) {
+function obj(file, list, own) {
+  const { mtl = 'turret_assembler', ahead = 0, lit = LIT } = own || {};
   const seen = new Map(), v = [], vt = new Map(), uv = [], by = new Map(), num = x => String(Math.round(x * 100000) / 100000), idx = (map, arr, k, text) => { if (!map.has(k)) { map.set(k, map.size + 1); arr.push(text); } return map.get(k); };
   list.forEach(q => { const p = [0, 1, 2, 3].map(i => V(q[1 + i * 3] / 50, q[2 + i * 3] / 50, q[3 + i * 3] / 50)), n = p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])), ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z), st = p.map(o => ax >= ay && ax >= az ? [o.z, o.y] : ay >= az ? [o.x, o.z] : [o.x, o.y]);
     for (const k of [0, 1]) { const lo = Math.min(...st.map(s => s[k])), hi = Math.max(...st.map(s => s[k])), from = Math.max(0, Math.min(((Math.floor(lo) % 16) + 16) % 16 + lo - Math.floor(lo), 16 - (hi - lo))); st.forEach(s => { s[k] = Math.min(1, (from + s[k] - lo) / 16); }); }
-    const f = p.map((o, i) => { const a = num((o.x + 16) / 16) + ' ' + num(o.y / 16) + ' ' + num(o.z / 16), b = num(st[i][0]) + ' ' + num(st[i][1]); return idx(seen, v, a, 'v ' + a) + '/' + idx(vt, uv, b, 'vt ' + b); }), t = q[0] === CELL ? LIT : TEX[q[0]];
+    const f = p.map((o, i) => { const a = num((o.x + 16) / 16) + ' ' + num(o.y / 16) + ' ' + num((o.z + ahead) / 16), b = num(st[i][0]) + ' ' + num(st[i][1]); return idx(seen, v, a, 'v ' + a) + '/' + idx(vt, uv, b, 'vt ' + b); }), t = q[0] === CELL ? lit : TEX[q[0]];
     if (!by.has(t)) by.set(t, []); by.get(t).push('f ' + (f[2] === f[3] ? f.slice(0, 3) : f).join(' ')); });
-  const dir = path.join(ASSETS, 'models/block'); let o = '# BSP-Weapons, tools/gen_turret_models.js\nmtllib turret_assembler.mtl\n' + v.join('\n') + '\n' + uv.join('\n') + '\no machine\n'; by.forEach((fs_, t) => { o += 'usemtl ' + t + '\n' + fs_.join('\n') + '\n'; }); fs.writeFileSync(path.join(dir, file + '.obj'), o);
-  fs.writeFileSync(path.join(dir, file + '.json'), JSON.stringify({ loader: 'forge:obj', model: 'bsp_weapons:models/block/' + file + '.obj', render_type: 'minecraft:solid', automatic_culling: false, shade_quads: true, ambientocclusion: false, textures: { particle: 'bsp_weapons:item/part_turret_coal' } }, null, 2) + '\n');
+  const dir = path.join(ASSETS, 'models/block'); let o = '# BSP-Weapons, tools/gen_turret_models.js\nmtllib ' + mtl + '.mtl\n' + v.join('\n') + '\n' + uv.join('\n') + '\no machine\n'; by.forEach((fs_, t) => { o += 'usemtl ' + t + '\n' + fs_.join('\n') + '\n'; }); fs.writeFileSync(path.join(dir, file + '.obj'), o);
+  if (!own) fs.writeFileSync(path.join(dir, file + '.json'), JSON.stringify({ loader: 'forge:obj', model: 'bsp_weapons:models/block/' + file + '.obj', render_type: 'minecraft:solid', automatic_culling: false, shade_quads: true, ambientocclusion: false, textures: { particle: 'bsp_weapons:item/part_turret_coal' } }, null, 2) + '\n');
   return list.length;
 }
 // ---- the base a turret stands on, an ordinary block model like the frame: the Yoke's and the Mantis's, each turned to its four fronts
@@ -161,4 +186,9 @@ const BASES = {}; for (const look of ['yoke', 'mantis']) for (let t = 0; t < 4; 
 const names = [...new Set(parked.concat(FRAME, ...Object.values(BASES)).map(q => q[0] === CELL ? LIT : TEX[q[0]]))]; fs.writeFileSync(path.join(ASSETS, 'models/block/turret_assembler.mtl'), '# BSP-Weapons, tools/gen_turret_models.js\n' + names.map(t => 'newmtl ' + t + '\nmap_Kd bsp_weapons:item/' + t + '\n').join('\n'));
 console.log('turret_assembler: ' + obj('turret_assembler', FRAME) + ' faces placed, ' + obj('turret_assembler_parked', parked) + ' in its item; ' + Object.keys(shapes).length + ' shapes, ' + Object.values(shapes).reduce((n, q) => n + q.length, 0) + ' faces, ' + Math.round(fs.statSync(path.join(ASSETS, 'turret_shapes.json')).size / 1024) + ' KB');
 console.log('turret_base: ' + Object.entries(BASES).map(([k, q]) => obj(k, q)).join(' ') + ' faces');
+const CF = { mtl: 'component_factory', ahead: 8, lit: 'lamp' }, whole = [].concat(F.body, F.shut, F.cell_1_none, F.cell_2_none, F.line_1); // its item: as it is placed, its first line lit
+for (const k of [-1, 1]) move(shapes['factory.arm'], at(-8.4 + k * 3.6, 26, 1).multiply(new Matrix4().makeRotationZ(-k * 0.28)), whole);
+const parts = Object.entries({ ...F, parked: whole }).map(([k, q]) => k + ' ' + obj('component_factory' + (k === 'body' ? '' : '_' + k), q, CF));
+fs.writeFileSync(path.join(ASSETS, 'models/block/component_factory.mtl'), '# BSP-Weapons, tools/gen_turret_models.js\n' + [...new Set(Object.values(F).concat([whole]).flat().map(q => q[0]).filter(t => t !== CELL))].map(t => 'newmtl ' + TEX[t] + '\nmap_Kd bsp_weapons:item/' + TEX[t] + '\n').join('\n') + '\n# a light, whose picture each model names itself\nnewmtl lamp\nKa 1 1 1\nmap_Kd #lamp\n');
+console.log('component_factory faces: ' + parts.join(', '));
 module.exports = { shapes, FRAME };

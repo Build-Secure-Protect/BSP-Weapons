@@ -352,6 +352,63 @@ def turret_assembler(models, states, item_models, turns):
     print("turret_assembler: blockstates 2; item models 2")
 
 
+def component_factory(models, states, item_models, turns):
+    """The Component Factory (D826), whose shapes are OBJ files tools/gen_turret_models.js writes. The ground's own mesh shows its
+    cabinet, its shutter or its second room, its cells and its lights, each light by a picture that pulses or blinks by itself."""
+    import math
+    light_texture("factory_work", lambda f: [dim(BLUE, 0.7 + 0.3 * math.sin(f / 10 * 2 * math.pi))] * 16, 10, 4)
+    light_texture("factory_wait", lambda f: [dim(0xE08A3C, 0.35 if f else 1)] * 16, 2, 12)
+    light_texture("factory_off", lambda f: [UNLIT] * 16, 1, 1)
+    (ASSETS / "textures/block/factory_glass.png").write_bytes(png(16, 16, [[v for _ in range(16) for v in (0x9F, 0xD8, 0xEC, 26)] for _ in range(16)]))
+
+    def shape(name, piece, lamp=None, layer="solid"):
+        file = "component_factory" + (f"_{piece}" if piece else "")
+        textures = {"particle": "bsp_weapons:item/part_turret_coal", **({"lamp": f"bsp_weapons:{lamp}"} if lamp else {})}
+        (models / f"component_factory{'_' + name if name else ''}.json").write_text(json.dumps({"loader": "forge:obj", "model": f"bsp_weapons:models/block/{file}.obj", "render_type": f"minecraft:{layer}",
+            "automatic_culling": False, "shade_quads": True, "ambientocclusion": False, "textures": textures}, indent=2) + "\n")
+
+    when = [("", {}), ("glass_1", {}), ("second", {"second": "true"}), ("glass_2", {"second": "true"}), ("shut", {"second": "false"})]
+    for piece in ("", "second", "shut"):
+        shape(piece, piece)
+    for n in (1, 2):
+        shape(f"glass_{n}", f"glass_{n}", "block/factory_glass", "translucent")
+        shape(f"cell_{n}", f"cell_{n}")
+        shape(f"cell_{n}_none", f"cell_{n}_none")
+        when += [(f"cell_{n}", {f"cell_{n}": "true"}), (f"cell_{n}_none", {f"cell_{n}": "false"})]
+        for lamp in ("off", "work"):  # a cell glows while the machine has power
+            shape(f"cell_{n}_{lamp}", f"cell_{n}_light", f"block/factory_{lamp}")
+            when.append((f"cell_{n}_{lamp}", {f"cell_{n}": "true", "line_1": "off" if lamp == "off" else "wait|work"}))
+    for piece, also in (("line_1", {}), ("line_2", {}), ("room_2", {"second": "true"})):
+        for lamp in ("off", "wait", "work"):
+            shape(f"{piece}_{lamp}", piece, f"block/factory_{lamp}")
+            when.append((f"{piece}_{lamp}", {"line_1" if piece == "line_1" else "line_2": lamp, **also}))
+    shape("parked", "parked", "item/part_turret_cell")
+    multipart = [{"when": {"facing": facing, **also}, "apply": {"model": f"bsp_weapons:block/component_factory{'_' + name if name else ''}", **({"y": y} if y else {})}} for facing, y in turns.items() for name, also in when]
+    (states / "component_factory.json").write_text(json.dumps({"multipart": multipart}, indent=2) + "\n")
+    (models / "component_factory_part.json").write_text(json.dumps({"textures": {"particle": "bsp_weapons:item/part_turret_coal"}, "elements": []}, indent=2) + "\n")
+    (states / "component_factory_part.json").write_text(json.dumps({"variants": {"": {"model": "bsp_weapons:block/component_factory_part"}}}, indent=2) + "\n")
+
+    class Whole:
+        cubes = {(x, y, z): 0 for x in (0, 31) for y in (0, 31) for z in (0, 15)}
+
+    def held(turn, size, up, left=False):  # about the machine's own middle, a block to the side of the model's
+        a, b = math.radians(-turn[1] if left else turn[1]), math.radians(turn[0])
+        x, y, z = 8, 8, 0
+        x, z = x * math.cos(a) + z * math.sin(a), -x * math.sin(a) + z * math.cos(a)
+        y, z = y * math.cos(b) - z * math.sin(b), y * math.sin(b) + z * math.cos(b)
+        return {"rotation": turn, "translation": [round((x if left else -x) * size, 2), round(up - y * size, 2), round(-z * size, 2)], "scale": [size] * 3}
+
+    (item_models / "component_factory.json").write_text(json.dumps({
+        "parent": "bsp_weapons:block/component_factory_parked", "gui_light": "side",
+        "display": {
+            "gui": gui_transform(Whole, 15.0, 35), "ground": held([0, 0, 0], 0.14, 2), "fixed": held([0, 180, 0], 0.32, 0),
+            "thirdperson_righthand": held([75, 45, 0], 0.19, 2.5), "thirdperson_lefthand": held([75, 45, 0], 0.19, 2.5, True),
+            "firstperson_righthand": held([0, 45, 0], 0.2, 0), "firstperson_lefthand": held([0, 45, 0], 0.2, 0, True),
+        },
+    }, indent=2) + "\n")
+    print(f"component_factory: blockstates 2, {len(when)} pieces; item models 1")
+
+
 def turret_base(models, states, item_models):
     """The turret's base and the unseen upper half of the turret on it (D700, D720). The base's shapes are OBJ files that
     tools/gen_turret_models.js writes, one for each quarter turn of its front; here each way it can stand picks its shape and the
@@ -605,6 +662,7 @@ def main():
     warden_models(models, states, item_models)
     print(f"weapon_assembler: {len(m.cubes)} voxels -> {n} cubes; blockstates 2; item model 1")
     turret_assembler(models, states, item_models, turns)
+    component_factory(models, states, item_models, turns)
     turret_base(models, states, item_models)
     turret_ai(models, states, item_models)
     e = enhancer()

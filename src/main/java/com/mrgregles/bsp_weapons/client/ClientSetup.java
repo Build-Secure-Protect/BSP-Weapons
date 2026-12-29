@@ -65,6 +65,7 @@ public final class ClientSetup {
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_ENHANCER_ENTITY.get(), WeaponEnhancerRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.WEAPON_ASSEMBLER_ENTITY.get(), WeaponAssemblerRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.TURRET_ASSEMBLER_ENTITY.get(), TurretAssemblerRenderer::new);
+            e.registerBlockEntityRenderer(ModBlocks.COMPONENT_FACTORY_ENTITY.get(), ComponentFactoryRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.TURRET_BASE_ENTITY.get(), TurretBaseRenderer::new);
         });
         modBus.addListener((EntityRenderersEvent.AddLayers e) -> {
@@ -146,6 +147,7 @@ public final class ClientSetup {
             MenuScreens.register(ModBlocks.WEAPON_FABRICATOR_MENU.get(), WeaponFabricatorScreen::new);
             MenuScreens.register(ModBlocks.FARADAY_WARDEN_MENU.get(), FaradayWardenScreen::new);
             MenuScreens.register(ModBlocks.TURRET_ASSEMBLER_MENU.get(), TurretAssemblerScreen::new);
+            MenuScreens.register(ModBlocks.COMPONENT_FACTORY_MENU.get(), ComponentFactoryScreen::new);
             MenuScreens.register(ModBlocks.TURRET_BASE_MENU.get(), TurretBaseScreen::new);
             MenuScreens.register(ModBlocks.TURRET_AI_MENU.get(), TurretAiScreen::new);
             // the weapon's model is picked by how many chips it carries and which stock it has: one model for each number of lit breech lamps and each stock

@@ -1,0 +1,882 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory"
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_glass_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_second"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_glass_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "second": "false"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_shut"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "cell_1": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "cell_1": "false"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_1_none"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "cell_1": "true",
+        "line_1": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_1_off"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "cell_1": "true",
+        "line_1": "wait|work"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_1_work"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "cell_2": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "cell_2": "false"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_2_none"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "cell_2": "true",
+        "line_1": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_2_off"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "cell_2": "true",
+        "line_1": "wait|work"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_2_work"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "line_1": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_1_off"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "line_1": "wait"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_1_wait"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "line_1": "work"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_1_work"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "line_2": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_2_off"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "line_2": "wait"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_2_wait"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "line_2": "work"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_2_work"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "line_2": "off",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_room_2_off"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "line_2": "wait",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_room_2_wait"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "line_2": "work",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_room_2_work"
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_glass_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_second",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_glass_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "second": "false"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_shut",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "cell_1": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "cell_1": "false"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_1_none",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "cell_1": "true",
+        "line_1": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_1_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "cell_1": "true",
+        "line_1": "wait|work"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_1_work",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "cell_2": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "cell_2": "false"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_2_none",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "cell_2": "true",
+        "line_1": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_2_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "cell_2": "true",
+        "line_1": "wait|work"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_2_work",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "line_1": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_1_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "line_1": "wait"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_1_wait",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "line_1": "work"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_1_work",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "line_2": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_2_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "line_2": "wait"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_2_wait",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "line_2": "work"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_2_work",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "line_2": "off",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_room_2_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "line_2": "wait",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_room_2_wait",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "line_2": "work",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_room_2_work",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_glass_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_second",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_glass_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "second": "false"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_shut",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "cell_1": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "cell_1": "false"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_1_none",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "cell_1": "true",
+        "line_1": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_1_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "cell_1": "true",
+        "line_1": "wait|work"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_1_work",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "cell_2": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "cell_2": "false"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_2_none",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "cell_2": "true",
+        "line_1": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_2_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "cell_2": "true",
+        "line_1": "wait|work"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_2_work",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "line_1": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_1_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "line_1": "wait"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_1_wait",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "line_1": "work"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_1_work",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "line_2": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_2_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "line_2": "wait"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_2_wait",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "line_2": "work"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_2_work",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "line_2": "off",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_room_2_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "line_2": "wait",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_room_2_wait",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "line_2": "work",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_room_2_work",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_glass_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_second",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_glass_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "second": "false"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_shut",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "cell_1": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "cell_1": "false"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_1_none",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "cell_1": "true",
+        "line_1": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_1_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "cell_1": "true",
+        "line_1": "wait|work"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_1_work",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "cell_2": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "cell_2": "false"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_2_none",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "cell_2": "true",
+        "line_1": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_2_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "cell_2": "true",
+        "line_1": "wait|work"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_cell_2_work",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "line_1": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_1_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "line_1": "wait"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_1_wait",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "line_1": "work"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_1_work",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "line_2": "off"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_2_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "line_2": "wait"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_2_wait",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "line_2": "work"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_line_2_work",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "line_2": "off",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_room_2_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "line_2": "wait",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_room_2_wait",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "line_2": "work",
+        "second": "true"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/component_factory_room_2_work",
+        "y": 270
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "type": "bsp_weapons:component",
+  "ingredients": [
+    {
+      "tag": "forge:ingots/iron",
+      "count": 2
+    },
+    {
+      "tag": "forge:ingots/copper",
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "bsp_weapons:servo_gear",
+    "count": 2
+  }
+}
