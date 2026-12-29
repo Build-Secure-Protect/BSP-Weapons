@@ -298,7 +298,8 @@ public class LaserBoltEntity extends Projectile {
     protected void onHitBlock(BlockHitResult hit) {
         super.onHitBlock(hit);
         if (!level().isClientSide) {
-            if (blockDamage > 0 && level() instanceof ServerLevel sl) BlockDamage.hit(sl, hit.getBlockPos(), blockDamage, getOwner());
+            if (level() instanceof ServerLevel sl && !(getOwner() instanceof net.minecraft.server.level.ServerPlayer shooter && com.mrgregles.bsp_weapons.turret.TurretHits.shot(sl, hit.getBlockPos(), damage + blockDamage, hit.getLocation(), getDeltaMovement(), shooter))
+                    && blockDamage > 0) BlockDamage.hit(sl, hit.getBlockPos(), blockDamage, getOwner());
             strikeAt(hit.getLocation()); // the shot stops at the block whether or not it broke (D220)
             discard();
         }

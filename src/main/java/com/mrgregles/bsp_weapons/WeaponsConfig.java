@@ -27,7 +27,8 @@ public final class WeaponsConfig {
     public static final ForgeConfigSpec.DoubleValue REPAIR_SHARE;
     public static final ForgeConfigSpec.IntValue FABRICATOR_CAPACITY, FABRICATOR_MAX_RECEIVE, PART_CHARGE, CHIP_CHARGE, ENGRAM_CHARGE, CORE_CHARGE_PER_TIER, CATALYST_CHARGE, ROUND_CHARGE, OTHER_CHARGE, FABRICATE_TICKS;
     public static final ForgeConfigSpec.IntValue TURRET_ASSEMBLER_CAPACITY, TURRET_ASSEMBLER_MAX_RECEIVE, TURRET_CHARGE_PER_PART, TURRET_TICKS_PER_PART;
-    public static final ForgeConfigSpec.IntValue TURRET_BASE_CAPACITY, TURRET_BASE_MAX_RECEIVE, TURRET_IDLE_CHARGE, TURRET_HEAT_TICKS, TURRET_COOL_TICKS, TURRET_LOCK_TICKS, TURRET_LINK_RANGE, TURRETS_PER_TOTEM, TURRET_UNSEEN_RANGE;
+    public static final ForgeConfigSpec.IntValue TURRET_BASE_CAPACITY, TURRET_BASE_MAX_RECEIVE, TURRET_IDLE_CHARGE, TURRET_HEAT_TICKS, TURRET_COOL_TICKS, TURRET_LOCK_TICKS, TURRET_LINK_RANGE, TURRETS_PER_TOTEM, TURRET_UNSEEN_RANGE, TURRET_FIGHT_TICKS, TURRET_SHIELD_WAIT, TURRET_SHIELD_FILL, TURRET_SHIELD_CHARGE;
+    public static final ForgeConfigSpec.DoubleValue TURRET_REPAIR_SHARE, TURRET_OVERHEAT_SHARE, TURRET_OTHER_SHOT;
     public static final ForgeConfigSpec.DoubleValue TURRET_HAND_RATE;
 
     public static final ForgeConfigSpec.IntValue DUMMY_QUIET_SECONDS, DUMMIES_PER_CHUNK;
@@ -114,6 +115,13 @@ public final class WeaponsConfig {
         TURRET_LINK_RANGE = b.comment("How far from a turret's base, in blocks along each axis, its AI block and the cable between them may be.").defineInRange("turretLinkRange", 5, 1, 7);
         TURRETS_PER_TOTEM = b.comment("How many turrets with an AI block may shoot someone who is close enough to a totem to steal it.").defineInRange("turretsPerTotem", 3, 0, 100);
         TURRET_UNSEEN_RANGE = b.comment("How close an invisible player may come to a turret before its AI sees them, in blocks.").defineInRange("turretUnseenRange", 5, 0, 256);
+        TURRET_FIGHT_TICKS = b.comment("Ticks after a hit before a turret may be repaired or taken off its base.").defineInRange("turretFightTicks", 200, 0, 72000);
+        TURRET_REPAIR_SHARE = b.comment("The share of a turret's whole health one ingot of its chassis's metal restores.").defineInRange("turretRepairShare", 0.25, 0.01, 1.0);
+        TURRET_OVERHEAT_SHARE = b.comment("The share of its whole health a turret loses when a player overheats it; never the last of it.").defineInRange("turretOverheatShare", 0.05, 0.0, 1.0);
+        TURRET_OTHER_SHOT = b.comment("What a shot of another mod that is no arrow does to a turret, before its armour.").defineInRange("turretOtherShot", 5.0, 0.0, 10000.0);
+        TURRET_SHIELD_WAIT = b.comment("Ticks without a hit before a turret's shield starts to fill again.").defineInRange("turretShieldWait", 160, 0, 72000);
+        TURRET_SHIELD_FILL = b.comment("Ticks an empty shield takes to fill.").defineInRange("turretShieldFill", 200, 10, 72000);
+        TURRET_SHIELD_CHARGE = b.comment("Forge Energy each point of a shield draws from the base as it fills.").defineInRange("turretShieldCharge", 50, 0, 1000000);
         b.pop();
         b.push("dummy");
         DUMMY_QUIET_SECONDS = b.comment("Seconds without a hit after which a Test Dummy's burst has ended: its hearts fill, and the next hit starts a fresh count.").defineInRange("quietSeconds", 5, 1, 600);

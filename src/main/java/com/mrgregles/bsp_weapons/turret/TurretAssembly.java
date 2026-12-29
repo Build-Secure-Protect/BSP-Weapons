@@ -133,8 +133,13 @@ public final class TurretAssembly {
         return spec;
     }
 
-    /** Puts a turret's Core and parts back in their slots, each part with its own roll. */
-    public static void giveBack(IItemHandlerModifiable inv, TurretSpec spec) {
+    /** A turret's damage as its chassis carries it, in ten-thousandths and rounded up, so that taking one apart never mends it. */
+    public static int wearOf(ItemStack turret) {
+        return (int) Math.ceil(TurretItem.hurtOf(turret) * PartItem.WEAR_SCALE - 1e-9);
+    }
+
+    /** Puts a turret's Core and parts back in their slots, each part with its own roll, and the turret's damage with its chassis, as a weapon's wear goes with its parts. */
+    public static void giveBack(IItemHandlerModifiable inv, TurretSpec spec, int wear) {
         inv.setStackInSlot(CORE, ModItems.WEAPON_CORE.get().of(spec.coreTier()));
         boolean barrel = false;
         for (PartSpec p : spec.parts()) {
@@ -143,17 +148,17 @@ public final class TurretAssembly {
             int slot = -1;
             for (int s : PART_SLOTS) if (takes(s, p.kind()) && !(s == BARREL && barrel) && slot < 0) slot = s;
             if (p.kind() == PartKind.TURRET_BARREL) barrel = true;
-            if (slot >= 0) inv.setStackInSlot(slot, item.of(p.material(), p.rarity()));
+            if (slot >= 0) inv.setStackInSlot(slot, item.of(p.material(), p.rarity(), p.kind() == PartKind.CHASSIS ? wear : 0));
         }
     }
 
     /** A turret's Core and parts as items: what a machine broken at work drops. */
-    public static List<ItemStack> pieces(TurretSpec spec) {
+    public static List<ItemStack> pieces(TurretSpec spec, int wear) {
         List<ItemStack> out = new ArrayList<>();
         out.add(ModItems.WEAPON_CORE.get().of(spec.coreTier()));
         for (PartSpec p : spec.parts()) {
             PartItem item = ModItems.part(p.type());
-            if (item != null) out.add(item.of(p.material(), p.rarity()));
+            if (item != null) out.add(item.of(p.material(), p.rarity(), p.kind() == PartKind.CHASSIS ? wear : 0));
         }
         return out;
     }

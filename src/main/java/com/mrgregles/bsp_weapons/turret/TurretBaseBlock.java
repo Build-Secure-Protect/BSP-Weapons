@@ -85,6 +85,11 @@ public class TurretBaseBlock extends DirectionalBlock implements EntityBlock {
         return level.getBlockEntity(pos) instanceof TurretBaseBlockEntity be && !be.turret().isEmpty();
     }
 
+    /** Whether a turret stands here that still works: a wreck protects neither itself nor its base (D778). */
+    static boolean defended(BlockGetter level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof TurretBaseBlockEntity be && be.standing();
+    }
+
     /** The whole block under a turret, whose lower half fills it; an empty base only as high as it is. */
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
@@ -166,7 +171,7 @@ public class TurretBaseBlock extends DirectionalBlock implements EntityBlock {
     /** Nobody but the owner's side makes any headway on a base under a turret. */
     @Override
     public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof TurretBaseBlockEntity be && be.guards(player) ? 0 : super.getDestroyProgress(state, player, level, pos);
+        return level.getBlockEntity(pos) instanceof TurretBaseBlockEntity be && be.holds(player) ? 0 : super.getDestroyProgress(state, player, level, pos);
     }
 
     @Override
@@ -176,12 +181,12 @@ public class TurretBaseBlock extends DirectionalBlock implements EntityBlock {
 
     @Override
     public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
-        return manned(level, pos) ? PROOF : super.getExplosionResistance(state, level, pos, explosion);
+        return defended(level, pos) ? PROOF : super.getExplosionResistance(state, level, pos, explosion);
     }
 
     @Override
     public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, Entity entity) {
-        return !manned(level, pos) && super.canEntityDestroy(state, level, pos, entity);
+        return !defended(level, pos) && super.canEntityDestroy(state, level, pos, entity);
     }
 
     @Override

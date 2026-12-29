@@ -362,7 +362,7 @@ public class TurretBaseGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EMPTY, batch = "turret_base_blast") // by itself: its blast reaches past its own space
+    @GameTest(template = EMPTY, batch = "turret_base_blast", timeoutTicks = 500) // by itself: its blast reaches past its own space
     public void a_stranger_cannot_mine_it_while_its_turret_stands(GameTestHelper h) {
         TurretBaseBlockEntity be = base(h);
         ServerPlayer owner = player(h), other = player(h);
@@ -382,10 +382,12 @@ public class TurretBaseGameTests {
         level.explode(null, abs.getX() + 0.5, abs.getY() + 2.5, abs.getZ() + 0.5, 6, Level.ExplosionInteraction.TNT);
         level.explode(null, abs.getX() + 2, abs.getY() + 0.3, abs.getZ() + 0.5, 6, Level.ExplosionInteraction.TNT);
         h.assertTrue(level.getBlockState(abs).is(ModBlocks.TURRET_BASE.get()) && level.getBlockState(abs.above()).is(ModBlocks.TURRET_BODY.get()), "nor by any blast");
-        h.assertTrue(be.run(TurretBaseBlockEntity.OP_LIFT, owner) == null, "the owner lifts it");
-        h.assertTrue(level.getBlockState(abs).getDestroyProgress(other, level, abs) > 0 && other.gameMode.destroyBlock(abs), "an empty base is mined like any machine");
-        sweep(h);
-        h.succeed();
+        h.runAfterDelay(210, () -> { // no turret is lifted off within ten seconds of a blast
+            h.assertTrue(be.run(TurretBaseBlockEntity.OP_LIFT, owner) == null, "the owner lifts it");
+            h.assertTrue(level.getBlockState(abs).getDestroyProgress(other, level, abs) > 0 && other.gameMode.destroyBlock(abs), "an empty base is mined like any machine");
+            sweep(h);
+            h.succeed();
+        });
     }
 
     // ---- a break, a save, an EMP

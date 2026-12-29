@@ -63,6 +63,9 @@ def main():
         needed.add(f"item.{MOD}.{p.stem}_engram")
     # a turret part's lines are built as at + ".turret_x" in item/PartItem
     needed |= {f"tooltip.{MOD}.{k}" for k in re.findall(r'translatable\(at \+ "\.([a-z_]+)"', every)}
+    # the Turret Wrench's words over the hand are asked for by their last part in client/WrenchClient
+    needed |= {f"gui.{MOD}.turret_wrench.{k}" for k in ("turn", "take_turret", "take_base", "wait", "whole", "no_turret", "missing", "uses", "mode.turn", "mode.pick_up", "mode.repair")}
+    needed |= {f"tooltip.{MOD}.turret_wrench.{k}" for k in ("mode", "use", "wheel")} | {f"item.{MOD}.turret_wrench", f"entity.{MOD}.turret_wreck", f"tooltip.{MOD}.chassis_wear"}
     for shot in ("heavy_slug", "laser_bolt", "turret_shot", "plasma_grenade", "plasma_pool"):
         needed.add(f"entity.{MOD}.{shot}")  # a kill whose shooter has gone names the shot
     for key in (f"item.{MOD}.test_dummy", f"entity.{MOD}.test_dummy", f"message.{MOD}.dummy_limit", f"source.{MOD}.inFire", f"source.{MOD}.magic",

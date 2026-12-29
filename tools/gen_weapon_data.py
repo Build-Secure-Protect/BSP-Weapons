@@ -472,6 +472,7 @@ def recipes():
         # D772: the AI block, a Tier II Core between an observer and a comparator, six steel round them
         ("turret_ai", shaped(["SOS", "SCS", "SRS"], {"S": {"tag": "forge:ingots/steel"}, "O": {"item": "minecraft:observer"}, "C": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "R": {"item": "minecraft:comparator"}}, "bsp_weapons:turret_ai")),
         # D773: six turret cables from five steel, a lapis lazuli and three redstone
+        ("turret_wrench", shaped(["S S", "RC ", " S "], {"S": {"tag": "forge:ingots/steel"}, "C": {"item": "bsp_weapons:weapon_core"}, "R": {"tag": "forge:dusts/redstone"}}, "bsp_weapons:turret_wrench")),  # D788
         ("turret_cable", shaped(["SLS", "RRR", "SSS"], {"S": {"tag": "forge:ingots/steel"}, "L": {"tag": "forge:gems/lapis"}, "R": {"tag": "forge:dusts/redstone"}}, "bsp_weapons:turret_cable", 6)),
         ("weapon_enhancer", shaped(["TAT", "TWT", "TRT"], {"T": {"tag": "forge:ingots/tetrium"}, "A": {"item": "minecraft:amethyst_shard"}, "W": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "R": {"tag": "forge:storage_blocks/redstone"}}, "bsp_weapons:weapon_enhancer")),
     ]
@@ -511,6 +512,7 @@ UNLOCKS = {
     "turret_base": [{"items": ["bsp_weapons:turret_assembler"]}],
     "turret_ai": [{"items": ["bsp_weapons:turret_base"]}],
     "turret_cable": [{"items": ["bsp_weapons:turret_ai"]}],
+    "turret_wrench": [{"items": ["bsp_weapons:turret_base"]}],
     "faraday_warden": [{"tag": "forge:ingots/illyrium"}],
     "grounding_charm": [{"items": ["minecraft:nether_star"]}],
     "damping_ring_1": [{"items": ["bsp_weapons:faraday_warden"]}],
@@ -710,7 +712,12 @@ def main():
     # D407, D426: the pack's energy storage blocks, which lose a tenth of what they hold to a burst where a machine loses all
     (proof / "batteries.json").write_text(json.dumps({"replace": False, "values": [{"id": i, "required": False} for i in BATTERIES]}, indent=2) + "\n")
     (proof / "cables.json").write_text(json.dumps({"replace": False, "values": [{"id": i, "required": False} for i in CABLES]}, indent=2) + "\n")
-    print("block tags: 4")
+    # D779: every shot hurts a turret but these, which are thrown to do something else. A pack maker can add to it
+    kinds = OUT.parent / "tags" / "entity_types"
+    kinds.mkdir(parents=True, exist_ok=True)
+    (kinds / "harmless_to_turrets.json").write_text(json.dumps({"replace": False, "values": [f"minecraft:{i}" for i in (
+        "snowball", "egg", "ender_pearl", "eye_of_ender", "experience_bottle", "potion", "fishing_bobber", "llama_spit")]}, indent=2) + "\n")
+    print("block tags: 4, entity tags: 1")
     loot_modifiers()
     write("bands", [(f"band_{n}", band(n)) for n in range(1, 6)])
     write("materials", MATERIALS)

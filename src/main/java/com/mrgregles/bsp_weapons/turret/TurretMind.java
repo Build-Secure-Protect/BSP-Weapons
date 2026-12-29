@@ -114,7 +114,7 @@ public final class TurretMind {
     public boolean ready() {
         TurretSheet s = sheet();
         TurretAiBlockEntity ai = ai();
-        return s != null && ai != null && !base.stopped() && !EmpStops.stopped(base.getLevel(), ai.getBlockPos()) && !base.gun().locked() && base.gun().loaded(s);
+        return s != null && ai != null && base.standing() && !base.stopped() && !EmpStops.stopped(base.getLevel(), ai.getBlockPos()) && !base.gun().locked() && base.gun().loaded(s);
     }
 
     // ---- a tick on the server

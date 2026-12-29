@@ -70,6 +70,13 @@ public final class Blast {
         }
     }
 
+    private static boolean underWay;
+
+    /** Whether every mod is being told of one of these blasts just now. */
+    public static boolean underWay() {
+        return underWay;
+    }
+
     private Blast() {
     }
 
@@ -129,10 +136,16 @@ public final class Blast {
         // the living things it reaches
         List<Entity> near = new ArrayList<>(level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r),
                 e -> e.isAlive() && !e.isSpectator() && EmpBurst.distance(at, e) <= r));
-        ForgeEventFactory.onExplosionDetonate(level, explosion, near, r * 2); // every mod takes out what it protects
+        underWay = true; // what hears of explosions to hurt turrets leaves this one to the line below
+        try {
+            ForgeEventFactory.onExplosionDetonate(level, explosion, near, r * 2);
+        } finally {
+            underWay = false;
+        } // every mod takes out what it protects
         level.gameEvent(rocket, GameEvent.EXPLODE, at); // heard as an explosion is, by sculk and wardens
         java.util.Set<BlockPos> left = new java.util.HashSet<>(reached);
         for (BlockPos t : targets) if (left.contains(t)) read(level, t, at, r, rocket, shooter, damage, blockDamage); // one a mod took out reads nothing
+        if (shooter != null) com.mrgregles.bsp_weapons.turret.TurretHits.blast(level, at, r, damage + blockDamage, shooter);
         List<LivingEntity> hurt = hurt(level, at, r, near, rocket, shooter, damage, type);
         List<BlockPos> broken = new ArrayList<>(), damaged = new ArrayList<>();
         blocks(level, at, r, List.copyOf(reached), explosion, shooter, blockDamage, broken, damaged);

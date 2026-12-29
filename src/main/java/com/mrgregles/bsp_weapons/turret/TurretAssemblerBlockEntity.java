@@ -67,6 +67,8 @@ public class TurretAssemblerBlockEntity extends BlockEntity implements MenuProvi
     @Nullable
     private TurretSpec job;
     private boolean apart;
+    /** The damage the turret of this job has, as its chassis carries it. */
+    private int wear;
     private int ticksLeft, ticksTotal = 1, lastStep = -1;
     private long lastTick = Long.MIN_VALUE;
     /** What a client last heard: the turret on the plate, when it heard of the job, and until when an EMP holds the machine. */
@@ -129,8 +131,10 @@ public class TurretAssemblerBlockEntity extends BlockEntity implements MenuProvi
         TurretSpec spec;
         if (takeApart) {
             spec = TurretItem.specOf(items.getStackInSlot(TurretAssembly.OUTPUT));
+            wear = TurretAssembly.wearOf(items.getStackInSlot(TurretAssembly.OUTPUT));
             items.setStackInSlot(TurretAssembly.OUTPUT, ItemStack.EMPTY);
         } else {
+            wear = com.mrgregles.bsp_weapons.item.PartItem.wearOf(items.getStackInSlot(TurretAssembly.CHASSIS));
             spec = TurretAssembly.take(items);
             energy.spend(TurretAssembly.charge(spec.parts().size()));
         }
@@ -155,11 +159,14 @@ public class TurretAssemblerBlockEntity extends BlockEntity implements MenuProvi
         if (--ticksLeft > 0) return;
         TurretSpec done = job;
         job = null;
-        if (apart) TurretAssembly.giveBack(items, done);
+        if (apart) TurretAssembly.giveBack(items, done, wear);
         else {
             TurretItem item = ModItems.turret(done.pattern());
-            if (item != null) items.setStackInSlot(TurretAssembly.OUTPUT, item.of(done));
-            else TurretAssembly.giveBack(items, done); // a datapack change took the turret away meanwhile
+            if (item != null) {
+                ItemStack built = item.of(done);
+                TurretItem.setHurt(built, (double) wear / com.mrgregles.bsp_weapons.item.PartItem.WEAR_SCALE);
+                items.setStackInSlot(TurretAssembly.OUTPUT, built);
+            } else TurretAssembly.giveBack(items, done, wear); // a datapack change took the turret away meanwhile
         }
         setChanged();
         sync();
@@ -231,6 +238,7 @@ public class TurretAssemblerBlockEntity extends BlockEntity implements MenuProvi
         if (job == null) return;
         tag.put("Job", job.toTag());
         tag.putBoolean("Apart", apart);
+        tag.putInt("Wear", wear);
         tag.putInt("TicksLeft", ticksLeft);
         tag.putInt("TicksTotal", ticksTotal);
     }
@@ -242,6 +250,7 @@ public class TurretAssemblerBlockEntity extends BlockEntity implements MenuProvi
         if (tag.contains("Energy")) energy.set(tag.getInt("Energy"));
         job = tag.contains("Job") ? TurretSpec.fromTag(tag.getCompound("Job")) : null;
         apart = tag.getBoolean("Apart");
+        wear = tag.getInt("Wear");
         ticksTotal = Math.max(1, tag.getInt("TicksTotal"));
         ticksLeft = Math.max(0, Math.min(ticksTotal, tag.getInt("TicksLeft")));
         if (tag.contains("Items")) return;
@@ -277,7 +286,7 @@ public class TurretAssemblerBlockEntity extends BlockEntity implements MenuProvi
     /** Drops what is in the slots, and the Core and parts of a job under way. */
     void dropContents(Level level, BlockPos pos) {
         for (int i = 0; i < items.getSlots(); i++) drop(level, pos, items.getStackInSlot(i));
-        if (job != null) for (ItemStack piece : TurretAssembly.pieces(job)) drop(level, pos, piece);
+        if (job != null) for (ItemStack piece : TurretAssembly.pieces(job, wear)) drop(level, pos, piece);
     }
 
     private static void drop(Level level, BlockPos pos, ItemStack stack) {

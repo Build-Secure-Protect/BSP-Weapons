@@ -1708,6 +1708,31 @@ def turret_engram(v):
                 v.fill(3 + x, 4, 3 + z, 3 + x, 4, 3 + z, GLYPH if c == "#" else PALE)
 
 
+def turret_wrench(v):
+    """D783, the Spanner: a ribbed grip, a shaft with two lit strips, a heavy head with a fixed and a moving jaw, and the worm wheel under them. The strips take the colour of its mode."""
+    v.fill(-2, 1, -1, 2, 11, 1, COAL).edged(-2, 0, -2, 2, 1, 2, SLATE, EDGE)
+    for y in (3, 5, 7, 9):
+        v.fill(-2, y, -2, 2, y, 2, INK)
+    v.fill(-1, 11, -1, 1, 21, 1, SLATE).fill(-1, 11, -1, 1, 11, 1, EDGE).fill(0, 13, -2, 0, 18, -2, CELL).fill(0, 13, 2, 0, 18, 2, CELL)
+    v.fill(3, 11, 0, 3, 20, 0, PIPE).fill(2, 11, 0, 2, 11, 0, PIPE)
+    # the head: near black, gold along its outer edges only
+    v.fill(-5, 20, -2, 5, 24, 2, SLATE).fill(-5, 20, 2, 5, 20, 2, EDGE).fill(-5, 20, -2, 5, 20, -2, EDGE).fill(5, 20, -2, 5, 24, -2, EDGE).fill(5, 20, 2, 5, 24, 2, EDGE)
+    v.fill(-6, 23, -2, -3, 31, 2, COAL).fill(-6, 23, 2, -6, 31, 2, EDGE).fill(-6, 23, -2, -6, 31, -2, EDGE).fill(-6, 31, -1, -1, 33, 1, STEEL).fill(-6, 33, -1, -1, 33, 1, PALE)
+    v.fill(2, 25, -1, 5, 27, 1, ASH).fill(1, 28, -1, 5, 30, 1, STEEL).fill(1, 30, -1, 5, 30, 1, PALE)
+    v.ring("x", 23, 0, -1, 1, 3.2, 0, BRASS).ring("x", 23, 0, 0, 0, 3.2, 2.4, INK)
+    for x in (-3, 3):
+        v.fill(x, 22, 3, x, 22, 3, PALE).fill(x, 22, -3, x, 22, -3, PALE)
+
+
+def wrench_display():
+    """Held as a tool is: along the hand, its head up; across its slot from corner to corner."""
+    def hand(turn, x, y, z, scale):
+        return {"rotation": [0, -90, turn], "translation": [x, y, z], "scale": [scale] * 3}, {"rotation": [0, 90, -turn], "translation": [x, y, z], "scale": [scale] * 3}
+    third, first = hand(10, 0, 4, 0.5, 0.55), hand(-20, 1.13, 3.2, 1.13, 0.44)
+    return {"gui": {"rotation": [12, 335, 315], "translation": [0, 0, 0], "scale": [0.55] * 3}, "ground": {"scale": [0.3] * 3, "translation": [0, 3, 0]},
+            "fixed": {"rotation": [0, 180, 45], "scale": [0.55] * 3}, "thirdperson_righthand": third[0], "thirdperson_lefthand": third[1], "firstperson_righthand": first[0], "firstperson_lefthand": first[1]}
+
+
 # each turret item: its shape, and how it stands in a slot (degrees about x and y)
 TURRET_UP, TURRET_LONG, TURRET_FACE = (28, 325), (24, 304), (16, 326)
 TURRET_ITEMS = {
@@ -1813,6 +1838,11 @@ def main():
         data, n = model(part, turret_display(part, pose), hide_covered=True)
         (models_dir / f"{name}.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
         print(f"{name}: {len(part.cubes)} voxels -> {n} cubes, {sum(len(e['faces']) for e in data['elements'])} faces, gui scale {data['display']['gui']['scale'][0]}")
+    part = TurretPart("turret_wrench")
+    turret_wrench(part)
+    data, n = model(part, wrench_display(), hide_covered=True)
+    (models_dir / "turret_wrench.json").write_text(json.dumps(data, separators=(",", ":")) + "\n")
+    print(f"turret_wrench: {len(part.cubes)} voxels -> {n} cubes, {sum(len(e['faces']) for e in data['elements'])} faces")
     # the Arc Grenade (D472 to D475): its item model says it is drawn by code (client/GrenadeItemRenderer), which draws the body
     # with the tab shut and then the ball turning; a thrown one (client/ArcGrenadeRenderer) is drawn from the body with the tab
     # open, lamps lit or dark as it blinks, and the ball lit or dark. Every piece is placed by the whole grenade, so they line up

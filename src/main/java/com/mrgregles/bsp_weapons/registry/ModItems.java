@@ -97,6 +97,8 @@ public final class ModItems {
             lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".turret_round").withStyle(net.minecraft.ChatFormatting.GRAY));
         }
     });
+    /** Turns, picks up and repairs turrets (D775). */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.item.TurretWrenchItem> TURRET_WRENCH = ITEMS.register("turret_wrench", () -> new com.mrgregles.bsp_weapons.item.TurretWrenchItem(new Item.Properties().stacksTo(1)));
     /** The finished Anti-Personnel turret, made at the Turret Assembler. */
     public static final RegistryObject<com.mrgregles.bsp_weapons.item.TurretItem> ANTI_PERSONNEL_TURRET = ITEMS.register("anti_personnel_turret",
             () -> new com.mrgregles.bsp_weapons.item.TurretItem(new net.minecraft.resources.ResourceLocation(BspWeapons.MODID, "anti_personnel_turret"), new Item.Properties()));
@@ -205,6 +207,7 @@ public final class ModItems {
                     output.accept(TURRET_BASE.get());
                     output.accept(TURRET_AI.get());
                     output.accept(TURRET_CABLE.get());
+                    output.accept(TURRET_WRENCH.get());
                     output.accept(TEST_DUMMY.get());
                     output.accept(RANGE_TARGET.get());
                     output.accept(FARADAY_WARDEN.get());

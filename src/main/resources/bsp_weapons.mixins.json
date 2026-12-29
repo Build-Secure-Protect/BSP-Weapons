@@ -6,7 +6,7 @@
   "refmap": "bsp_weapons.refmap.json",
   "mixins": [
     "BoundTickingBlockEntityMixin",
-    "LastHurtAccess"
+    "ExplosionAccess", "LastHurtAccess"
   ],
   "client": [
     "CameraMixin",

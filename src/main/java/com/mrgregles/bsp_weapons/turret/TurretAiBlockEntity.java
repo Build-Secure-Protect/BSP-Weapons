@@ -69,7 +69,7 @@ public class TurretAiBlockEntity extends BlockEntity implements MenuProvider {
     /** Whether it runs a turret that stands: nothing but its owner's side breaks it then (D766). */
     public boolean guarded() {
         TurretBaseBlockEntity base = base();
-        return base != null && !base.turret().isEmpty();
+        return base != null && base.standing(); // a wreck guards nothing (D778)
     }
 
     boolean guards(Player player) {

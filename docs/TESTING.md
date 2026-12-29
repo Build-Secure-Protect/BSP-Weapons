@@ -1884,3 +1884,19 @@ To try in a client:
 - [ ] Take the controls while it shoots, then let go: it goes on by itself.
 - [ ] Cut the cable, then mend it.
 - [ ] Look through the trays with the whole modpack loaded: every mob has its picture, and one that has none shows its name.
+
+## 2026-12-29: a turret's health, its wreck and the Turret Wrench (WP-18i, unreleased)
+
+Headless: 586 required GameTests in all, 27 of them in the `turret_health` batches. A shot hurts a turret by its Damage and Block damage together, on its base as on itself; armour takes its share; a full shield takes hits from every side first and passes on what it cannot take; a barrel shield covers the front alone, its open middle lets a shot through and no blast; a shield fills in ten seconds after eight without a hit, for 50 FE a point, and is down without power. An EMP drops the shield, empties the base and stops it for ten seconds, seven under a Faraday Warden with one ring, which does not save the power. The owner, their team, allies and an admin in creative never hurt it; a stranger, a mob and a blast with nobody behind it do; no player where the server or the region denies PvP, and any that may fight there in a region that protects blocks. An arrow, any other shot, an explosion (less further off, none behind obsidian), a rocket once by both its damages, a blow by how rested it is, and another player's turret all hurt it; a snowball does not. Out of health it stays with every part, lets its gunner go, aims at nothing, draws nothing and is none of a totem's three; a raider then mines its base and AI block; the wreck lies where only its owner's side picks it up, survives lava, blows, blasts, an hour, a save and the void. Within ten seconds of a hit it is neither repaired, lifted off, picked up nor mined by its owner, and a wreck moved to another base waits there; an overheat costs a twentieth and never the last; damage goes along when it is lifted off, taken apart, built again and saved. The wrench turns, takes the turret and then the base with its rounds, one use a press; repairs a quarter for one ingot of the chassis's metal, never a raid kit's, and names what is missing; does nothing for a stranger; and changes its mode only while sneaking.
+
+The wrench follows A of each choice in `tools/preview/turret_wrench_concepts.html`: the Spanner, the Dial, Smoke and Sparks, and the Ripple. The dial, the smoke, the scorched wreck, the ripple and the ring's health are drawn by a client, which no headless test opens. The wrench's worm wheel does not turn yet.
+
+To try in a client:
+- [ ] Hold the wrench, sneak and turn the wheel: the dial turns, the hotbar stays where it is; look at a turret and the line under the dial says what a click would do.
+- [ ] Turn, pick up and set a turret on a floor, a wall and a ceiling.
+- [ ] Shoot a turret as another player: smoke below half health, sparks below a quarter, and at none it leans, scorched and dark.
+- [ ] Try to repair it at once, then after ten seconds, with the right ingot, with another metal and with none.
+- [ ] Shoot each shield: a ring of light runs from the hit, and it opens from there when it breaks; shoot through the open middle of a barrel shield.
+- [ ] Mine the base from under a wreck as a raider, walk over the wreck, then have its owner do so.
+- [ ] Fire by hand while someone shoots the turret: the ring shows its health and shield going down.
+- [ ] Hit a turret with an EMP, with and without a Faraday Warden near it.

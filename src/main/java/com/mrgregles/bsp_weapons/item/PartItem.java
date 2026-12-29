@@ -194,7 +194,7 @@ public class PartItem extends Item {
     /** A part out of a weapon taken apart: how worn it is, and that a weapon built with it is as worn and starts with no charge (D622, D637). */
     static void wearLines(ItemStack stack, List<Component> lines) {
         int wear = wearOf(stack);
-        if (wear > 0) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".part_wear", wearPercent(wear)).withStyle(ChatFormatting.GOLD));
+        if (wear > 0) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + (stack.getItem() instanceof PartItem p && p.kind() == com.mrgregles.bsp_weapons.parts.PartKind.CHASSIS ? ".chassis_wear" : ".part_wear"), wearPercent(wear)).withStyle(ChatFormatting.GOLD));
         if (usedOf(stack)) lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".part_used").withStyle(ChatFormatting.DARK_GRAY));
     }
 

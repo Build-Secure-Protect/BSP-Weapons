@@ -180,6 +180,16 @@ public final class GunnerClient {
         fan.arc(123, 171, RING - 1.5, RING + 1.5, TROUGH);
         fan.arc(123, 123 + 48 * Mth.clamp(left, 0, 1), RING - 1.5, RING + 1.5, fired ? BRASS : 0xFF000000 | TurretItem.glowOf(base.turret()));
 
+        // what is left of the turret, and round it what its shield has
+        double whole = base.health().left();
+        fan.arc(8, 58, RING - 3, RING + 3, DARK);
+        fan.arc(9, 57, RING - 1.5, RING + 1.5, TROUGH);
+        fan.arc(57 - 48 * whole, 57, RING - 1.5, RING + 1.5, health(whole));
+        if (sheet.get(Stat.SHIELD) > 0) {
+            fan.arc(9, 57, RING + 4.5, RING + 6, TROUGH);
+            fan.arc(57 - 48 * base.health().shieldShare(sheet), 57, RING + 4.5, RING + 6, 0xFF000000 | TurretItem.glowOf(base.turret()));
+        }
+
         // where the barrels point, seen from where the gunner looks
         Camera camera = mc.gameRenderer.getMainCamera();
         Vec3 eye = camera.getPosition(), look = player.getViewVector(partial);
@@ -204,6 +214,11 @@ public final class GunnerClient {
         if (far) middle(g, words("too_far"), cx, cy + 16, FAR);
         if (!mount.reaches(under.subtract(pivot), sheet.fullCircle())) middle(g, words("end_of_turn"), cx, cy + 50, GOLD);
         if (ticks < TIP_TICKS) middle(g, Component.translatable("hud." + BspWeapons.MODID + ".gunner.let_go", mc.options.keyShift.getTranslatedKeyMessage()), cx, height - 64, SOFT);
+    }
+
+    /** The colour a turret's health is shown in: pale, amber from three fifths down, red from three tenths. */
+    static int health(double left) {
+        return left > 0.6 ? 0xFFD8D5CC : left > 0.3 ? 0xFFFFB65C : 0xFFFF7059;
     }
 
     private static Component words(String key) {
@@ -234,7 +249,7 @@ public final class GunnerClient {
     }
 
     /** Plain coloured shapes about a centre, all in one draw. Angles are degrees, clockwise from the right. */
-    private static final class Fan {
+    static final class Fan {
         private final BufferBuilder out = Tesselator.getInstance().getBuilder();
         private final Matrix4f pose;
         private final double cx, cy;

@@ -142,17 +142,17 @@ public class TurretAiGameTests {
         return new ResourceLocation(BspWeapons.MODID, path);
     }
 
-    private static ItemStack turret(String... parts) {
+    static ItemStack turret(String... parts) {
         List<PartSpec> specs = new ArrayList<>();
         for (String p : parts) specs.add(new PartSpec(WeaponData.partType(id(p)).kind(), id(p), id("iron"), Rarity.NORMAL));
         return ((TurretItem) ModItems.ANTI_PERSONNEL_TURRET.get()).of(new TurretSpec(id("anti_personnel_turret"), 1, specs));
     }
 
-    private static ItemStack mantis() {
+    static ItemStack mantis() {
         return turret("light_turret_chassis", "turret_laser_barrel");
     }
 
-    private static ItemStack yoke() {
+    static ItemStack yoke() {
         return turret("heavy_turret_chassis", "turret_autocannon_barrel");
     }
 
@@ -180,11 +180,11 @@ public class TurretAiGameTests {
         return be;
     }
 
-    private static TurretBaseBlockEntity base(GameTestHelper h, BlockPos at, ItemStack turret, ServerPlayer owner) {
+    static TurretBaseBlockEntity base(GameTestHelper h, BlockPos at, ItemStack turret, ServerPlayer owner) {
         return base(h, at, TurretMount.of(Direction.UP, turn(Direction.UP, Direction.EAST)), turret, owner);
     }
 
-    private static TurretAiBlockEntity ai(GameTestHelper h, BlockPos at, ServerPlayer owner) {
+    static TurretAiBlockEntity ai(GameTestHelper h, BlockPos at, ServerPlayer owner) {
         h.setBlock(at, ModBlocks.TURRET_AI.get());
         TurretAiBlockEntity be = (TurretAiBlockEntity) h.getBlockEntity(at);
         be.own(owner);
@@ -195,7 +195,7 @@ public class TurretAiGameTests {
         for (BlockPos p : at) h.setBlock(p, ((TurretCableBlock) ModBlocks.TURRET_CABLE.get()).lying(h.getLevel(), h.absolutePos(p)));
     }
 
-    private static ServerPlayer player(GameTestHelper h, double x, double y, double z) {
+    static ServerPlayer player(GameTestHelper h, double x, double y, double z) {
         ServerPlayer p = TestPlayers.mockServerPlayer(h);
         TestPlayers.setMode(p, GameType.SURVIVAL);
         p.setPos(h.absoluteVec(new Vec3(x, y, z)));
@@ -203,7 +203,7 @@ public class TurretAiGameTests {
     }
 
     /** A player who is in the world, as one a turret can see must be. */
-    private static ServerPlayer raider(GameTestHelper h, double x, double y, double z) {
+    static ServerPlayer raider(GameTestHelper h, double x, double y, double z) {
         ServerPlayer p = player(h, x, y, z);
         h.getLevel().addNewPlayer(p);
         p.setPos(h.absoluteVec(new Vec3(x, y, z)));
@@ -212,7 +212,7 @@ public class TurretAiGameTests {
 
     /** Whether the server counts a test's player among those online: BSP-Core ends a steal whose thief is not, and a name is looked up among them. */
     @SuppressWarnings("unchecked")
-    private static void online(ServerPlayer p, boolean on) {
+    static void online(ServerPlayer p, boolean on) {
         try {
             var list = p.server.getPlayerList();
             var all = net.minecraft.server.players.PlayerList.class.getDeclaredField("players");
@@ -229,12 +229,12 @@ public class TurretAiGameTests {
         }
     }
 
-    private static void gone(ServerPlayer... players) {
+    static void gone(ServerPlayer... players) {
         for (ServerPlayer p : players) online(p, false);
         for (ServerPlayer p : players) p.serverLevel().removePlayerImmediately(p, Entity.RemovalReason.DISCARDED);
     }
 
-    private static <T extends Mob> T mob(GameTestHelper h, EntityType<T> type, double x, double z, double health) {
+    static <T extends Mob> T mob(GameTestHelper h, EntityType<T> type, double x, double z, double health) {
         T m = type.create(h.getLevel());
         Vec3 at = h.absoluteVec(new Vec3(x, 2, z));
         m.moveTo(at.x, at.y, at.z, 0, 0);
@@ -249,7 +249,7 @@ public class TurretAiGameTests {
     }
 
     /** Runs the test in an empty room, on ground that is running. */
-    private static void run(GameTestHelper h, Runnable test) {
+    static void run(GameTestHelper h, Runnable test) {
         TestPlayers.removeMobs(h);
         TestGround.whenRunning(h, () -> {
             room(h);
@@ -258,12 +258,12 @@ public class TurretAiGameTests {
     }
 
     /** Puts two players in one team of BSP-Core's. */
-    private static void team(GameTestHelper h, ServerPlayer leader, ServerPlayer... mates) {
+    static void team(GameTestHelper h, ServerPlayer leader, ServerPlayer... mates) {
         h.assertTrue(Teams.create(leader, "Ai " + Long.toString(System.nanoTime() % 100_000_000L, 36) + ++teams, net.minecraft.ChatFormatting.AQUA).ok(), "a team");
         for (ServerPlayer m : mates) h.assertTrue(Teams.invite(leader, m).ok() && Teams.accept(m).ok(), "a mate joins it");
     }
 
-    private static void ally(GameTestHelper h, ServerPlayer a, ServerPlayer b) {
+    static void ally(GameTestHelper h, ServerPlayer a, ServerPlayer b) {
         h.assertTrue(Alliances.create(a, "Pact " + Long.toString(System.nanoTime() % 100_000_000L, 36)).ok(), "an alliance");
         h.assertTrue(Alliances.invite(a, Teams.teamOf(a.server, b.getUUID()).id, b).ok() && Alliances.accept(b).ok(), "the other team joins it");
     }
@@ -272,7 +272,7 @@ public class TurretAiGameTests {
         return be.mind().ai() == ai && ai.base() == be;
     }
 
-    private static float lost(LivingEntity e) {
+    static float lost(LivingEntity e) {
         return e.getMaxHealth() - e.getHealth();
     }
 
@@ -745,8 +745,9 @@ public class TurretAiGameTests {
                 Vec3 by = Vec3.atCenterOf(at);
                 h.getLevel().explode(null, by.x + 1, by.y + 1, by.z, 6, net.minecraft.world.level.Level.ExplosionInteraction.BLOCK);
                 h.assertTrue(h.getLevel().getBlockState(at).is(ModBlocks.TURRET_AI.get()), "nor with a blast");
+            }).thenIdle(210).thenExecute(() -> { // no turret is lifted off within ten seconds of a blast
                 be.run(TurretBaseBlockEntity.OP_LIFT, p);
-                state = h.getLevel().getBlockState(at);
+                BlockState state = h.getLevel().getBlockState(at);
                 h.assertTrue(state.getDestroyProgress(raider, h.getLevel(), at) > 0 && !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(h.getLevel(), at, state, raider)), "with no turret on its base it is a block like any other");
                 h.assertTrue(!ai.guarded(), "and guarded no more");
             }).thenSucceed();
@@ -923,7 +924,7 @@ public class TurretAiGameTests {
 
     // ---- the totem
 
-    private static BspCore.Totem totem(GameTestHelper h, BlockPos at, ServerPlayer owner) {
+    static BspCore.Totem totem(GameTestHelper h, BlockPos at, ServerPlayer owner) {
         h.setBlock(at, com.mrgregles.bsp_core.registry.ModBlocks.SHATTER_TOTEM.get());
         ((com.mrgregles.bsp_core.totem.ShatterTotemBlockEntity) h.getBlockEntity(at)).setOwner(new TotemOwner(owner.getUUID(), owner.getGameProfile().getName()));
         return new BspCore.Totem(owner.getUUID(), h.absolutePos(at));

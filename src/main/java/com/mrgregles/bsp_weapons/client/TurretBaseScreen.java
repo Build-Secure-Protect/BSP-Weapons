@@ -123,7 +123,7 @@ public class TurretBaseScreen extends AbstractContainerScreen<TurretBaseMenu> {
         g.pose().scale(2, 2, 1);
         g.drawString(font, lasts / 60 + ":" + String.format(Locale.ROOT, "%02d", lasts % 60), 0, 0, TEXT, false);
         g.pose().popPose();
-        String say = s == null ? "no_turret" : menu.stopped() ? "stopped" : charge < Math.max(1, s.energy()) ? "no_power" : s.rounds() > rounds ? "no_rounds"
+        String say = s == null ? "no_turret" : menu.blockEntity().health().wrecked() ? "wrecked" : menu.stopped() ? "stopped" : charge < Math.max(1, s.energy()) ? "no_power" : s.rounds() > rounds ? "no_rounds"
                 : lasts >= SHORT ? "ready" : TurretBaseBlockEntity.lasts(s, charge, Integer.MAX_VALUE) <= lasts ? "low_power" : "low_rounds";
         g.drawString(font, words(say), right, y + SAY_Y, s == null ? MUTED : say.equals("ready") ? GOOD : BAD, false);
 

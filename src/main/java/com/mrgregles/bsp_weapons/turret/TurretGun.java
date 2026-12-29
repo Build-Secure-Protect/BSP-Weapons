@@ -89,6 +89,7 @@ public final class TurretGun {
     @Nullable
     Component take(ServerPlayer player) {
         if (player instanceof FakePlayer || !base.mayUse(player)) return TurretBaseBlock.says("not_yours", base.ownerName());
+        if (base.health().wrecked()) return TurretBaseBlock.says("wrecked");
         if (base.sheet() == null) return TurretBaseBlock.says("no_build");
         if (base.stopped()) return TurretBaseBlock.says("emp_holds");
         if (base.energy().getEnergyStored() <= 0) return TurretBaseBlock.says("unpowered");
@@ -170,6 +171,7 @@ public final class TurretGun {
                     heat = 1;
                     locked = WeaponsConfig.TURRET_LOCK_TICKS.get();
                     level.playSound(null, base.getBlockPos(), ModSounds.WEAPON_OVERHEAT.get(), SoundSource.BLOCKS, 1, 0.7f);
+                    base.health().overheat(level);
                 }
             } else wait = Math.max(0, wait); // what a wait was rounded up by counts only from one shot of a burst to the next
         } else if (base.mind().target() != null && (sheet = base.mind().sheet()) != null) {

@@ -130,6 +130,28 @@ public class TurretAssemblerRenderer implements BlockEntityRenderer<TurretAssemb
         });
     }
 
+    /** The shield of a turret in the world, with the Ripple (D786): light runs outward from where a hit met it, and as it breaks it opens from that point. {@code on} is that point in the shield's own frame. */
+    static void shield(TurretShapes.Brush brush, VertexConsumer out, TurretSpec spec, double turn, double up, float now, Matrix4f place, float strength, org.joml.Vector3f on, double sinceMet, double sinceBroke) {
+        int glow = PartItem.glowOf(item(spec.part(PartKind.CHASSIS)));
+        TurretShapes.Glow look = (x, y, z) -> {
+            double d = Math.sqrt((x - on.x) * (x - on.x) + (y - on.y) * (y - on.y) + (z - on.z) * (z - on.z));
+            if (sinceBroke < BREAKS) {
+                double q = sinceBroke * 40 - d;
+                return q > 0 ? -1 : (float) Math.exp(-(q / 3) * (q / 3));
+            }
+            double ring = (d - sinceMet * 46) / 2.6;
+            return (float) (Math.exp(-ring * ring) * (1 - sinceMet / RIPPLE));
+        };
+        TurretLook.shield(spec, turn, up, (shape, at) -> {
+            boolean front = shape.startsWith("front"), line = shape.endsWith("line");
+            float alpha = front ? line ? 0.7f : 0.22f : line ? 0.2f : 0.08f;
+            brush.haze(out, shape, new Matrix4f(place).mul(at), glow, alpha * strength, look);
+        });
+    }
+
+    /** Seconds a ripple runs, and a breaking shield takes to be gone. */
+    static final double RIPPLE = 0.7, BREAKS = 1.2;
+
     private static void arm(TurretShapes.Brush brush, VertexConsumer out, RingBay.Arm arm, String tip) {
         Matrix4f[] at = arm.frames();
         brush.draw(out, "arm.mount", at[0]);

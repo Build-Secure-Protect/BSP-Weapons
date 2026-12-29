@@ -94,7 +94,7 @@ public class TurretBodyBlock extends DirectionalBlock implements EntityBlock {
     @Override
     public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         TurretBaseBlockEntity base = base(level, pos, state);
-        return base != null && base.guards(player) ? 0 : super.getDestroyProgress(state, player, level, pos);
+        return base != null && base.holds(player) ? 0 : super.getDestroyProgress(state, player, level, pos);
     }
 
     @Override
@@ -105,12 +105,14 @@ public class TurretBodyBlock extends DirectionalBlock implements EntityBlock {
 
     @Override
     public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
-        return TurretBaseBlock.PROOF;
+        TurretBaseBlockEntity base = base(level, pos, state);
+        return base != null && base.standing() ? TurretBaseBlock.PROOF : super.getExplosionResistance(state, level, pos, explosion);
     }
 
     @Override
     public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, Entity entity) {
-        return false;
+        TurretBaseBlockEntity base = base(level, pos, state);
+        return (base == null || !base.standing()) && super.canEntityDestroy(state, level, pos, entity);
     }
 
     @Override

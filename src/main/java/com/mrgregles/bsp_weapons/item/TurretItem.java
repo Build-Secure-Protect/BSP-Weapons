@@ -27,6 +27,7 @@ import java.util.Map;
 
 /** A finished turret (D701, D747): one item, told apart by the build in its tag. It has no roll of its own, and its figures are worked out from the build each time, never read from the tag. */
 public class TurretItem extends Item {
+    private static final String HURT = "Hurt";
     private final ResourceLocation pattern;
 
     public TurretItem(ResourceLocation pattern, Properties properties) {
@@ -51,6 +52,19 @@ public class TurretItem extends Item {
     public static TurretSpec specOf(ItemStack stack) {
         if (!(stack.getItem() instanceof TurretItem) || stack.getTag() == null || !stack.getTag().contains(TurretSpec.TAG, Tag.TAG_COMPOUND)) return null;
         return TurretSpec.fromTag(stack.getTag().getCompound(TurretSpec.TAG));
+    }
+
+    /** The share of a turret's whole health it has lost: 0 whole, 1 a wreck. */
+    public static double hurtOf(ItemStack stack) {
+        double h = stack.getTag() == null ? 0 : stack.getTag().getDouble(HURT);
+        return h > 0 ? Math.min(1, h) : 0; // not a number is neither
+    }
+
+    /** Sets it; a whole turret carries no tag for it. */
+    public static void setHurt(ItemStack stack, double share) {
+        if (stack.isEmpty()) return;
+        if (share > 0) stack.getOrCreateTag().putDouble(HURT, Math.min(1, share));
+        else if (stack.getTag() != null) stack.getTag().remove(HURT);
     }
 
     /** The colour of the cells' glow: the chassis's metal, as on the chassis itself. */
@@ -90,7 +104,10 @@ public class TurretItem extends Item {
         });
         lines.add(line(at + "damage", number(s.damagePerSecond())));
         lines.add(line(at + "range", number(s.get(Stat.RANGE))));
-        lines.add(line(at + "health", number(s.get(Stat.HEALTH))));
+        double hurt = hurtOf(stack), whole = s.get(Stat.HEALTH);
+        if (hurt >= 1) lines.add(Component.translatable(at + "wreck").withStyle(ChatFormatting.RED));
+        else if (hurt > 0) lines.add(Component.translatable(at + "health_left", Component.literal(number(Math.max(0.1, whole * (1 - hurt)))).withStyle(ChatFormatting.GOLD), number(whole)).withStyle(ChatFormatting.GRAY));
+        else lines.add(line(at + "health", number(whole)));
         if (s.get(Stat.SHIELD) > 0) lines.add(line(at + "shield", number(s.get(Stat.SHIELD))));
         if (s.get(Stat.ARMOUR) > 0) lines.add(line(at + "armour", number(s.get(Stat.ARMOUR))));
     }

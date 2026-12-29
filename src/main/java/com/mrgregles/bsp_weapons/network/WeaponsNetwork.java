@@ -9,9 +9,9 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
-/** The mod's channel. Protocol 19 (a turret fired by hand); 18 (its base); 17 (the Turret Assembler); 16 (the turrets and their parts); 15 (a fabricating recipe's plasma); 14 (the fabricator's CARD slot and WRITE); 13 (the enhancer's action names the enchantment EXTRACT takes); 12 (a hit's marker to its shooter and the sparks where a shot struck); 11 (a weapon's moves: a shot, a reload begun, an overheat locked); 10 (the Siege Launcher's blast look); 9 (it added the Warhead kind, the Blast radius and a class's blast and rounds-only Cell; 8 the Arc Disruptor's pulse and its own overheat; 7 added what a class's slug goes through, its early shot, shove, kick and no sprinting, and the weapon on a player's back; 6 a hit on a Test Dummy; 5 it added a class's wear and hip-fire spread, the scope and the glint; 4 how a class fires): the part data to the client (2 added the augments, 3 the fabricator's costs, ingredients and signatures). Players need the same protocol as the server. */
+/** The mod's channel. Protocol 21 (a turret's health and its wrench). Protocol 19 (a turret fired by hand); 18 (its base); 17 (the Turret Assembler); 16 (the turrets and their parts); 15 (a fabricating recipe's plasma); 14 (the fabricator's CARD slot and WRITE); 13 (the enhancer's action names the enchantment EXTRACT takes); 12 (a hit's marker to its shooter and the sparks where a shot struck); 11 (a weapon's moves: a shot, a reload begun, an overheat locked); 10 (the Siege Launcher's blast look); 9 (it added the Warhead kind, the Blast radius and a class's blast and rounds-only Cell; 8 the Arc Disruptor's pulse and its own overheat; 7 added what a class's slug goes through, its early shot, shove, kick and no sprinting, and the weapon on a player's back; 6 a hit on a Test Dummy; 5 it added a class's wear and hip-fire spread, the scope and the glint; 4 how a class fires): the part data to the client (2 added the augments, 3 the fabricator's costs, ingredients and signatures). Players need the same protocol as the server. */
 public final class WeaponsNetwork {
-    public static final String PROTOCOL = "20";
+    public static final String PROTOCOL = "21";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(new ResourceLocation(BspWeapons.MODID, "main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
     private WeaponsNetwork() {
@@ -56,6 +56,10 @@ public final class WeaponsNetwork {
                 .encoder(TurretAiActionPacket::encode).decoder(TurretAiActionPacket::decode).consumerMainThread(TurretAiActionPacket::handle).add();
         CHANNEL.messageBuilder(TurretOrdersPacket.class, 18, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(TurretOrdersPacket::encode).decoder(TurretOrdersPacket::decode).consumerMainThread(TurretOrdersPacket::handle).add();
+        CHANNEL.messageBuilder(TurretHealthPacket.class, 19, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(TurretHealthPacket::encode).decoder(TurretHealthPacket::decode).consumerNetworkThread(TurretHealthPacket::handle).add();
+        CHANNEL.messageBuilder(WrenchModePacket.class, 20, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(WrenchModePacket::encode).decoder(WrenchModePacket::decode).consumerNetworkThread(WrenchModePacket::handle).add();
     }
 
     /** On a join (one player) or a reload (everyone): the part data the client draws and reads. */

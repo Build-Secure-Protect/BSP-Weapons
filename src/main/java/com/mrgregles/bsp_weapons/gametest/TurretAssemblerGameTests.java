@@ -284,7 +284,7 @@ public class TurretAssemblerGameTests {
         // a lone barrel and its bore go back where a build has them
         TurretSpec bore = new TurretSpec(spec.pattern(), 1, List.of(PartItem.specOf(part("heavy_turret_chassis")), PartItem.specOf(part("turret_autocannon_barrel")), PartItem.specOf(part("turret_siege_bore"))));
         ItemStackHandler other = new ItemStackHandler(TurretAssembly.SLOTS);
-        TurretAssembly.giveBack(other, bore);
+        TurretAssembly.giveBack(other, bore, 0);
         h.assertTrue(PartItem.specOf(other.getStackInSlot(TurretAssembly.BARREL)).kind() == PartKind.TURRET_BARREL && PartItem.specOf(other.getStackInSlot(TurretAssembly.SECOND)).kind() == PartKind.BORE, "the bore beside its barrel");
         h.succeed();
     }

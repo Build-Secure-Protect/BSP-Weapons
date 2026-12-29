@@ -53,6 +53,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(ModEntities.LASER_BOLT.get(), LaserBoltRenderer::new);
             e.registerEntityRenderer(ModEntities.HEAVY_SLUG.get(), SlugRenderer::new);
             e.registerEntityRenderer(ModEntities.TURRET_SHOT.get(), TurretShotRenderer::new);
+            e.registerEntityRenderer(ModEntities.TURRET_WRECK.get(), TurretWreckRenderer::new);
             e.registerEntityRenderer(ModEntities.EMP_PULSE.get(), PulseRenderer::new);
             e.registerEntityRenderer(ModEntities.BLAST_ROCKET.get(), RocketRenderer::new);
             e.registerEntityRenderer(ModEntities.TEST_DUMMY.get(), TestDummyRenderer::new);
@@ -75,6 +76,7 @@ public final class ClientSetup {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(WardenReach::onHighlight);
         ScopeClient.register(modBus);
         GunnerClient.register(modBus);
+        WrenchClient.register(modBus);
         // the ready cue (D245): a click, for the one holding the weapon only, on the tick its charge becomes complete
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ClientTickEvent e) -> {
             if (e.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
@@ -180,6 +182,7 @@ public final class ClientSetup {
             event.register((stack, tint) -> tint == 0 ? PartItem.colourOf(stack) : tint == 1 ? PartItem.glowOf(stack) : 0xFFFFFF, p.get());
         }
         event.register((stack, tint) -> tint == 0 ? com.mrgregles.bsp_weapons.item.TurretItem.colourOf(stack) : tint == 1 ? com.mrgregles.bsp_weapons.item.TurretItem.glowOf(stack) : 0xFFFFFF, ModItems.ANTI_PERSONNEL_TURRET.get());
+        event.register((stack, tint) -> tint == 1 ? com.mrgregles.bsp_weapons.item.TurretWrenchItem.modeOf(stack).colour : 0xFFFFFF, ModItems.TURRET_WRENCH.get());
         event.register((stack, tint) -> tint == 1 ? CoreItem.colourOf(stack) : 0xFFFFFF, ModItems.WEAPON_CORE.get());
         for (var w : ModItems.WEAPON_ITEMS) event.register(ClientSetup::weaponTint, w.get());
         for (var c : ModItems.CATALYST_ITEMS) event.register((stack, tint) -> tint == 2 ? CatalystItem.colourOf(stack) : 0xFFFFFF, c.get());

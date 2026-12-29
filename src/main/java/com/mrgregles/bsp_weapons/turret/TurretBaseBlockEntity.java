@@ -5,7 +5,11 @@ import com.mrgregles.bsp_weapons.WeaponsConfig;
 import com.mrgregles.bsp_weapons.compat.BspCore;
 import com.mrgregles.bsp_weapons.compat.RegionGuard;
 import com.mrgregles.bsp_weapons.enhancer.MachineEnergy;
+import com.mrgregles.bsp_weapons.data.WeaponData;
 import com.mrgregles.bsp_weapons.item.TurretItem;
+import com.mrgregles.bsp_weapons.item.TurretWrenchItem;
+import com.mrgregles.bsp_weapons.parts.PartKind;
+import com.mrgregles.bsp_weapons.parts.WeaponMaterial;
 import com.mrgregles.bsp_weapons.machine.EmpStops;
 import com.mrgregles.bsp_weapons.parts.Stat;
 import com.mrgregles.bsp_weapons.registry.ModBlocks;
@@ -28,7 +32,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
@@ -102,6 +109,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     private String ownerName = "";
     private final TurretGun gun = new TurretGun(this);
     private final TurretMind mind = new TurretMind(this);
+    private final TurretHealth health = new TurretHealth(this);
     private int lastStep = -1;
     /** Until when a client last heard an EMP holds it. */
     private long stoppedUntil;
@@ -127,6 +135,16 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     /** What works the turret with nobody at its controls, where its base is joined to an AI block. */
     public TurretMind mind() {
         return mind;
+    }
+
+    /** What the turret standing here can still take. */
+    public TurretHealth health() {
+        return health;
+    }
+
+    /** Whether a turret stands here that is no wreck. */
+    public boolean standing() {
+        return !turret.isEmpty() && !health.wrecked();
     }
 
     /** The rounds in all its stacks. */
@@ -176,26 +194,35 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
 
     /** Whether the turret standing here keeps this player from mining it (D752); a client cannot tell, so it is only ever the server that says so. */
     boolean guards(Player player) {
-        return level != null && !level.isClientSide && !turret.isEmpty() && !mayUse(player);
+        return level != null && !level.isClientSide && standing() && !mayUse(player);
+    }
+
+    /** The same, and whether a fight does so to its own side: a turret just hit is not saved by taking it down (D787). */
+    boolean holds(Player player) {
+        return guards(player) || level != null && !level.isClientSide && standing() && !player.isCreative() && health.fight() > 0;
     }
 
     /** Tells a player who starts to mine a guarded base or turret why they get nowhere. */
     void warn(Player player) {
         if (guards(player)) player.displayClientMessage(TurretBaseBlock.says("shoot_it"), true);
+        else if (holds(player)) player.displayClientMessage(inFight(), true);
+    }
+
+    Component inFight() {
+        return TurretBaseBlock.says("in_fight", (health.fight() + 19) / 20);
     }
 
     /** The last word on any breaking by a player, a weapon's too, which goes by this event and not by mining speed. */
     public static void onBreak(BlockEvent.BreakEvent event) {
         BlockState state = event.getState();
-        TurretBaseBlockEntity base = state.is(ModBlocks.TURRET_BASE.get()) && event.getLevel().getBlockEntity(event.getPos()) instanceof TurretBaseBlockEntity be ? be
-                : state.is(ModBlocks.TURRET_BODY.get()) ? TurretBodyBlock.base(event.getLevel(), event.getPos(), state) : null;
-        if (base != null && base.guards(event.getPlayer())) event.setCanceled(true);
+        TurretBaseBlockEntity base = of(event.getLevel(), event.getPos());
+        if (base != null && base.holds(event.getPlayer())) event.setCanceled(true);
         if (state.is(ModBlocks.TURRET_AI.get()) && event.getLevel().getBlockEntity(event.getPos()) instanceof TurretAiBlockEntity ai && ai.guards(event.getPlayer())) event.setCanceled(true);
     }
 
     /** Whether this is a turret, the base one stands on or the AI block that runs one: no shot or blast breaks either as it would a block. */
     public static boolean stands(net.minecraft.world.level.BlockGetter level, BlockPos pos, BlockState state) {
-        return state.is(ModBlocks.TURRET_BODY.get()) || state.is(ModBlocks.TURRET_BASE.get()) && TurretBaseBlock.manned(level, pos)
+        return TurretHits.at(level, pos) != null
                 || state.is(ModBlocks.TURRET_AI.get()) && level.getBlockEntity(pos) instanceof TurretAiBlockEntity ai && ai.guarded();
     }
 
@@ -220,6 +247,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
             return TurretBaseBlock.says("not_here");
         }
         turret = player.getAbilities().instabuild ? held.copyWithCount(1) : held.split(1);
+        health.laid();
         look();
         return null;
     }
@@ -233,6 +261,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
             return null;
         }
         if (op != OP_LIFT || turret.isEmpty()) return TurretBaseBlock.says("no_turret");
+        if (standing() && !player.isCreative() && health.fight() > 0) return inFight();
         ItemStack off = takeOff();
         BlockPos before = worldPosition.relative(getBlockState().getValue(TurretBaseBlock.FACING));
         if (level.getBlockState(before).is(ModBlocks.TURRET_BODY.get())) level.removeBlock(before, false);
@@ -242,7 +271,99 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
 
     /** The turret's upper half was broken: the turret falls off, and the base keeps its rounds and charge. */
     void bodyBroken() {
-        if (level != null && !turret.isEmpty()) Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), takeOff());
+        if (level == null || turret.isEmpty()) return;
+        boolean wreck = health.wrecked();
+        fall(level, worldPosition, takeOff(), wreck);
+    }
+
+    /** What falls off a broken base: a wreck lies where only its own side can take it, and never vanishes (D778); anything else is an ordinary drop. */
+    private void fall(Level level, BlockPos pos, ItemStack off, boolean wreck) {
+        if (off.isEmpty()) return;
+        if (wreck && owner != null) TurretWreckEntity.lay(level, Vec3.atCenterOf(pos), off, owner, ownerName);
+        else Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), off);
+    }
+
+    /** Its turret has just become a wreck: nobody holds its controls, and everyone sees it. */
+    void wrecked() {
+        gun.release(TurretBaseBlock.says("wrecked"));
+        sync();
+    }
+
+    /** The base whose block, or whose turret's upper half, this is; else null. */
+    @Nullable
+    public static TurretBaseBlockEntity of(net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.is(ModBlocks.TURRET_BASE.get()) && level.getBlockEntity(pos) instanceof TurretBaseBlockEntity be ? be
+                : state.is(ModBlocks.TURRET_BODY.get()) ? TurretBodyBlock.base(level, pos, state) : null;
+    }
+
+    // ---- the wrench
+
+    /** What a Turret Wrench does here in this mode, and what to tell its holder. Asked on the server. */
+    @Nullable
+    public Component wrench(TurretWrenchItem.Mode mode, Player player) {
+        if (!(level instanceof ServerLevel server) || !mayUse(player)) return TurretBaseBlock.says("not_yours", ownerName);
+        Component why = switch (mode) {
+            case TURN -> run(OP_TURN, player);
+            case PICK_UP -> turret.isEmpty() ? pickUp(server, player) : run(OP_LIFT, player);
+            case REPAIR -> repair(player);
+        };
+        if (why == null) level.playSound(null, worldPosition, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.7f, mode == TurretWrenchItem.Mode.REPAIR ? 1 : 1.3f);
+        if (why != null || mode != TurretWrenchItem.Mode.REPAIR) return why;
+        return TurretBaseBlock.says("repaired", (int) Math.ceil(health.left() * 100 - 1e-9));
+    }
+
+    /** The empty base into the holder's pack with its rounds; its charge is lost, as when it is mined. */
+    @Nullable
+    private Component pickUp(ServerLevel server, Player player) {
+        if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, worldPosition, getBlockState(), player))) return TurretBaseBlock.says("not_here");
+        java.util.List<ItemStack> all = new java.util.ArrayList<>();
+        if (!player.isCreative()) all.add(new ItemStack(ModItems.TURRET_BASE.get()));
+        for (int i = 0; i < rounds.getSlots(); i++) {
+            all.add(rounds.getStackInSlot(i));
+            rounds.setStackInSlot(i, ItemStack.EMPTY);
+        }
+        server.removeBlock(worldPosition, false);
+        for (ItemStack s : all) if (!s.isEmpty()) player.getInventory().placeItemBackInInventory(s);
+        return null;
+    }
+
+    /** One ingot of the chassis's metal mends a quarter, once nothing has hit the turret for a while (D776); a wreck works again from the first (D777). */
+    @Nullable
+    private Component repair(Player player) {
+        if (turret.isEmpty()) return TurretBaseBlock.says("nothing_here");
+        TurretSpec spec = TurretItem.specOf(turret);
+        if (sheet() == null) return TurretBaseBlock.says("no_build");
+        if (TurretItem.hurtOf(turret) <= 0) return TurretBaseBlock.says("whole");
+        if (!player.isCreative()) {
+            if (health.fight() > 0) return inFight();
+            WeaponMaterial metal = WeaponData.material(spec.part(PartKind.CHASSIS).material());
+            ItemStack ingot = ingot(player, metal);
+            if (ingot.isEmpty()) return TurretBaseBlock.says("missing", ingotName(metal)).copy().withStyle(net.minecraft.ChatFormatting.RED);
+            ingot.shrink(1);
+        }
+        health.mend();
+        sync();
+        return null;
+    }
+
+    private static net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tag(WeaponMaterial metal) {
+        return net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, metal.tag());
+    }
+
+    /** The first ingot of this metal the player carries, or an empty stack. A raid kit's is not theirs to spend. */
+    public static ItemStack ingot(Player player, WeaponMaterial metal) {
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (!s.isEmpty() && s.is(tag(metal)) && !BspCore.isKit(s)) return s;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /** What to call an ingot of this metal: the first item the pack has for it. */
+    public static Component ingotName(WeaponMaterial metal) {
+        return net.minecraftforge.registries.ForgeRegistries.ITEMS.tags().getTag(tag(metal)).stream().findFirst().map(net.minecraft.world.item.Item::getDescription)
+                .orElseGet(() -> Component.translatable("material." + com.mrgregles.bsp_weapons.BspWeapons.MODID + "." + metal.id().getPath()));
     }
 
     private ItemStack takeOff() {
@@ -250,6 +371,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         turret = ItemStack.EMPTY;
         gun.release(null);
         gun.rest();
+        health.rest();
         look();
         return off;
     }
@@ -281,9 +403,10 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     public void serverTick() {
         if (level instanceof ServerLevel server) {
             mind.tick(server);
+            health.tick(server);
             if (!gun.idle()) gun.tick(server);
         }
-        if (level == null || turret.isEmpty() || Math.floorMod(level.getGameTime() + worldPosition.hashCode(), EVERY) != 0) return;
+        if (level == null || !standing() || Math.floorMod(level.getGameTime() + worldPosition.hashCode(), EVERY) != 0) return;
         if (energy.getEnergyStored() > 0) energy.spend(WeaponsConfig.TURRET_IDLE_CHARGE.get() * EVERY);
     }
 
@@ -298,12 +421,14 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     /** Told by {@link EmpStops} that an EMP has just stopped it. */
     public void onStopped() {
         gun.release(TurretBaseBlock.says("emp_holds")); // at once: a stopped machine has no ticks to find out in
+        health.drop();
         sync();
     }
 
     /** Saved at once; clients hear of it at every twentieth of the store, and as it runs out or gets its first charge. */
     private void energyChanged() {
         setChanged();
+        if (energy.getEnergyStored() == 0) health.drop();
         int e = energy.getEnergyStored(), step = e == 0 ? 0 : 1 + (int) (20L * e / Math.max(1, energy.getMaxEnergyStored()));
         if (step == lastStep) return;
         lastStep = step;
@@ -348,6 +473,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         if (owner != null) tag.putUUID("Owner", owner);
         tag.putString("OwnerName", ownerName);
         tag.put("Gun", gun.save());
+        tag.put("Health", health.save());
     }
 
     @Override
@@ -359,6 +485,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         ownerName = tag.getString("OwnerName");
         gun.load(tag.getCompound("Gun"));
+        health.load(tag.getCompound("Health"));
         stoppedUntil = (level == null ? 0 : level.getGameTime()) + tag.getInt("Stopped");
     }
 
@@ -393,7 +520,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
 
     /** Drops the turret and the rounds; the charge is lost, as with every machine. */
     void dropContents(Level level, BlockPos pos) {
-        Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), turret);
+        fall(level, pos, turret, health.wrecked());
         turret = ItemStack.EMPTY;
         for (int i = 0; i < rounds.getSlots(); i++) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), rounds.getStackInSlot(i));
     }

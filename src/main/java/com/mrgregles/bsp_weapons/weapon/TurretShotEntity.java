@@ -245,6 +245,9 @@ public class TurretShotEntity extends LaserBoltEntity implements IEntityAddition
         }
         BlockState state = level().getBlockState(wall.getBlockPos());
         state.onProjectileHit(level(), state, wall, this);
+        // another's turret is hurt by it as by any weapon; one that fires by itself does so in its owner's name
+        Entity by = alone ? whose == null ? null : level().getPlayerByUUID(whose) : getOwner();
+        if (by != null && level() instanceof ServerLevel sl) com.mrgregles.bsp_weapons.turret.TurretHits.shot(sl, wall.getBlockPos(), damage(), wall.getLocation(), ways[bolt], by);
     }
 
     /** What {@code by[barrel]} bolts of each barrel do to a thing they met. */

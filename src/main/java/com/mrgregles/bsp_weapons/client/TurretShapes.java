@@ -114,6 +114,11 @@ final class TurretShapes {
         return HELD.getOrDefault(part.getPath(), new float[]{16, 16});
     }
 
+    /** How much light a hit throws on the pane whose middle is here, 0 to 1, or less than nothing where the shield has opened. */
+    interface Glow {
+        float at(float x, float y, float z);
+    }
+
     /** One draw of any number of shapes into one buffer: the colours of the metal's inlay and of the cells, and the light they all stand in. */
     static final class Brush {
         private final TextureAtlasSprite[] sprites = new TextureAtlasSprite[names.length];
@@ -129,6 +134,8 @@ final class TurretShapes {
         int metalColour = 0xFFFFFF, cellColour = 0xFFFFFF, eyeColour = EYE;
         /** How hot its muzzles are, 0 to 1: they glow orange as they heat. */
         float heat;
+        /** How much of its own colour is left on it: a wreck is scorched. */
+        float clean = 1;
 
         Brush(PoseStack.Pose frame, int light, boolean sideways) {
             this.pose = new Matrix4f(frame.pose());
@@ -153,6 +160,7 @@ final class TurretShapes {
                 turned.transform(n).normalize();
                 float shade = lit ? 1 : stood == null ? shade(n) : shade(stood.transform(n, v));
                 normal.transform(n).normalize();
+                if (!lit) shade *= clean;
                 float r = (colour >> 16 & 255) / 255f * shade, g = (colour >> 8 & 255) / 255f * shade, b = (colour & 255) / 255f * shade;
                 TextureAtlasSprite sprite = sprites[hot ? cell : t];
                 for (int k = 0; k < 4; k++) {
@@ -174,6 +182,26 @@ final class TurretShapes {
             for (int o = 0; o < f.length; o += STRIDE) for (int k = 0; k < 4; k++) {
                 full.transformPosition(f[o + k * 3], f[o + k * 3 + 1], f[o + k * 3 + 2], v);
                 out.vertex(v.x, v.y, v.z).color(r, g, b, alpha).uv(sprite.getU(8), sprite.getV(8)).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n.x, n.y, n.z).endVertex();
+            }
+        }
+
+        /** The same with each pane as bright as the last hit leaves it: {@code look} gives its strength and how white it is from where its middle is. */
+        void haze(VertexConsumer out, String shape, Matrix4f at, int colour, float alpha, Glow look) {
+            float[] f = FACES.get(shape);
+            if (f == null) return;
+            place(at);
+            n.set(0, 1, 0);
+            normal.transform(n).normalize();
+            float r = (colour >> 16 & 255) / 255f, g = (colour >> 8 & 255) / 255f, b = (colour & 255) / 255f;
+            TextureAtlasSprite sprite = sprites[cell];
+            for (int o = 0; o < f.length; o += STRIDE) {
+                float lit = look.at((f[o] + f[o + 3] + f[o + 6] + f[o + 9]) / 4, (f[o + 1] + f[o + 4] + f[o + 7] + f[o + 10]) / 4, (f[o + 2] + f[o + 5] + f[o + 8] + f[o + 11]) / 4);
+                if (lit < 0) continue; // this pane is gone
+                float a = Math.min(0.92f, alpha + lit * 0.7f), w = lit * 0.6f;
+                for (int k = 0; k < 4; k++) {
+                    full.transformPosition(f[o + k * 3], f[o + k * 3 + 1], f[o + k * 3 + 2], v);
+                    out.vertex(v.x, v.y, v.z).color(r + (1 - r) * w, g + (1 - g) * w, b + (1 - b) * w, a).uv(sprite.getU(8), sprite.getV(8)).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(n.x, n.y, n.z).endVertex();
+                }
             }
         }
 
