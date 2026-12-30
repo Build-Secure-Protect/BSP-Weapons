@@ -29,10 +29,11 @@ import java.util.Locale;
  * how long both keep the turret firing. The map is worked out on this client from the blocks it already has, a few rows a frame.
  */
 public class TurretBaseScreen extends AbstractContainerScreen<TurretBaseMenu> {
-    private static final int PANEL = 0xFF1B1C1E, EDGE = 0xFF4A4D51, DEEP = 0xFF0C0D0E, SLOT = 0xFF101112, DIM = 0xFF3A3D41, MUTED = 0xFFB0B2B4, TEXT = 0xFFF0EEE9, GOLD = 0xFFD0A652,
+    static final int PANEL = 0xFF1B1C1E, EDGE = 0xFF4A4D51, DEEP = 0xFF0C0D0E, SLOT = 0xFF101112, DIM = 0xFF3A3D41, MUTED = 0xFFB0B2B4, TEXT = 0xFFF0EEE9, GOLD = 0xFFD0A652,
             GOOD = 0xFF8CCB7E, BAD = 0xFFFF8A6E, KEY = 0xFF2A2C2F, KEY_EDGE = 0xFF6E7377, CHARGE = 0xFF4F7E94;
     private static final int MAP_X = 7, MAP_Y = 20, MAP_W = 164, MAP_H = 134, RIGHT = TurretBaseMenu.RACK_X, RIGHT_W = 152, POWER_Y = 60, GAUGE_Y = 71, LASTS_Y = 91, SAY_Y = 125,
-            TURN_Y = 137, TURN_W = 38, LIFT_Y = 215, LIFT_W = 92, KEY_H = 17;
+            TURN_Y = 137, TURN_W = 38, LIFT_Y = 215, LIFT_W = 92;
+    static final int KEY_H = 17;
     /** The map: this many squares to each side of the base, two pixels a square, a few rows of it looked at each frame, and all of it anew every so many ticks. */
     private static final int REACH = 32, ACROSS = REACH * 2 + 1, ROWS = 6, ANEW = 40;
     /** Under this many seconds of fire the base says what runs short. */
@@ -48,7 +49,7 @@ public class TurretBaseScreen extends AbstractContainerScreen<TurretBaseMenu> {
         imageHeight = 239;
     }
 
-    private static Component words(String tail, Object... args) {
+    static Component words(String tail, Object... args) {
         return Component.translatable("gui." + BspWeapons.MODID + ".turret_base." + tail, args);
     }
 
@@ -185,25 +186,27 @@ public class TurretBaseScreen extends AbstractContainerScreen<TurretBaseMenu> {
         return true;
     }
 
-    private static void slot(GuiGraphics g, int x, int y) {
+    static void slot(GuiGraphics g, int x, int y) {
         g.fill(x, y, x + 18, y + 18, SLOT);
         bevel(g, x, y, 18, 18, 0xFF060607, EDGE);
     }
 
-    private static void bevel(GuiGraphics g, int x, int y, int w, int h, int light, int dark) {
+    static void bevel(GuiGraphics g, int x, int y, int w, int h, int light, int dark) {
         g.fill(x, y, x + w, y + 1, light);
         g.fill(x, y, x + 1, y + h, light);
         g.fill(x, y + h - 1, x + w, y + h, dark);
         g.fill(x + w - 1, y, x + w, y + h, dark);
     }
 
-    private void key(GuiGraphics g, int x, int y, int w, String label, boolean hover) {
+    static void key(GuiGraphics g, int x, int y, int w, String label, boolean hover) {
+        var font = Minecraft.getInstance().font;
         g.fill(x, y, x + w, y + KEY_H, hover ? 0xFF383B3F : KEY);
         bevel(g, x, y, w, KEY_H, KEY_EDGE, DEEP);
         g.drawString(font, label, x + (w - font.width(label)) / 2, y + 5, TEXT, false);
     }
 
-    private void small(GuiGraphics g, String text, int x, int y, int colour) {
+    static void small(GuiGraphics g, String text, int x, int y, int colour) {
+        var font = Minecraft.getInstance().font;
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         g.pose().scale(0.5f, 0.5f, 1);

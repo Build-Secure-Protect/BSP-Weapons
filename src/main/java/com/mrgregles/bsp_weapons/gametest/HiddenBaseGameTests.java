@@ -482,7 +482,7 @@ public class HiddenBaseGameTests {
         return net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(BspWeapons.MODID, name));
     }
 
-    private static ItemStack crafted(GameTestHelper h, Item... nine) {
+    static ItemStack crafted(GameTestHelper h, Item... nine) {
         NonNullList<ItemStack> in = NonNullList.withSize(9, ItemStack.EMPTY);
         for (int i = 0; i < 9; i++) in.set(i, new ItemStack(nine[i]));
         TransientCraftingContainer grid = new TransientCraftingContainer(new AbstractContainerMenu(null, -1) {

@@ -288,6 +288,22 @@ public final class TurretMeshes {
         }
     }
 
+    /** One shape at a place of the frame in a screen, shaded as it is made and drawn at once like {@link #stood}. A colour is a mesh of its own, so cells that pulse are not for this. */
+    static void onScreen(PoseStack stack, String shape, Matrix4f place, int cell) {
+        VertexBuffer mesh = mesh(new Key(shape, "screen", false, 0, Faces.BODY, cell), false, out -> {
+            TurretShapes.Brush brush = new TurretShapes.Brush(new PoseStack().last(), net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, false);
+            brush.cellColour = cell;
+            brush.draw(out, shape, new Matrix4f());
+        });
+        if (mesh == null) return;
+        RenderType layer = RenderType.solid();
+        layer.setupRenderState();
+        mesh.bind();
+        mesh.drawWithShader(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.last().pose()).mul(place), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+        VertexBuffer.unbind();
+        layer.clearRenderState();
+    }
+
     // ---- the meshes
 
     @javax.annotation.Nullable

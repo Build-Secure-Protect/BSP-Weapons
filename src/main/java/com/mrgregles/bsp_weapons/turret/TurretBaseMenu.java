@@ -1,5 +1,6 @@
 package com.mrgregles.bsp_weapons.turret;
 
+import net.minecraft.world.inventory.MenuType;
 import com.mrgregles.bsp_weapons.machine.EmpStops;
 import com.mrgregles.bsp_weapons.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
@@ -27,7 +28,12 @@ public class TurretBaseMenu extends AbstractContainerMenu {
     }
 
     public TurretBaseMenu(int windowId, Inventory inventory, TurretBaseBlockEntity be) {
-        super(ModBlocks.TURRET_BASE_MENU.get(), windowId);
+        this(ModBlocks.TURRET_BASE_MENU.get(), windowId, inventory, be, 0);
+    }
+
+    /** {@code more}: how many further numbers {@link #tell} has for the client. */
+    protected TurretBaseMenu(MenuType<?> type, int windowId, Inventory inventory, TurretBaseBlockEntity be, int more) {
+        super(type, windowId);
         this.blockEntity = be;
         this.pos = be.getBlockPos();
         this.access = be.getLevel() == null ? ContainerLevelAccess.NULL : ContainerLevelAccess.create(be.getLevel(), pos);
@@ -45,6 +51,7 @@ public class TurretBaseMenu extends AbstractContainerMenu {
         data = server ? new ContainerData() {
             @Override
             public int get(int i) {
+                if (i > 4) return tell(i - 5);
                 if (i == 4) return EmpStops.stopped(be.getLevel(), pos) ? 1 : 0;
                 int v = i < 2 ? be.energy().getEnergyStored() : be.energy().getMaxEnergyStored();
                 return (i % 2 == 0 ? v : v >>> 16) & 0xFFFF;
@@ -57,10 +64,23 @@ public class TurretBaseMenu extends AbstractContainerMenu {
 
             @Override
             public int getCount() {
-                return 5;
+                return 5 + more;
             }
-        } : new SimpleContainerData(5);
+        } : new SimpleContainerData(5 + more);
         addDataSlots(data);
+    }
+
+    protected int tell(int i) {
+        return 0;
+    }
+
+    protected int told(int i) {
+        return data.get(5 + i);
+    }
+
+    /** Whether the base still stands where this menu was opened, and the player near it. */
+    protected boolean there(Player player) {
+        return stillValid(access, player, ModBlocks.TURRET_BASE.get());
     }
 
     public TurretBaseBlockEntity blockEntity() {
@@ -93,7 +113,7 @@ public class TurretBaseMenu extends AbstractContainerMenu {
     /** Closed the moment its player may no longer use the base, as when they leave the owner's team. */
     @Override
     public boolean stillValid(Player player) {
-        return !blockEntity.isRemoved() && stillValid(access, player, ModBlocks.TURRET_BASE.get()) && (player.level().isClientSide || blockEntity.mayUse(player));
+        return !blockEntity.isRemoved() && there(player) && (player.level().isClientSide || blockEntity.mayUse(player));
     }
 
     @Override

@@ -188,6 +188,9 @@ public final class ModItems {
     public static final RegistryObject<Item> WIRELESS_UPGRADE = ITEMS.register("wireless_upgrade", () -> hinted("wireless_upgrade", 16));
     public static final RegistryObject<Item> RADIUS_UPGRADE = ITEMS.register("radius_upgrade", () -> hinted("radius_upgrade", 16));
     public static final RegistryObject<Item> VOLLEY_UPGRADE = ITEMS.register("volley_upgrade", () -> hinted("volley_upgrade", 16));
+    /** What goes in a hidden turret base's hollows: one has it up a second sooner, the other has it sense further (D866, D867). */
+    public static final RegistryObject<Item> DEPLOYMENT_UPGRADE = ITEMS.register("deployment_upgrade", () -> hinted("deployment_upgrade", 16));
+    public static final RegistryObject<Item> DETECTION_UPGRADE = ITEMS.register("detection_upgrade", () -> hinted("detection_upgrade", 16));
     public static final RegistryObject<BlockItem> TURRET_CABLE = ITEMS.register("turret_cable", () -> told(ModBlocks.TURRET_CABLE.get(), "turret_cable", () -> WeaponsConfig.TURRET_LINK_RANGE.get()));
     public static final RegistryObject<BlockItem> RANGE_TARGET = ITEMS.register("range_target", () -> new BlockItem(ModBlocks.RANGE_TARGET.get(), new Item.Properties()) {
         @Override
@@ -248,6 +251,8 @@ public final class ModItems {
                     output.accept(TURRET_BASE.get());
                     output.accept(SMALL_HIDDEN_BASE.get());
                     output.accept(LARGE_HIDDEN_BASE.get());
+                    output.accept(DEPLOYMENT_UPGRADE.get());
+                    output.accept(DETECTION_UPGRADE.get());
                     output.accept(TURRET_AI.get());
                     output.accept(TURRET_CABLE.get());
                     output.accept(TURRET_HUB.get());

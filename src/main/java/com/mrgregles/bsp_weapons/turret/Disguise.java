@@ -58,6 +58,11 @@ public final class Disguise {
         if (level != null) level.sendBlockUpdated(at.getBlockPos(), at.getBlockState(), at.getBlockState(), 2);
     }
 
+    /** Takes it off every face. */
+    void bare() {
+        for (Direction d : Direction.values()) set(d, null);
+    }
+
     void save(CompoundTag tag) {
         CompoundTag out = new CompoundTag();
         for (Direction d : Direction.values()) if (face(d) != null) out.put(d.getName(), NbtUtils.writeBlockState(face(d)));

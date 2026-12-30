@@ -548,9 +548,13 @@ public class TurretAssemblerGameTests {
                 used.add(shape);
             });
         }
-        for (String size : new String[]{"small", "large"}) for (String part : new String[]{"rim", "rim.bare", "well", "far", "lamp", "door", "door.bare", "plate", "arm.0", "arm.1"}) { // what HiddenBaseRenderer draws
+        for (String size : new String[]{"small", "large"}) for (String part : new String[]{"rim", "rim.bare", "well", "far", "lamp", "door", "door.bare", "plate", "arm.0", "arm.1", "cut.rim", "cut.rim.bare", "cut.well", "cut.lamp"}) { // what HiddenBaseRenderer draws
             h.assertTrue(shapes.contains("hidden." + size + "." + part), "there is a shape hidden." + size + "." + part);
             used.add("hidden." + size + "." + part);
+        }
+        for (String s : new String[]{"hidden.fit.deploy", "hidden.fit.detect"}) {
+            h.assertTrue(shapes.contains(s), "there is a shape " + s);
+            used.add(s);
         }
         for (String s : shapes) h.assertTrue(used.contains(s) || s.startsWith("arm.") || s.startsWith("factory.") || s.startsWith("hub.") || s.equals("door") || s.equals("cube"), "no shape is left unused: " + s);
         // a turret aimed at a point has its barrels along the line to it

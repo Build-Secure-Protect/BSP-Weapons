@@ -109,6 +109,9 @@ public final class ModBlocks {
     public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.TurretBaseMenu>> TURRET_BASE_MENU = MENUS.register("turret_base",
             () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.turret.TurretBaseMenu(windowId, inventory, data.readBlockPos())));
 
+    public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.HiddenBaseMenu>> HIDDEN_BASE_MENU = MENUS.register("hidden_base",
+            () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.turret.HiddenBaseMenu(windowId, inventory, data.readBlockPos(), data.readByte())));
+
     /** What makes a turret work by itself, and the cable that joins it to a base further off (D768). */
     public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretAiBlock> TURRET_AI = BLOCKS.register("turret_ai", () -> new com.mrgregles.bsp_weapons.turret.TurretAiBlock(machine()));
     public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretCableBlock> TURRET_CABLE = BLOCKS.register("turret_cable", () -> new com.mrgregles.bsp_weapons.turret.TurretCableBlock(machine().strength(1.5f, 6).noOcclusion().forceSolidOn()));

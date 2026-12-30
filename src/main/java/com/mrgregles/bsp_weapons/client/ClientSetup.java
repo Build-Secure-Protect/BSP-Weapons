@@ -153,6 +153,7 @@ public final class ClientSetup {
             MenuScreens.register(ModBlocks.TURRET_ASSEMBLER_MENU.get(), TurretAssemblerScreen::new);
             MenuScreens.register(ModBlocks.COMPONENT_FACTORY_MENU.get(), ComponentFactoryScreen::new);
             MenuScreens.register(ModBlocks.TURRET_BASE_MENU.get(), TurretBaseScreen::new);
+            MenuScreens.register(ModBlocks.HIDDEN_BASE_MENU.get(), HiddenBaseScreen::new);
             MenuScreens.register(ModBlocks.TURRET_AI_MENU.get(), TurretAiScreen::new);
             MenuScreens.register(ModBlocks.TURRET_HUB_MENU.get(), TurretHubScreen::new);
             // the weapon's model is picked by how many chips it carries and which stock it has: one model for each number of lit breech lamps and each stock

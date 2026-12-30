@@ -39,7 +39,7 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
     static final int DARK = 0x15181B, EYE_OFF = 0x3A2A22;
     /** How much of its own colour a wreck has left. */
     static final float SCORCHED = 0.45f;
-    private static final float DROOP = -0.35f, LEAN = 0.11f;
+    static final float DROOP = -0.35f, LEAN = 0.11f;
     /** As far as the longest a turret can shoot, so that what fires at a player can be seen. */
     private static final int SEEN = 128;
 

@@ -1,5 +1,10 @@
 package com.mrgregles.bsp_weapons.turret;
 
+import com.mrgregles.bsp_weapons.compat.BspCore;
+import com.mrgregles.bsp_weapons.registry.ModItems;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraftforge.items.ItemStackHandler;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,6 +40,12 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
     public static final int SENSES = 8, FURTHER = 8, MOST_FURTHER = 2;
     /** Ticks it stays up after the last reason to, and between two times it feels for someone. */
     public static final int STAYS = 100, FEELS = 10;
+    /** Ticks it stays up when its doors are only tried. */
+    public static final int TRIED = 20;
+    /** What its screen asks for besides {@link #OP_TURN} and {@link #OP_LIFT}: its doors tried, its disguise off, the turret on the cursor put in; and from the last on, how far it is to sense. */
+    public static final int OP_TRY = 2, OP_BARE = 3, OP_PUT = 4, OP_RANGE = 32;
+    /** What a hollow holds, in {@link #fitted}. */
+    public static final byte NONE = 0, DEPLOYS = 1, DETECTS = 2;
     /** What a hit does to a turret that is not up (D868). */
     private static final double SHUT_SHARE = 0.5;
     /** Half the turret's width and its height over the doors, in blocks. */
@@ -50,6 +61,36 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
     private boolean up;
     private boolean clearing;
     private long awake = Long.MIN_VALUE;
+    /** Whether it opens because its owner tries its doors, not for anyone (D875). */
+    private boolean trying;
+    /** Within how many blocks its owner lets it sense, or 0 for as far as it can. */
+    private int chosen;
+    /** The small one's hollows take either upgrade, the large one has four for one and two for the other (D872). */
+    private final ItemStackHandler upgrades = new ItemStackHandler(size() == 2 ? MOST_QUICKER : MOST_QUICKER + MOST_FURTHER) {
+        @Override
+        public int getSlotLimit(int slot) {
+            return 1;
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            if (BspCore.isKit(stack)) return false;
+            if (stack.is(ModItems.DEPLOYMENT_UPGRADE.get())) return slot < MOST_QUICKER;
+            if (!stack.is(ModItems.DETECTION_UPGRADE.get())) return false;
+            if (getSlots() > MOST_QUICKER) return slot >= MOST_QUICKER;
+            int others = 0;
+            for (int i = 0; i < getSlots(); i++) if (i != slot && getStackInSlot(i).is(ModItems.DETECTION_UPGRADE.get())) others++;
+            return others < MOST_FURTHER;
+        }
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            setChanged();
+            if (level != null && !level.isClientSide && !hushed()) sync();
+        }
+    };
+    /** On a client: what is in each hollow of one that is not shut, as {@link #fitted} has it. */
+    private byte[] seen = {};
 
     public HiddenBaseBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.HIDDEN_BASE_ENTITY.get(), pos, state);
@@ -63,6 +104,108 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
     /** Blocks it senses with this many Detection Upgrades. */
     public static int senses(int upgrades) {
         return SENSES + FURTHER * Mth.clamp(upgrades, 0, MOST_FURTHER);
+    }
+
+    // ---- its upgrades
+
+    public ItemStackHandler upgrades() {
+        return upgrades;
+    }
+
+    @Override
+    List<ItemStackHandler> stores() {
+        return List.of(rounds(), upgrades);
+    }
+
+    public static byte kind(ItemStack stack) {
+        return stack.is(ModItems.DEPLOYMENT_UPGRADE.get()) ? DEPLOYS : stack.is(ModItems.DETECTION_UPGRADE.get()) ? DETECTS : NONE;
+    }
+
+    /** What each hollow holds: on a client, of one that is not shut. */
+    public byte[] fitted() {
+        if (level != null && level.isClientSide) return seen;
+        byte[] all = new byte[upgrades.getSlots()];
+        for (int i = 0; i < all.length; i++) all[i] = kind(upgrades.getStackInSlot(i));
+        return all;
+    }
+
+    private int count(byte kind) {
+        int n = 0;
+        for (byte b : fitted()) if (b == kind) n++;
+        return n;
+    }
+
+    /** Ticks its doors and lift take as it is fitted. */
+    public int opensIn() {
+        return openTicks(count(DEPLOYS));
+    }
+
+    /** Blocks it can sense as it is fitted. */
+    public int farthest() {
+        return senses(count(DETECTS));
+    }
+
+    /** Blocks it does sense: as far as it can, unless its owner has set less. */
+    public int range() {
+        return chosen == 0 ? farthest() : Math.min(chosen, farthest());
+    }
+
+    // ---- what its screen asks for
+
+    @Nullable
+    @Override
+    public Component run(int op, Player player) {
+        if (op < OP_TRY) return super.run(op, player);
+        if (level == null || level.isClientSide || !mayUse(player)) return TurretBaseBlock.says("not_yours", ownerName());
+        if (op == OP_TRY) return tryDoors();
+        if (op == OP_BARE) {
+            for (BlockPos at : spaces()) if (level.getBlockEntity(at) instanceof Disguised it) it.disguise().bare();
+        } else if (op == OP_PUT) {
+            ItemStack held = player.containerMenu.getCarried();
+            return held.getItem() instanceof com.mrgregles.bsp_weapons.item.TurretItem ? set(held, player) : null;
+        } else if (op > OP_RANGE && op <= OP_RANGE + senses(MOST_FURTHER)) {
+            int to = op - OP_RANGE;
+            chosen = to >= farthest() ? 0 : to; // all the way stays all the way when another upgrade goes in
+            setChanged();
+        }
+        return null;
+    }
+
+    /** Opens once and shuts again, with a turret in it or none; whoever it would open for ends the trial and keeps it up. */
+    @Nullable
+    private Component tryDoors() {
+        if (!turret().isEmpty() && !standing()) return TurretBaseBlock.says("wrecked");
+        if (stopped()) return TurretBaseBlock.says("emp_holds");
+        if (energy().getEnergyStored() <= 0) return HiddenBaseBlock.says("no_power");
+        if (!up && blocked()) return HiddenBaseBlock.says("blocked");
+        if (up || open >= 1) return null;
+        trying = true;
+        awake = level.getGameTime() + TRIED;
+        return null;
+    }
+
+    /** What its menu tells: how far it senses, what keeps it from opening, and the turret's health in thousandths. */
+    int told(int i) {
+        if (i == 0) return range();
+        if (i == 2) return turret().isEmpty() ? 0 : (int) Math.ceil(health().left() * 1000 - 1e-9);
+        return (!up && blocked() ? 1 : 0) | (mind().ai() == null ? 2 : 0) | (held() ? 4 : 0) | (gun().gunner() != null ? 8 : 0);
+    }
+
+    /** Whether a player stands near enough to any of it to have its screen open. */
+    boolean inReach(Player player) {
+        AABB all = walls();
+        double x = Math.max(0, Math.max(all.minX - player.getX(), player.getX() - all.maxX)), y = Math.max(0, Math.max(all.minY - player.getEyeY(), player.getY() - all.maxY)), z = Math.max(0, Math.max(all.minZ - player.getZ(), player.getZ() - all.maxZ));
+        return x * x + y * y + z * z <= 64;
+    }
+
+    @Override
+    public Component getDisplayName() {
+        return getBlockState().getBlock().getName();
+    }
+
+    @Override
+    public AbstractContainerMenu createMenu(int windowId, Inventory inventory, Player player) {
+        return new HiddenBaseMenu(windowId, inventory, this);
     }
 
     // ---- its shape
@@ -196,6 +339,7 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
     }
 
     private void wake() {
+        trying = false;
         if (level != null) awake = level.getGameTime() + STAYS;
     }
 
@@ -220,23 +364,24 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
     private void doors(ServerLevel level) {
         long now = level.getGameTime();
         if (gun().gunner() != null || mind().target() != null) wake();
-        else if (Math.floorMod(now + worldPosition.hashCode(), FEELS) == 0 && standing() && mind().senses(level, middle(), senses(0))) wake();
-        boolean want = standing() && now < awake && awake - now <= STAYS;
+        else if (Math.floorMod(now + worldPosition.hashCode(), FEELS) == 0 && standing() && mind().senses(level, middle(), range())) wake();
+        boolean want = (standing() || trying && turret().isEmpty()) && now < awake && awake - now <= STAYS;
         if (want && !up && blocked()) want = false;
         // a wreck stays as it fell; and nothing moves without power or under an EMP
         boolean moves = !stopped() && energy().getEnergyStored() > 0 && (turret().isEmpty() || standing());
         // what begins to come up comes all the way, and its time to stay counts from there
-        if (want && open < 1 && (moves || open > 0)) wake();
+        if (want && open < 1 && (moves || open > 0)) awake = now + (trying ? TRIED : STAYS);
+        if (!want) trying = false;
         int then = !moves ? 0 : want ? open < 1 ? 1 : 0 : open > 0 ? -1 : 0;
         if (then < 0 && up) sink();
         if (then != 0) {
-            open = Mth.clamp(open + then / (double) openTicks(0), 0, 1);
+            open = Mth.clamp(open + then / (double) opensIn(), 0, 1);
             if (open < 1e-9) open = 0;
             if (open > 1 - 1e-9) open = 1;
             setChanged();
         }
         if (open == 0 && then < 0) gun().rest();
-        if (open >= 1 && want && moves && !up) rise(level);
+        if (open >= 1 && want && moves && !up && standing()) rise(level);
         if (then != going || then != 0 && (open == 0 || open == 1)) {
             going = open == 0 || open == 1 ? 0 : then;
             sync();
@@ -336,6 +481,8 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
         super.saveAdditional(tag);
         how(tag);
         tag.putBoolean("Up", up);
+        tag.put("Upgrades", upgrades.serializeNBT());
+        if (chosen > 0) tag.putInt("Senses", chosen);
     }
 
     private void how(CompoundTag tag) {
@@ -355,6 +502,16 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
         up = tag.getBoolean("Up");
         if (level == null || !level.isClientSide) openBefore = open;
         disguise.load(tag);
+        if (tag.contains("Upgrades")) {
+            ItemStackHandler in = new ItemStackHandler();
+            in.deserializeNBT(tag.getCompound("Upgrades"));
+            for (int i = 0; i < upgrades.getSlots(); i++) {
+                ItemStack it = i < in.getSlots() ? in.getStackInSlot(i) : ItemStack.EMPTY;
+                upgrades.setStackInSlot(i, it.isEmpty() || !upgrades.isItemValid(i, it) ? ItemStack.EMPTY : it.copyWithCount(1));
+            }
+        }
+        chosen = Mth.clamp(tag.getInt("Senses"), 0, senses(MOST_FURTHER));
+        seen = tag.getByteArray("Fitted");
         if (was != shut()) redraw();
     }
 
@@ -365,6 +522,7 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
         tag.remove("Owner");
         tag.remove("OwnerName");
         how(tag);
+        if (!hushed()) tag.putByteArray("Fitted", fitted());
         tag.putByte("Going", (byte) going);
         tag.putBoolean("Up", up);
         return tag;
@@ -375,7 +533,7 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
         openBefore = open;
         if (going == 0) return;
         boolean was = shut();
-        open = Mth.clamp(open + going / (double) openTicks(0), 0, 1);
+        open = Mth.clamp(open + going / (double) opensIn(), 0, 1);
         if (was != shut()) redraw();
     }
 

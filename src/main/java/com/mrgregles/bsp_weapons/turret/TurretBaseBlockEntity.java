@@ -477,9 +477,9 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, worldPosition, getBlockState(), player))) return TurretBaseBlock.says("not_here");
         java.util.List<ItemStack> all = new java.util.ArrayList<>();
         if (!player.isCreative()) all.add(new ItemStack(getBlockState().getBlock()));
-        for (int i = 0; i < rounds.getSlots(); i++) {
-            all.add(rounds.getStackInSlot(i));
-            rounds.setStackInSlot(i, ItemStack.EMPTY);
+        for (net.minecraftforge.items.ItemStackHandler store : stores()) for (int i = 0; i < store.getSlots(); i++) {
+            all.add(store.getStackInSlot(i));
+            store.setStackInSlot(i, ItemStack.EMPTY);
         }
         server.removeBlock(worldPosition, false);
         for (ItemStack s : all) if (!s.isEmpty()) player.getInventory().placeItemBackInInventory(s);
@@ -693,14 +693,19 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         fall(level, pos, turret, health.wrecked());
         if (level instanceof ServerLevel server) TotemWatch.lost(server, pos);
         turret = ItemStack.EMPTY;
-        for (int i = 0; i < rounds.getSlots(); i++) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), rounds.getStackInSlot(i));
+        for (net.minecraftforge.items.ItemStackHandler store : stores()) for (int i = 0; i < store.getSlots(); i++) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), store.getStackInSlot(i));
+    }
+
+    /** What it keeps besides its turret, which goes where the base goes. */
+    java.util.List<net.minecraftforge.items.ItemStackHandler> stores() {
+        return java.util.List.of(rounds);
     }
 
     /** Empties it without dropping anything, for what replaces the block having copied it (D504). */
     @Override
     public void clearContent() {
         turret = ItemStack.EMPTY;
-        for (int i = 0; i < rounds.getSlots(); i++) rounds.setStackInSlot(i, ItemStack.EMPTY);
+        for (net.minecraftforge.items.ItemStackHandler store : stores()) for (int i = 0; i < store.getSlots(); i++) store.setStackInSlot(i, ItemStack.EMPTY);
         setChanged();
         sync();
     }

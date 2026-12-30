@@ -1815,6 +1815,32 @@ def hub_volley(v):
     v.ring("y", 0, 0, 6, 8, 3.2, 0, INK).ring("y", 0, 0, 9, 9, 3.2, 0, EDGE).ring("y", 0, 0, 10, 10, 1.6, 0, EMBER)
 
 
+def hidden_deployment(v):
+    """A geared motor lying to the front, as tools/preview/hidden_base_refined.html has it: its gear before, two gold bands, a foot and a pipe."""
+    v.edged(-6, -9, -7, 6, -6, 1, COAL, ASH).ring("z", 0, 0, -10, -9, 3.2, 0, ASH).ring("z", 0, 0, -8, 2, 5, 0, SLATE)
+    for z in (-6, 1):
+        v.ring("z", 0, 0, z, z, 5.7, 4.4, EDGE)
+    for x, y in ((-5, 3), (5, 3), (-5, -3), (5, -3), (0, 6)):
+        v.fill(x, y, -4, x, y, -1, STEEL)
+    v.ring("z", 0, 0, 3, 5, 5.7, 0, EDGE)
+    for x, y in ((0, 7), (0, -7), (7, 0), (-7, 0), (5, 5), (-5, 5), (5, -5), (-5, -5)):
+        v.fill(min(x, x - (x > 0) + (x < 0)), min(y, y - (y > 0) + (y < 0)), 3, max(x, x - (x > 0) + (x < 0)), max(y, y - (y > 0) + (y < 0)), 5, EDGE)
+    v.ring("z", 0, 0, 6, 6, 3.7, 0, INK).ring("z", 0, 0, 7, 7, 1.7, 0, EMBER).fill(4, 6, -8, 4, 7, -1, PIPE).fill(4, 4, -9, 4, 6, -9, PIPE)
+
+
+def hidden_detection(v):
+    """A lens held before a dish, which leans back a little on its stand."""
+    v.edged(-5, -11, -6, 5, -9, 2, COAL, EDGE).fill(-3, -8, 0, 3, -8, 1, EMBER).fill(-1, -8, -4, 1, -3, -2, STEEL)
+    v.ring("z", 0, 0, -5, -2, 3, 0, SLATE).ring("z", 0, 0, -4, -4, 3.7, 2.4, EDGE)
+    for z, r in enumerate((3.4, 5.2, 6.6, 7.6)):
+        v.ring("z", 0, 0, z - 1, z - 1, r, 0 if z == 0 else r - 2.4, SLATE)
+    v.ring("z", 0, 0, 3, 3, 8.4, 6.9, EDGE).ring("z", 0, 0, 0, 4, 2, 0, ASH).ring("z", 0, 0, 5, 6, 3, 1.9, EDGE).ring("z", 0, 0, 5, 7, 1.9, 0, LAMP)
+    for x, y in ((0, 1), (-1, -1), (1, -1)):
+        v.fill(x * 6, y * 6 if x == 0 else y * 4, 3, x * 6, y * 6 if x == 0 else y * 4, 5, STEEL)
+        for k in range(3, 6):
+            v.fill(x * k, y * k if x == 0 else rounded(y * k * 0.67), 5, x * k, y * k if x == 0 else rounded(y * k * 0.67), 5, STEEL)
+
+
 def factory_second_line(v):
     v.edged(-10, 13, -4, 10, 16, 4, COAL, EDGE).ring("y", 0, 0, 0, 1, 7, 0, INK).ring("y", 0, 0, 2, 2, 7, 0, EDGE).ring("y", 0, 0, 3, 3, 4.6, 0, LAMP)
     for s in (-1, 1):
@@ -1878,6 +1904,7 @@ TURRET_ITEMS = {
     "servo_motor": (component_motor, (24, 312)), "control_board": (component_board, (48, 336)), "emitter": (component_emitter, (28, 325)),
     "second_line": (factory_second_line, (22, 328)), "speed_upgrade": (factory_speed, (22, 328)),
     "wireless_upgrade": (hub_wireless, (22, 328)), "radius_upgrade": (hub_radius, (14, 328)), "volley_upgrade": (hub_volley, (22, 328)),
+    "deployment_upgrade": (hidden_deployment, (22, 328)), "detection_upgrade": (hidden_detection, (22, 328)),
 }
 
 

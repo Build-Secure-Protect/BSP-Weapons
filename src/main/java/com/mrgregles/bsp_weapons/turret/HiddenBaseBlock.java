@@ -1,5 +1,6 @@
 package com.mrgregles.bsp_weapons.turret;
 
+import net.minecraftforge.network.NetworkHooks;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -334,14 +335,19 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
         return be != null && be.mayUse(player);
     }
 
-    /** A full block in the hand of its own side disguises the clicked face, or with a sneak the whole side; it is not used up. To anyone else it is the block it looks like. */
+    /** A full block in the hand of its own side disguises the clicked face, or with a sneak the whole side, and is not used up; with no block in the hand its screen opens. To anyone else it is the block it looks like. */
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         Direction side = hit.getDirection();
-        if (!player.mayBuild() || !outer(state, side) || !ours(level, pos, state, player)) return InteractionResult.PASS;
+        if (!outer(state, side) || !ours(level, pos, state, player)) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
         if (held.getItem() instanceof TurretItem || held.is(ModItems.TURRET_ROUND.get())) return level.isClientSide ? InteractionResult.SUCCESS : fill(of(level, pos), held, player);
-        BlockState as = disguiseOf(player, hand, held, hit);
+        if (!(held.getItem() instanceof BlockItem)) {
+            HiddenBaseBlockEntity be = of(level, pos);
+            if (player instanceof ServerPlayer sp && be != null) NetworkHooks.openScreen(sp, be, buf -> buf.writeBlockPos(be.getBlockPos()).writeByte(size()));
+            return level.isClientSide ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
+        }
+        BlockState as = player.mayBuild() ? disguiseOf(player, hand, held, hit) : null;
         if (as == null) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (player.isSecondaryUseActive()) {

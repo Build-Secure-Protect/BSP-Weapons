@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GMG",
+    "RPR",
+    "GMG"
+  ],
+  "key": {
+    "G": {
+      "tag": "forge:ingots/gold"
+    },
+    "R": {
+      "tag": "forge:dusts/redstone"
+    },
+    "M": {
+      "item": "bsp_weapons:servo_motor"
+    },
+    "P": {
+      "item": "bsp_weapons:turret_plate"
+    }
+  },
+  "result": {
+    "item": "bsp_weapons:deployment_upgrade",
+    "count": 1
+  }
+}

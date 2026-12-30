@@ -2080,3 +2080,18 @@ To try in a client:
 - [ ] Shoot its wall from more than eight blocks away.
 - [ ] Look for the seam in grass, stone and planks, from two blocks and from eight.
 - [ ] Two players of different teams: the other one's Jade and debug screen name the disguise while it is shut.
+
+## 2026-12-30: the hidden turret bases' screen and upgrades (WP-20c, unreleased)
+
+Headless: 726 required GameTests in all, twelve of them for this. Each hollow takes one upgrade of the kind it is for: four for either kind in the small base, two Detection Upgrades at most; four and two in the large one; nothing of a raid kit's. The base opens in five seconds, and in four, three, two and one with one to four Deployment Upgrades, and shuts as fast. It senses 8, 16 and 24 blocks, or as far as its owner sets it below that; set to all it can, it goes on doing so with a further upgrade, and the setting is saved. TEST DOORS opens it for a second and shuts it, with a turret or empty; someone it would open for, or a hit, keeps it up as ever; without power, under an EMP, with a block on the doors or with a wreck in it nothing moves and it says why. Only its owner's side opens the screen, from any of its spaces, and only from an open screen near the base is anything asked of it. A turret goes in from the cursor and by a shift-click if it fits and stays where it was if not. A shift-click sorts rounds and upgrades and brings them back. Pipes reach no upgrade. Mined, picked up by the wrench or cleared by a command, no upgrade is lost or doubled. Shut, no client is told what is in it but one with its screen open. Both recipes make their upgrade.
+
+Seen in a client, from pictures, in a scratch copy of the mod with Embeddium: the screen of both sizes, shut, opening and up, in the ground, standing on it, in a wall and under a ceiling, with a block on the doors, without power and without a turret; the upgrades' icons in the hotbar; the upgrades in the hollows of an open base. With the screen open 334 to 433 fps. With Bliss the screen of a large base in the ground was looked at too, shut and up: 101 to 135 fps with it open, 152 without.
+
+To try in a client:
+- [ ] Open the screen of a base in a floor, a wall and a ceiling: the blocks beside it in the picture are those beside it in the world.
+- [ ] Put each upgrade in and take it out with the screen open: it shows in its hollow at once, and the seconds and blocks follow.
+- [ ] TEST DOORS with none and with four Deployment Upgrades, and watch the base itself too.
+- [ ] Drag the bar under SENSES WITHIN, close the screen and open it again.
+- [ ] Drop a turret on the picture; try one with a Heavy Chassis on the small base: the screen says why it does not go in.
+- [ ] TURRET OUT within ten seconds of a hit: the screen says to wait.
+- [ ] BARE WALLS, then disguise it again.

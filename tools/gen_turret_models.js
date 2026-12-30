@@ -272,6 +272,12 @@ console.log('component_factory faces: ' + parts.join(', '));
     const inner = q => q[0] !== SKIN && ![x => x >= R, x => x <= -R].some(f => side(q, x => f(x)) || side(q, (x, y, z) => f(z))) && !side(q, (x, y) => y <= 1);
     const rim = list(...kids.slice(0, 4)).filter(inner), well = list(kids[4], kids[9]).filter(inner), tint = (q, from, to) => q.map((n, i) => i || n !== from ? n : to);
     shapes[id + 'rim'] = rim; shapes[id + 'rim.bare'] = rim.map(q => tint(q, OF.get(SLATE), OF.get(GOLD)));
+    // the same with its near wall left out, for the base's own screen (D875): the walls' cut faces are drawn too
+    { const c = make(T, V, class extends Shape { put(pts, col) { return super.put(pts, col === 'L' ? 'S' : col); } finish() { } }, drawn, {}, bare, { size, look: 'STONE', inside: 1, place: 0 }, { hollows: [] }, { STONE: bare }, [0, [0, 0]], LOOKS, () => ({ root: new Node() }), null, null, KIT.clamp, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE), k = c.root.kids;
+      if (k.length !== 14 + c.arms.length || k[13] !== c.plate) throw new Error('the cut housing is built otherwise than it was: ' + k.length);
+      const r = list(...k.slice(0, 4)).filter(q => q[0] !== SKIN), w = list(k[4], k[8]);
+      shapes[id + 'cut.rim'] = r; shapes[id + 'cut.rim.bare'] = r.map(q => tint(q, OF.get(SLATE), OF.get(GOLD)));
+      shapes[id + 'cut.well'] = w.filter(q => q[0] !== EYE); shapes[id + 'cut.lamp'] = w.filter(q => q[0] === EYE).map(q => tint(q, EYE, CELL)); }
     // from further off: the well's four walls and floor with their ribs, and nothing else in it
     shapes[id + 'far'] = quads(s => {
       const n = size + 2, top = h.H - h.rim, wall = (x0, x1, y0, y1, d, c) => [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([x, z]) => {
@@ -287,6 +293,9 @@ console.log('component_factory faces: ' + parts.join(', '));
     [GOLD, STEEL].forEach((c, i) => put(id + 'arm.' + i, s => s.box(-h.arm / 2, -0.65, -0.4, h.arm / 2, 0.65, 0.4, 0, c)));
     console.log(name + ' hidden base, open: ' + Object.keys(shapes).filter(k => k.startsWith(id)).map(k => k.slice(id.length) + ' ' + shapes[k].length).join(', ') + '; ' + ['H', 'R', 'o', 'w', 'r', 'th', 'rim', 'low', 'arm', 'travel'].map(k => k + ' ' + h[k]).join(' ') + ' half ' + half + ' arms ' + h.arms.length);
   });
+  // the upgrades as they sit in the hollows, their fronts alone, lit in the colour the game gives a cell
+  { const from = "  function gear(", to = "  function deployItem(", fits = new Function('T', 'INK', 'STEEL', 'GOLD', take(from, to).replaceAll("'B'", "'E'") + ';return [deployFit, detectFit];')(T, INK, STEEL, GOLD);
+    ['deploy', 'detect'].forEach((n, i) => { shapes['hidden.fit.' + n] = quads(s => fits[i](s)); }); console.log('upgrades in their hollows: ' + ['deploy', 'detect'].map(n => n + ' ' + shapes['hidden.fit.' + n].length).join(', ')); }
   const mtl = new Set(), said = ['small', 'large'].map((name, size) => {
     const root = make(T, V, class extends Shape { put(pts, col) { return super.put(pts, col === 'L' ? 'E' : col); } finish() { } }, drawn, {}, bare, { size, look: 'BARE', inside: 0, place: 0 }, { hollows: [] }, {}, [0, [0, 0]], LOOKS, () => ({ root: new Node() }), null, null, KIT.clamp, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE);
     const list = root.root.all(at(0, size ? -16 : -8, 0), []); // about the middle of a block
