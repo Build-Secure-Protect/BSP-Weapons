@@ -99,6 +99,7 @@ public final class GunnerClient {
             if (e.phase != TickEvent.Phase.END) return;
             tick();
             TurretNoise.tick();
+            HiddenBaseNoise.tick();
             HubHum.onTick();
         });
         bus.addListener(EventPriority.LOWEST, GunnerClient::still);

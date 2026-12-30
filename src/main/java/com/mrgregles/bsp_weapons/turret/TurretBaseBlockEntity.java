@@ -433,22 +433,31 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
             case PICK_UP -> turret.isEmpty() ? pickUp(server, player) : run(OP_LIFT, player);
             case REPAIR -> repair(player);
         };
-        if (why == null) tap(server);
+        if (why == null) tap(server, player);
         if (why != null || mode != TurretWrenchItem.Mode.REPAIR) return why;
         return TurretBaseBlock.says("repaired", (int) Math.ceil(health.left() * 100 - 1e-9));
     }
 
     /** The world's time at which the wrench that has just done its work lands on the turret, or 0. */
     private long tapAt;
+    @Nullable
+    private Player tapBy;
 
     /** The wrench is raised first (D791): it is heard, with a few sparks, as it lands. One that has no more ticks to wait in is heard at once. */
-    private void tap(ServerLevel server) {
+    private void tap(ServerLevel server, Player by) {
+        tapBy = by;
         if (isRemoved() || stopped()) land(server);
         else tapAt = server.getGameTime() + TurretWrenchItem.LANDS;
     }
 
     private void land(ServerLevel server) {
+        Player by = tapBy;
         tapAt = 0;
+        tapBy = null;
+        if (hushed()) { // a tap or a spark on a shut hidden base would show others what it is
+            if (by != null) ModSounds.tell(by, ModSounds.TURRET_WRENCH);
+            return;
+        }
         ModSounds.play(server, worldPosition, ModSounds.TURRET_WRENCH);
         if (isRemoved()) return;
         Vec3 at = stand().add(Vec3.atLowerCornerOf(mount().facing().getNormal()).scale(raised() ? 0.6 : -0.4));

@@ -89,6 +89,20 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
             if (level != null && !level.isClientSide && !hushed()) sync();
         }
     };
+    /** On a client: told each step the doors take, from where and to where, for what is heard and what falls from them. */
+    public interface Steps {
+        void moved(HiddenBaseBlockEntity base, double from, double to);
+    }
+
+    public static Steps STEPS = (base, from, to) -> {
+    };
+    /** A step longer than this is not one the doors took: this client has only just been told of the base. */
+    private static final double LEAP = 0.3;
+    /** What a knock loses in a tick. */
+    private static final float SETTLES = 0.18f;
+    /** On a client: how far it was open when last looked at, a leap away before that, and how hard the machine still shakes from a knock. */
+    private double stood = -1;
+    private float shake, shakeBefore;
     /** On a client: what is in each hollow of one that is not shut, as {@link #fitted} has it. */
     private byte[] seen = {};
 
@@ -529,12 +543,25 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
     }
 
     /** On a client: the doors go on by themselves between two words of the server. */
-    void clientTick() {
+    public void clientTick() {
         openBefore = open;
-        if (going == 0) return;
-        boolean was = shut();
-        open = Mth.clamp(open + going / (double) opensIn(), 0, 1);
-        if (was != shut()) redraw();
+        shakeBefore = shake;
+        shake = Math.max(0, shake - SETTLES);
+        if (going != 0) {
+            boolean was = shut();
+            open = Mth.clamp(open + going / (double) opensIn(), 0, 1);
+            if (was != shut()) redraw();
+        }
+        if (stood != open && Math.abs(open - stood) <= LEAP) {
+            for (HiddenMotion.Moment m : HiddenMotion.passed(stood, open)) shake = Math.max(shake, m.knock());
+            STEPS.moved(this, stood, open);
+        }
+        stood = open;
+    }
+
+    /** How hard the machine shakes, 0 to 1, for a client between two ticks. */
+    public float shake(float partial) {
+        return Mth.lerp(partial, shakeBefore, shake);
     }
 
     @Override

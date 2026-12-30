@@ -2095,3 +2095,15 @@ To try in a client:
 - [ ] Drop a turret on the picture; try one with a Heavy Chassis on the small base: the screen says why it does not go in.
 - [ ] TURRET OUT within ten seconds of a hit: the screen says to wait.
 - [ ] BARE WALLS, then disguise it again.
+
+## 2026-12-30: the hidden turret bases move and sound (WP-20d, unreleased)
+
+Headless: 730 required GameTests in all, four of them for this. The doors slide only once they have dropped and bounce a little at the bottom; the lift comes up only once the doors are out of its way, in three pulls with a rest between them; up, all has moved. Each moment that has a sound or a knock comes once and in order, opening and shutting, with none and with four Deployment Upgrades. A client hears a base it sees move from the start, and none it comes upon half open; the machine shakes at a knock and is still again after it. The sounds are heard within 16 blocks. An upgrade fitted to a shut base, and a Turret Wrench used on one, are heard by that player alone; at an open base by everyone near.
+
+Seen in a client, from pictures, in a scratch copy of the mod with Embeddium: a base opening and shutting in the ground, in a wall and under a ceiling, with the grit of grass and of planks; which sounds were played, and in what order, from a log; the screen, shut, opening and up. 64 large bases in view, plugged in: 775 to 785 fps with none, 780 to 783 shut, 314 to 319 with their doors open or their turrets up. With Bliss 140 with none or shut, 49 to 51 open.
+
+To try in a client:
+- [ ] Listen to a base open and shut, with none and with four Deployment Upgrades, close by and from 15 blocks.
+- [ ] Set off five bases together: the nearest are heard, and it is no din.
+- [ ] Particles on Decreased and on Minimal: less grit, and none.
+- [ ] Fit an upgrade and use the Turret Wrench on a shut base with another player beside you: they hear nothing.

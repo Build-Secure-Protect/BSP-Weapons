@@ -11,6 +11,7 @@ import com.mrgregles.bsp_weapons.network.WeaponsNetwork;
 import com.mrgregles.bsp_weapons.registry.ModBlocks;
 import com.mrgregles.bsp_weapons.turret.Disguised;
 import com.mrgregles.bsp_weapons.turret.HiddenBaseBlock;
+import com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
@@ -46,6 +47,7 @@ public final class HiddenBaseClient {
         modBus.addListener(HiddenBaseModel::register);
         modBus.addListener(HiddenBaseClient::onColours);
         HiddenBaseBlock.KNOWN = HiddenBaseClient::ours;
+        HiddenBaseBlockEntity.STEPS = HiddenBaseNoise::moved;
         HiddenSidePacket.SHOWN = p -> ANSWERS.put(p.main().immutable(), new Answer(p.ours(), now, now));
         MinecraftForge.EVENT_BUS.addListener(HiddenBaseClient::onTick);
         MinecraftForge.EVENT_BUS.addListener(HiddenBaseClient::onDebug);

@@ -86,6 +86,14 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> HUB_FIT = sound("hub_fit");
     public static final RegistryObject<SoundEvent> HUB_HUM = sound("hub_hum", 4);
 
+    /** A hidden turret base (D878, D879): its doors, its lift and an upgrade going in or out, heard within sixteen blocks. Each client plays the doors and the lift for the nearest few ({@code client/HiddenBaseNoise}). */
+    public static final RegistryObject<SoundEvent> HIDDEN_UNLATCH = sound("hidden_unlatch");
+    public static final RegistryObject<SoundEvent> HIDDEN_SLIDE = sound("hidden_slide");
+    public static final RegistryObject<SoundEvent> HIDDEN_LIFT = sound("hidden_lift");
+    public static final RegistryObject<SoundEvent> HIDDEN_LOCK = sound("hidden_lock");
+    public static final RegistryObject<SoundEvent> HIDDEN_LAND = sound("hidden_land");
+    public static final RegistryObject<SoundEvent> HIDDEN_FIT = sound("hidden_fit");
+
     private ModSounds() {
     }
 
@@ -110,6 +118,11 @@ public final class ModSounds {
     /** From the server, at a living thing's eyes: it and every player near it hear it. */
     public static void play(net.minecraft.world.entity.LivingEntity at, RegistryObject<SoundEvent> sound) {
         if (!at.level().isClientSide) at.level().playSound(null, at.getX(), at.getEyeY(), at.getZ(), sound.get(), at.getSoundSource(), 1, 1);
+    }
+
+    /** From the server: this player alone hears it. */
+    public static void tell(net.minecraft.world.entity.player.Player to, RegistryObject<SoundEvent> sound) {
+        if (!to.level().isClientSide) to.playNotifySound(sound.get(), SoundSource.BLOCKS, 1, 1);
     }
 
     /** On a client, at a point of the machine's look that only this client's clock knows. */

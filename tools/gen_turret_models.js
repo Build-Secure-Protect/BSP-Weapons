@@ -269,13 +269,16 @@ console.log('component_factory faces: ' + parts.join(', '));
     const h = make(T, V, class extends Shape { put(pts, col) { return super.put(pts, col === 'L' ? 'S' : col); } finish() { } }, drawn, {}, bare, { size, look: 'STONE', inside: 0, place: 0 }, { hollows: [] }, { STONE: bare }, [0, [0, 0]], LOOKS, () => ({ root: new Node() }), null, null, KIT.clamp, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE);
     const kids = h.root.kids, id = 'hidden.' + name + '.'; if (kids.length !== 15 + h.arms.length || kids[14] !== h.plate) throw new Error('the housing is built otherwise than it was: ' + kids.length);
     const list = (...nodes) => nodes.reduce((out, k) => k.all(new Matrix4(), out), []), side = (q, f) => [0, 1, 2, 3].every(i => f(q[1 + i * 3], q[2 + i * 3], q[3 + i * 3])), R = h.R * 50 - 1;
+    // the page draws a slab's edges from both sides and winds them inwards; the game draws only the side they are wound for
+    const outward = q => side(q, (x, y) => y === q[2]) ? q : [q[0], ...[3, 2, 1, 0].flatMap(i => q.slice(1 + i * 3, 4 + i * 3))];
+    const faces = q => { const v = i => V(q[1 + i * 3], q[2 + i * 3], q[3 + i * 3]), n = v(1).sub(v(0)).cross(v(2).sub(v(0))); return [n.x, n.y, n.z]; };
     const inner = q => q[0] !== SKIN && ![x => x >= R, x => x <= -R].some(f => side(q, x => f(x)) || side(q, (x, y, z) => f(z))) && !side(q, (x, y) => y <= 1);
-    const rim = list(...kids.slice(0, 4)).filter(inner), well = list(kids[4], kids[9]).filter(inner), tint = (q, from, to) => q.map((n, i) => i || n !== from ? n : to);
+    const rim = list(...kids.slice(0, 4)).filter(inner).map(outward).filter(q => side(q, x => Math.abs(x) === h.o * 50) && faces(q)[0] * q[1] < 0 || side(q, (x, y, z) => Math.abs(z) === h.o * 50) && faces(q)[2] * q[3] < 0), well = list(kids[4], kids[9]).filter(inner), tint = (q, from, to) => q.map((n, i) => i || n !== from ? n : to);
     shapes[id + 'rim'] = rim; shapes[id + 'rim.bare'] = rim.map(q => tint(q, OF.get(SLATE), OF.get(GOLD)));
     // the same with its near wall left out, for the base's own screen (D875): the walls' cut faces are drawn too
     { const c = make(T, V, class extends Shape { put(pts, col) { return super.put(pts, col === 'L' ? 'S' : col); } finish() { } }, drawn, {}, bare, { size, look: 'STONE', inside: 1, place: 0 }, { hollows: [] }, { STONE: bare }, [0, [0, 0]], LOOKS, () => ({ root: new Node() }), null, null, KIT.clamp, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE), k = c.root.kids;
       if (k.length !== 14 + c.arms.length || k[13] !== c.plate) throw new Error('the cut housing is built otherwise than it was: ' + k.length);
-      const r = list(...k.slice(0, 4)).filter(q => q[0] !== SKIN), w = list(k[4], k[8]);
+      const r = list(...k.slice(0, 4)).filter(q => q[0] !== SKIN).map(outward), w = list(k[4], k[8]);
       shapes[id + 'cut.rim'] = r; shapes[id + 'cut.rim.bare'] = r.map(q => tint(q, OF.get(SLATE), OF.get(GOLD)));
       shapes[id + 'cut.well'] = w.filter(q => q[0] !== EYE); shapes[id + 'cut.lamp'] = w.filter(q => q[0] === EYE).map(q => tint(q, EYE, CELL)); }
     // from further off: the well's four walls and floor with their ribs, and nothing else in it
@@ -290,6 +293,8 @@ console.log('component_factory faces: ' + parts.join(', '));
     const half = h.doors[0].half, door = c => quads(s => s.box(-h.o, -h.th, -half, h.o, -0.02, half, 0, c)).filter(q => !side(q, (x, y) => y > -2)).map(q => side(q, (x, y) => y < -h.th * 50 + 1) ? tint(q, OF.get(c), OF.get(COAL)) : q);
     shapes[id + 'door'] = door(ASH); shapes[id + 'door.bare'] = door(GOLD);
     h.plate.position.set(0, 0, 0); shapes[id + 'plate'] = list(h.plate);
+    // from further off: what of it is seen from above, and its edge
+    shapes[id + 'far.plate'] = shapes[id + 'plate'].filter(q => faces(q)[1] > 0 || side(q, (x, y) => y <= 0 && y >= -15));
     [GOLD, STEEL].forEach((c, i) => put(id + 'arm.' + i, s => s.box(-h.arm / 2, -0.65, -0.4, h.arm / 2, 0.65, 0.4, 0, c)));
     console.log(name + ' hidden base, open: ' + Object.keys(shapes).filter(k => k.startsWith(id)).map(k => k.slice(id.length) + ' ' + shapes[k].length).join(', ') + '; ' + ['H', 'R', 'o', 'w', 'r', 'th', 'rim', 'low', 'arm', 'travel'].map(k => k + ' ' + h[k]).join(' ') + ' half ' + half + ' arms ' + h.arms.length);
   });

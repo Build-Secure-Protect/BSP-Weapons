@@ -13,6 +13,7 @@ import com.mrgregles.bsp_weapons.turret.Disguise;
 import com.mrgregles.bsp_weapons.turret.Disguised;
 import com.mrgregles.bsp_weapons.turret.HiddenBaseBlock;
 import com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity;
+import com.mrgregles.bsp_weapons.turret.HiddenMotion;
 import com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -60,7 +61,18 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
     private record Piece(float x0, float x1, float z0, float z1, float u, float ux, float uz, float v, float vx, float vz, int colour, BlockPos front) {
     }
 
-    record Skin(long made, boolean bare, List<Piece> pieces) {
+    /** {@code lights}: how each piece is lit, asked again every few ticks and not for every patch of every frame. */
+    record Skin(long made, boolean bare, List<Piece> pieces, int[] lights, long[] lit) {
+        private static final int HOLDS = 4;
+
+        int light(Level level, int i) {
+            long now = level.getGameTime();
+            if (now - lit[0] >= HOLDS || now < lit[0]) {
+                lit[0] = now;
+                for (int k = 0; k < lights.length; k++) lights[k] = LevelRenderer.getLightColor(level, pieces.get(k).front);
+            }
+            return lights[i];
+        }
     }
 
     private static final Map<HiddenBaseBlockEntity, Skin> SKINS = new WeakHashMap<>();
@@ -93,14 +105,17 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
             boolean near = away <= reach * reach, shadow = Shaders.shadows();
             // in full with its turret, which counts among the nearest (see TurretCrowd); the others show a plain well and no lift
             boolean full = near && !shadow && be.gun().drawnInFull && (!Shaders.inUse() || away <= PLAIN_FAR * PLAIN_FAR);
-            if (!shadow || near) {
+            // the well throws no shadow anyone sees, and from behind the doors' side none of it is seen
+            Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().subtract(face);
+            boolean before = eye.dot(Vec3.atLowerCornerOf(be.mount().facing().getNormal())) > 0;
+            if (!shadow && before) {
                 cover(be.getLevel(), stack, faces, frame, skin, plan, doors, plan.r, WORLD);
-                inside(be, stack, buffers, frame, plan, skin.bare, open, doors, full);
+                inside(be, stack, buffers, frame, plan, skin.bare, open, doors, full, jolt(be, partial));
             }
             stack.popPose();
             stack.pushPose();
             int lit = LevelRenderer.getLightColor(be.getLevel(), BlockPos.containing(be.stand()));
-            turret(be, partial, stack, buffers, lit, (plan.height() - plan.low) * (1 - doors.up) / 16, ready(open), plan.drawn);
+            if (before || doors.up > 0) turret(be, partial, stack, buffers, lit, ((plan.height() - plan.low) * (1 - doors.up) - jolt(be, partial)) / 16, ready(open), plan.drawn);
         }
         stack.popPose();
     }
@@ -108,8 +123,14 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
     /** How the doors and the lift stand when it is open so far: the doors sunk, slid along their way, and the lift's share of its rise. */
     record Doors(float drop, float slide, float up) {
         static Doors at(Plan p, double open) {
-            return new Doors(ease(open / 0.1), ease((open - 0.08) / 0.42) * (p.o + p.bend + 1.2f), ease((open - 0.42) / 0.5));
+            return new Doors((float) HiddenMotion.drop(open), (float) HiddenMotion.slide(open) * (p.o + p.bend + 1.2f), (float) HiddenMotion.lift(open));
         }
+    }
+
+    /** How far a knock has the machine off its place at this moment, in pixels. */
+    static float jolt(HiddenBaseBlockEntity be, float partial) {
+        float hard = be.shake(partial);
+        return hard <= 0 ? 0 : hard * hard * 0.9f * Mth.sin((be.getLevel().getGameTime() % 24000 + partial) / 20f * 83);
     }
 
     /** How far the turret has gone over from how it is stowed to how it works. */
@@ -157,6 +178,7 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
         patch(level, stack, out, frame, skin, top, p.o, p.r, -p.o, p.o, 1, light);
         for (int leaf = 0; leaf < 2; leaf++) for (int i = 0; i < 2; i++) {
             float half = p.o / 4, mid = half + i * half * 2, from = i * half * 2, to = from + half * 2;
+            if (mid - half + doors.slide >= p.w - p.bend + p.bend * Mth.HALF_PI) continue; // run down behind the wall, its disguise faces it
             // the disguise is where it lies on the shut doors, so it goes from there into the section's own frame first
             Matrix4f at = section(p, leaf, i, doors.drop, doors.slide).translate(0, 0, -mid).rotateY(-Mth.HALF_PI - leaf * Mth.PI);
             patch(level, stack, out, frame, skin, at, leaf == 0 ? from : -to, leaf == 0 ? to : -from, -p.o, p.o, 1, light);
@@ -182,7 +204,7 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
             Piece p = skin.pieces.get(i);
             float a = Math.max(x0, p.x0), b = Math.min(x1, p.x1), c = Math.max(z0, p.z0), d = Math.min(z1, p.z1);
             if (b - a < 1e-3f || d - c < 1e-3f) continue;
-            int lit = light == WORLD ? LevelRenderer.getLightColor(level, p.front) : light;
+            int lit = light == WORLD ? skin.light(level, i) : light;
             float r = (p.colour >> 16 & 255) / 255f * shade, g = (p.colour >> 8 & 255) / 255f * shade, bl = (p.colour & 255) / 255f * shade;
             for (int k = 0; k < 4; k++) {
                 float x = k < 2 ? a : b, z = k == 0 || k == 3 ? c : d;
@@ -220,7 +242,7 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
                 if (p != null) pieces.add(p);
             }
         }
-        Skin skin = new Skin(now, bare, pieces);
+        Skin skin = new Skin(now, bare, pieces, new int[pieces.size()], new long[]{Long.MIN_VALUE / 2});
         SKINS.put(be, skin);
         return skin;
     }
@@ -249,7 +271,7 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
         void at(String shape, Matrix4f place, int cell);
     }
 
-    private static void inside(HiddenBaseBlockEntity be, PoseStack stack, MultiBufferSource buffers, Matrix4f frame, Plan p, boolean bare, double open, Doors doors, boolean full) {
+    private static void inside(HiddenBaseBlockEntity be, PoseStack stack, MultiBufferSource buffers, Matrix4f frame, Plan p, boolean bare, double open, Doors doors, boolean full, float jolt) {
         int light = LevelRenderer.getLightColor(be.getLevel(), BlockPos.containing(be.stand()));
         boolean live = !be.stopped() && be.energy().getEnergyStored() > 0;
         float beat = 0.7f + 0.3f * Mth.sin((be.getLevel().getGameTime() % 72000) / 20f * 3);
@@ -265,12 +287,12 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
                 brush.draw(out, shape, at);
             };
         }
-        machine(draw, p, bare, live, open, doors, cell, be.fitted(), full, false);
+        machine(draw, p, bare, live, open, doors, cell, be.fitted(), full, false, jolt);
         if (!be.turret().isEmpty()) {
             TurretBaseRenderer.Shown shown = TurretBaseRenderer.Shown.of(be.turret());
             if (shown.spec() == null) return;
             // the turret's foot, which a Turret Base has in its block
-            Matrix4f turned = new Matrix4f(frame).invert().mul(be.mount().frame()), foot = new Matrix4f().translate(0, height(p, doors), 0).mul(turned);
+            Matrix4f turned = new Matrix4f(frame).invert().mul(be.mount().frame()), foot = new Matrix4f().translate(0, height(p, doors) + jolt, 0).mul(turned);
             com.mrgregles.bsp_weapons.turret.TurretLook.foot(shown.spec(), !full, (shape, at) -> draw.at(shape, new Matrix4f(foot).mul(at), live ? shown.glow() : DARK));
         }
     }
@@ -280,16 +302,18 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
         return p.low + (p.height() - p.low) * doors.up;
     }
 
-    /** The machine without its turret: the well, the doors' undersides, the lift and the upgrades in their hollows. {@code cut}: with its near wall left out. */
-    static void machine(Draw draw, Plan p, boolean bare, boolean live, double open, Doors doors, int cell, byte[] fitted, boolean full, boolean cut) {
+    /** The machine without its turret: the well, the doors' undersides, the lift and the upgrades in their hollows. {@code cut}: with its near wall left out. The rim and the walls hold when a knock shakes the rest. */
+    static void machine(Draw to, Plan p, boolean bare, boolean live, double open, Doors doors, int cell, byte[] fitted, boolean full, boolean cut, float jolt) {
         String edge = bare ? ".bare" : "", of = p.id + (cut ? "cut." : "");
-        draw.at(of + "rim" + edge, new Matrix4f(), cell);
-        draw.at(full ? of + "well" : p.id + "far", new Matrix4f(), cell);
-        for (int leaf = 0; leaf < 2; leaf++) for (int i = 0; i < 2; i++) draw.at(p.id + "door" + edge, section(p, leaf, i, doors.drop, doors.slide), cell);
+        to.at(of + "rim" + edge, new Matrix4f(), cell);
+        to.at(full ? of + "well" : p.id + "far", new Matrix4f(), cell);
+        Draw draw = jolt == 0 ? to : (shape, at, c) -> to.at(shape, new Matrix4f().translate(0, jolt, 0).mul(at), c);
+        // with a shader pack every face is worked out anew each frame, so far off the doors go once they are down along the walls
+        if (full || doors.up <= 0 || !Shaders.inUse()) for (int leaf = 0; leaf < 2; leaf++) for (int i = 0; i < 2; i++) draw.at(p.id + "door" + edge, section(p, leaf, i, doors.drop, doors.slide), cell);
         float y = height(p, doors);
-        draw.at(p.id + "plate", new Matrix4f().translate(0, y, 0), cell);
+        draw.at(p.id + (full ? "plate" : "far.plate"), new Matrix4f().translate(0, y, 0), cell);
         if (!full) return;
-        draw.at(of + "lamp", new Matrix4f(), !live ? UNLIT : open > 0 && open < 1 ? MOVING : LAMP);
+        to.at(of + "lamp", new Matrix4f(), !live ? UNLIT : open > 0 && open < 1 ? MOVING : LAMP);
         float lift = Math.max(0.1f, y - 3.5f) / p.arms, flat = Mth.sqrt(Math.max(1, p.arm * p.arm - lift * lift)), lean = (float) Math.atan2(lift, flat);
         for (int i = 0; i < p.arms; i++) for (int d = -1; d <= 1; d += 2) for (int z = -1; z <= 1; z += 2) {
             draw.at(p.id + "arm." + (d > 0 ? 1 : 0), new Matrix4f().translate(0, 1.9f + lift * (i + 0.5f), z * 6 + d * 0.45f).rotateZ(d * lean), cell);

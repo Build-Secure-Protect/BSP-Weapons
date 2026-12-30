@@ -2,11 +2,13 @@ package com.mrgregles.bsp_weapons.turret;
 
 import com.mrgregles.bsp_weapons.item.TurretItem;
 import com.mrgregles.bsp_weapons.registry.ModBlocks;
+import com.mrgregles.bsp_weapons.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.SlotItemHandler;
@@ -120,6 +122,20 @@ public class HiddenBaseMenu extends TurretBaseMenu {
 
     public boolean wrecked() {
         return !turret().isEmpty() && told(2) == 0;
+    }
+
+    /** An upgrade that goes in or out clicks: at a shut base for the one who moves it alone (D879). */
+    @Override
+    public void clicked(int slot, int button, ClickType type, Player player) {
+        if (player.level().isClientSide) {
+            super.clicked(slot, button, type, player);
+            return;
+        }
+        byte[] was = fitted();
+        super.clicked(slot, button, type, player);
+        if (java.util.Arrays.equals(was, fitted())) return;
+        if (base.hushed()) ModSounds.tell(player, ModSounds.HIDDEN_FIT);
+        else ModSounds.play(player.level(), base.getBlockPos(), ModSounds.HIDDEN_FIT);
     }
 
     /** A turret goes into the well, rounds into the rack, an upgrade into a hollow it fits, and what is in those comes back to the pack. */

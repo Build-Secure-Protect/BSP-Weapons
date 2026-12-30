@@ -1004,5 +1004,11 @@
   "subtitles.bsp_weapons.hub_order": "Turret Hub clicks",
   "subtitles.bsp_weapons.hub_fit": "Upgrade clicks",
   "subtitles.bsp_weapons.hub_hum": "Turret Hub hums",
+  "subtitles.bsp_weapons.hidden_unlatch": "Doors unlatch",
+  "subtitles.bsp_weapons.hidden_slide": "Doors grind",
+  "subtitles.bsp_weapons.hidden_lift": "Lift climbs",
+  "subtitles.bsp_weapons.hidden_lock": "Lift locks",
+  "subtitles.bsp_weapons.hidden_land": "Doors slam shut",
+  "subtitles.bsp_weapons.hidden_fit": "Upgrade clicks",
   "subtitles.bsp_weapons.turret_wrench": "Turret Wrench taps"
 }

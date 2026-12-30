@@ -72,6 +72,14 @@ SOUNDS = {
     "hub_order": ("minecraft:block.note_block.hat", 0.7, 1.4, "Turret Hub clicks"),
     "hub_fit": ("minecraft:item.armor.equip_iron", 0.8, 0.8, "Upgrade clicks"),
     "hub_hum": (["minecraft:block/beacon/ambient"], 0.35, 0.6, "Turret Hub hums", 4),
+    # a hidden turret base (D878): its doors drop, drag open and shut again, its lift climbs in three pulls and locks. Heavy, slow
+    # metal and stone, heard within the game's sixteen blocks; each client plays them for the nearest few (client/HiddenBaseNoise)
+    "hidden_unlatch": ("minecraft:block.iron_door.open", 0.9, 0.55, "Doors unlatch"),
+    "hidden_slide": ("minecraft:block.grindstone.use", 0.55, 0.6, "Doors grind"),
+    "hidden_lift": ("minecraft:block.piston.extend", 0.5, 0.6, "Lift climbs"),
+    "hidden_lock": ("minecraft:block.anvil.land", 0.28, 0.6, "Lift locks"),
+    "hidden_land": ("minecraft:block.iron_door.close", 1.0, 0.5, "Doors slam shut"),
+    "hidden_fit": ("minecraft:item.armor.equip_iron", 0.8, 0.8, "Upgrade clicks"),
     "turret_wrench": ("minecraft:block.anvil.land", 0.22, 1.9, "Turret Wrench taps"),
 }
 

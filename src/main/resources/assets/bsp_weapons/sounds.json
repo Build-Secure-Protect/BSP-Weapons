@@ -555,6 +555,72 @@
       }
     ]
   },
+  "hidden_unlatch": {
+    "subtitle": "subtitles.bsp_weapons.hidden_unlatch",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_door.open",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.55
+      }
+    ]
+  },
+  "hidden_slide": {
+    "subtitle": "subtitles.bsp_weapons.hidden_slide",
+    "sounds": [
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "volume": 0.55,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "hidden_lift": {
+    "subtitle": "subtitles.bsp_weapons.hidden_lift",
+    "sounds": [
+      {
+        "name": "minecraft:block.piston.extend",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "hidden_lock": {
+    "subtitle": "subtitles.bsp_weapons.hidden_lock",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "volume": 0.28,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "hidden_land": {
+    "subtitle": "subtitles.bsp_weapons.hidden_land",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_door.close",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "hidden_fit": {
+    "subtitle": "subtitles.bsp_weapons.hidden_fit",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_iron",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.8
+      }
+    ]
+  },
   "turret_wrench": {
     "subtitle": "subtitles.bsp_weapons.turret_wrench",
     "sounds": [

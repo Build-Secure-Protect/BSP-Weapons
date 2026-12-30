@@ -83,6 +83,7 @@ final class HiddenBaseCutaway {
         pose.mulPose(Axis.XP.rotation(state.getValue(HiddenBaseBlock.FACING) == Direction.DOWN ? -DOWN : DOWN));
         pose.mulPose(Axis.ZP.rotation(round(state, frame)));
         pose.translate(0, -plan.height() * 0.77f, 0);
+        float jolt = HiddenBaseRenderer.jolt(be, partial);
         VertexConsumer faces = g.bufferSource().getBuffer(RenderType.cutoutMipped());
         pose.pushPose();
         pose.mulPoseMatrix(new Matrix4f(frame).transpose());
@@ -96,7 +97,8 @@ final class HiddenBaseCutaway {
         pose.popPose();
         HiddenBaseRenderer.cover(level, pose, faces, frame, skin, plan, doors, plan.o() + 1.2f, LightTexture.FULL_BRIGHT);
         g.flush();
-        HiddenBaseRenderer.machine((shape, at, cell) -> TurretMeshes.onScreen(pose, shape, at, cell), plan, skin.bare(), live, open, doors, live ? HiddenBaseRenderer.CELL : TurretBaseRenderer.DARK, menu.fitted(), true, true);
+        HiddenBaseRenderer.machine((shape, at, cell) -> TurretMeshes.onScreen(pose, shape, at, cell), plan, skin.bare(), live, open, doors, live ? HiddenBaseRenderer.CELL : TurretBaseRenderer.DARK, menu.fitted(), true, true, jolt);
+        pose.translate(0, jolt, 0);
         turret(be, pose, frame, plan, open, doors, live, partial);
         pose.popPose();
         g.disableScissor();

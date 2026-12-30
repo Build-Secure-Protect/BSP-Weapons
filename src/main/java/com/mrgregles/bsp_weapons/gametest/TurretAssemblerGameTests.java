@@ -548,7 +548,7 @@ public class TurretAssemblerGameTests {
                 used.add(shape);
             });
         }
-        for (String size : new String[]{"small", "large"}) for (String part : new String[]{"rim", "rim.bare", "well", "far", "lamp", "door", "door.bare", "plate", "arm.0", "arm.1", "cut.rim", "cut.rim.bare", "cut.well", "cut.lamp"}) { // what HiddenBaseRenderer draws
+        for (String size : new String[]{"small", "large"}) for (String part : new String[]{"rim", "rim.bare", "well", "far", "far.plate", "lamp", "door", "door.bare", "plate", "arm.0", "arm.1", "cut.rim", "cut.rim.bare", "cut.well", "cut.lamp"}) { // what HiddenBaseRenderer draws
             h.assertTrue(shapes.contains("hidden." + size + "." + part), "there is a shape hidden." + size + "." + part);
             used.add("hidden." + size + "." + part);
         }
