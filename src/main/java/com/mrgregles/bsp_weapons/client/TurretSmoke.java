@@ -4,7 +4,6 @@ import com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
@@ -48,8 +47,7 @@ final class TurretSmoke {
         }
         long[] next = NEXT.computeIfAbsent(be, k -> new long[2]);
         RandomSource rand = mc.level.random;
-        BlockPos at = be.getBlockPos();
-        Vec3 up = Vec3.atLowerCornerOf(be.mount().facing().getNormal()), top = Vec3.atCenterOf(at).add(up.scale(0.75));
+        Vec3 up = Vec3.atLowerCornerOf(be.mount().facing().getNormal()), top = be.stand().add(up.scale(0.75));
         if (now >= next[0] && made < MOST) {
             next[0] = now + every;
             made++;

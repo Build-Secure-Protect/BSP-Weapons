@@ -47,7 +47,7 @@ public class TurretBodyBlock extends DirectionalBlock implements EntityBlock, Gu
     }
 
     public TurretBodyBlock(Properties properties) {
-        super(properties);
+        super(properties.dynamicShape()); // before a hidden base its shape goes by where it stands, which the game must not keep once for all
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP));
     }
 
@@ -58,12 +58,26 @@ public class TurretBodyBlock extends DirectionalBlock implements EntityBlock, Gu
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        HiddenBaseBlockEntity hidden = hidden(level, pos, state);
+        if (hidden != null) return hidden.bodyShape(pos);
         return SHAPES[state.getValue(FACING).ordinal()];
+    }
+
+    /** The hidden base whose raised turret fills this space, or null: it stands two blocks high before the doors, so there may be another of these between. */
+    @Nullable
+    private static HiddenBaseBlockEntity hidden(BlockGetter level, BlockPos pos, BlockState state) {
+        Direction back = state.getValue(FACING).getOpposite();
+        BlockPos at = pos.relative(back);
+        if (level.getBlockState(at) == state) at = at.relative(back);
+        HiddenBaseBlockEntity it = level.getBlockState(at).getBlock() instanceof HiddenBaseBlock ? HiddenBaseBlock.of(level, at) : null;
+        return it != null && it.mount().facing() == state.getValue(FACING) && it.bodies().contains(pos) ? it : null;
     }
 
     /** The base this is the turret of, or null when none stands behind it. */
     @Nullable
     static TurretBaseBlockEntity base(BlockGetter level, BlockPos pos, BlockState state) {
+        HiddenBaseBlockEntity hidden = hidden(level, pos, state);
+        if (hidden != null) return hidden;
         BlockPos at = pos.relative(state.getValue(FACING).getOpposite());
         BlockState there = level.getBlockState(at);
         return there.is(ModBlocks.TURRET_BASE.get()) && there.getValue(FACING) == state.getValue(FACING) && level.getBlockEntity(at) instanceof TurretBaseBlockEntity be ? be : null;
@@ -73,7 +87,7 @@ public class TurretBodyBlock extends DirectionalBlock implements EntityBlock, Gu
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         TurretBaseBlockEntity base = base(level, pos, state);
         if (base == null) return InteractionResult.PASS;
-        if (player.isSecondaryUseActive()) return base.getBlockState().use(level, player, hand, hit.withPosition(base.getBlockPos()));
+        if (player.isSecondaryUseActive() && !(base instanceof HiddenBaseBlockEntity)) return base.getBlockState().use(level, player, hand, hit.withPosition(base.getBlockPos()));
         if (player instanceof ServerPlayer gunner) {
             Component why = base.gun().take(gunner);
             if (why != null) player.displayClientMessage(why, true);

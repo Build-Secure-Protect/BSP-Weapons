@@ -2063,3 +2063,20 @@ To try in a client:
 - [ ] Disguise one face, then a whole side with a sneak, with a log, a plank and grass.
 - [ ] Have someone of another team look at it in survival, with Jade and with the debug screen, and place a block against it. An admin in creative sees the base.
 - [ ] Walk over it and break it: it sounds like what it shows.
+
+## 2026-12-30: the hidden turret bases open, fight and shut (WP-20b, unreleased)
+
+Headless: 714 required GameTests in all, fifteen of them for this. A base stays shut for its owner's side, for whom its AI block spares, for an invisible player and for anyone more than eight blocks from its middle; it opens for a raider behind a wall, takes five seconds, waits with its turret up without a shot, shoots them once it sees them, stays five seconds after they are gone, sinks and shuts. One hit from far away brings it all the way up. A slab over any space of its doors keeps them shut, and one put there while they open shuts them; without power or under an EMP they stay where they are, half open or up, and go on afterwards. An EMP reaches the base by its nearest block. In all six directions the turret rises to its own size and with nothing of its base in its shots' way. Whoever stands on the doors is lifted. Shut, a hit on any space does half, past the shield, and opens it; up, the shield takes it whole. Others make no headway on any space while a working turret is in it, and no blast, Wither or machine takes one; with a wreck in it anyone mines it. Mined while up, it drops one base, one turret and its rounds. The small one refuses a Heavy Chassis; a wrench does nothing on a shut one for anyone but its side. AI blocks, cables, pipes and the Hub join it on every side but the doors. Told to hold its fire by the Hub it opens for nobody; controls taken from the Hub open it, and it fires only once up. Of four turrets near a totem it is counted open or shut, and as the fourth it does not open for a thief. A client is told nothing of the turret while it is shut, and never whose it is. With Region Guard, no turret goes in that would rise into ground closed to its owner.
+
+Seen in a client, from pictures, in a scratch copy of the mod with Embeddium: both sizes shut, half open and with the turret up, on the ground, on a wall and under a ceiling, bare and in grass, stone and planks; the seam round shut doors in the grass from two blocks off.
+
+64 large ones in view, measured on battery: shut 796 to 824 fps, against 795 to 855 on empty ground; all half open or all with their turrets up 334 to 340. With Bliss: shut 146, on empty ground 146 to 147, open or up 44. The sixteen nearest show their pipes and lift (the client setting `inFull`; with a shader pack only within twelve blocks); the others a plain well.
+
+To try in a client:
+- [ ] Put a turret in each size by a click, load it, power it, and set an AI block under it. Come near as a player of another team, and from behind a wall.
+- [ ] Watch it from the side it opens to: the doors slide into the walls and nothing passes through anything.
+- [ ] Stand on the doors as it opens. Put a block on them.
+- [ ] Take its controls from the Hub while it is shut: the view is over the barrels as it rises.
+- [ ] Shoot its wall from more than eight blocks away.
+- [ ] Look for the seam in grass, stone and planks, from two blocks and from eight.
+- [ ] Two players of different teams: the other one's Jade and debug screen name the disguise while it is shut.

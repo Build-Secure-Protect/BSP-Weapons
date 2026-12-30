@@ -191,7 +191,7 @@ public class TurretAiGameTests {
         return be;
     }
 
-    private static void cable(GameTestHelper h, BlockPos... at) {
+    static void cable(GameTestHelper h, BlockPos... at) {
         for (BlockPos p : at) h.setBlock(p, ((TurretCableBlock) ModBlocks.TURRET_CABLE.get()).lying(h.getLevel(), h.absolutePos(p)));
     }
 
@@ -276,7 +276,7 @@ public class TurretAiGameTests {
         return e.getMaxHealth() - e.getHealth();
     }
 
-    private static List<TurretShotEntity> shots(GameTestHelper h) {
+    static List<TurretShotEntity> shots(GameTestHelper h) {
         return h.getLevel().getEntitiesOfClass(TurretShotEntity.class, new AABB(h.absolutePos(BlockPos.ZERO), h.absolutePos(new BlockPos(24, 10, 24))).inflate(1));
     }
 

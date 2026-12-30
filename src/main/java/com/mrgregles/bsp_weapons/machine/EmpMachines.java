@@ -147,6 +147,12 @@ public final class EmpMachines {
         return !level.getServer().isUnderSpawnProtection(level, pos, player);
     }
 
+    /** How far a machine is from the burst: a hidden base of many blocks by its nearest, for its main one may lie deep in the ground. */
+    private static double gap(Vec3 at, BlockEntity be) {
+        if (!(be instanceof com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity base)) return distance(at, be.getBlockPos());
+        return base.spaces().stream().mapToDouble(space -> distance(at, space)).min().orElse(Double.MAX_VALUE);
+    }
+
     /**
      * Sets the burst off on the blocks round {@code at}. Returns the places of the machines it stopped, nearest first; the
      * cables it stopped are not among them. A burst whose shooter is no player (a mob or another mod's NPC) acts on no
@@ -170,10 +176,10 @@ public final class EmpMachines {
                 if (be instanceof FaradayWardenBlockEntity warden) {
                     // a Warden answers only a shooter who may act where it stands: its charges are not to be spent from the ground beside its region
                     if (warden.covering() && allowed(level, warden.getBlockPos(), shooter)) wardens.add(warden);
-                } else if (distance(at, be.getBlockPos()) <= r) near.add(be);
+                } else if (gap(at, be) <= r) near.add(be);
             }
         }
-        near.sort(Comparator.comparingDouble(be -> distance(at, be.getBlockPos())));
+        near.sort(Comparator.comparingDouble(be -> gap(at, be)));
         int acted = 0, tried = 0, cables = 0, cablesTried = 0, devices = 0, devicesTried = 0;
         Set<Object> wholes = java.util.Collections.newSetFromMap(new IdentityHashMap<>()); // crafting CPUs already stopped by one of their blocks
         Set<FaradayWardenBlockEntity> answered = java.util.Collections.newSetFromMap(new IdentityHashMap<>());

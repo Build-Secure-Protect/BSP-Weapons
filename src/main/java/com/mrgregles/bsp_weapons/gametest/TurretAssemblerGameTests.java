@@ -548,6 +548,10 @@ public class TurretAssemblerGameTests {
                 used.add(shape);
             });
         }
+        for (String size : new String[]{"small", "large"}) for (String part : new String[]{"rim", "rim.bare", "well", "far", "lamp", "door", "door.bare", "plate", "arm.0", "arm.1"}) { // what HiddenBaseRenderer draws
+            h.assertTrue(shapes.contains("hidden." + size + "." + part), "there is a shape hidden." + size + "." + part);
+            used.add("hidden." + size + "." + part);
+        }
         for (String s : shapes) h.assertTrue(used.contains(s) || s.startsWith("arm.") || s.startsWith("factory.") || s.startsWith("hub.") || s.equals("door") || s.equals("cube"), "no shape is left unused: " + s);
         // a turret aimed at a point has its barrels along the line to it
         TurretSpec yoke = new TurretSpec(id("anti_personnel_turret"), 1, List.of(PartItem.specOf(part("heavy_turret_chassis")), PartItem.specOf(part("turret_laser_barrel"))));

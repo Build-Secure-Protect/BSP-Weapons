@@ -262,10 +262,34 @@ console.log('component_factory faces: ' + parts.join(', '));
     Mesh: class extends Node { constructor(g) { super(); const o = this.list; if (g.plane) { const [w, h] = g.plane; split([V(-w, -h, 0), V(w, -h, 0), V(w, h, 0), V(-w, h, 0)], SKIN, o); } else if (g.position) for (let i = 0, a = g.position.a; i < a.length; i += 9) { const p = [0, 3, 6].map(n => V(a[i + n], a[i + n + 1], a[i + n + 2])), up = p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])).y > 0; if (!up) p.reverse(); split([p[0], p[1], p[2], p[2]], SKIN, o); } } } }, { get: (t, k) => k in t ? t[k] : blank });
   const drawn = s => new Node(quads(q => { q.q = s.q; q.hulls = s.hulls; }));
   const bare = { clone: () => ({}) }, make = new Function('T', 'V', 'Shape', 'meshOf', 'solid', 'bare', 'ui', 'game', 'GROUND', 'CELLS', 'LOOKS', 'turret', 'deployFit', 'detectFit', 'clamp', 'INK', 'COAL', 'SLATE', 'ASH', 'STEEL', 'GOLD', 'PALE', 'PIPE',
-    take('  function slabOf(', '  const bare =') + take('  const TWIN =', '\n') + take('  function housing() {', '  const ease =') + take('  const ease =', '  function figure() {') + ';const h = housing(); open(h, 0.27); return h.root;');
+    take('  function slabOf(', '  const bare =') + take('  const TWIN =', '\n') + take('  function housing() {', '  const ease =') + take('  const ease =', '  function figure() {') + ';const h = housing(); open(h, 0.27); return h;');
+  // what the game draws of an open one: the rim's inner edge, the well, its lamps, a section of a door, the lift's plate and an arm. The
+  // outer faces are the blocks' own and are left out; so are the upper faces of rim and doors, which wear the disguise
+  ['small', 'large'].forEach((name, size) => {
+    const h = make(T, V, class extends Shape { put(pts, col) { return super.put(pts, col === 'L' ? 'S' : col); } finish() { } }, drawn, {}, bare, { size, look: 'STONE', inside: 0, place: 0 }, { hollows: [] }, { STONE: bare }, [0, [0, 0]], LOOKS, () => ({ root: new Node() }), null, null, KIT.clamp, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE);
+    const kids = h.root.kids, id = 'hidden.' + name + '.'; if (kids.length !== 15 + h.arms.length || kids[14] !== h.plate) throw new Error('the housing is built otherwise than it was: ' + kids.length);
+    const list = (...nodes) => nodes.reduce((out, k) => k.all(new Matrix4(), out), []), side = (q, f) => [0, 1, 2, 3].every(i => f(q[1 + i * 3], q[2 + i * 3], q[3 + i * 3])), R = h.R * 50 - 1;
+    const inner = q => q[0] !== SKIN && ![x => x >= R, x => x <= -R].some(f => side(q, x => f(x)) || side(q, (x, y, z) => f(z))) && !side(q, (x, y) => y <= 1);
+    const rim = list(...kids.slice(0, 4)).filter(inner), well = list(kids[4], kids[9]).filter(inner), tint = (q, from, to) => q.map((n, i) => i || n !== from ? n : to);
+    shapes[id + 'rim'] = rim; shapes[id + 'rim.bare'] = rim.map(q => tint(q, OF.get(SLATE), OF.get(GOLD)));
+    // from further off: the well's four walls and floor with their ribs, and nothing else in it
+    shapes[id + 'far'] = quads(s => {
+      const n = size + 2, top = h.H - h.rim, wall = (x0, x1, y0, y1, d, c) => [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([x, z]) => {
+        const e = h.R - 1.2 - d; if (x) s.box(x * e - 0.05, y0, x0, x * e + 0.05, y1, x1, 0, c); else s.box(x0, y0, z * e - 0.05, x1, y1, z * e + 0.05, 0, c); });
+      wall(-h.R, h.R, 1, top, 0, INK); s.box(-h.R, 1, -h.R, h.R, 1.1, h.R, 0, INK);
+      for (let i = 1; i < n; i++) { const x = i * 16 - h.R; wall(x - 0.9, x + 0.9, 1.1, top, 0.2, SLATE); }
+    }).filter(q => { const c = [1, 2, 3].map(i => (q[i] + q[i + 3] + q[i + 6] + q[i + 9]) / 4), v = i => V(q[1 + i * 3], q[2 + i * 3], q[3 + i * 3]), n = v(1).sub(v(0)).cross(v(2).sub(v(0))); // only what looks into it
+      return n.length() > 2e4 && (Math.abs(n.y) > Math.abs(n.x) + Math.abs(n.z) ? n.y > 0 && c[1] < 100 : n.x * c[0] + n.z * c[2] < 0); });
+    shapes[id + 'well'] = well.filter(q => q[0] !== EYE); shapes[id + 'lamp'] = well.filter(q => q[0] === EYE).map(q => tint(q, EYE, CELL));
+    const half = h.doors[0].half, door = c => quads(s => s.box(-h.o, -h.th, -half, h.o, -0.02, half, 0, c)).filter(q => !side(q, (x, y) => y > -2)).map(q => side(q, (x, y) => y < -h.th * 50 + 1) ? tint(q, OF.get(c), OF.get(COAL)) : q);
+    shapes[id + 'door'] = door(ASH); shapes[id + 'door.bare'] = door(GOLD);
+    h.plate.position.set(0, 0, 0); shapes[id + 'plate'] = list(h.plate);
+    [GOLD, STEEL].forEach((c, i) => put(id + 'arm.' + i, s => s.box(-h.arm / 2, -0.65, -0.4, h.arm / 2, 0.65, 0.4, 0, c)));
+    console.log(name + ' hidden base, open: ' + Object.keys(shapes).filter(k => k.startsWith(id)).map(k => k.slice(id.length) + ' ' + shapes[k].length).join(', ') + '; ' + ['H', 'R', 'o', 'w', 'r', 'th', 'rim', 'low', 'arm', 'travel'].map(k => k + ' ' + h[k]).join(' ') + ' half ' + half + ' arms ' + h.arms.length);
+  });
   const mtl = new Set(), said = ['small', 'large'].map((name, size) => {
     const root = make(T, V, class extends Shape { put(pts, col) { return super.put(pts, col === 'L' ? 'E' : col); } finish() { } }, drawn, {}, bare, { size, look: 'BARE', inside: 0, place: 0 }, { hollows: [] }, {}, [0, [0, 0]], LOOKS, () => ({ root: new Node() }), null, null, KIT.clamp, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE);
-    const list = root.all(at(0, size ? -16 : -8, 0), []); // about the middle of a block
+    const list = root.root.all(at(0, size ? -16 : -8, 0), []); // about the middle of a block
     list.forEach(q => mtl.add(q[0] === CELL ? LIT : TEX[q[0]]));
     return name + ' ' + obj(name + '_hidden_base_item', list, { mtl: 'hidden_base_item', ahead: 8, side: 8 }); });
   fs.writeFileSync(path.join(ASSETS, 'models/block/hidden_base_item.mtl'), '# BSP-Weapons, tools/gen_turret_models.js\n' + [...mtl].map(t => 'newmtl ' + t + '\nmap_Kd bsp_weapons:item/' + t + '\n').join('\n'));

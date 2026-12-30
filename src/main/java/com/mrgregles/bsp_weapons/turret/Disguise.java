@@ -19,6 +19,8 @@ import net.minecraftforge.client.model.data.ModelProperty;
 public final class Disguise {
     /** What the space's model draws, by the face's number; the array is never changed once it is handed out. */
     public static final ModelProperty<BlockState[]> FACES = new ModelProperty<>();
+    /** The face the model leaves out: the doors, while they are open and drawn moving. */
+    public static final ModelProperty<Direction> GAP = new ModelProperty<>();
     private static final String TAG = "Disguise";
     private final BlockEntity at;
     private BlockState[] faces = new BlockState[6];
@@ -71,6 +73,11 @@ public final class Disguise {
             if (suits(s)) read[d.ordinal()] = s; // a block of a mod that is gone reads as air
         }
         faces = read;
+        redraw();
+    }
+
+    /** On a client: has the space's model made afresh. */
+    void redraw() {
         Level level = at.getLevel();
         if (level == null || !level.isClientSide) return;
         at.requestModelDataUpdate();
@@ -78,6 +85,9 @@ public final class Disguise {
     }
 
     ModelData model() {
-        return ModelData.builder().with(FACES, faces).build();
+        Level level = at.getLevel();
+        HiddenBaseBlockEntity base = level == null ? null : HiddenBaseBlock.of(level, at.getBlockPos());
+        ModelData.Builder made = ModelData.builder().with(FACES, faces);
+        return (base == null || base.shut() ? made : made.with(GAP, base.mount().facing())).build();
     }
 }

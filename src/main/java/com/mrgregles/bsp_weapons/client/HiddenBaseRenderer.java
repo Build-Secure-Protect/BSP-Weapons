@@ -1,0 +1,267 @@
+package com.mrgregles.bsp_weapons.client;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mrgregles.bsp_weapons.WeaponsClientConfig;
+import com.mrgregles.bsp_weapons.compat.Shaders;
+import com.mrgregles.bsp_weapons.turret.Disguise;
+import com.mrgregles.bsp_weapons.turret.Disguised;
+import com.mrgregles.bsp_weapons.turret.HiddenBaseBlock;
+import com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity;
+import com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.model.data.ModelData;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/**
+ * A hidden base that is not shut: its rim and its two doors with the disguise they wear, the well, the lift and the turret on it, as
+ * tools/preview/hidden_base_refined.html has them. Shut, it is the chunk's alone, but for a hairline round its doors seen from close by (D871).
+ * All in sixteenths of a block about the middle of its floor, y out of the doors and z along the line between them.
+ */
+public class HiddenBaseRenderer extends TurretBaseRenderer {
+    /** The housing's measures for a size, as the page has them: half its width, half the opening, where the doors run down, the bend they take, their thickness, the rim's, the lift's lowest place and an arm's length. */
+    private record Plan(String id, float r, float o, float w, float bend, float th, float rim, float low, float arm, int arms, float drawn) {
+        float height() {
+            return r * 2;
+        }
+    }
+
+    private static final Plan SMALL = new Plan("hidden.small.", 16, 12.2f, 13.3f, 1.6f, 1.3f, 1.6f, 2.4f, 13, 3, 7.4f), LARGE = new Plan("hidden.large.", 24, 18, 19.9f, 3, 2, 2.4f, 8, 14, 4, 0);
+    private static final int CELL = 0x9FC4D2, LAMP = 0xC24A1A, MOVING = 0xFF6A2A, UNLIT = 0x3A1D10;
+    /** From how near the hairline is seen, in blocks, how wide it is, and how dark. */
+    private static final double CLOSE = 6;
+    /** With a shader pack nothing can be drawn from a stored shape, so the lift and the pipes are drawn only within this. */
+    private static final double PLAIN_FAR = 12;
+    private static final float HAIR = 0.4f, SHADED = 0.5f;
+
+    /** A piece of the disguise on the doors' side: where it lies, how its texture lies on it, its colour, and whose space it is. */
+    private record Piece(float x0, float x1, float z0, float z1, float u, float ux, float uz, float v, float vx, float vz, int colour, BlockPos front) {
+    }
+
+    private record Skin(long made, boolean bare, List<Piece> pieces) {
+    }
+
+    private static final Map<HiddenBaseBlockEntity, Skin> SKINS = new WeakHashMap<>();
+
+    public HiddenBaseRenderer(BlockEntityRendererProvider.Context ctx) {
+        super(ctx);
+    }
+
+    @Override
+    public void render(TurretBaseBlockEntity of, float partial, PoseStack stack, MultiBufferSource buffers, int light, int overlay) {
+        if (!(of instanceof HiddenBaseBlockEntity be) || be.getLevel() == null || !(be.getBlockState().getBlock() instanceof HiddenBaseBlock)) return;
+        double open = be.open(partial);
+        boolean shut = be.shut() && open <= 0;
+        Vec3 face = be.along(be.size());
+        if (shut && (Shaders.shadows() || !Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().closerThan(face, CLOSE + be.size() / 2.0))) return;
+        Plan plan = be.size() == 2 ? SMALL : LARGE;
+        Matrix4f frame = frame(be.getBlockState());
+        Vec3 floor = be.along(0).subtract(Vec3.atLowerCornerOf(be.getBlockPos()));
+        stack.pushPose();
+        stack.translate(floor.x, floor.y, floor.z);
+        stack.last().pose().mul(frame);
+        stack.last().normal().mul(new Matrix3f(frame));
+        stack.scale(1 / 16f, 1 / 16f, 1 / 16f);
+        Skin skin = skin(be, frame, floor);
+        VertexConsumer faces = buffers.getBuffer(RenderType.cutoutMipped());
+        if (shut) hairline(be.getLevel(), stack, faces, frame, skin, plan);
+        else {
+            float drop = ease(open / 0.1), slide = ease((open - 0.08) / 0.42) * (plan.o + plan.bend + 1.2f), up = ease((open - 0.42) / 0.5);
+            double reach = WeaponsClientConfig.TURRET_DETAIL.get(), away = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(be.stand());
+            boolean near = away <= reach * reach, shadow = Shaders.shadows();
+            // in full with its turret, which counts among the nearest (see TurretCrowd); the others show a plain well and no lift
+            boolean full = near && !shadow && be.gun().drawnInFull && (!Shaders.inUse() || away <= PLAIN_FAR * PLAIN_FAR);
+            if (!shadow || near) {
+                cover(be.getLevel(), stack, faces, frame, skin, plan, drop, slide);
+                inside(be, stack, buffers, frame, plan, skin.bare, open, drop, slide, up, full);
+            }
+            stack.popPose();
+            stack.pushPose();
+            int lit = LevelRenderer.getLightColor(be.getLevel(), BlockPos.containing(be.stand()));
+            turret(be, partial, stack, buffers, lit, (plan.height() - plan.low) * (1 - up) / 16, open >= 1 ? 1 : Math.min(0.999, ease((open - 0.88) / 0.12)), plan.drawn);
+        }
+        stack.popPose();
+    }
+
+    static Matrix4f frame(BlockState state) {
+        Direction facing = state.getValue(HiddenBaseBlock.FACING), line = state.getValue(HiddenBaseBlock.ACROSS) ? HiddenBaseBlock.firstWay(facing) : HiddenBaseBlock.secondWay(facing);
+        Vec3 y = Vec3.atLowerCornerOf(facing.getNormal()), z = Vec3.atLowerCornerOf(line.getNormal()), x = y.cross(z);
+        return new Matrix4f((float) x.x, (float) x.y, (float) x.z, 0, (float) y.x, (float) y.y, (float) y.z, 0, (float) z.x, (float) z.y, (float) z.z, 0, 0, 0, 0, 1);
+    }
+
+    private static float ease(double x) {
+        double c = Mth.clamp(x, 0, 1);
+        return (float) (c * c * (3 - 2 * c));
+    }
+
+    /** Where a door's middle line is, {@code s} along its way: level, then round the bend, then down the wall. */
+    private static float[] way(Plan p, float s) {
+        float end = p.w - p.bend, y = p.height() - p.rim - p.th / 2 - 0.35f, arc = p.bend * Mth.HALF_PI;
+        if (s <= end) return new float[]{s, y};
+        if (s < end + arc) return new float[]{end + Mth.sin((s - end) / p.bend) * p.bend, y - (1 - Mth.cos((s - end) / p.bend)) * p.bend};
+        return new float[]{p.w, y - p.bend - (s - end - arc)};
+    }
+
+    /** Section {@code i} of leaf {@code leaf}, in its own frame: its upper face at y 0, its middle at z 0. */
+    private static Matrix4f section(Plan p, int leaf, int i, float drop, float slide) {
+        float half = p.o / 4, mid = half + i * half * 2;
+        float[] a = way(p, mid - half + slide), b = way(p, mid + half + slide);
+        return new Matrix4f().rotateY(Mth.HALF_PI + leaf * Mth.PI).translate(0, (a[1] + b[1]) / 2 + p.th / 2 + (p.rim + 0.35f) * (1 - drop), (a[0] + b[0]) / 2).rotateX((float) Math.atan2(a[1] - b[1], b[0] - a[0]));
+    }
+
+    // ---- what wears the disguise
+
+    private static void cover(Level level, PoseStack stack, VertexConsumer out, Matrix4f frame, Skin skin, Plan p, float drop, float slide) {
+        Matrix4f top = new Matrix4f().translate(0, p.height(), 0);
+        patch(level, stack, out, frame, skin, top, -p.r, p.r, -p.r, -p.o, 1);
+        patch(level, stack, out, frame, skin, top, -p.r, p.r, p.o, p.r, 1);
+        patch(level, stack, out, frame, skin, top, -p.r, -p.o, -p.o, p.o, 1);
+        patch(level, stack, out, frame, skin, top, p.o, p.r, -p.o, p.o, 1);
+        for (int leaf = 0; leaf < 2; leaf++) for (int i = 0; i < 2; i++) {
+            float half = p.o / 4, mid = half + i * half * 2, from = i * half * 2, to = from + half * 2;
+            // the disguise is where it lies on the shut doors, so it goes from there into the section's own frame first
+            Matrix4f at = section(p, leaf, i, drop, slide).translate(0, 0, -mid).rotateY(-Mth.HALF_PI - leaf * Mth.PI);
+            patch(level, stack, out, frame, skin, at, leaf == 0 ? from : -to, leaf == 0 ? to : -from, -p.o, p.o, 1);
+        }
+    }
+
+    private static void hairline(Level level, PoseStack stack, VertexConsumer out, Matrix4f frame, Skin skin, Plan p) {
+        Matrix4f over = new Matrix4f().translate(0, p.height() + 0.03f, 0);
+        float h = HAIR / 2, o = p.o;
+        patch(level, stack, out, frame, skin, over, -h, h, -o, o, SHADED);
+        for (int s = -1; s <= 1; s += 2) {
+            patch(level, stack, out, frame, skin, over, s * o - h, s * o + h, -o - h, o + h, SHADED);
+            patch(level, stack, out, frame, skin, over, -o + h, o - h, s * o - h, s * o + h, SHADED);
+        }
+    }
+
+    /** The disguise between these bounds, laid at {@code at}, shaded like a block's face that looks the same way. */
+    private static void patch(Level level, PoseStack stack, VertexConsumer out, Matrix4f frame, Skin skin, Matrix4f at, float x0, float x1, float z0, float z1, float dark) {
+        Matrix4f full = new Matrix4f(stack.last().pose()).mul(at);
+        Vector3f way = frame.transformDirection(at.transformDirection(new Vector3f(0, 1, 0))).normalize(), n = stack.last().normal().transform(at.transformDirection(new Vector3f(0, 1, 0))).normalize(), v = new Vector3f();
+        float shade = level.getShade(way.x, way.y, way.z, true) * dark;
+        for (int i = 0; i < skin.pieces.size(); i++) {
+            Piece p = skin.pieces.get(i);
+            float a = Math.max(x0, p.x0), b = Math.min(x1, p.x1), c = Math.max(z0, p.z0), d = Math.min(z1, p.z1);
+            if (b - a < 1e-3f || d - c < 1e-3f) continue;
+            int lit = LevelRenderer.getLightColor(level, p.front);
+            float r = (p.colour >> 16 & 255) / 255f * shade, g = (p.colour >> 8 & 255) / 255f * shade, bl = (p.colour & 255) / 255f * shade;
+            for (int k = 0; k < 4; k++) {
+                float x = k < 2 ? a : b, z = k == 0 || k == 3 ? c : d;
+                full.transformPosition(x, 0, z, v);
+                out.vertex(v.x, v.y, v.z).color(r, g, bl, 1).uv(p.u + p.ux * x + p.uz * z, p.v + p.vx * x + p.vz * z).uv2(lit).normal(n.x, n.y, n.z).endVertex();
+            }
+        }
+    }
+
+    /** What its model shows on the doors' side, read once a second at most. */
+    private static Skin skin(HiddenBaseBlockEntity be, Matrix4f frame, Vec3 floor) {
+        Level level = be.getLevel();
+        long now = level.getGameTime();
+        Skin was = SKINS.get(be);
+        if (was != null && now - was.made < 20 && now >= was.made) return was;
+        BlockState main = be.getBlockState();
+        HiddenBaseBlock block = (HiddenBaseBlock) main.getBlock();
+        Direction facing = main.getValue(HiddenBaseBlock.FACING);
+        Minecraft mc = Minecraft.getInstance();
+        Matrix4f back = new Matrix4f(frame).invert();
+        RandomSource rand = RandomSource.create();
+        List<Piece> pieces = new ArrayList<>();
+        boolean bare = true;
+        for (int part = block.cells() - block.size() * block.size(); part < block.cells(); part++) {
+            BlockPos at = block.cell(be.getBlockPos(), facing, part);
+            BlockState state = main.setValue(block.part(), part);
+            BlockState[] faces = new BlockState[6];
+            if (level.getBlockEntity(at) instanceof Disguised it) faces[facing.ordinal()] = it.disguise().face(facing);
+            bare &= faces[facing.ordinal()] == null;
+            rand.setSeed(state.getSeed(at)); // the turn a block's texture takes here, as the chunk has it
+            Vec3 off = Vec3.atLowerCornerOf(at.subtract(be.getBlockPos())).subtract(floor);
+            for (BakedQuad q : mc.getBlockRenderer().getBlockModel(state).getQuads(state, facing, rand, ModelData.builder().with(Disguise.FACES, faces).build(), null)) {
+                int colour = q.isTinted() ? mc.getBlockColors().getColor(state, level, at, q.getTintIndex()) : -1;
+                Piece p = piece(q, back, off, colour, at.relative(facing));
+                if (p != null) pieces.add(p);
+            }
+        }
+        Skin skin = new Skin(now, bare, pieces);
+        SKINS.put(be, skin);
+        return skin;
+    }
+
+    private static Piece piece(BakedQuad q, Matrix4f back, Vec3 off, int colour, BlockPos front) {
+        int[] d = q.getVertices();
+        int step = d.length / 4;
+        float[] x = new float[4], z = new float[4], u = new float[4], v = new float[4];
+        for (int i = 0; i < 4; i++) {
+            Vector3f p = back.transformDirection(new Vector3f((float) (Float.intBitsToFloat(d[i * step]) + off.x), (float) (Float.intBitsToFloat(d[i * step + 1]) + off.y), (float) (Float.intBitsToFloat(d[i * step + 2]) + off.z))).mul(16);
+            x[i] = p.x;
+            z[i] = p.z;
+            u[i] = Float.intBitsToFloat(d[i * step + 4]);
+            v[i] = Float.intBitsToFloat(d[i * step + 5]);
+        }
+        float ax = x[1] - x[0], az = z[1] - z[0], bx = x[3] - x[0], bz = z[3] - z[0], det = ax * bz - az * bx;
+        if (Math.abs(det) < 1e-4f) return null;
+        float ux = ((u[1] - u[0]) * bz - (u[3] - u[0]) * az) / det, uz = ((u[3] - u[0]) * ax - (u[1] - u[0]) * bx) / det;
+        float vx = ((v[1] - v[0]) * bz - (v[3] - v[0]) * az) / det, vz = ((v[3] - v[0]) * ax - (v[1] - v[0]) * bx) / det;
+        return new Piece(Math.min(x[0], x[2]), Math.max(x[0], x[2]), Math.min(z[0], z[2]), Math.max(z[0], z[2]), u[0] - ux * x[0] - uz * z[0], ux, uz, v[0] - vx * x[0] - vz * z[0], vx, vz, colour, front);
+    }
+
+    // ---- the well, the doors' undersides and the lift
+
+    private interface Draw {
+        void at(String shape, Matrix4f place, int cell);
+    }
+
+    private static void inside(HiddenBaseBlockEntity be, PoseStack stack, MultiBufferSource buffers, Matrix4f frame, Plan p, boolean bare, double open, float drop, float slide, float up, boolean full) {
+        int light = LevelRenderer.getLightColor(be.getLevel(), BlockPos.containing(be.stand()));
+        boolean live = !be.stopped() && be.energy().getEnergyStored() > 0;
+        float beat = 0.7f + 0.3f * Mth.sin((be.getLevel().getGameTime() % 72000) / 20f * 3);
+        int cell = live ? TurretAssemblerRenderer.mix(DARK, CELL, beat) : DARK, lamp = !live ? UNLIT : open < 1 ? MOVING : LAMP;
+        Draw draw;
+        if (TurretMeshes.usable()) draw = (shape, at, c) -> TurretMeshes.shape(stack, light, shape, at, c);
+        else {
+            TurretShapes.Brush brush = new TurretShapes.Brush(stack.last(), light, false);
+            brush.stood = new Matrix3f(frame);
+            VertexConsumer out = buffers.getBuffer(RenderType.solid());
+            draw = (shape, at, c) -> {
+                brush.cellColour = c;
+                brush.draw(out, shape, at);
+            };
+        }
+        String edge = bare ? ".bare" : "";
+        draw.at(p.id + "rim" + edge, new Matrix4f(), cell);
+        draw.at(p.id + (full ? "well" : "far"), new Matrix4f(), cell);
+        if (full) draw.at(p.id + "lamp", new Matrix4f(), lamp);
+        for (int leaf = 0; leaf < 2; leaf++) for (int i = 0; i < 2; i++) draw.at(p.id + "door" + edge, section(p, leaf, i, drop, slide), cell);
+        float y = p.low + (p.height() - p.low) * up, lift = Math.max(0.1f, y - 3.5f) / p.arms, flat = Mth.sqrt(Math.max(1, p.arm * p.arm - lift * lift)), lean = (float) Math.atan2(lift, flat);
+        draw.at(p.id + "plate", new Matrix4f().translate(0, y, 0), cell);
+        if (full) for (int i = 0; i < p.arms; i++) for (int d = -1; d <= 1; d += 2) for (int z = -1; z <= 1; z += 2) {
+            draw.at(p.id + "arm." + (d > 0 ? 1 : 0), new Matrix4f().translate(0, 1.9f + lift * (i + 0.5f), z * 6 + d * 0.45f).rotateZ(d * lean), cell);
+        }
+        if (!be.turret().isEmpty()) {
+            TurretBaseRenderer.Shown shown = TurretBaseRenderer.Shown.of(be.turret());
+            if (shown.spec() == null) return;
+            // the turret's foot, which a Turret Base has in its block
+            Matrix4f turned = new Matrix4f(frame).invert().mul(be.mount().frame()), foot = new Matrix4f().translate(0, y, 0).mul(turned);
+            com.mrgregles.bsp_weapons.turret.TurretLook.foot(shown.spec(), !full, (shape, at) -> draw.at(shape, new Matrix4f(foot).mul(at), live ? shown.glow() : DARK));
+        }
+    }
+}

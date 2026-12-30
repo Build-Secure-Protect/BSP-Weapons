@@ -195,7 +195,7 @@ public final class GunnerClient {
     @Nullable
     public static Vec3 eye() {
         TurretBaseBlockEntity base = base();
-        return base == null ? null : TurretAim.eye(at, base.mount(), TurretItem.specOf(base.turret()), base.gun().shown());
+        return base == null ? null : TurretAim.eye(base.stand(), base.mount(), TurretItem.specOf(base.turret()), base.gun().shown());
     }
 
     private static void tick() {
@@ -264,7 +264,7 @@ public final class GunnerClient {
         // where the barrels point, seen from where the gunner looks
         Camera camera = mc.gameRenderer.getMainCamera();
         Vec3 eye = camera.getPosition(), look = player.getViewVector(partial);
-        Vec3 pivot = TurretAim.pivot(at, mount, spec), under = TurretAim.sighted(player.level(), eye, look, at, mount, player), mark = TurretAim.sighted(player.level(), pivot, TurretAim.way(mount, pose), at, mount, player);
+        Vec3 pivot = TurretAim.pivot(base.stand(), mount, spec), under = TurretAim.sighted(player.level(), eye, look, at, mount, player), mark = TurretAim.sighted(player.level(), pivot, TurretAim.way(mount, pose), at, mount, player);
         boolean on = TurretAim.way(mount, pose).dot(under.subtract(pivot).normalize()) > 0.99985, far = mark.distanceTo(pivot) > sheet.get(Stat.RANGE);
         double[] p = project(camera, mark.subtract(eye), width, height);
         fan.box(cx - 1, cy - 1, 2, 2, TEXT);
@@ -323,7 +323,7 @@ public final class GunnerClient {
         TurretBaseBlockEntity base = at(where);
         if (base == null) return OFF;
         if (base.gun().locked()) return LOCKED;
-        Vec3 way = to.subtract(TurretAim.pivot(where, base.mount(), TurretItem.specOf(base.turret())));
+        Vec3 way = to.subtract(TurretAim.pivot(base.stand(), base.mount(), TurretItem.specOf(base.turret())));
         return TurretAim.way(base.mount(), base.gun().shown()).dot(way.normalize()) > 0.99985 ? GOLD : OFF;
     }
 

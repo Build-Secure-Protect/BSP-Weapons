@@ -101,10 +101,19 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
 
     @Override
     public void render(TurretBaseBlockEntity be, float partial, PoseStack stack, MultiBufferSource buffers, int light, int overlay) {
+        // the base is a full block to light, so the turret is lit by the space it stands in
+        if (be.getLevel() != null && be.getBlockState().hasProperty(TurretBaseBlock.TURN)) turret(be, partial, stack, buffers, LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().relative(be.mount().facing())), 0, 1, 0);
+    }
+
+    /**
+     * The turret where it stands, or {@code sunk} blocks lower on a lift. {@code ready} is 1 for one that works; below that it goes over to
+     * how it is stowed: ahead and level, its shield folded away, or with {@code drawn} its barrels up and drawn in by so many pixels.
+     */
+    static void turret(TurretBaseBlockEntity be, float partial, PoseStack stack, MultiBufferSource buffers, int lit, double sunk, double ready, double drawn) {
         Shown shown = be.turret().isEmpty() ? null : Shown.of(be.turret());
-        if (shown == null || shown.spec == null || be.getLevel() == null || !be.getBlockState().hasProperty(TurretBaseBlock.TURN)) return;
+        if (shown == null || shown.spec == null) return;
         TurretSpec spec = shown.spec;
-        double away = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(Vec3.atCenterOf(be.getBlockPos())), reach = WeaponsClientConfig.TURRET_DETAIL.get();
+        double away = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(be.stand()), reach = WeaponsClientConfig.TURRET_DETAIL.get();
         boolean near = away <= reach * reach, shadow = Shaders.shadows(), far = shadow || !near;
         if (shadow && !near) return; // with a shader pack only the near ones throw a shadow
         if (near && !shadow) {
@@ -114,18 +123,19 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
         boolean wreck = be.health().left() <= 0 || shown.sheet == null, live = !wreck && !be.stopped() && be.energy().getEnergyStored() > 0;
         float now = (be.getLevel().getGameTime() % 72000 + partial) / 20f;
         Matrix4f frame = be.mount().frame();
-        // the base is a full block to light, so the turret is lit by the space it stands in
-        int lit = LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos().relative(be.mount().facing()));
         stack.pushPose();
-        stack.translate(0.5, 0.5, 0.5);
+        Vec3 stand = be.stand().subtract(Vec3.atLowerCornerOf(be.getBlockPos()));
+        stack.translate(stand.x, stand.y, stand.z);
         stack.last().pose().mul(frame);
         stack.last().normal().mul(new Matrix3f(frame));
-        stack.translate(0, -0.5, 0);
+        stack.translate(0, -0.5 - sunk, 0);
         if (wreck) stack.mulPose(com.mojang.math.Axis.ZP.rotation(LEAN));
         stack.scale(1 / 16f, 1 / 16f, 1 / 16f);
         boolean mine = GunnerClient.manning(be.getBlockPos()), heavy = spec.part(PartKind.BORE) != null;
         TurretAim.Pose pose = live && !mine ? be.gun().drawn(now) : be.gun().shown();
-        double turn = pose.turn(), up = live ? pose.up() : DROOP, since = be.gun().sinceFired(), kick = kick(heavy ? since / 1.9 : since) * (heavy ? 1.45 : 1);
+        if (!live) pose = new TurretAim.Pose(pose.turn(), DROOP);
+        if (ready < 1) pose = new TurretAim.Pose(0, drawn > 0 ? Math.PI / 2 : 0).lerp(pose, ready);
+        double turn = pose.turn(), up = pose.up(), since = be.gun().sinceFired(), kick = kick(heavy ? since / 1.9 : since) * (heavy ? 1.45 : 1) + drawn / TurretLook.THROW * (1 - ready);
         TurretMeshes.Paint paint = new TurretMeshes.Paint(live ? TurretAssemblerRenderer.mix(DARK, shown.glow, 0.8f + 0.2f * Mth.sin(now * 2.2f)) : DARK, live ? TurretShapes.EYE : EYE_OFF,
                 wreck ? 0 : (float) be.gun().heat(), wreck ? SCORCHED : 1);
         TurretMeshes.Stance stance = new TurretMeshes.Stance(turn, up, live ? now * 0.5 : 0, kick, since < LINK ? TurretSweep.ease(since / LINK) : 0);
@@ -136,7 +146,7 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
                 Matrix4f at = new Matrix4f(stack.last().pose());
                 TurretMeshes.after(buffers, to -> flash(at, to.getBuffer(GlowType.GLOW), spec, turn, up, kick, heavy, mine, shown.glow));
             }
-            if (near && spec.part(PartKind.SHIELD) != null) shield(be, stack, buffers, lit, spec, shown, turn, up, now, mine);
+            if (near && ready >= 1 && spec.part(PartKind.SHIELD) != null) shield(be, stack, buffers, lit, spec, shown, turn, up, now, mine);
         }
         stack.popPose();
     }

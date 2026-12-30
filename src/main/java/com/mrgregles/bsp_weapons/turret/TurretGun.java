@@ -139,7 +139,7 @@ public final class TurretGun {
         BlockPos at = base.getBlockPos();
         TurretSpec spec = TurretItem.specOf(base.turret());
         Vec3 way = TurretAim.way(mount, pose);
-        if (to != null) way = to.subtract(TurretAim.eye(at, mount, spec, TurretAim.towards(mount, to.subtract(pivot()), true, pose))).normalize();
+        if (to != null) way = to.subtract(TurretAim.eye(base.stand(), mount, spec, TurretAim.towards(mount, to.subtract(pivot()), true, pose))).normalize();
         player.setYRot((float) -Math.toDegrees(Math.atan2(way.x, way.z)));
         player.setXRot((float) -Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, way.y)))));
         player.setYHeadRot(player.getYRot());
@@ -251,7 +251,7 @@ public final class TurretGun {
     }
 
     private Vec3 pivot() {
-        return TurretAim.pivot(base.getBlockPos(), base.mount(), TurretItem.specOf(base.turret()));
+        return TurretAim.pivot(base.stand(), base.mount(), TurretItem.specOf(base.turret()));
     }
 
     // ---- a tick on the server
@@ -273,7 +273,7 @@ public final class TurretGun {
         }
         if (player != null && !follows) {
             TurretSpec spec = TurretItem.specOf(base.turret());
-            point = TurretAim.sighted(level, TurretAim.eye(base.getBlockPos(), base.mount(), spec, pose), player.getLookAngle(), base.getBlockPos(), base.mount(), player);
+            point = TurretAim.sighted(level, TurretAim.eye(base.stand(), base.mount(), spec, pose), player.getLookAngle(), base.getBlockPos(), base.mount(), player);
             if (volley && !hub.has(TurretHubBlockEntity.VOLLEY)) volley(player, false);
             if (volley && level.getGameTime() % 10 == 0) gather();
         }
@@ -285,8 +285,8 @@ public final class TurretGun {
             heat = (double) locked / WeaponsConfig.TURRET_LOCK_TICKS.get();
         } else if (player != null) {
             TurretSpec spec = TurretItem.specOf(base.turret());
-            if (lead.point != null) aim(lead.point, spec, sheet);
-            if (lead.trigger && loaded(sheet) && (follows ? bears(level, lead.point, spec, sheet) : hub == null || Gunners.rested(player, base))) {
+            if (lead.point != null && base.raised()) aim(lead.point, spec, sheet);
+            if (lead.trigger && base.raised() && loaded(sheet) && (follows ? bears(level, lead.point, spec, sheet) : hub == null || Gunners.rested(player, base))) {
                 firing = true;
                 if (wait <= 0) {
                     fire(level, player, spec, sheet);
@@ -351,7 +351,7 @@ public final class TurretGun {
     /** Turns it by itself towards where its target will be, no faster than it can: whether it is on it and loaded. */
     private boolean follow(ServerLevel level, TurretSpec spec, TurretSheet sheet) {
         TurretMount mount = base.mount();
-        Vec3 pivot = TurretAim.pivot(base.getBlockPos(), mount, spec), mark = base.mind().mark(speed(spec));
+        Vec3 pivot = TurretAim.pivot(base.stand(), mount, spec), mark = base.mind().mark(speed(spec));
         if (mark == null) return false;
         pose = TurretAim.step(pose, TurretAim.towards(mount, mark.subtract(pivot), sheet.fullCircle(), pose), Math.toRadians(sheet.get(Stat.TURN_RATE)) / 20, sheet.fullCircle());
         return loaded(sheet) && base.mind().on(pivot, TurretAim.way(mount, pose), mark);
@@ -371,7 +371,7 @@ public final class TurretGun {
     /** Turns the gun towards what is under its gunner's crosshair, no faster than it can. */
     private void aim(Vec3 under, TurretSpec spec, TurretSheet sheet) {
         TurretMount mount = base.mount();
-        TurretAim.Pose want = TurretAim.towards(mount, under.subtract(TurretAim.pivot(base.getBlockPos(), mount, spec)), sheet.fullCircle(), pose);
+        TurretAim.Pose want = TurretAim.towards(mount, under.subtract(TurretAim.pivot(base.stand(), mount, spec)), sheet.fullCircle(), pose);
         pose = TurretAim.step(pose, want, Math.toRadians(sheet.get(Stat.TURN_RATE)) / 20, sheet.fullCircle());
     }
 
@@ -379,7 +379,7 @@ public final class TurretGun {
     private boolean bears(ServerLevel level, @Nullable Vec3 at, TurretSpec spec, TurretSheet sheet) {
         if (at == null) return false;
         TurretMount mount = base.mount();
-        Vec3 pivot = TurretAim.pivot(base.getBlockPos(), mount, spec), to = at.subtract(pivot);
+        Vec3 pivot = TurretAim.pivot(base.stand(), mount, spec), to = at.subtract(pivot);
         double far = to.length();
         if (far > sheet.get(Stat.RANGE) + 0.5 || TurretAim.way(mount, pose).dot(to.normalize()) < Math.cos(Math.atan(0.25 / Math.max(0.5, far)) + Math.toRadians(0.3))) return false;
         var wall = FieldOfFire.first(level, pivot, at, base.getBlockPos(), base.getBlockPos().relative(mount.facing()));
@@ -401,7 +401,7 @@ public final class TurretGun {
         if (type == null || type.turret() == null) return;
         boolean rounds = rounds(spec), heavy = spec.part(PartKind.BORE) != null;
         int pellets = type.turret().pellets(), guns = Math.max(1, sheet.barrels());
-        Vec3 pivot = TurretAim.pivot(at, mount, spec), ahead = TurretAim.way(mount, pose), mark;
+        Vec3 pivot = TurretAim.pivot(base.stand(), mount, spec), ahead = TurretAim.way(mount, pose), mark;
         LivingEntity target = player == null ? base.mind().target() : null;
         if (player != null) mark = TurretAim.sighted(level, pivot, ahead, at, mount, player);
         else mark = pivot.add(ahead.scale(target == null ? sheet.get(Stat.RANGE) : Math.max(2, target.getBoundingBox().getCenter().distanceTo(pivot))));
@@ -409,7 +409,7 @@ public final class TurretGun {
         List<TurretShotEntity.Barrel> barrels = new ArrayList<>();
         for (int i = 0; i < guns; i++) {
             float x = guns == 1 ? 0 : (i == 0 ? -1 : 1) * TurretLook.apart(spec);
-            Vec3 root = TurretAim.place(at, mount, spec, pose, x, 0, 0), way = mark.subtract(root).normalize();
+            Vec3 root = TurretAim.place(base.stand(), mount, spec, pose, x, 0, 0), way = mark.subtract(root).normalize();
             if (pellets == 1 && spread > 0) way = way.add((level.random.nextDouble() - 0.5) * spread, (level.random.nextDouble() - 0.5) * spread, (level.random.nextDouble() - 0.5) * spread).normalize();
             barrels.add(new TurretShotEntity.Barrel(root.subtract(pivot), way, level.random.nextFloat() * Mth.PI));
         }

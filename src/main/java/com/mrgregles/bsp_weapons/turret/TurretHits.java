@@ -103,23 +103,20 @@ public final class TurretHits {
     }
 
     private static void wide(ServerLevel level, TurretBaseBlockEntity base, double amount, Vec3 from) {
-        Vec3 middle = body(base).getCenter();
+        Vec3 middle = base.heart();
         base.health().hit(level, amount, middle, middle.subtract(from), true);
     }
 
-    /** The space its two blocks fill. */
-    private static AABB body(TurretBaseBlockEntity base) {
-        BlockPos at = base.getBlockPos();
-        return new AABB(at).minmax(new AABB(at.relative(base.mount().facing())).deflate(0.125));
+    private static double gap(TurretBaseBlockEntity base, Vec3 at) {
+        return Math.sqrt(base.body().distanceToSqr(at));
     }
 
-    private static double gap(TurretBaseBlockEntity base, Vec3 at) {
-        return Math.sqrt(body(base).distanceToSqr(at));
-    }
+    /** Blocks between a base's main space and the furthest of its turret, at most: a large hidden one's, raised. */
+    private static final int FAR = 5;
 
     private static List<TurretBaseBlockEntity> within(ServerLevel level, Vec3 at, double radius) {
         List<TurretBaseBlockEntity> found = new ArrayList<>();
-        int x0 = SectionPos.blockToSectionCoord(at.x - radius - 1), x1 = SectionPos.blockToSectionCoord(at.x + radius + 1), z0 = SectionPos.blockToSectionCoord(at.z - radius - 1), z1 = SectionPos.blockToSectionCoord(at.z + radius + 1);
+        int x0 = SectionPos.blockToSectionCoord(at.x - radius - FAR), x1 = SectionPos.blockToSectionCoord(at.x + radius + FAR), z0 = SectionPos.blockToSectionCoord(at.z - radius - FAR), z1 = SectionPos.blockToSectionCoord(at.z + radius + FAR);
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
             LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
             if (chunk == null) continue;
@@ -162,13 +159,12 @@ public final class TurretHits {
 
     /** The share of three points up the turret that nothing hides from the blast. */
     private static double seen(ServerLevel level, TurretBaseBlockEntity base, Vec3 from) {
-        BlockPos at = base.getBlockPos(), over = at.relative(base.mount().facing());
-        Vec3 foot = Vec3.atCenterOf(at), up = Vec3.atLowerCornerOf(base.mount().facing().getNormal());
+        Vec3 foot = base.foot(), up = Vec3.atLowerCornerOf(base.mount().facing().getNormal());
         int n = 0;
         for (int i = 0; i < 3; i++) {
             Vec3 to = foot.add(up.scale(i * 0.45));
             BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
-            if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(at) || hit.getBlockPos().equals(over)) n++;
+            if (hit.getType() == HitResult.Type.MISS || base.own(hit.getBlockPos())) n++;
         }
         return n / 3.0;
     }

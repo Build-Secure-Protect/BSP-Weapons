@@ -130,7 +130,7 @@ public final class TurretMind {
     private boolean look(ServerLevel level) {
         long now = level.getGameTime();
         if (changes != TurretLink.changes(level) || now >= search || now + 1000 < search) join(level, now);
-        if (link == null || base.turret().isEmpty() || base.gun().gunner() != null || !ready() || base.held()) {
+        if (link == null || base.turret().isEmpty() || base.gun().gunner() != null || !ready() || base.held() || !base.raised()) {
             target = null;
             return false;
         }
@@ -161,7 +161,7 @@ public final class TurretMind {
     private FieldOfFire field() {
         TurretSheet s = sheet();
         TurretMount mount = base.mount();
-        if (field == null || !field.mount().equals(mount)) field = FieldOfFire.of(base.getBlockPos(), mount, TurretItem.specOf(base.turret()), s);
+        if (field == null || !field.mount().equals(mount)) field = FieldOfFire.of(base.getBlockPos(), base.stand(), mount, TurretItem.specOf(base.turret()), s);
         return field;
     }
 
@@ -203,6 +203,17 @@ public final class TurretMind {
         }
         if (lines > 0) hidden.clear();
         return null;
+    }
+
+    /** Whether anyone it would shoot is within {@code range} of there, seen or not: what a hidden base opens for (D865, D867). */
+    boolean senses(ServerLevel level, Vec3 from, double range) {
+        TurretAiBlockEntity ai = ai();
+        if (ai == null || base.turret().isEmpty() || base.held() || !ready()) return false;
+        return !level.getEntitiesOfClass(LivingEntity.class, new AABB(from, from).inflate(range), e -> {
+            double far = middle(e).distanceTo(from);
+            return far <= range && e.isAlive() && e.isAttackable() && !(e instanceof Player p && TurretSight.hidden(p, far)) && ai.orders().shoots(level.getServer(), e, base.owner(), ai.owner())
+                    && !(e instanceof Player p && !(mayFight(level, base.getBlockPos(), p, base.owner()) && TotemWatch.allows(level, base.getBlockPos(), p)));
+        }).isEmpty();
     }
 
     private static Vec3 middle(Entity who) {

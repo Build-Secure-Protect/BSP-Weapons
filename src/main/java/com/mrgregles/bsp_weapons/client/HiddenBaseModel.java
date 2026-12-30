@@ -83,7 +83,7 @@ public final class HiddenBaseModel implements IUnbakedGeometry<HiddenBaseModel> 
 
         @Override
         public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data, @Nullable RenderType type) {
-            if (state == null || side == null || !(state.getBlock() instanceof HiddenBaseBlock block) || !block.outer(state, side)) return List.of();
+            if (state == null || side == null || !(state.getBlock() instanceof HiddenBaseBlock block) || !block.outer(state, side) || data.get(Disguise.GAP) == side) return List.of();
             BlockState as = faces(data)[side.ordinal()];
             if (as == null) return type == null || type == RenderType.solid() ? List.of(plates.computeIfAbsent(new Face(state, side), f -> plate(block, state, side))) : List.of();
             BakedModel model = of(as);

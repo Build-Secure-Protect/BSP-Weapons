@@ -49,7 +49,7 @@ public final class TurretLink {
 
     /** Whether a cable joins what stands {@code way} of it: another cable, an AI block, a Hub, or a base on any side but the turret's. */
     public static boolean joins(BlockState there, Direction way) {
-        return there.is(ModBlocks.TURRET_CABLE.get()) || there.is(ModBlocks.TURRET_AI.get()) || TurretHubBlock.meets(there, way) || there.is(ModBlocks.TURRET_BASE.get()) && there.getValue(TurretBaseBlock.FACING) != way.getOpposite();
+        return there.is(ModBlocks.TURRET_CABLE.get()) || there.is(ModBlocks.TURRET_AI.get()) || TurretHubBlock.meets(there, way) || TurretBaseBlock.isBase(there) && there.getValue(TurretBaseBlock.FACING) != way.getOpposite();
     }
 
     private static boolean within(BlockPos a, BlockPos b, int most) {
@@ -59,15 +59,21 @@ public final class TurretLink {
     /** Every AI block this base is joined to, the one it is mounted on first, then by the length of the cable. Looks only at ground that is loaded. */
     public static List<Found> find(LevelReader level, BlockPos base, Direction facing) {
         List<Found> out = new ArrayList<>();
-        BlockPos under = base.relative(facing.getOpposite());
-        if (level.hasChunkAt(under) && level.getBlockState(under).is(ModBlocks.TURRET_AI.get())) out.add(new Found(under, List.of()));
+        // a Turret Base is one block; a hidden one is joined by any of its spaces
+        List<BlockPos> spaces = HiddenBaseBlock.spaces(level, base), unders = new ArrayList<>();
+        for (BlockPos space : spaces) {
+            BlockPos under = space.relative(facing.getOpposite());
+            if (spaces.contains(under) || !level.hasChunkAt(under) || !level.getBlockState(under).is(ModBlocks.TURRET_AI.get())) continue;
+            unders.add(under);
+            out.add(new Found(under, List.of()));
+        }
         int most = WeaponsConfig.TURRET_LINK_RANGE.get();
         Map<BlockPos, BlockPos> from = new HashMap<>();
         ArrayDeque<BlockPos> next = new ArrayDeque<>();
-        from.put(base, base);
-        for (Direction d : Direction.values()) {
-            BlockPos at = base.relative(d);
-            if (d == facing || !level.hasChunkAt(at) || !level.getBlockState(at).is(ModBlocks.TURRET_CABLE.get())) continue;
+        for (BlockPos space : spaces) from.put(space, base);
+        for (BlockPos space : spaces) for (Direction d : Direction.values()) {
+            BlockPos at = space.relative(d);
+            if (d == facing || from.containsKey(at) || !level.hasChunkAt(at) || !level.getBlockState(at).is(ModBlocks.TURRET_CABLE.get())) continue;
             from.put(at, base);
             next.add(at);
         }
@@ -75,7 +81,7 @@ public final class TurretLink {
             BlockPos cable = next.poll();
             for (Direction d : Direction.values()) {
                 BlockPos at = cable.relative(d);
-                if (from.containsKey(at) || !within(at, base, most) || !level.hasChunkAt(at)) continue;
+                if (from.containsKey(at) || spaces.stream().noneMatch(s -> within(at, s, most)) || !level.hasChunkAt(at)) continue;
                 BlockState there = level.getBlockState(at);
                 boolean ai = there.is(ModBlocks.TURRET_AI.get());
                 if (!ai && !there.is(ModBlocks.TURRET_CABLE.get())) continue;
@@ -84,7 +90,7 @@ public final class TurretLink {
                     next.add(at);
                     continue;
                 }
-                if (at.equals(under)) continue;
+                if (unders.contains(at)) continue;
                 List<BlockPos> way = new ArrayList<>();
                 for (BlockPos c = cable; !c.equals(base); c = from.get(c)) way.add(0, c);
                 out.add(new Found(at, List.copyOf(way)));

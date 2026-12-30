@@ -276,7 +276,7 @@ public final class TurretMeshes {
                 if (wreck) brush.eyeColour = TurretBaseRenderer.EYE_OFF;
                 brush.clean = wreck ? TurretBaseRenderer.SCORCHED : 1;
                 TurretLook.Out to = (shape, at) -> brush.draw(out, shape, at);
-                if (group == null) TurretLook.foot(spec, to);
+                if (group == null) TurretLook.foot(spec, false, to);
                 else TurretLook.pieces(spec, group, tip * TIP, 0, false, to);
             });
             if (mesh == null) continue;

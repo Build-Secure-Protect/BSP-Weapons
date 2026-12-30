@@ -16,8 +16,13 @@ public record FieldOfFire(BlockPos base, TurretMount mount, Vec3 eye, double ran
 
     /** The field of a base with this turret; with none, of nothing at all: its range is 0. */
     public static FieldOfFire of(BlockPos base, TurretMount mount, @Nullable TurretSpec spec, @Nullable TurretSheet sheet) {
+        return of(base, Vec3.atCenterOf(base), mount, spec, sheet);
+    }
+
+    /** The same for a turret whose foot fills the block about {@code stand}, which need not be its base's. */
+    public static FieldOfFire of(BlockPos base, Vec3 stand, TurretMount mount, @Nullable TurretSpec spec, @Nullable TurretSheet sheet) {
         Vec3 up = Vec3.atLowerCornerOf(mount.facing().getNormal());
-        return new FieldOfFire(base, mount, Vec3.atCenterOf(base).add(up.scale(TurretLook.pivot(spec) - 0.5)), sheet == null ? 0 : sheet.get(com.mrgregles.bsp_weapons.parts.Stat.RANGE), sheet != null && sheet.fullCircle());
+        return new FieldOfFire(base, mount, stand.add(up.scale(TurretLook.pivot(spec) - 0.5)), sheet == null ? 0 : sheet.get(com.mrgregles.bsp_weapons.parts.Stat.RANGE), sheet != null && sheet.fullCircle());
     }
 
     /** Whether the turret can turn to {@code target}, reach it, and see it with no block in the way. */
@@ -37,7 +42,7 @@ public record FieldOfFire(BlockPos base, TurretMount mount, Vec3 eye, double ran
         return BlockGetter.traverseBlocks(from, to, level, (l, at) -> {
             if (at.equals(base) || at.equals(body)) return null;
             BlockState state = l.getBlockState(at);
-            if (state.isAir()) return null;
+            if (state.isAir() || HiddenBaseBlock.partOf(l, at, state, base)) return null;
             VoxelShape shape = state.getCollisionShape(l, at);
             return shape.isEmpty() ? null : shape.clip(from, to, at);
         }, l -> null);

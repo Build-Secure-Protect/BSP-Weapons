@@ -152,7 +152,7 @@ public class TurretHealthGameTests {
         h.assertTrue(be.health().wrecked(), "enough of a hit wrecks it");
     }
 
-    private static String why(Component c) {
+    static String why(Component c) {
         if (c == null) return "";
         return c.getContents() instanceof TranslatableContents t ? t.getKey().substring(t.getKey().lastIndexOf('.') + 1) : c.getString();
     }
@@ -165,17 +165,17 @@ public class TurretHealthGameTests {
         return h.getLevel().getEntitiesOfClass(TurretWreckEntity.class, new AABB(h.absolutePos(BlockPos.ZERO), h.absolutePos(new BlockPos(20, 10, 13))).inflate(1));
     }
 
-    private static boolean breaks(GameTestHelper h, BlockPos at, ServerPlayer p) {
+    static boolean breaks(GameTestHelper h, BlockPos at, ServerPlayer p) {
         BlockState state = h.getLevel().getBlockState(at);
         return !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(h.getLevel(), at, state, p));
     }
 
-    private static InteractionResult use(GameTestHelper h, ServerPlayer p, BlockPos at) {
+    static InteractionResult use(GameTestHelper h, ServerPlayer p, BlockPos at) {
         ItemStack held = p.getMainHandItem();
         return held.onItemUseFirst(new UseOnContext(h.getLevel(), p, InteractionHand.MAIN_HAND, held, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false)));
     }
 
-    private static ItemStack wrench(TurretWrenchItem.Mode mode) {
+    static ItemStack wrench(TurretWrenchItem.Mode mode) {
         ItemStack s = new ItemStack(ModItems.TURRET_WRENCH.get());
         TurretWrenchItem.setMode(s, mode);
         return s;

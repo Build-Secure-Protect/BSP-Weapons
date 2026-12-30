@@ -128,7 +128,7 @@ public class TurretAiBlockEntity extends BlockEntity implements MenuProvider, Cl
     }
 
     private boolean mounted(BlockPos at, TurretBaseBlockEntity base) {
-        return at.relative(base.mount().facing().getOpposite()).equals(worldPosition);
+        return base.restsOn(worldPosition);
     }
 
     private boolean sides(ServerLevel server, TurretBaseBlockEntity base) {

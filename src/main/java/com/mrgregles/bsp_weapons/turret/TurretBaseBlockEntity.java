@@ -122,7 +122,12 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     private long stoppedUntil;
 
     public TurretBaseBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlocks.TURRET_BASE_ENTITY.get(), pos, state);
+        this(ModBlocks.TURRET_BASE_ENTITY.get(), pos, state);
+    }
+
+    /** For a base of another make, which holds and works its turret like this one. */
+    protected TurretBaseBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
         energy.onChange(this::energyChanged);
     }
 
@@ -204,6 +209,62 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         return TurretBaseBlock.mount(getBlockState());
     }
 
+    // ---- where the turret is
+
+    /** The middle of the block its foot fills. */
+    public Vec3 stand() {
+        return Vec3.atCenterOf(worldPosition);
+    }
+
+    /** Whether the turret is where it can turn and fire. */
+    public boolean raised() {
+        return true;
+    }
+
+    /** Whether players near are told nothing of its turret, nor hear it: a hidden one that is shut. */
+    public boolean hushed() {
+        return false;
+    }
+
+    /** What a hit does to the turret as it stands, of what it would do to one in the open; one that is not raised has its shield folded away. */
+    double open() {
+        return 1;
+    }
+
+    /** Something has just hit it. */
+    void struck() {
+    }
+
+    /** The space base and turret fill, for a blast to be measured to. */
+    AABB body() {
+        return new AABB(worldPosition).minmax(new AABB(worldPosition.relative(mount().facing())).deflate(0.125));
+    }
+
+    /** Where a blast takes it, and where the lowest of the three points is that a blast has to see. */
+    Vec3 heart() {
+        return body().getCenter();
+    }
+
+    Vec3 foot() {
+        return stand();
+    }
+
+    /** Whether the block here is its own, or its turret's. */
+    boolean own(BlockPos at) {
+        return at.equals(worldPosition) || at.equals(worldPosition.relative(mount().facing()));
+    }
+
+    /** Whether it is mounted on the block here. */
+    boolean restsOn(BlockPos at) {
+        return at.equals(worldPosition.relative(mount().facing().getOpposite()));
+    }
+
+    /** Takes away what fills the turret's place in the world. */
+    void clearBody() {
+        BlockPos before = worldPosition.relative(mount().facing());
+        if (level != null && level.getBlockState(before).is(ModBlocks.TURRET_BODY.get())) level.removeBlock(before, false);
+    }
+
     // ---- whose it is
 
     @Nullable
@@ -272,12 +333,9 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     /** Sets the turret {@code player} holds on the base: the refusal, or null when it stands. */
     @Nullable
     public Component set(ItemStack held, Player player) {
-        if (!(level instanceof ServerLevel server) || !turret.isEmpty()) return TurretBaseBlock.says("has_turret");
-        if (BspCore.isKit(held)) return TurretBaseBlock.says("kit");
-        TurretSpec spec = TurretItem.specOf(held);
-        if (spec == null || !TurretValidation.isValid(spec)) return TurretBaseBlock.says("no_build");
-        // one shot down is not made good by a fresh one while the fight goes on; its wreck may stand here again
-        if (TurretItem.hurtOf(held) < 1 && !player.isCreative() && health.fight() > 0) return inFight();
+        if (!(level instanceof ServerLevel server)) return TurretBaseBlock.says("has_turret");
+        Component why = unfit(held, player);
+        if (why != null) return why;
         Direction facing = getBlockState().getValue(TurretBaseBlock.FACING);
         BlockPos before = worldPosition.relative(facing);
         BlockState body = ModBlocks.TURRET_BODY.get().defaultBlockState().setValue(TurretBodyBlock.FACING, facing);
@@ -289,11 +347,27 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
             was.restore(true, false);
             return TurretBaseBlock.says("not_here");
         }
+        lay(held, player);
+        return null;
+    }
+
+    /** The turret in the hand is this base's from here on. */
+    void lay(ItemStack held, Player player) {
         turret = player.getAbilities().instabuild ? held.copyWithCount(1) : held.split(1);
         health.laid();
         look();
-        TurretLink.joined(level);
-        return null;
+        if (level != null) TurretLink.joined(level);
+    }
+
+    /** Why this turret cannot be set on any base at this moment, or null. */
+    @Nullable
+    Component unfit(ItemStack held, Player player) {
+        if (!turret.isEmpty()) return TurretBaseBlock.says("has_turret");
+        if (BspCore.isKit(held)) return TurretBaseBlock.says("kit");
+        TurretSpec spec = TurretItem.specOf(held);
+        if (spec == null || !TurretValidation.isValid(spec)) return TurretBaseBlock.says("no_build");
+        // one shot down is not made good by a fresh one while the fight goes on; its wreck may stand here again
+        return TurretItem.hurtOf(held) < 1 && !player.isCreative() && health.fight() > 0 ? inFight() : null;
     }
 
     /** Runs a key's operation: the refusal, or null when it ran. */
@@ -302,17 +376,21 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         if (level == null || level.isClientSide || !mayUse(player)) return TurretBaseBlock.says("not_yours", ownerName);
         if (op == OP_TURN) {
             TurretMount was = mount();
-            level.setBlock(worldPosition, getBlockState().cycle(TurretBaseBlock.TURN), 3);
+            quarter();
             gun.turned((ServerLevel) level, was);
             return null;
         }
         if (op != OP_LIFT || turret.isEmpty()) return TurretBaseBlock.says("no_turret");
         if (standing() && !player.isCreative() && health.fight() > 0) return inFight();
         ItemStack off = takeOff();
-        BlockPos before = worldPosition.relative(getBlockState().getValue(TurretBaseBlock.FACING));
-        if (level.getBlockState(before).is(ModBlocks.TURRET_BODY.get())) level.removeBlock(before, false);
+        clearBody();
         player.getInventory().placeItemBackInInventory(off);
         return null;
+    }
+
+    /** Turns the turret's front a quarter round. */
+    void quarter() {
+        if (level != null) level.setBlock(worldPosition, getBlockState().cycle(TurretBaseBlock.TURN), 3);
     }
 
     /** The turret's upper half was broken: the turret falls off, and the base keeps its rounds and charge. */
@@ -340,6 +418,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     public static TurretBaseBlockEntity of(net.minecraft.world.level.BlockGetter level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         return state.is(ModBlocks.TURRET_BASE.get()) && level.getBlockEntity(pos) instanceof TurretBaseBlockEntity be ? be
+                : state.getBlock() instanceof HiddenBaseBlock ? HiddenBaseBlock.of(level, pos)
                 : state.is(ModBlocks.TURRET_BODY.get()) ? TurretBodyBlock.base(level, pos, state) : null;
     }
 
@@ -372,7 +451,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         tapAt = 0;
         ModSounds.play(server, worldPosition, ModSounds.TURRET_WRENCH);
         if (isRemoved()) return;
-        Vec3 at = Vec3.atCenterOf(worldPosition).add(Vec3.atLowerCornerOf(mount().facing().getNormal()).scale(0.6));
+        Vec3 at = stand().add(Vec3.atLowerCornerOf(mount().facing().getNormal()).scale(raised() ? 0.6 : -0.4));
         server.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 7, 0.2, 0.2, 0.2, 0.25);
     }
 
@@ -385,7 +464,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     private void power() {
         if (!(level instanceof ServerLevel server)) return;
         Boolean now = standing() ? (Boolean) (!stopped() && energy.getEnergyStored() > 0) : null;
-        if (now != null && alive != null && !now.equals(alive) && Math.abs(server.getGameTime() - spoke) >= POWER_QUIET) {
+        if (now != null && alive != null && !now.equals(alive) && Math.abs(server.getGameTime() - spoke) >= POWER_QUIET && !hushed()) {
             spoke = server.getGameTime();
             ModSounds.play(server, worldPosition, now ? ModSounds.TURRET_POWER_UP : ModSounds.TURRET_POWER_DOWN);
         }
@@ -397,7 +476,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     private Component pickUp(ServerLevel server, Player player) {
         if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, worldPosition, getBlockState(), player))) return TurretBaseBlock.says("not_here");
         java.util.List<ItemStack> all = new java.util.ArrayList<>();
-        if (!player.isCreative()) all.add(new ItemStack(ModItems.TURRET_BASE.get()));
+        if (!player.isCreative()) all.add(new ItemStack(getBlockState().getBlock()));
         for (int i = 0; i < rounds.getSlots(); i++) {
             all.add(rounds.getStackInSlot(i));
             rounds.setStackInSlot(i, ItemStack.EMPTY);
@@ -445,7 +524,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
                 .orElseGet(() -> Component.translatable("material." + com.mrgregles.bsp_weapons.BspWeapons.MODID + "." + metal.id().getPath()));
     }
 
-    private ItemStack takeOff() {
+    ItemStack takeOff() {
         ItemStack off = turret;
         turret = ItemStack.EMPTY;
         if (level instanceof ServerLevel server) TotemWatch.lost(server, worldPosition);
@@ -458,7 +537,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     }
 
     /** The base takes the look of what stands on it, and everyone is told. */
-    private void look() {
+    void look() {
         setChanged();
         BlockState now = getBlockState(), then = now.setValue(TurretBaseBlock.LIGHT, TurretLook.mantis(TurretItem.specOf(turret)));
         if (now != then && level != null) level.setBlock(worldPosition, then, 3);
@@ -520,7 +599,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         sync();
     }
 
-    private void sync() {
+    void sync() {
         if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
     }
 
@@ -554,7 +633,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         shared(tag);
     }
 
-    private void shared(CompoundTag tag) {
+    void shared(CompoundTag tag) {
         tag.putInt("Energy", energy.getEnergyStored());
         if (!turret.isEmpty()) tag.put("Turret", turret.save(new CompoundTag()));
         if (owner != null) tag.putUUID("Owner", owner);

@@ -113,14 +113,17 @@ public final class TurretLook {
     }
 
     /** The foot a build stands on, for a screen: in the world that is the base's own block. */
-    public static void foot(TurretSpec spec, Out out) {
-        if (spec.part(PartKind.CHASSIS) != null) out.piece(of(spec).name + "base", new Matrix4f());
+    public static void foot(TurretSpec spec, boolean far, Out out) {
+        if (spec.part(PartKind.CHASSIS) != null) out.piece(of(spec).name + (far ? "far.base" : "base"), new Matrix4f());
     }
 
     /** Whether a build has anything in its hinge: a belt, or the Mantis's rams. */
     public static boolean bends(TurretSpec spec) {
         return spec.part(PartKind.FEED) != null || of(spec).rams.length > 0;
     }
+
+    /** How far, in pixels, a kick of 1 throws a muzzle back: the gun and the barrels in it. */
+    public static final double THROW = 3.05;
 
     /** Where a group stands now. */
     public static Matrix4f frame(TurretSpec spec, Group group, double turn, double up, double spin, double kick) {

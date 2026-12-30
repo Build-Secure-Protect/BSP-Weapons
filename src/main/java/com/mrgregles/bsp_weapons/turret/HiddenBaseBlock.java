@@ -9,7 +9,10 @@ import javax.annotation.Nullable;
 
 import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.compat.RegionGuard;
+import com.mrgregles.bsp_weapons.item.TurretItem;
 import com.mrgregles.bsp_weapons.machine.MachinePartBlockEntity;
+import com.mrgregles.bsp_weapons.registry.ModBlocks;
+import com.mrgregles.bsp_weapons.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -28,6 +31,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
@@ -35,6 +39,8 @@ import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -54,7 +60,7 @@ import net.minecraftforge.eventbus.api.Event;
  * doors look. {@code ACROSS} says which of the two ways the line between its doors runs. Each space wears a disguise on its outer
  * faces (D864), and to all but its owner's side it answers as the block it is disguised as (D869).
  */
-public abstract class HiddenBaseBlock extends DirectionalBlock implements EntityBlock {
+public abstract class HiddenBaseBlock extends DirectionalBlock implements EntityBlock, Guarded {
     public static final BooleanProperty ACROSS = BooleanProperty.create("across");
     /** On a client: whether the base whose main space is here is known to be of the viewer's side. The client supplies it. */
     public static Predicate<BlockPos> KNOWN = main -> false;
@@ -163,6 +169,62 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
         return there == state.setValue(block.part(), 0) && level.getBlockEntity(main) instanceof HiddenBaseBlockEntity be ? be : null;
     }
 
+    /** Every space of the base whose main space is at {@code main}; for any other block, that block alone. */
+    static List<BlockPos> spaces(BlockGetter level, BlockPos main) {
+        BlockState state = level.getBlockState(main);
+        if (!(state.getBlock() instanceof HiddenBaseBlock block)) return List.of(main);
+        List<BlockPos> all = new ArrayList<>();
+        for (int i = 0; i < block.cells(); i++) all.add(block.cell(main, state.getValue(FACING), i));
+        return all;
+    }
+
+    /** Whether the block here is a space of the hidden base whose main space is at {@code base}, or its raised turret. */
+    static boolean partOf(BlockGetter level, BlockPos at, BlockState state, BlockPos base) {
+        if (state.getBlock() instanceof HiddenBaseBlock block) return block.main(at, state).equals(base);
+        return state.getBlock() instanceof TurretBodyBlock && TurretBodyBlock.base(level, at, state) instanceof HiddenBaseBlockEntity be && be.getBlockPos().equals(base);
+    }
+
+    // ---- what a working turret inside does for its walls (D752)
+
+    private static boolean defended(BlockGetter level, BlockPos pos) {
+        HiddenBaseBlockEntity be = of(level, pos);
+        return be != null && be.standing();
+    }
+
+    @Override
+    public boolean guarded(BlockGetter level, BlockPos pos, BlockState state) {
+        return defended(level, pos);
+    }
+
+    @Override
+    public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+        HiddenBaseBlockEntity be = of(level, pos);
+        return be != null && be.holds(player) ? 0 : Guarded.progress(state, player, pos);
+    }
+
+    @Override
+    public void attack(BlockState state, Level level, BlockPos pos, Player player) {
+        HiddenBaseBlockEntity be = of(level, pos);
+        if (be != null) be.warn(player);
+    }
+
+    @Override
+    public float getExplosionResistance(BlockState state, BlockGetter level, BlockPos pos, Explosion explosion) {
+        return defended(level, pos) ? TurretBaseBlock.PROOF : super.getExplosionResistance(state, level, pos, explosion);
+    }
+
+    @Override
+    public boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, Entity entity) {
+        return !defended(level, pos) && super.canEntityDestroy(state, level, pos, entity);
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (type != ModBlocks.HIDDEN_BASE_ENTITY.get()) return null;
+        return level.isClientSide ? (lvl, pos, st, be) -> ((HiddenBaseBlockEntity) be).clientTick() : (lvl, pos, st, be) -> ((HiddenBaseBlockEntity) be).serverTick();
+    }
+
     // ---- placing
 
     /** Why none can stand with its main space at {@code main}, or null when one can: every space free with nobody in it, and no other base touching it, not even by a corner (D754). */
@@ -229,8 +291,14 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
     /** Broken in any space, the whole goes and drops once. A space cleared this tick by what copies or replaces blocks leaves the rest to the main one's turn (D508, D509). */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        boolean goes = !state.is(newState.getBlock());
+        if (goes && !moving && state.getValue(part()) == 0 && level.getBlockEntity(pos) instanceof HiddenBaseBlockEntity be) {
+            be.clearBody();
+            be.dropContents(level, pos);
+        }
         super.onRemove(state, level, pos, newState, moving);
-        if (state.is(newState.getBlock()) || moving) return;
+        if (goes) TurretLink.changed(level);
+        if (!goes || moving) return;
         Direction facing = state.getValue(FACING);
         BlockPos main = main(pos, state);
         if (state.getValue(part()) == 0) {
@@ -271,7 +339,9 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         Direction side = hit.getDirection();
         if (!player.mayBuild() || !outer(state, side) || !ours(level, pos, state, player)) return InteractionResult.PASS;
-        BlockState as = disguiseOf(player, hand, player.getItemInHand(hand), hit);
+        ItemStack held = player.getItemInHand(hand);
+        if (held.getItem() instanceof TurretItem || held.is(ModItems.TURRET_ROUND.get())) return level.isClientSide ? InteractionResult.SUCCESS : fill(of(level, pos), held, player);
+        BlockState as = disguiseOf(player, hand, held, hit);
         if (as == null) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (player.isSecondaryUseActive()) {
@@ -285,6 +355,26 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
         // a client not told yet whose base it is has placed the block already: it gets its pack back as it is
         player.containerMenu.sendAllDataToRemote();
         return InteractionResult.CONSUME;
+    }
+
+    /** A finished turret goes into the well, and rounds into the rack. */
+    private static InteractionResult fill(@Nullable HiddenBaseBlockEntity be, ItemStack held, Player player) {
+        if (be == null) return InteractionResult.CONSUME;
+        if (held.getItem() instanceof TurretItem) {
+            Component why = be.set(held, player);
+            if (why != null) player.displayClientMessage(why, true);
+            return InteractionResult.CONSUME;
+        }
+        ItemStack left = held.copy();
+        for (int i = 0; i < be.rounds().getSlots() && !left.isEmpty(); i++) left = be.rounds().insertItem(i, left, false);
+        if (!player.getAbilities().instabuild) held.setCount(left.getCount());
+        return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        if (!old.is(this)) TurretLink.changed(level);
     }
 
     /** Sneaking with a block in the hand passes over a block's own use; disguising is let through, and {@link #use} asks whose base it is. */

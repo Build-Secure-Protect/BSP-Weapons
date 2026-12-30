@@ -3,6 +3,8 @@ package com.mrgregles.bsp_weapons.item;
 import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.WeaponsConfig;
 import com.mrgregles.bsp_weapons.registry.ModItems;
+import com.mrgregles.bsp_weapons.turret.HiddenBaseBlock;
+import com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity;
 import com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -78,6 +80,8 @@ public class TurretWrenchItem extends Item {
         Player player = ctx.getPlayer();
         TurretBaseBlockEntity base = TurretBaseBlockEntity.of(ctx.getLevel(), ctx.getClickedPos());
         if (player == null || base == null) return InteractionResult.PASS;
+        // to anyone else a shut hidden base is the block it looks like, which a wrench does nothing to
+        if (base instanceof HiddenBaseBlockEntity hidden && hidden.shut() && !(ctx.getLevel().isClientSide ? HiddenBaseBlock.KNOWN.test(base.getBlockPos()) : base.mayUse(player))) return InteractionResult.PASS;
         if (ctx.getLevel().isClientSide) {
             if (!player.getCooldowns().isOnCooldown(this)) USED.run();
             return InteractionResult.SUCCESS;

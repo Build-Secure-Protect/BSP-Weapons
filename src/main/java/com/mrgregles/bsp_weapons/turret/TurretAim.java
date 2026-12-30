@@ -72,21 +72,34 @@ public final class TurretAim {
 
     /** A point of the gun's own frame, in sixteenths of a block from its pivot with the barrels along z, as a place in the world. */
     public static Vec3 place(BlockPos base, TurretMount mount, TurretSpec spec, Pose pose, float x, float y, float z) {
+        return place(Vec3.atCenterOf(base), mount, spec, pose, x, y, z);
+    }
+
+    /** The same for a turret whose foot fills the block about {@code stand} ({@link TurretBaseBlockEntity#stand}). */
+    public static Vec3 place(Vec3 stand, TurretMount mount, TurretSpec spec, Pose pose, float x, float y, float z) {
         Vector3f at = TurretLook.pitch(spec, pose.turn, pose.up).transformPosition(new Vector3f(x, y, z)).div(16).sub(0, 0.5f, 0);
         Matrix4f frame = mount.frame();
         frame.transformPosition(at);
-        return Vec3.atCenterOf(base).add(at.x, at.y, at.z);
+        return stand.add(at.x, at.y, at.z);
     }
 
     /** What the gun turns about. */
     public static Vec3 pivot(BlockPos base, TurretMount mount, TurretSpec spec) {
-        return place(base, mount, spec, Pose.REST, 0, 0, 0);
+        return pivot(Vec3.atCenterOf(base), mount, spec);
+    }
+
+    public static Vec3 pivot(Vec3 stand, TurretMount mount, TurretSpec spec) {
+        return place(stand, mount, spec, Pose.REST, 0, 0, 0);
     }
 
     /** Where its gunner looks from: over its barrels. */
     public static Vec3 eye(BlockPos base, TurretMount mount, TurretSpec spec, Pose pose) {
+        return eye(Vec3.atCenterOf(base), mount, spec, pose);
+    }
+
+    public static Vec3 eye(Vec3 stand, TurretMount mount, TurretSpec spec, Pose pose) {
         Vector3f eye = TurretLook.eye(spec);
-        return place(base, mount, spec, pose, eye.x, eye.y, eye.z);
+        return place(stand, mount, spec, pose, eye.x, eye.y, eye.z);
     }
 
     /** The first thing a line from the turret meets within {@link #SIGHT}: a creature, a block, or the line's end. The turret itself and its gunner are looked through. */

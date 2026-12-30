@@ -24,6 +24,7 @@ public record TurretHealthPacket(BlockPos pos, int what, double hurt, double shi
     };
 
     public static void send(ServerLevel level, TurretBaseBlockEntity base, int what, Vec3 on) {
+        if (base.hushed()) return;
         TurretHealthPacket packet = new TurretHealthPacket(base.getBlockPos(), what, TurretItem.hurtOf(base.turret()), base.health().shield(), (int) base.health().calm(), on);
         WeaponsNetwork.CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> level.getChunkAt(base.getBlockPos())), packet);
         SENT.accept(packet);

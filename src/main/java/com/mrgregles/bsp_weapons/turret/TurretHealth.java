@@ -81,9 +81,11 @@ public final class TurretHealth {
         settle();
         hitAt = now();
         TurretSpec spec = TurretItem.specOf(base.turret());
-        Vec3 pivot = TurretAim.pivot(base.getBlockPos(), base.mount(), spec), on = crossing(at.subtract(pivot), way);
+        Vec3 pivot = TurretAim.pivot(base.stand(), base.mount(), spec), on = crossing(at.subtract(pivot), way);
         int told = TurretHealthPacket.HURT;
-        if (shield > 0 && covers(s, on, wide)) {
+        double open = base.open();
+        base.struck();
+        if (open >= 1 && shield > 0 && covers(s, on, wide)) {
             double took = Math.min(shield, amount);
             shield -= took;
             amount -= took;
@@ -92,7 +94,7 @@ public final class TurretHealth {
             ModSounds.play(level, base.getBlockPos(), shield > 0 ? ModSounds.TURRET_SHIELD_HIT : ModSounds.TURRET_SHIELD_BREAK);
         }
         if (amount > 1e-9) {
-            hurt(level, s.afterArmour(amount) / Math.max(1, s.get(Stat.HEALTH)));
+            hurt(level, s.afterArmour(amount) * open / Math.max(1, s.get(Stat.HEALTH)));
             if (wrecked()) return;
             if (told == TurretHealthPacket.HURT) ModSounds.play(level, base.getBlockPos(), ModSounds.TURRET_HIT);
         }
@@ -107,7 +109,7 @@ public final class TurretHealth {
         if (!wrecked()) return;
         shield = 0;
         base.wrecked();
-        Vec3 at = Vec3.atCenterOf(base.getBlockPos().relative(base.mount().facing()));
+        Vec3 at = base.stand().add(Vec3.atLowerCornerOf(base.mount().facing().getNormal()));
         ModSounds.play(level, base.getBlockPos(), ModSounds.TURRET_WRECK);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 24, 0.4, 0.4, 0.4, 0.02);
     }
@@ -149,7 +151,7 @@ public final class TurretHealth {
         if (z < COVERS) return false;
         if (wide) return true;
         TurretSpec spec = TurretItem.specOf(base.turret());
-        BlockPos at = base.getBlockPos();
+        Vec3 at = base.stand();
         Vec3 o = TurretAim.place(at, mount, spec, pose, 0, 0, 0);
         Vec3 right = TurretAim.place(at, mount, spec, pose, 1, 0, 0).subtract(o).normalize(), up = TurretAim.place(at, mount, spec, pose, 0, 1, 0).subtract(o).normalize();
         double x = Math.abs(on.dot(right) / z * TILE_AT), y = Math.abs(on.dot(up) / z * TILE_AT), in = TILE * Math.sqrt(3) / 2;
@@ -198,6 +200,7 @@ public final class TurretHealth {
 
     /** On a client: the server's word on it. */
     public void told(TurretHealthPacket p) {
+        if (base.turret().isEmpty()) return; // a shut hidden base tells a client nothing of its turret
         TurretItem.setHurt(base.turret(), p.hurt());
         if (p.what() == TurretHealthPacket.MET || p.what() == TurretHealthPacket.BROKE) {
             met = p.on();

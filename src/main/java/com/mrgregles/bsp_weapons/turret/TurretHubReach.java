@@ -89,8 +89,9 @@ public final class TurretHubReach {
                 } else if (there.is(ModBlocks.TURRET_AI.get())) {
                     seen.add(at);
                     add(level, at, found, Way.CABLE);
-                } else if (there.is(ModBlocks.TURRET_BASE.get()) && TurretLink.joins(there, d)) {
-                    found.put(at, Way.CABLE); // not marked as seen: another cable may meet it on a side that counts
+                } else if (TurretBaseBlock.isBase(there) && TurretLink.joins(there, d)) {
+                    TurretBaseBlockEntity base = TurretBaseBlockEntity.of(level, at);
+                    if (base != null) found.put(base.getBlockPos(), Way.CABLE); // not marked as seen: another cable may meet it on a side that counts
                 }
             }
         }

@@ -21,6 +21,7 @@ public record TurretPosePacket(BlockPos pos, TurretAim.Pose pose, double heat, b
     };
 
     public static void send(ServerLevel level, TurretBaseBlockEntity base, boolean fired) {
+        if (base.hushed()) return;
         TurretPosePacket packet = new TurretPosePacket(base.getBlockPos(), base.gun().pose(), base.gun().heat(), base.gun().locked(), fired, base.gun().watching(), base.gun().hunting());
         WeaponsNetwork.CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> level.getChunkAt(base.getBlockPos())), packet);
         SENT.accept(packet);
