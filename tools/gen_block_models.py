@@ -602,6 +602,104 @@ def boxed_model(elements, lights=None, extra=None):
     return {"credit": "BSP-Weapons, tools/gen_block_models.py", "render_type": "minecraft:solid", "ambientocclusion": False, "textures": textures, "elements": elements, **(extra or {})}
 
 
+def hidden_bases(models, states, item_models):
+    """The hidden turret bases (D863, D874). A placed one is drawn by client/HiddenBaseModel, which cuts each space's share out of the
+    pictures made here of a whole side, its doors and its back, 32 pixels a block; its item is an OBJ of tools/gen_turret_models.js."""
+    import math
+    grain = lambda x, y: (math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1.0
+    skin, slate, coal, ink, gold = 0x3E4145, 0x3A3F45, 0x24272B, 0x121416, 0xB08A3E
+    d = ASSETS / "textures/block"
+
+    def picture(name, side, colour):
+        rows = []
+        for y in range(side):
+            row = []
+            for x in range(side):
+                c, k = colour(x, y)
+                c = dim(c, k * (0.9 + 0.16 * grain(x, y)))
+                row += [c >> 16 & 255, c >> 8 & 255, c & 255, 255]
+            rows.append(row)
+        (d / f"{name}.png").write_bytes(png(side, side, rows))
+
+    def raised(x, y, lo, hi, colour, deep=1):
+        """A plate standing out of its ground from lo to hi, lit from above, or None beside it."""
+        if not (lo <= x < hi and lo <= y < hi):
+            return None
+        return colour, 1.45 if y < lo + deep else 0.55 if y >= hi - deep else 1.2 if x < lo + deep else 0.75 if x >= hi - deep else 1.0
+
+    def panels(side, edges):
+        def colour(x, y):
+            if edges and (x < 2 or x >= side - 2):
+                return gold, 1.15 if x in (0, side - 1) else 0.8
+            if edges and y < 2 or not edges and min(x, y, side - 1 - x, side - 1 - y) < 2:
+                return coal, 1.3 if y == 0 else 0.8
+            u, v = x % 32, y % 32
+            if (u in (5, 26)) and (v in (5, 26)):
+                return gold, 1.0
+            return raised(u, v, 8, 24, coal) or raised(u, v, 3, 29, slate) or (skin, 0.7 if u in (0, 31) or v in (0, 31) else 1.0)
+        return colour
+
+    def doors(side, opening):
+        mid, o = side / 2, opening * 2
+        def colour(x, y):
+            px, py = x + 0.5 - mid, y + 0.5 - mid
+            ax, ay = abs(px), abs(py)
+            far = max(ax, ay)
+            if far > mid - 1.0:
+                return gold, 0.95
+            if far > o:  # the rim, with a bolt in each corner and beside each door
+                if far < o + 1:
+                    return ink, 0.9
+                at = mid - (mid - o) / 2
+                if abs(ax - at) < 1.1 and abs(ay - at) < 1.1:
+                    return gold, 1.0
+                return skin, 1.25 if far > mid - 2 else 0.95
+            if ax < 1:  # where the two doors meet
+                return ink, 0.7
+            if ax < 2 or ax > o - 1 or ay > o - 1:
+                return gold, 1.1 if ax < 2 else 0.85
+            half = o / 2
+            if abs(ax - half) < 1:  # each door is in two pieces
+                return ink, 1.3
+            u, w = ax % half, half
+            if 4 <= u < w - 3 and ay < o - 4:
+                return coal, 1.4 if u < 5 else 0.7 if u >= w - 4 else 1.0
+            return slate, 1.05
+        return colour
+
+    items = ASSETS / "textures/item"
+    rows = []
+    for y in range(16):
+        row = []
+        for x in range(16):
+            c = dim(skin, 0.86 + grain(x, y) * 0.2)
+            row += [c >> 16 & 255, c >> 8 & 255, c & 255, 255]
+        rows.append(row)
+    (items / "part_turret_skin.png").write_bytes(png(16, 16, rows))
+    for name, blocks, opening in (("small_hidden_base", 2, 12.2), ("large_hidden_base", 3, 18)):
+        picture(f"{name}_side", blocks * 32, panels(blocks * 32, True))
+        picture(f"{name}_back", blocks * 32, panels(blocks * 32, False))
+        picture(f"{name}_doors", blocks * 32, doors(blocks * 32, opening))
+        (models / f"{name}.json").write_text(json.dumps({"loader": "bsp_weapons:hidden_base", "textures": {
+            **{k: f"bsp_weapons:block/{name}_{k}" for k in ("side", "doors", "back")}, "particle": f"bsp_weapons:block/{name}_side"}}, indent=2) + "\n")
+        (states / f"{name}.json").write_text(json.dumps({"variants": {"": {"model": f"bsp_weapons:block/{name}"}}}, indent=2) + "\n")
+        k = 2 / blocks
+
+        def held(turn, size, up):
+            return {"rotation": turn, "translation": [0, up, 0], "scale": [round(size * k, 3)] * 3}
+
+        (item_models / f"{name}.json").write_text(json.dumps({
+            "loader": "forge:obj", "model": f"bsp_weapons:models/block/{name}_item.obj", "render_type": "minecraft:solid", "automatic_culling": False, "shade_quads": True,
+            "gui_light": "side", "textures": {"particle": "bsp_weapons:item/part_turret_coal"},
+            "display": {
+                "gui": held([37, 32.3, 0], .29, 0), "ground": held([0, 0, 0], .16, 3), "fixed": held([0, 180, 0], .35, 0),
+                "thirdperson_righthand": held([75, 45, 0], .2, 2.5), "thirdperson_lefthand": held([75, 45, 0], .2, 2.5),
+                "firstperson_righthand": held([0, 45, 0], .22, 2), "firstperson_lefthand": held([0, 225, 0], .22, 2),
+            },
+        }, indent=2) + "\n")
+    print("hidden bases: blockstates 2, pictures 6; item models 2")
+
+
 def light_texture(name, rows_of, frames, ticks):
     """A strip of 16 x 16 pictures one under another, each row one colour: rows_of(frame) gives the sixteen."""
     d = ASSETS / "textures/block"
@@ -775,6 +873,7 @@ def main():
     turret_hub(models, states, item_models, turns)
     turret_base(models, states, item_models)
     turret_ai(models, states, item_models)
+    hidden_bases(models, states, item_models)
     e = enhancer()
     data, ne = block_model(e, False)
     (models / "weapon_enhancer_parked.json").write_text(json.dumps(data, indent=2) + "\n")

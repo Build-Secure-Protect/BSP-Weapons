@@ -18,6 +18,8 @@
     "bsp_weapons:turret_base",
     "bsp_weapons:turret_body",
     "bsp_weapons:turret_ai",
-    "bsp_weapons:turret_cable"
+    "bsp_weapons:turret_cable",
+    "bsp_weapons:small_hidden_base",
+    "bsp_weapons:large_hidden_base"
   ]
 }

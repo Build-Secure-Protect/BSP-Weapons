@@ -81,6 +81,7 @@ public final class ClientSetup {
         HubHands.register();
         WrenchClient.register(modBus);
         TurretMeshes.register(modBus);
+        HiddenBaseClient.register(modBus);
         // the ready cue (D245): a click, for the one holding the weapon only, on the tick its charge becomes complete
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ClientTickEvent e) -> {
             if (e.phase != net.minecraftforge.event.TickEvent.Phase.END) return;

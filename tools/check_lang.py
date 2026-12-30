@@ -84,7 +84,7 @@ def main():
     for key in ("heat", "overheated", "reloading", "no_charge", "no_rounds", "disrupted"):
         needed.add(f"hud.{MOD}.{key}")
     # the fabricator's refusals are built as "fabricate." + MODID + "." + key from cannot("key"); part kinds as part_kind.<id>
-    turret = "\n".join(p.read_text() for p in sorted((SRC / "turret").glob("*.java")) if not p.name.startswith("TurretHub"))
+    turret = "\n".join(p.read_text() for p in sorted((SRC / "turret").glob("*.java")) if not p.name.startswith(("TurretHub", "HiddenBase")))
     others = "\n".join(p.read_text() for p in SRC.rglob("*.java") if p.parent.name != "turret")
     needed |= {f"fabricate.{MOD}.{k}" for k in re.findall(r'(?<!TurretAssembly\.)\bcannot\("([a-z_]+)"', others)}
     # the Turret Assembler's refusals are built the same way in turret/TurretAssembly, and its screen's words as words("tail")
@@ -124,6 +124,9 @@ def main():
     # the turret's base, AI block, cable and wrench: their pages, and the two lines ModItems.told builds from the block's name
     needed |= {f"jei.{MOD}.info.{t}" for t in ("turret_base", "turret_ai", "turret_wrench", "turret_hub", "component_factory")}
     needed |= {f"tooltip.{MOD}.{t}.{tail}" for t in ("turret_base", "turret_ai", "turret_cable") for tail in ("use", "place")}
+    # the hidden turret bases: their names, their two lines and their refusals says("key")
+    needed |= {f"{t}.{MOD}.{b}_hidden_base{tail}" for b in ("small", "large") for t, tail in (("block", ""), ("tooltip", ".use"), ("tooltip", ".place"))}
+    needed |= {f"message.{MOD}.hidden_base.{k}" for k in re.findall(r'\bsays\("([a-z_]+)"', (SRC / "turret/HiddenBaseBlock.java").read_text())}
     for kind in ("core", "barrel", "cell", "grip", "optic", "stock", "warhead", "chassis", "turret_barrel", "bore", "feed", "drive", "sensor", "armour", "shield"):
         needed.add(f"part_kind.{MOD}.{kind}")
     needed.add(f"item.{MOD}.blank_engram")

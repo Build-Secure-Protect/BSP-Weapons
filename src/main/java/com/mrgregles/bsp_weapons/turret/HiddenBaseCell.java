@@ -1,0 +1,52 @@
+package com.mrgregles.bsp_weapons.turret;
+
+import com.mrgregles.bsp_weapons.machine.MachinePartBlockEntity;
+import com.mrgregles.bsp_weapons.registry.ModBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.client.model.data.ModelData;
+
+/** Any space of a hidden base but its main one: it keeps its own disguise and nothing else. */
+public class HiddenBaseCell extends MachinePartBlockEntity implements Disguised {
+    private final Disguise disguise = new Disguise(this);
+
+    public HiddenBaseCell(BlockPos pos, BlockState state) {
+        super(ModBlocks.HIDDEN_BASE_CELL.get(), pos, state);
+    }
+
+    @Override
+    public Disguise disguise() {
+        return disguise;
+    }
+
+    @Override
+    public ModelData getModelData() {
+        return disguise.model();
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        disguise.save(tag);
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        disguise.load(tag);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag() {
+        return saveWithoutMetadata();
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+}

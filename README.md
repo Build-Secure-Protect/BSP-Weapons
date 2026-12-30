@@ -11,7 +11,7 @@ Planned contents:
 - Machines: parts manufacturing, weapon assembly, weapon enhancement, turret base, turret remote, turret AI.
 - A test dummy and a target block that show the damage per hit and per second of any weapon.
 
-The mod is in development. Built so far: the part system and the part items; the Weapon Fabricator, Weapon Assembler and Weapon Enhancer; Engrams, catalysts and augment chips; six weapons (the Laser Pistol, the Pulse Repeater Rifle, the Longshot Lance, the Mag Driver, the Arc Disruptor and the Siege Launcher) and two grenades thrown by hand, the Arc Grenade (an EMP) and the Plasma Grenade; the Faraday Warden and the Grounding Charm against EMPs; the Test Dummy and the Range Target; the Component Factory, which makes turret components; the Turret Assembler, which builds the Anti-Personnel turret from its parts, and the Turret Base it stands on, where a player fires it by hand or the Turret AI Block fires it for them, and the Turret Wrench, which turns, picks up and repairs it; and the Turret Controller Hub, to which up to eight turrets are assigned by cable or wirelessly, whose screen shows them and gives them orders, and from which a player fires one of them or several at one point.
+The mod is in development. Built so far: the part system and the part items; the Weapon Fabricator, Weapon Assembler and Weapon Enhancer; Engrams, catalysts and augment chips; six weapons (the Laser Pistol, the Pulse Repeater Rifle, the Longshot Lance, the Mag Driver, the Arc Disruptor and the Siege Launcher) and two grenades thrown by hand, the Arc Grenade (an EMP) and the Plasma Grenade; the Faraday Warden and the Grounding Charm against EMPs; the Test Dummy and the Range Target; the Component Factory, which makes turret components; the Turret Assembler, which builds the Anti-Personnel turret from its parts, and the Turret Base it stands on, where a player fires it by hand or the Turret AI Block fires it for them, and the Turret Wrench, which turns, picks up and repairs it; the two hidden turret bases, which take the look of the blocks around them and do not hold a turret yet; and the Turret Controller Hub, to which up to eight turrets are assigned by cable or wirelessly, whose screen shows them and gives them orders, and from which a player fires one of them or several at one point.
 
 ## Requirements
 
@@ -23,7 +23,7 @@ The mod is in development. Built so far: the part system and the part items; the
 
 `./gradlew build` writes `build/libs/bsp-weapons-<version>.jar`. The BSP mods are compiled against the jars in the sibling repositories' `build/libs` folders (`../BSP-Core`, `../BSP-Region Guard`, `../BSP-RankUp`, `../BSP-InventorySync`), so build those first. GeckoLib, Mekanism, Applied Energistics 2 and JEI come from their own Maven repositories, Curios from Curse Maven.
 
-`./gradlew runGameTestServer` runs the headless GameTests. `-PwithBsp` also loads the optional BSP mods, `-PwithMek` loads Mekanism, `-PwithCurios` loads Curios, `-PwithAe2` loads Applied Energistics 2 (which needs GuideME: put the pack's `guideme-20.1.15.jar` in `libs/`).
+`./gradlew runGameTestServer` runs the headless GameTests. `-PwithBsp` also loads the optional BSP mods, `-PwithMek` loads Mekanism, `-PwithCurios` loads Curios, `-PwithJade` loads Jade, `-PwithAe2` loads Applied Energistics 2 (which needs GuideME: put the pack's `guideme-20.1.15.jar` in `libs/`).
 
 ## Documentation
 

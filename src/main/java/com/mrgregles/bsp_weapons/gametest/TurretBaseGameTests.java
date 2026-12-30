@@ -131,7 +131,7 @@ public class TurretBaseGameTests {
     }
 
     /** Puts two players in one team of BSP-Core's, by its own ledger: its api only reads. */
-    private static void team(ServerPlayer leader, ServerPlayer mate) {
+    static void team(ServerPlayer leader, ServerPlayer mate) {
         try {
             com.mrgregles.bsp_core.team.Teams.create(leader, "Turret " + ++teams, net.minecraft.ChatFormatting.AQUA);
             com.mrgregles.bsp_core.team.TeamLedger ledger = com.mrgregles.bsp_core.team.TeamLedger.get(leader.server);

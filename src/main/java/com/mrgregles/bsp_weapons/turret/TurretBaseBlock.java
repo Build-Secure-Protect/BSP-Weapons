@@ -102,9 +102,14 @@ public class TurretBaseBlock extends DirectionalBlock implements EntityBlock, Gu
         BlockPos before = pos.relative(facing);
         if (level.isOutsideBuildHeight(before) || !level.getWorldBorder().isWithinBounds(before) || !level.getBlockState(before).canBeReplaced()) return says("no_room");
         for (BlockPos at : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
-            if (!at.equals(pos) && level.getBlockState(at).is(ModBlocks.TURRET_BASE.get())) return says("too_close");
+            if (!at.equals(pos) && isBase(level.getBlockState(at))) return says("too_close");
         }
         return null;
+    }
+
+    /** Whether this is a base of any kind; no two may touch. */
+    static boolean isBase(BlockState state) {
+        return state.is(ModBlocks.TURRET_BASE.get()) || state.getBlock() instanceof HiddenBaseBlock;
     }
 
     static Component says(String key, Object... args) {

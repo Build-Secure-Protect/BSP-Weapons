@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PMP",
+    "PTP",
+    "PMP"
+  ],
+  "key": {
+    "P": {
+      "item": "bsp_weapons:turret_plate"
+    },
+    "M": {
+      "item": "bsp_weapons:servo_motor"
+    },
+    "T": {
+      "item": "bsp_weapons:turret_base"
+    }
+  },
+  "result": {
+    "item": "bsp_weapons:small_hidden_base",
+    "count": 1
+  }
+}

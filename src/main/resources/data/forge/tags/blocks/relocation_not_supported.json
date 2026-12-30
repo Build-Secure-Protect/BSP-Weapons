@@ -9,6 +9,8 @@
     "bsp_weapons:component_factory",
     "bsp_weapons:component_factory_part",
     "bsp_weapons:turret_hub",
-    "bsp_weapons:turret_hub_part"
+    "bsp_weapons:turret_hub_part",
+    "bsp_weapons:small_hidden_base",
+    "bsp_weapons:large_hidden_base"
   ]
 }

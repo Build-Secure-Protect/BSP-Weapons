@@ -2049,3 +2049,17 @@ Seen in a client, from pictures, in a scratch copy of the mod: the Hub's page in
 To try in a client:
 - [ ] Fire from a Hub, turn the wheel and press the button in the same moment, then let go: the turret stops. On a server with some delay it shows best.
 - [ ] Listen to a turret overheat while you fire it from the Hub.
+
+## 2026-12-30: the hidden turret bases stand and hide (WP-20a, unreleased)
+
+Headless: 699 required GameTests in all, eleven of them for this. One item places all eight or all twenty-seven spaces on a floor, a wall or a ceiling, about the space that is clicked, and in a hole of its own size wherever the bottom is clicked. It is refused with something or someone in the way, touching any other base even by a corner, and with one space in a region closed to its placer. Broken in any space it goes whole and drops one item, and none by hand or in creative; a clone or a fill doubles nothing; no piston moves it. A full block disguises the clicked face, or with a sneak the whole side, and is not used up; glass, leaves, slabs, stairs, chests, furnaces and the bases themselves are no disguise. To a player of another team a middle click and the name shown are the disguise's, and their block goes against it; its owner's team and an admin in creative see what it is. It sounds, maps and takes joined textures like its disguise, and is the same after the ground is loaded again. Both recipes craft it.
+
+Seen in a client, from pictures, in a scratch copy of the mod with Embeddium, and in part with Bliss: both sizes bare on the ground, on a wall and under a ceiling; a small one in a wall of planks, a large one in a wall of stone and one in the grass, none to be told from the blocks around it; one with four looks; both items in the hotbar and one in the hand; Jade and the debug screen naming grass to another team, and Jade the base to its own side; the dust of a hit.
+
+64 large ones in view, measured on battery: 844 to 849 fps bare and 823 to 842 disguised, against 828 to 846 on empty ground and 825 to 836 with plain stone in their place; with Bliss 147 to 148 fps in each case. They are drawn with the ground, like any block.
+
+To try in a client:
+- [ ] Place both on a floor, a wall and a ceiling, and in a hole of their size.
+- [ ] Disguise one face, then a whole side with a sneak, with a log, a plank and grass.
+- [ ] Have someone of another team look at it in survival, with Jade and with the debug screen, and place a block against it. An admin in creative sees the base.
+- [ ] Walk over it and break it: it sounds like what it shows.

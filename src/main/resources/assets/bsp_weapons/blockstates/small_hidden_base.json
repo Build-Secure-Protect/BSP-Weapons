@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "bsp_weapons:block/small_hidden_base"
+    }
+  }
+}

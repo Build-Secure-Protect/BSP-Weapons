@@ -94,6 +94,18 @@ public final class ModBlocks {
             () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity::new, TURRET_BASE.get()).build(null));
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.TurretBodyBlock.Body>> TURRET_BODY_ENTITY = BLOCK_ENTITIES.register("turret_body",
             () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.TurretBodyBlock.Body::new, TURRET_BODY.get()).build(null));
+    /** The hidden turret bases (WP-20): whole blocks to light, sound and foot, so that nothing gives them away; each space is the same block. */
+    private static BlockBehaviour.Properties hidden() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5f, 6.0f).sound(SoundType.METAL).requiresCorrectToolForDrops()
+                .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK);
+    }
+
+    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.HiddenBaseBlock> SMALL_HIDDEN_BASE = BLOCKS.register("small_hidden_base", () -> new com.mrgregles.bsp_weapons.turret.HiddenBaseBlock.Small(hidden()));
+    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.HiddenBaseBlock> LARGE_HIDDEN_BASE = BLOCKS.register("large_hidden_base", () -> new com.mrgregles.bsp_weapons.turret.HiddenBaseBlock.Large(hidden()));
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity>> HIDDEN_BASE_ENTITY = BLOCK_ENTITIES.register("hidden_base",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity::new, SMALL_HIDDEN_BASE.get(), LARGE_HIDDEN_BASE.get()).build(null));
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.HiddenBaseCell>> HIDDEN_BASE_CELL = BLOCK_ENTITIES.register("hidden_base_cell",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.HiddenBaseCell::new, SMALL_HIDDEN_BASE.get(), LARGE_HIDDEN_BASE.get()).build(null));
     public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.TurretBaseMenu>> TURRET_BASE_MENU = MENUS.register("turret_base",
             () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.turret.TurretBaseMenu(windowId, inventory, data.readBlockPos())));
 

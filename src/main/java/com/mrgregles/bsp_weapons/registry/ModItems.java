@@ -180,6 +180,8 @@ public final class ModItems {
     public static final RegistryObject<Item> SPEED_UPGRADE = ITEMS.register("speed_upgrade", () -> hinted("speed_upgrade", 16));
     public static final java.util.Map<com.mrgregles.bsp_weapons.factory.TurretComponent, RegistryObject<Item>> COMPONENTS = new java.util.EnumMap<>(com.mrgregles.bsp_weapons.factory.TurretComponent.class);
     public static final RegistryObject<BlockItem> TURRET_BASE = ITEMS.register("turret_base", () -> told(ModBlocks.TURRET_BASE.get(), "turret_base"));
+    public static final RegistryObject<BlockItem> SMALL_HIDDEN_BASE = ITEMS.register("small_hidden_base", () -> told(ModBlocks.SMALL_HIDDEN_BASE.get(), "small_hidden_base"));
+    public static final RegistryObject<BlockItem> LARGE_HIDDEN_BASE = ITEMS.register("large_hidden_base", () -> told(ModBlocks.LARGE_HIDDEN_BASE.get(), "large_hidden_base"));
     public static final RegistryObject<BlockItem> TURRET_AI = ITEMS.register("turret_ai", () -> told(ModBlocks.TURRET_AI.get(), "turret_ai"));
     /** The Turret Controller Hub (D807) and its three kinds of upgrade; the Wireless one goes in an AI block too. */
     public static final RegistryObject<BlockItem> TURRET_HUB = ITEMS.register("turret_hub", () -> told(ModBlocks.TURRET_HUB.get(), "turret_hub", () -> WeaponsConfig.HUB_TURRETS.get(), () -> WeaponsConfig.HUB_CABLE_REACH.get()));
@@ -244,6 +246,8 @@ public final class ModItems {
                     output.accept(SPEED_UPGRADE.get());
                     for (RegistryObject<Item> c : COMPONENTS.values()) output.accept(c.get());
                     output.accept(TURRET_BASE.get());
+                    output.accept(SMALL_HIDDEN_BASE.get());
+                    output.accept(LARGE_HIDDEN_BASE.get());
                     output.accept(TURRET_AI.get());
                     output.accept(TURRET_CABLE.get());
                     output.accept(TURRET_HUB.get());

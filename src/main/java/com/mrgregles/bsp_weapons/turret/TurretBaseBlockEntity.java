@@ -224,6 +224,11 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
 
     /** Whether this player may open, load, turn and unload it (D751): the owner, their team, and an admin in creative. Asked on the server. */
     public boolean mayUse(Player player) {
+        return ofSide(owner, player);
+    }
+
+    /** Whether {@code player} is of the side of whoever owns a base. */
+    static boolean ofSide(@Nullable UUID owner, Player player) {
         return owner == null || player.isCreative() || owner.equals(player.getUUID())
                 || player.getServer() != null && BspCore.sameTeam(player.getServer(), owner, player.getUUID());
     }

@@ -96,6 +96,12 @@ repositories {
         url = 'https://cursemaven.com'
         content { includeGroup 'curse.maven' }
     }
+    // Jade, as BSP-Core takes it.
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
     // Dev-run-only jars, not shipped.
     flatDir { dirs 'libs' }
 }
@@ -161,6 +167,12 @@ dependencies {
         runtimeOnly fg.deobf("curse.maven:${curios_curse}")
     }
 
+    // Jade: optional, compile only (a hidden turret base's name, compat/Jade). -PwithJade on a run loads it.
+    compileOnly fg.deobf("maven.modrinth:jade:${jade_version}")
+    if (project.hasProperty('withJade')) {
+        runtimeOnly fg.deobf("maven.modrinth:jade:${jade_version}")
+    }
+
     // JEI: optional, compile only against its api (the recipe pages in compat/Jei). -PwithJei on a run loads it.
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
     compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
@@ -183,6 +195,7 @@ tasks.named('processResources', ProcessResources).configure {
             geckolib_version_range: geckolib_version_range,
             mekanism_version_range: mekanism_version_range,
             jei_version_range: jei_version_range,
+            jade_version_range: jade_version_range,
             curios_version_range: curios_version_range,
             ae2_version_range: ae2_version_range,
     ]

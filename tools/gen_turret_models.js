@@ -83,7 +83,7 @@ const ARMS = i => { const got = [], L1 = 8.4, L2 = 8.6; const src = cut('const a
   };
 }
 
-const TEX = ['part_turret_ink', 'part_turret_coal', 'part_turret_slate', 'part_turret_ash', 'part_turret_steel', 'part_turret_gold', 'part_turret_pale', 'part_turret_pipe', 'part_turret_brass', 'part_turret_void', 'part_metal', 'part_glow', 'part_ember', 'part_turret_ash'];
+const TEX = ['part_turret_ink', 'part_turret_coal', 'part_turret_slate', 'part_turret_ash', 'part_turret_steel', 'part_turret_gold', 'part_turret_pale', 'part_turret_pipe', 'part_turret_brass', 'part_turret_void', 'part_metal', 'part_glow', 'part_ember', 'part_turret_ash', 'part_turret_skin'];
 const CELL = 11, EYE = 12, OF = new Map([[INK, 0], [COAL, 1], [SLATE, 2], [ASH, 3], [STEEL, 4], [GOLD, 5], [PALE, 6], [PIPE, 7], [BRASS, 8], [0x050506, 9], [0x08090A, 9], [0xB4B9BE, 10], ['E', CELL], ['S', EYE], ['H', 13]]), HEAT = 13; // the muzzles that glow as a gun heats, ash when cold
 /** Runs a shape and gives its seen faces, each no longer than a texture along any side. */
 function quads(f) {
@@ -247,6 +247,29 @@ console.log('component_factory faces: ' + parts.join(', '));
   const said = Object.entries({ ...made, item }).map(([k, q]) => k + ' ' + obj('turret_hub' + (k === 'body' ? '' : '_' + k), q, { ...HB, screen: k.startsWith('screen') }));
   fs.writeFileSync(path.join(ASSETS, 'models/block/turret_hub.mtl'), '# BSP-Weapons, tools/gen_turret_models.js\n' + [...new Set(Object.values(made).flat().map(q => q[0]).filter(t => t !== CELL))].map(t => 'newmtl ' + TEX[t] + '\nmap_Kd bsp_weapons:item/' + TEX[t] + '\n').join('\n') + '\n# a light or a screen, whose picture each model names itself\nnewmtl lamp\nKa 1 1 1\nmap_Kd #lamp\n');
   console.log('turret_hub faces: ' + said.join(', ') + '; from ' + span.map(p => p.join(' to ')).join(', '));
+}
+// ---- the hidden turret bases' items (D874): the housing of tools/preview/hidden_base_refined.html, its doors a little open, nothing in it
+{
+  const own = fs.readFileSync(path.join(ROOT, 'tools/preview/hidden_base_refined.html'), 'utf8'), take = (from, to) => { const a = own.indexOf(from), b = own.indexOf(to, a); if (a < 0 || b < 0) throw new Error('the hidden base page has no ' + from); return own.slice(a, b); };
+  const SKIN = TEX.indexOf('part_turret_skin'), three = () => ({ x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }); } });
+  /** As much of a scene as the page's housing builds: things in things, each with a place, a turn and a size. */
+  class Node { constructor(list) { this.list = list || []; this.kids = []; this.position = three(); this.rotation = three(); this.scale = three(); this.scale.set(1, 1, 1); this.material = {}; this.visible = true; }
+    add(...k) { this.kids.push(...k); return this; }
+    all(m, out) { const p = this.position, r = this.rotation, k = this.scale, here = m.clone().multiply(at(p.x, p.y, p.z)).multiply(new Matrix4().makeRotationX(r.x)).multiply(new Matrix4().makeRotationY(r.y)).multiply(new Matrix4().makeRotationZ(r.z)).multiply(new Matrix4().set([k.x, 0, 0, 0, 0, k.y, 0, 0, 0, 0, k.z, 0])); if (this.visible) { move(this.list, here, out); this.kids.forEach(c => c.all(here, out)); } return out; } }
+  class Flat { setAttribute(k, v) { this[k] = v; } computeVertexNormals() { } } // the top of a slab: triangles, their corners as numbers in a row
+  const T = new Proxy({ Vector3, Matrix4, Vector2: THREE.Vector2, ShapeUtils: THREE.ShapeUtils, Group: Node, BufferGeometry: Flat, Float32BufferAttribute: class { constructor(a) { this.a = a; } },
+    PlaneGeometry: class { constructor(w, h) { this.plane = [w / 2, h / 2]; this.attributes = { uv: { count: 0 } }; } },
+    Mesh: class extends Node { constructor(g) { super(); const o = this.list; if (g.plane) { const [w, h] = g.plane; split([V(-w, -h, 0), V(w, -h, 0), V(w, h, 0), V(-w, h, 0)], SKIN, o); } else if (g.position) for (let i = 0, a = g.position.a; i < a.length; i += 9) { const p = [0, 3, 6].map(n => V(a[i + n], a[i + n + 1], a[i + n + 2])), up = p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])).y > 0; if (!up) p.reverse(); split([p[0], p[1], p[2], p[2]], SKIN, o); } } } }, { get: (t, k) => k in t ? t[k] : blank });
+  const drawn = s => new Node(quads(q => { q.q = s.q; q.hulls = s.hulls; }));
+  const bare = { clone: () => ({}) }, make = new Function('T', 'V', 'Shape', 'meshOf', 'solid', 'bare', 'ui', 'game', 'GROUND', 'CELLS', 'LOOKS', 'turret', 'deployFit', 'detectFit', 'clamp', 'INK', 'COAL', 'SLATE', 'ASH', 'STEEL', 'GOLD', 'PALE', 'PIPE',
+    take('  function slabOf(', '  const bare =') + take('  const TWIN =', '\n') + take('  function housing() {', '  const ease =') + take('  const ease =', '  function figure() {') + ';const h = housing(); open(h, 0.27); return h.root;');
+  const mtl = new Set(), said = ['small', 'large'].map((name, size) => {
+    const root = make(T, V, class extends Shape { put(pts, col) { return super.put(pts, col === 'L' ? 'E' : col); } finish() { } }, drawn, {}, bare, { size, look: 'BARE', inside: 0, place: 0 }, { hollows: [] }, {}, [0, [0, 0]], LOOKS, () => ({ root: new Node() }), null, null, KIT.clamp, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE);
+    const list = root.all(at(0, size ? -16 : -8, 0), []); // about the middle of a block
+    list.forEach(q => mtl.add(q[0] === CELL ? LIT : TEX[q[0]]));
+    return name + ' ' + obj(name + '_hidden_base_item', list, { mtl: 'hidden_base_item', ahead: 8, side: 8 }); });
+  fs.writeFileSync(path.join(ASSETS, 'models/block/hidden_base_item.mtl'), '# BSP-Weapons, tools/gen_turret_models.js\n' + [...mtl].map(t => 'newmtl ' + t + '\nmap_Kd bsp_weapons:item/' + t + '\n').join('\n'));
+  console.log('hidden bases, the faces of their items: ' + said.join(', '));
 }
 fs.writeFileSync(path.join(ASSETS, 'turret_shapes.json'), JSON.stringify({ textures: TEX, scale: 50, heat: HEAT, held, places, shapes: Object.fromEntries(Object.entries(shapes).map(([k, q]) => [k, [].concat(...q)])) }) + '\n');
 module.exports = { shapes, FRAME };
