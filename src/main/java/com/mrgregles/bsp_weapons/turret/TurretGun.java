@@ -17,7 +17,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -315,7 +314,6 @@ public final class TurretGun {
             if (heat >= 1 - 1e-9) {
                 heat = 1;
                 locked = WeaponsConfig.TURRET_LOCK_TICKS.get();
-                level.playSound(null, base.getBlockPos(), ModSounds.TURRET_OVERHEAT.get(), SoundSource.BLOCKS, 1, 1);
                 base.health().overheat(level);
             }
         }

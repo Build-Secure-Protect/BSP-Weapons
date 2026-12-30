@@ -471,4 +471,75 @@ public class TurretHubGunnerGameTests {
         }
         h.succeed();
     }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 500)
+    public static void orders_hard_upon_each_other_do_not_count(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            ServerPlayer p = gunner(h);
+            Base x = Base.of(h, p);
+            TurretBaseBlockEntity[] then = new TurretBaseBlockEntity[1];
+            GunnerOrderPacket next = new GunnerOrderPacket(GunnerOrderPacket.NEXT);
+            x.ready(h).thenExecute(() -> {
+                h.assertTrue(take(h, x, p, x.bare()).isEmpty(), "taken");
+                next.sent(p);
+                then[0] = Gunners.base(p);
+                h.assertTrue(then[0] != null && then[0] != x.bare(), "the first order counts");
+                next.sent(p);
+                h.assertTrue(Gunners.base(p) == then[0], "one in the same tick does not");
+            }).thenIdle(4).thenExecute(() -> {
+                next.sent(p);
+                h.assertTrue(Gunners.base(p) != null && Gunners.base(p) != then[0], "four ticks on, as the wheel sends them, the next does");
+                end(h, p);
+            }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = REGION, timeoutTicks = 600)
+    public static void anothers_turret_is_hurt_only_where_the_hub_too_may_fight(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            ServerPlayer p = gunner(h), foe = TurretAiGameTests.player(h, 22, 2, 14);
+            Base x = Base.of(h, p);
+            TurretBaseBlockEntity his = TurretAiGameTests.base(h, new BlockPos(19, 2, 10), TurretAiGameTests.mantis(), foe);
+            String region = "bsp_weapons_hub_turret";
+            boolean guard = RegionGuard.installed();
+            Runnable aim = () -> TurretGunnerGameTests.look(p, x.bare(), Vec3.atCenterOf(his.getBlockPos().above()));
+            x.ready(h).thenIdle(70).thenExecute(() -> {
+                if (guard) {
+                    RegionGuardGameTests.Rg.remove(h.getLevel(), region);
+                    String made = RegionGuardGameTests.Rg.protect(h.getLevel(), region, h.absolutePos(HUB.offset(-1, 0, 0)), h.absolutePos(HUB.offset(1, 1, 0)));
+                    String flagged = made == null ? RegionGuardGameTests.Rg.flag(h.getLevel(), region, "pvp", "deny") : made;
+                    h.assertTrue(flagged == null, "the region is drawn: " + flagged);
+                }
+                h.assertTrue(his.health().left() == 1 && take(h, x, p, x.bare()).isEmpty(), "taken");
+                Gunners.trigger(p, true);
+            }).thenExecuteFor(40, aim).thenExecute(() -> {
+                double left = his.health().left();
+                if (guard) RegionGuardGameTests.Rg.remove(h.getLevel(), region);
+                h.assertTrue(guard ? left == 1 : left < 1, "a Hub where PvP is denied hurts nobody's turret; without a region it does: " + left);
+            }).thenExecuteFor(40, aim).thenExecute(() -> {
+                h.assertTrue(his.health().left() < 1, "with the region gone it does");
+                end(h, p);
+            }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = TOTEM, timeoutTicks = 600)
+    public static void a_turret_told_to_hold_its_fire_takes_no_place_at_a_totem(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            ServerPlayer p = gunner(h);
+            Base x = Base.of(h, p);
+            BlockPos at = new BlockPos(20, 2, 11);
+            BspCore.Totem totem = TurretAiGameTests.totem(h, at, p);
+            BlockPos a = x.a().getBlockPos(), b = x.b().getBlockPos();
+            x.ready(h).thenIdle(25).thenExecute(() -> {
+                h.assertTrue(new HashSet<>(TotemWatch.three(h.getLevel(), totem)).equals(Set.of(a, b)), "both have a place: " + TotemWatch.three(h.getLevel(), totem));
+                x.hub().hold(p, b, true);
+            }).thenIdle(25).thenExecute(() -> {
+                List<BlockPos> then = TotemWatch.three(h.getLevel(), totem); // the place left over may go to a turret of the test beside this one
+                h.assertTrue(then.contains(a) && !then.contains(b), "the held one has none: " + then);
+                h.setBlock(at, Blocks.AIR);
+                end(h, p);
+            }).thenSucceed();
+        });
+    }
 }

@@ -94,7 +94,7 @@ def main():
     needed |= {f"gui.{MOD}.turret_assembler.{k}" for l in screen.splitlines() if "words(" in l for k in re.findall(r'"([a-z_]+)"', l.split(", ", 1)[1] if l.strip().startswith("row(") else l) if k not in ("item", "material")}
     needed |= {f"gui.{MOD}.turret_assembler.row.{k}" for l in screen.splitlines() if l.strip().startswith("row(") for k in re.findall(r'"([a-z_]+)"', l.split(", ")[0])}
     needed |= {f"gui.{MOD}.turret_assembler.slot.{k}" for k in re.findall(r'"([a-z]+)"', re.search(r"SLOT_NAMES = \{(.*?)\}", screen).group(1))}
-    needed |= {f"hud.{MOD}.gunner.{k}" for k in ("overheated", "no_rounds", "no_power", "too_far", "end_of_turn", "let_go", "at_hub", "volley", "volley_empty")}
+    needed |= {f"hud.{MOD}.gunner.{k}" for k in ("overheated", "no_rounds", "no_power", "too_far", "end_of_turn", "undrawn", "let_go", "at_hub", "volley", "volley_empty")}
     # the base's refusals are says("key"), and its screen's words are named in words(...) or chosen on the lines of `say`
     needed |= {f"message.{MOD}.turret_base.{k}" for k in re.findall(r'(?<!TurretHubBlock\.)\bsays\("([a-z_]+)"', turret)}
     base = (SRC / "client/TurretBaseScreen.java").read_text()
@@ -122,7 +122,7 @@ def main():
     needed |= {f"tooltip.{MOD}.turret.{k}" for k in re.findall(r'at \+ "([a-z_]+)"', (SRC / "item/TurretItem.java").read_text())}
     needed |= {f"item.{MOD}.anti_personnel_turret", f"jei.{MOD}.info.turret_assembler"}
     # the turret's base, AI block, cable and wrench: their pages, and the two lines ModItems.told builds from the block's name
-    needed |= {f"jei.{MOD}.info.{t}" for t in ("turret_base", "turret_ai", "turret_wrench", "component_factory")}
+    needed |= {f"jei.{MOD}.info.{t}" for t in ("turret_base", "turret_ai", "turret_wrench", "turret_hub", "component_factory")}
     needed |= {f"tooltip.{MOD}.{t}.{tail}" for t in ("turret_base", "turret_ai", "turret_cable") for tail in ("use", "place")}
     for kind in ("core", "barrel", "cell", "grip", "optic", "stock", "warhead", "chassis", "turret_barrel", "bore", "feed", "drive", "sensor", "armour", "shield"):
         needed.add(f"part_kind.{MOD}.{kind}")

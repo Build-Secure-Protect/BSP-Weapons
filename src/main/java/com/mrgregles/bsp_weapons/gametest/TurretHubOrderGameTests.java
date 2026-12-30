@@ -416,4 +416,24 @@ public class TurretHubOrderGameTests {
             }).thenSucceed();
         });
     }
+
+    /** From the moment it is loaded, before it has looked what it reaches. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 500)
+    public static void a_hold_stands_from_the_moment_the_hub_is_loaded(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        TurretAiGameTests.run(h, () -> {
+            Base x = Base.of(h, p);
+            x.ready(h).thenExecute(() -> {
+                open(h, p, x.hub);
+                x.hold(x.a, true).apply(p);
+                x.hub.load(x.hub.saveWithoutMetadata());
+                h.assertTrue(x.hub.controls(x.a.getBlockPos()) == null && x.a.held() && !x.b.held(), "just loaded it commands nothing yet, and the hold stands");
+                x.hub.energy().set(0);
+            }).thenWaitUntil(() -> h.assertTrue(!x.hub.works(), "without charge")).thenExecute(() -> {
+                x.hub.load(x.hub.saveWithoutMetadata());
+                h.assertTrue(!x.a.held(), "one that was dark when it was saved holds nothing");
+                clear(h);
+            }).thenSucceed();
+        });
+    }
 }

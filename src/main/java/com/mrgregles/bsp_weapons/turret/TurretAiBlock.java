@@ -108,7 +108,7 @@ public class TurretAiBlock extends Block implements EntityBlock, Guarded {
         if (!now.is(this)) {
             if (level.getBlockEntity(pos) instanceof TurretAiBlockEntity be) {
                 be.dark();
-                net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), be.upgrade().getStackInSlot(0).copy());
+                net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), be.upgrade().getStackInSlot(0)); // the thing itself: none is left behind
             }
             TurretLink.changed(level);
         }

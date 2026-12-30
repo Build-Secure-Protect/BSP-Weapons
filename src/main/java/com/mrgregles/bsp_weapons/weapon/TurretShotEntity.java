@@ -261,7 +261,7 @@ public class TurretShotEntity extends LaserBoltEntity implements IEntityAddition
         state.onProjectileHit(level(), state, wall, this);
         // another's turret is hurt by it as by any weapon; one that fires by itself does so in its owner's name
         Entity by = alone ? whose == null ? null : level().getPlayerByUUID(whose) : getOwner();
-        if (by != null && level() instanceof ServerLevel sl) com.mrgregles.bsp_weapons.turret.TurretHits.shot(sl, wall.getBlockPos(), damage(), wall.getLocation(), ways[bolt], by);
+        if (by != null && level() instanceof ServerLevel sl && (alone || !(by instanceof Player gunner) || mayFire(sl, gunner, wall.getBlockPos()))) com.mrgregles.bsp_weapons.turret.TurretHits.shot(sl, wall.getBlockPos(), damage(), wall.getLocation(), ways[bolt], by);
     }
 
     /** What {@code by[barrel]} bolts of each barrel do to a thing they met. */
@@ -292,7 +292,12 @@ public class TurretShotEntity extends LaserBoltEntity implements IEntityAddition
 
     /** Players may be fought where the gunner stands, where the turret does, and where the Hub does it was fired from. */
     private boolean mayHurt(ServerLevel level, Player gunner, BlockPos victim) {
-        return RegionGuard.pvpAllowed(level, gunner.blockPosition(), victim, gunner) && RegionGuard.pvpAllowed(level, base, victim, gunner) && (hub == null || RegionGuard.pvpAllowed(level, hub, victim, gunner));
+        return RegionGuard.pvpAllowed(level, gunner.blockPosition(), victim, gunner) && mayFire(level, gunner, victim);
+    }
+
+    /** The same for the turret and the Hub alone: a shot at another's turret asks where its gunner stands by itself. */
+    private boolean mayFire(ServerLevel level, Player gunner, BlockPos victim) {
+        return RegionGuard.pvpAllowed(level, base, victim, gunner) && (hub == null || RegionGuard.pvpAllowed(level, hub, victim, gunner));
     }
 
     @Override

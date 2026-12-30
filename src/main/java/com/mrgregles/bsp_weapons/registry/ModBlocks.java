@@ -79,7 +79,7 @@ public final class ModBlocks {
 
     /** The Turret Controller Hub (D807): six blocks, of which the low one in the middle holds everything. */
     public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretHubBlock> TURRET_HUB = BLOCKS.register("turret_hub", () -> new com.mrgregles.bsp_weapons.turret.TurretHubBlock(machine()));
-    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretHubPartBlock> TURRET_HUB_PART = BLOCKS.register("turret_hub_part", () -> new com.mrgregles.bsp_weapons.turret.TurretHubPartBlock(machine().noLootTable()));
+    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretHubPartBlock> TURRET_HUB_PART = BLOCKS.register("turret_hub_part", () -> new com.mrgregles.bsp_weapons.turret.TurretHubPartBlock(machine().noLootTable().forceSolidOn()));
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.TurretHubBlockEntity>> TURRET_HUB_ENTITY = BLOCK_ENTITIES.register("turret_hub",
             () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.TurretHubBlockEntity::new, TURRET_HUB.get()).build(null));
     public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.TurretHubMenu>> TURRET_HUB_MENU = MENUS.register("turret_hub",

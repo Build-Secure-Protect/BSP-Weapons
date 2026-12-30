@@ -29,6 +29,11 @@ public final class Gunners {
     /** The last shot of each who fires from a Hub: which turret's, and until when that turret's next one would have to wait. */
     private static final Map<UUID, Shot> SHOTS = new HashMap<>();
 
+    /** When each of them last gave an order at a Hub. */
+    private static final Map<UUID, Long> ORDERS = new HashMap<>();
+    /** Ticks between two orders that count. The game itself leaves four between two turns of the wheel. */
+    private static final int ORDER = 2;
+
     private record Shot(BlockPos base, long until) {
     }
 
@@ -65,6 +70,16 @@ public final class Gunners {
     }
 
     // ---- at a Hub
+
+    /** Whether an order sent by this player's game counts: not one hard upon the last. */
+    public static boolean heeds(ServerPlayer player) {
+        if (base(player) == null) return false;
+        long now = player.level().getGameTime();
+        Long last = ORDERS.get(player.getUUID());
+        if (last != null && now >= last && now - last < ORDER) return false;
+        ORDERS.put(player.getUUID(), now);
+        return true;
+    }
 
     /** The next turret of the Hub this player fires from, or the one before, that they can take: {@code by} says which way. */
     public static void step(ServerPlayer player, int by) {
@@ -143,11 +158,13 @@ public final class Gunners {
     public static void onLeave(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) letGo(player);
         SHOTS.remove(event.getEntity().getUUID());
+        ORDERS.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     public static void onStopped(ServerStoppedEvent event) {
         AT.clear();
         SHOTS.clear();
+        ORDERS.clear();
     }
 }

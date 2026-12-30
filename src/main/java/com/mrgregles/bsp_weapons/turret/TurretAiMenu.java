@@ -156,7 +156,7 @@ public class TurretAiMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player player) {
         if (hub != null) return blockEntity.runs() != null && TurretHubMenu.at(hub, player) && hub.trays(player, blockEntity.runs()) == blockEntity;
-        return blockEntity == null || stillValid(access, player, ModBlocks.TURRET_AI.get()) && blockEntity.mayUse(player);
+        return blockEntity == null || !blockEntity.isRemoved() && stillValid(access, player, ModBlocks.TURRET_AI.get()) && blockEntity.mayUse(player);
     }
 
     @Override

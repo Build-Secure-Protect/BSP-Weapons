@@ -56,6 +56,7 @@ final class TurretNoise {
             last.chirp = ticks;
             WAITING.add(new Heard(at, ModSounds.TURRET_FOUND, away));
         }
+        if (p.locked() && !base.gun().locked()) WAITING.add(new Heard(at, ModSounds.TURRET_OVERHEAT, away)); // here and not by the server, which plays it only to bodies near by: one at a Hub has their ears at the turret
         TurretAim.Pose was = base.gun().pose();
         if (away <= MOTOR_NEAR && ticks - last.motor >= MOTOR_EVERY && Math.hypot(p.pose().turn() - was.turn(), p.pose().up() - was.up()) >= TURNED) {
             last.motor = ticks;

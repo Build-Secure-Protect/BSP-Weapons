@@ -146,6 +146,8 @@ public final class GunnerClient {
         LocalPlayer player = Minecraft.getInstance().player;
         if (p.pos() != null && !p.pos().equals(at)) {
             ticks = 0;
+            // pressed before word of the change came: the turret they came to has heard of it, and must hear that it ended
+            if (pulled && at != null && Minecraft.getInstance().getConnection() != null) WeaponsNetwork.CHANNEL.sendToServer(new TurretTriggerPacket(false));
             pulled = ready = false;
             while (Minecraft.getInstance().options.keyJump.consumeClick()) ; // jumps from before they took it
             if (p.hub() != null && player != null) {
@@ -296,8 +298,15 @@ public final class GunnerClient {
         } else if (fired ? rounds < sheet.rounds() : charge < sheet.energy()) middle(g, words(fired ? "no_rounds" : "no_power"), cx, cy - 56, HOT);
         if (far) middle(g, words("too_far"), cx, cy + 16, FAR);
         if (!mount.reaches(under.subtract(pivot), sheet.fullCircle())) middle(g, words("end_of_turn"), cx, cy + 50, GOLD);
+        if (hub != null && ticks < TIP_TICKS * 2 && undrawn(mc, player)) middle(g, words("undrawn"), cx, height - 88, HOT);
         if (ticks < TIP_TICKS && hub != null) middle(g, words("at_hub", mc.options.keyJump.getTranslatedKeyMessage()), cx, height - 76, SOFT);
         if (ticks < TIP_TICKS) middle(g, Component.translatable("hud." + BspWeapons.MODID + ".gunner.let_go", mc.options.keyShift.getTranslatedKeyMessage()), cx, height - 64, SOFT);
+    }
+
+    /** Whether the turret stands where this game draws no ground: it draws only so many chunks round the player's body, wherever they look from. */
+    private static boolean undrawn(Minecraft mc, LocalPlayer player) {
+        int far = Math.max(Math.abs((at.getX() >> 4) - player.chunkPosition().x), Math.abs((at.getZ() >> 4) - player.chunkPosition().z));
+        return far >= mc.options.getEffectiveRenderDistance();
     }
 
     /** The colour a turret's health is shown in: pale, amber from three fifths down, red from three tenths. */

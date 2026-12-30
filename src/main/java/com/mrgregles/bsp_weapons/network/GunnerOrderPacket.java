@@ -19,8 +19,13 @@ public record GunnerOrderPacket(int order) {
     }
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {
-        apply(ctx.get().getSender());
+        sent(ctx.get().getSender());
         ctx.get().setPacketHandled(true);
+    }
+
+    /** As it comes from a player's game. */
+    public void sent(ServerPlayer player) {
+        if (player != null && Gunners.heeds(player)) apply(player);
     }
 
     public void apply(ServerPlayer player) {

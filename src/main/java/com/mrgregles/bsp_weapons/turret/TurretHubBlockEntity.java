@@ -301,9 +301,9 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
         return TurretHubBlock.says(commands(player, base) == null ? "no_answer" : "no_ai");
     }
 
-    /** Whether it has the turret there hold its fire, and can. */
+    /** Whether it has the turret there hold its fire, and can. Just loaded, it has not looked yet what it reaches, and its orders stand until it has. */
     boolean holds(BlockPos base) {
-        return held.contains(base) && controls(base) != null;
+        return held.contains(base) && (looked ? controls(base) != null : works() && level instanceof ServerLevel server && mine(server, base) != null);
     }
 
     /** Whether the turret there joins in a volley: marked for it, in reach, and the upgrade in its bay. */
@@ -682,7 +682,7 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
 
     /** It is broken: its upgrades drop, and its turrets are free for another Hub. */
     void dropContents(Level level, BlockPos pos) {
-        for (int i = 0; i < SLOTS; i++) if (has(i)) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), upgrades.getStackInSlot(i).copy());
+        for (int i = 0; i < SLOTS; i++) if (has(i)) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), upgrades.getStackInSlot(i));
         if (level instanceof ServerLevel server) for (Assigned t : turrets) let(server, t);
     }
 

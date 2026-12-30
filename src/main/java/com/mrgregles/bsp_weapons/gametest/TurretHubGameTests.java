@@ -504,6 +504,30 @@ public class TurretHubGameTests {
         h.succeed();
     }
 
+    /** What the game takes for no solid block, a bucket or a stream washes away; the console's low side screens were such. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    public static void neither_water_nor_lava_washes_a_machine_away(GameTestHelper h) {
+        ServerPlayer p = TurretAiGameTests.player(h, 3, 2, 12);
+        TurretAiGameTests.run(h, () -> {
+            List<String> soft = new ArrayList<>();
+            for (var block : net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValues()) {
+                if (!net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKey(block).getNamespace().equals(BspWeapons.MODID)) continue;
+                for (BlockState s : block.getStateDefinition().getPossibleStates()) if (!s.blocksMotion() && !soft.contains(block.getDescriptionId())) soft.add(block.getDescriptionId());
+            }
+            h.assertTrue(soft.isEmpty(), "every block of this mod stands in a flood: " + soft);
+            TurretHubBlockEntity be = hub(h, HUB, p);
+            for (BlockPos at : List.of(HUB.above(2), HUB.above().east(2), HUB.above().west(2), HUB.above().south(), HUB.north())) h.setBlock(at, Blocks.WATER);
+            h.runAfterDelay(80, () -> {
+                for (int part = 0; part <= TurretHubBlock.PARTS; part++) {
+                    BlockState there = h.getLevel().getBlockState(TurretHubBlock.partPos(be.getBlockPos(), Direction.SOUTH, part));
+                    h.assertTrue(there.is(part == 0 ? ModBlocks.TURRET_HUB.get() : ModBlocks.TURRET_HUB_PART.get()), "space " + part + " still stands: " + there);
+                }
+                clear(h);
+                h.succeed();
+            });
+        });
+    }
+
     @GameTest(template = EMPTY, batch = BATCH)
     public static void the_hub_and_its_upgrades_are_made_on_the_table(GameTestHelper h) {
         java.util.function.Function<TurretComponent, ItemStack> c = k -> one(ModItems.COMPONENTS.get(k).get());
@@ -516,5 +540,51 @@ public class TurretHubGameTests {
         h.assertTrue(CraftingGameTests.craft(h, plate, board, plate, motor, three, motor, plate, board, plate).is(volley()), "the Volley Upgrade");
         h.assertTrue(CraftingGameTests.craft(h, plate, board, plate, motor, two, motor, plate, board, plate).isEmpty(), "not from a Tier II Core");
         h.succeed();
+    }
+
+    /** A screen left open on an AI block that was mined and set anew commands neither: what the first held is on the ground, and only there. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void a_mined_ai_blocks_upgrade_is_there_once(GameTestHelper h) {
+        ServerPlayer p = TurretAiGameTests.player(h, 9, 2, 4);
+        BlockPos at = new BlockPos(10, 2, 4);
+        TurretAiBlockEntity first = TurretAiGameTests.ai(h, at, p);
+        first.fit(one(wireless()));
+        com.mrgregles.bsp_weapons.turret.TurretAiMenu menu = new com.mrgregles.bsp_weapons.turret.TurretAiMenu(1, p.getInventory(), first);
+        p.containerMenu = menu;
+        h.assertTrue(menu.stillValid(p), "its screen is open");
+        h.getLevel().destroyBlock(first.getBlockPos(), false);
+        TurretAiGameTests.ai(h, at, p);
+        h.assertTrue(!menu.stillValid(p), "the screen of the one that is gone is closed");
+        h.assertTrue(first.upgrade().getStackInSlot(0).isEmpty(), "and it holds nothing any more");
+        new com.mrgregles.bsp_weapons.network.TurretAiActionPacket(first.getBlockPos(), com.mrgregles.bsp_weapons.network.TurretAiActionPacket.UPGRADE, "", false).apply(p);
+        List<ItemEntity> on = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(first.getBlockPos()).inflate(2), e -> e.getItem().is(wireless()));
+        h.assertTrue(on.size() == 1 && on.get(0).getItem().getCount() == 1 && p.getInventory().countItem(wireless()) == 0, "one upgrade: " + on.size() + " on the ground, " + p.getInventory().countItem(wireless()) + " in the pack");
+        on.forEach(ItemEntity::discard);
+        p.containerMenu = p.inventoryMenu;
+        clear(h);
+        h.succeed();
+    }
+
+    /** A clone or a structure sets the block first and fills it after: a Hub hears its upgrade all the same. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void an_ai_block_filled_where_it_stands_is_heard(GameTestHelper h) {
+        ServerPlayer p = TurretAiGameTests.player(h, 3, 2, 12);
+        TurretAiGameTests.run(h, () -> {
+            TurretHubBlockEntity be = hub(h, HUB, p);
+            be.fit(one(wireless()));
+            BlockPos under = new BlockPos(10, 2, 4);
+            TurretAiBlockEntity ai = TurretAiGameTests.ai(h, under, p);
+            TurretBaseBlockEntity t = TurretAiGameTests.base(h, under.above(), TurretAiGameTests.mantis(), p);
+            h.startSequence().thenWaitUntil(() -> h.assertTrue(ai.base() == t, "the turret has its AI block")).thenExecute(() -> {
+                ai.fit(one(wireless()));
+                CompoundTag full = ai.saveWithoutMetadata();
+                ai.clearContent();
+                be.look(h.getLevel());
+                h.assertTrue(way(be, t) != Way.WIRELESS, "empty, it is not heard");
+                ai.load(full);
+                be.look(h.getLevel());
+                h.assertTrue(ai.wireless() && way(be, t) == Way.WIRELESS, "filled, it is");
+            }).thenExecute(() -> clear(h)).thenSucceed();
+        });
     }
 }

@@ -308,6 +308,7 @@ public class TurretAiBlockEntity extends BlockEntity implements MenuProvider, Cl
         if (tag.contains("Upgrade")) upgrade.deserializeNBT(tag.getCompound("Upgrade"));
         runs = tag.contains("Runs") ? NbtUtils.readBlockPos(tag.getCompound("Runs")) : null;
         lit = java.util.Arrays.stream(tag.getLongArray("Lit")).mapToObj(BlockPos::of).toList();
+        if (level instanceof ServerLevel server && !isRemoved()) TurretHubReach.wireless(server, worldPosition, wireless()); // filled where it stands, as by a clone
     }
 
     @Override

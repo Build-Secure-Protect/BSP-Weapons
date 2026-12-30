@@ -93,7 +93,7 @@ public class TurretBaseMenu extends AbstractContainerMenu {
     /** Closed the moment its player may no longer use the base, as when they leave the owner's team. */
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, ModBlocks.TURRET_BASE.get()) && (player.level().isClientSide || blockEntity.mayUse(player));
+        return !blockEntity.isRemoved() && stillValid(access, player, ModBlocks.TURRET_BASE.get()) && (player.level().isClientSide || blockEntity.mayUse(player));
     }
 
     @Override

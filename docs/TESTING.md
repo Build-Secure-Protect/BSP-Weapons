@@ -2039,3 +2039,13 @@ To try in a client:
 - [ ] Have someone fire from the Hub and watch them: both hands are on the levers, and what they hold is not drawn. From further back than half a block they stand as they are.
 - [ ] Take its power and give it back.
 - [ ] Listen to each sound and to the hum; turn the hum off and on at the screen, with someone else beside you.
+
+## 2026-12-30: the Turret Controller Hub's texts, and the Hub looked over once more (WP-19e, unreleased)
+
+Headless: 688 required GameTests in all, seven of them for this. Water around a Hub for four seconds leaves its six blocks standing, and no block of the mod is one that a flood takes away. A turret held by its Hub holds its fire from the moment the Hub is loaded, unless the Hub was dark when it was saved. It takes no place among the three at a totem. Another player's turret takes no damage from a shot fired from a Hub that stands where PvP is denied. An AI block filled where it stands, as by a clone, is reached wirelessly at once, and one that is mined drops its upgrade. The wheel and the jump key each count at the pace a player turns and presses them. The Hub's page in JEI says the figures the server's settings begin with. Each rule was taken out in turn, and its test failed.
+
+Seen in a client, from pictures, in a scratch copy of the mod: the Hub's page in JEI, for the Hub and for the Volley Upgrade; the view of a turret 46 blocks from a gunner whose render distance is two chunks, with the line that says so, and of one close by, without it. Counted there, not listened to: a turret that overheats is heard once by the one who fires it from the Hub. The button let go just as the wheel turns was not tried there.
+
+To try in a client:
+- [ ] Fire from a Hub, turn the wheel and press the button in the same moment, then let go: the turret stops. On a server with some delay it shows best.
+- [ ] Listen to a turret overheat while you fire it from the Hub.

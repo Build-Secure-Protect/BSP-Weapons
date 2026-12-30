@@ -7,6 +7,7 @@ import com.mrgregles.bsp_weapons.WeaponsConfig;
 import com.mrgregles.bsp_weapons.item.TurretItem;
 import com.mrgregles.bsp_weapons.registry.ModItems;
 import com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity;
+import com.mrgregles.bsp_weapons.turret.TurretHubBlockEntity;
 import com.mrgregles.bsp_weapons.turret.TurretSpec;
 import com.mrgregles.bsp_weapons.turret.TurretValidation;
 import net.minecraft.gametest.framework.GameTest;
@@ -84,6 +85,10 @@ public class TurretTextGameTests {
         h.assertTrue(WeaponsConfig.TURRET_REPAIR_SHARE.getDefault() == 0.25, "a quarter an ingot");
         says(h, page(h, lang, "turret_wrench"), "TURN", "PICK UP", "REPAIR", "one ingot of the chassis's metal for a quarter", "Wait ten seconds");
         says(h, page(h, lang, "weapon_fabricator"), "turret parts", "Turret Rounds");
+        h.assertTrue(WeaponsConfig.HUB_TURRETS.getDefault() == 8 && TurretHubBlockEntity.RADII == 2, "eight turrets, two Radius Upgrades");
+        says(h, page(h, lang, "turret_hub"), "up to eight turrets", "up to " + WeaponsConfig.HUB_CABLE_REACH.getDefault() + " blocks away", "reach " + WeaponsConfig.HUB_WIRELESS_REACH.getDefault() + " blocks",
+                "two at most, " + WeaponsConfig.HUB_RADIUS_REACH.getDefault() + " further", WeaponsConfig.HUB_CHARGE.getDefault() + " FE a tick, and " + WeaponsConfig.HUB_WIRELESS_CHARGE.getDefault() + " more",
+                "Volley Upgrade", "At most " + numbers[WeaponsConfig.TURRETS_PER_TOTEM.getDefault()] + " turrets of a volley", "can be hurt", "Turret Cable");
         h.succeed();
     }
 
