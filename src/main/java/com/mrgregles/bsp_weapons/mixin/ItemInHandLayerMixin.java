@@ -21,6 +21,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ItemInHandLayer.class)
 public abstract class ItemInHandLayerMixin {
+    /** One whose hands are on a Hub's levers holds nothing else in them (D854). */
+    @Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
+    private void bspWeapons$handsAreFull(LivingEntity holder, ItemStack stack, ItemDisplayContext context, HumanoidArm arm, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo ci) {
+        if (com.mrgregles.bsp_weapons.client.HubHands.full(holder)) ci.cancel();
+    }
+
     @Inject(method = "renderArmWithItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"), require = 0)
     private void bspWeapons$layAlongTheArm(LivingEntity holder, ItemStack stack, ItemDisplayContext context, HumanoidArm arm, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo ci) {
         ThirdPersonMotion.beforeItem(((net.minecraft.client.renderer.entity.layers.RenderLayer<?, ?>) (Object) this).getParentModel(), holder, stack, arm, pose);

@@ -76,6 +76,16 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> FACTORY_SHUTTER = sound("factory_shutter");
     public static final RegistryObject<SoundEvent> FACTORY_WELD = sound("factory_weld");
 
+    /** The Turret Controller Hub (D856): its pictures opening and closing, its controls taken, the next turret, a volley begun, an order, an upgrade in or out, and its hum, which each client plays for the nearest one. */
+    public static final RegistryObject<SoundEvent> HUB_ON = sound("hub_on");
+    public static final RegistryObject<SoundEvent> HUB_OFF = sound("hub_off");
+    public static final RegistryObject<SoundEvent> HUB_TAKE = sound("hub_take");
+    public static final RegistryObject<SoundEvent> HUB_NEXT = sound("hub_next");
+    public static final RegistryObject<SoundEvent> HUB_VOLLEY = sound("hub_volley");
+    public static final RegistryObject<SoundEvent> HUB_ORDER = sound("hub_order");
+    public static final RegistryObject<SoundEvent> HUB_FIT = sound("hub_fit");
+    public static final RegistryObject<SoundEvent> HUB_HUM = sound("hub_hum", 4);
+
     private ModSounds() {
     }
 

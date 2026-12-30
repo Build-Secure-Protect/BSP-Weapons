@@ -467,6 +467,94 @@
       }
     ]
   },
+  "hub_on": {
+    "subtitle": "subtitles.bsp_weapons.hub_on",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.power_select",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "hub_off": {
+    "subtitle": "subtitles.bsp_weapons.hub_off",
+    "sounds": [
+      {
+        "name": "minecraft:block.beacon.deactivate",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "hub_take": {
+    "subtitle": "subtitles.bsp_weapons.hub_take",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_netherite",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "hub_next": {
+    "subtitle": "subtitles.bsp_weapons.hub_next",
+    "sounds": [
+      {
+        "name": "minecraft:item.spyglass.use",
+        "type": "event",
+        "volume": 1.0,
+        "pitch": 0.9
+      }
+    ]
+  },
+  "hub_volley": {
+    "subtitle": "subtitles.bsp_weapons.hub_volley",
+    "sounds": [
+      {
+        "name": "minecraft:block.piston.extend",
+        "type": "event",
+        "volume": 0.45,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "hub_order": {
+    "subtitle": "subtitles.bsp_weapons.hub_order",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.hat",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.4
+      }
+    ]
+  },
+  "hub_fit": {
+    "subtitle": "subtitles.bsp_weapons.hub_fit",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_iron",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "hub_hum": {
+    "subtitle": "subtitles.bsp_weapons.hub_hum",
+    "sounds": [
+      {
+        "name": "minecraft:block/beacon/ambient",
+        "volume": 0.35,
+        "pitch": 0.6,
+        "attenuation_distance": 4
+      }
+    ]
+  },
   "turret_wrench": {
     "subtitle": "subtitles.bsp_weapons.turret_wrench",
     "sounds": [

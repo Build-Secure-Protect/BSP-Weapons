@@ -99,7 +99,7 @@ function split(q, t, out) {
 function area(n) { const p = i => V(n[1 + i * 3], n[2 + i * 3], n[3 + i * 3]), a = p(0); return p(1).sub(a).cross(p(2).sub(a)).length() + p(2).sub(a).cross(p(3).sub(a)).length(); }
 
 // ---- the pieces
-const shapes = {}, put = (name, f) => { shapes[name] = quads(f); };
+const shapes = {}, places = {}, put = (name, f) => { shapes[name] = quads(f); };
 const bar = new Function('KIT', 'T', 'state', 'V', 'clamp', 'INK', 'COAL', 'SLATE', 'ASH', 'STEEL', 'GOLD', 'PALE', cut('  function barrel(s, x, z0', '  // the barrel shield:') + cut('  function muzzle(s, x', '  const farBarrel') + ';return { barrel, heavyBarrel };')(KIT, THREE, state, V, KIT.clamp, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE);
 LOOKS.forEach(L => {
   const M = L.name === 'Mantis', at = M ? 'mantis.' : 'yoke.';
@@ -158,8 +158,7 @@ F.glass_1 = panes(-8.4); F.glass_2 = panes(8.4);
 put('factory.ring', s => hoopAt(s, 4.9, 0.3, 'E', 0, 0, 0, 12)); put('factory.arm', s => { s.rod('y', 0, -7, 0, 0.5, 7, 6, STEEL); tub(s, 0.9, 1, GOLD, 0, -6.6, 0); }); put('factory.tip', s => bx(s, 0.7, 0.9, 0.7, 'E', 0, -7.5, 0));
 for (let i = 0; i < 6; i++) put('factory.slat.' + i, s => { bx(s, 10.2, 3.3, 1, i % 2 ? SLATE : ASH, 8.4, 8.1 + i * 3.56, 5.8); bx(s, 10.2, 0.4, 1.1, INK, 8.4, 9.9 + i * 3.56, 5.8); if (i === 2) bx(s, 4, 1.2, 0.8, GOLD, 8.4, 17, 6.6); });
 
-const held = {}; for (const f of fs.readdirSync(path.join(ASSETS, 'models/item'))) if (/turret/.test(f) && !/assembler|engram|round|_base|_body|wrench|turret_ai|cable|turret_plate|^anti/.test(f)) { const e = JSON.parse(fs.readFileSync(path.join(ASSETS, 'models/item', f))).elements, size = i => Math.max(...e.map(x => x.to[i])) - Math.min(...e.map(x => x.from[i])); held[f.slice(0, -5)] = [size(1), Math.max(size(0), size(1), size(2))]; }
-fs.writeFileSync(path.join(ASSETS, 'turret_shapes.json'), JSON.stringify({ textures: TEX, scale: 50, heat: HEAT, held, shapes: Object.fromEntries(Object.entries(shapes).map(([k, q]) => [k, [].concat(...q)])) }) + '\n');
+const held = {}; for (const f of fs.readdirSync(path.join(ASSETS, 'models/item'))) if (/turret/.test(f) && !/assembler|engram|round|_base|_body|wrench|turret_ai|cable|turret_plate|turret_hub|^anti/.test(f)) { const e = JSON.parse(fs.readFileSync(path.join(ASSETS, 'models/item', f))).elements, size = i => Math.max(...e.map(x => x.to[i])) - Math.min(...e.map(x => x.from[i])); held[f.slice(0, -5)] = [size(1), Math.max(size(0), size(1), size(2))]; }
 
 // ---- the fixed frame, and the whole machine at rest for its item
 const FRAME = quads(frame), parked = FRAME.slice(), move = (list, m, to) => list.forEach(q => { const p = [q[0]]; for (let i = 0; i < 4; i++) { const v = V(q[1 + i * 3] / 50, q[2 + i * 3] / 50, q[3 + i * 3] / 50).applyMatrix4(m); p.push(v.x * 50, v.y * 50, v.z * 50); } to.push(p); });
@@ -196,8 +195,12 @@ console.log('component_factory faces: ' + parts.join(', '));
 // 48 wide, 24 high at its sides and 28 in the middle, about the middle of its floor, who works it at +z. All of it is block models
 {
   const H = {}, on = (s, x, y, z, rx, ry, f) => s.at(at(x, y, z).multiply(new Matrix4().makeRotationY(ry || 0)).multiply(new Matrix4().makeRotationX(rx || 0)), f), hoopZ = (s, r, w, c, x, y, z) => s.ring('z', x, y, z - w, r - w, r + w, w * 2, 8, c);
+  /** Where a piece that moves has its middle, and how it is turned there: twelve numbers, row by row. */
+  const placed = f => { let m = whole.clone(), out; f({ at(by, g) { const was = m; m = was.clone().multiply(by); g(this); m = was; }, mark() { out = m.e.map(n => Math.round(n * 1e5) / 1e5); } }); return out; };
   const piece = (k, f) => { (H[k] = H[k] || []).push(f); }, whole = new Matrix4().set([0.965, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0.95, 0.4]);
-  const keys = (s, x, y, z, w, d, rx, lit) => on(s, x, y, z, rx, 0, p => { if (!lit) { bx(p, w, 1, d, COAL, 0, 0, 0); bx(p, w + 0.4, 0.5, 0.6, GOLD, 0, 0.2, d / 2); } for (let i = 0; i < Math.floor((w - 1) / 1.6); i++) for (let j = 0; j < Math.floor((d - 1) / 1.6); j++) if (((i * 5 + j * 3) % 7 === 0) === lit) bx(p, 1.1, 0.6, 1.1, lit ? 'E' : (i + j) % 3 ? ASH : STEEL, -w / 2 + 1.2 + i * 1.6, 0.7, -d / 2 + 1.2 + j * 1.6); });
+  // the keys that go down by themselves are pieces of their own, in five sets with some on each desk
+  let dipped = 0; const DIPS = 5;
+  const keys = (s, x, y, z, w, d, rx, lit) => on(s, x, y, z, rx, 0, p => { if (lit === false) { bx(p, w, 1, d, COAL, 0, 0, 0); bx(p, w + 0.4, 0.5, 0.6, GOLD, 0, 0.2, d / 2); } for (let i = 0; i < Math.floor((w - 1) / 1.6); i++) for (let j = 0; j < Math.floor((d - 1) / 1.6); j++) if (((i * 5 + j * 3) % 7 === 0) === lit && ((i * 5 + j * 3) % 7 !== 3) || (i * 5 + j * 3) % 7 === 3 && typeof lit === 'number' && dipped++ % DIPS === lit) bx(p, 1.1, 0.6, 1.1, lit === true ? 'E' : (i + j) % 3 ? ASH : STEEL, -w / 2 + 1.2 + i * 1.6, 0.7, -d / 2 + 1.2 + j * 1.6); });
   const pipeY = (s, x, z, y0, y1) => { bx(s, 1.6, y1 - y0, 1.6, PIPE, x, (y0 + y1) / 2, z); for (const y of [y0 + 0.6, y1 - 0.6]) bx(s, 2.4, 1, 2.4, GOLD, x, y, z); };
   const part = (w, top, mid, k, put) => { const bay = k ? 5.8 : 0, mw = w - bay, mx = -k * bay / 2, h = top - 14.6, into = f => s => put(s, f);
     piece('body', into(s => { bx(s, w, 2, 9, INK, 0, 1, 0); bx(s, w + 0.3, 0.6, 9.3, GOLD, 0, 2.2, 0);
@@ -209,16 +212,18 @@ console.log('component_factory faces: ' + parts.join(', '));
       else { bx(s, w - 1.6, 9, 3.6, COAL, 0, 6, -2.1); bx(s, w - 1.6, 1.4, 7, COAL, 0, 9.8, -0.4); bx(s, w - 1.6, 1.2, 7, COAL, 0, 3, -0.4); for (const q of [-1, 1]) bx(s, 1.6, 9, 7, COAL, q * 6, 6, -0.4); for (const y of [9.2, 3.7]) bx(s, 10.6, 0.5, 0.5, GOLD, 0, y, 3.2); for (const q of [-1, 1]) bx(s, 0.5, 5.6, 0.5, GOLD, q * 5.1, 6.4, 3.2); }
     }));
     piece('lamps', into(s => { if (k) for (let i = 0; i < 4; i++) bx(s, 1, 3.4, 0.5, 'E', -3 + i * 2, 7, 3.3); keys(s, 0, 11.4, 2.4, w - 0.6, 6.4, 0.32, true); }));
+    for (let n = 0; n < DIPS; n++) piece('keys_' + n, s => { dipped = k + 1; into(q => keys(q, 0, 11.4, 2.4, w - 0.6, 6.4, 0.32, n))(s); });
     piece('screen_' + mid, into(s => on(s, mx, 12.6, -1.6, -0.16, 0, p => { const a = (mw - 2.4) / 2, y0 = h / 2 + 0.3 - (h - 1.4) / 2, y1 = y0 + h - 1.4; p.put([V(-a, y0, 0.66), V(a, y0, 0.66), V(a, y1, 0.66), V(-a, y1, 0.66)], 'E'); })));
-    const own = (n, f) => piece(n, into(s => on(s, k * (w / 2 - bay / 2), 0, -2.6, 0, 0, f)));
+    const hollow = f => into(s => on(s, k * (w / 2 - bay / 2), 0, -2.6, 0, 0, f)), own = (n, f) => piece(n, hollow(f)), stands = (n, x, y) => { places['hub.' + n] = placed(hollow(q => q.at(at(x, y, 0), t => t.mark()))); };
     if (k < 0) { // the cage on the left: a mast between two rails
       own('wireless_none', q => { bx(q, 2, 0.6, 2, ASH, 0, 12.8, 0); bx(q, 2, 0.6, 2, ASH, 0, 22.6, 0); for (const y of [15, 17.6, 20.2]) bx(q, 2.6, 0.5, 0.4, COAL, 0, y, -1.9); });
-      own('wireless', q => { bx(q, 3.4, 1.6, 3.4, INK, 0, 13.4, 0); bx(q, 3.7, 0.5, 3.7, GOLD, 0, 14.3, 0); tub(q, 0.55, 7, STEEL, 0, 18, 0); for (const [y, r] of [[15.8, 1.7], [17.6, 1.55], [19.4, 1.4]]) hoopAt(q, r, 0.32, PALE, 0, y, 0); bx(q, 2.4, 0.5, 2.4, STEEL, 0, 22.5, 0); for (const x of [-1.6, 1.6]) bx(q, 0.35, 8, 0.35, ASH, x, 18.4, -1.6); });
+      own('wireless', q => { bx(q, 3.4, 1.6, 3.4, INK, 0, 13.4, 0); bx(q, 3.7, 0.5, 3.7, GOLD, 0, 14.3, 0); tub(q, 0.55, 7, STEEL, 0, 18, 0); bx(q, 2.4, 0.5, 2.4, STEEL, 0, 22.5, 0); for (const x of [-1.6, 1.6]) bx(q, 0.35, 8, 0.35, ASH, x, 18.4, -1.6); });
+      [[15.8, 1.7], [17.6, 1.55], [19.4, 1.4]].forEach(([y, r], i) => { shapes['hub.ring.' + i] = quads(q => hoopAt(q, r, 0.32, PALE, 0, 0, 0)); stands('ring.' + i, 0, y); }); // they slide on the mast
       own('wireless_light', q => { bx(q, 1.8, 0.7, 0.4, 'E', 0, 13.4, 1.8); bx(q, 1.5, 1.7, 1.5, 'E', 0, 21.4, 0); });
     } else if (k > 0) [[20.6, 1], [15.3, 2]].forEach(([y, i]) => { // two round sockets on the right, one above the other
       own('radius_' + i + '_none', q => { tub(q, 2.05, 0.8, VOID, 0, y, -1.6, 'z'); hoopZ(q, 2, 0.28, ASH, 0, y, 0.6); for (let a = 0; a < 4; a++) bx(q, 0.5, 0.5, 0.5, PALE, Math.cos(a * Math.PI / 2) * 1.1, y + Math.sin(a * Math.PI / 2) * 1.1, -1.1); });
-      own('radius_' + i, q => { q.at(at(0, y, 0).multiply(new Matrix4().makeRotationX(Math.PI / 2)), c => c.turn([[0, 0], [0.9, 0, SLATE], [2.1, 1.8, SLATE], [0, 1.8, SLATE]], 8)); hoopZ(q, 2.05, 0.3, GOLD, 0, y, 1.9); tub(q, 0.3, 1, STEEL, 0, y, 2.2, 'z'); });
-      own('radius_' + i + '_light', q => { hoopZ(q, 1.2, 0.22, 'E', 0, y, 2); bx(q, 0.8, 0.8, 0.6, 'E', 0, y, 2.8); });
+      own('radius_' + i, q => { tub(q, 2.05, 0.8, VOID, 0, y, -1.6, 'z'); hoopZ(q, 2, 0.28, ASH, 0, y, 0.6); }); // its dish swings
+      stands('dish.' + (i - 1), 0, y);
     }); else { // the bay in the front of the desk
       own('volley_none', q => { on(q, 0, 0, 2.6, 0, 0, g => { bx(g, 10, 5, 0.3, VOID, 0, 6.4, -0.2); for (const x of [-3.1, 0, 3.1]) { hoopZ(g, 1.15, 0.25, ASH, x, 6.4, 0.1); bx(g, 0.7, 0.7, 0.3, PALE, x, 6.4, 0.1); } }); });
       own('volley', q => on(q, 0, 0, 2.6, 0, 0, g => { bx(g, 9.8, 5, 1.6, SLATE, 0, 6.4, 0.5); for (const x of [-3.1, 0, 3.1]) { tub(g, 1.3, 1.6, STEEL, x, 6.4, 2, 'z'); hoopZ(g, 1.35, 0.3, GOLD, x, 6.4, 2.8); } for (const x of [-1.55, 1.55]) for (const y of [8.2, 4.6]) bx(g, 0.8, 1, 1.6, PIPE, x, y, 1.6); }));
@@ -227,14 +232,21 @@ console.log('component_factory faces: ' + parts.join(', '));
   part(15.6, 28, 'mid', 0, (s, f) => on(s, 0, 0, -3, 0, 0, f));
   for (const k of [-1, 1]) part(16, 24, k < 0 ? 'left' : 'right', k, (s, f) => on(s, k * 7.8, 0, -3, 0, -k * 0.3, h => on(h, k * 8.1, 0, 0.6, 0, 0, f)));
   // two levers on the middle desk, and between them the volley's own
-  piece('body', s => { [[-5, 0.3], [5, -0.3]].forEach(([x, a]) => { bx(s, 2.2, 1, 3, INK, x, 12.6, 1.6); on(s, x, 12.6, 1.6, a, 0, p => { bx(p, 0.7, 4, 0.7, STEEL, 0, 2, 0); bx(p, 1.8, 1.4, 1.4, PALE, 0, 4.3, 0); }); }); bx(s, 4.4, 0.9, 2.8, INK, 0, 12.3, -0.2); bx(s, 4.7, 0.4, 3.1, GOLD, 0, 12, -0.2); });
-  piece('volley_none', s => bx(s, 2.6, 0.4, 1.2, COAL, 0, 12.9, -0.2)); const grip = f => s => on(s, 0, 12.6, -0.2, 0.15, 0, f);
-  piece('volley', grip(q => { bx(q, 0.9, 3.4, 0.9, STEEL, 0, 1.8, 0); bx(q, 4.6, 1.2, 1.3, GOLD, 0, 3.7, 0); })); piece('volley_light', grip(q => { for (const x of [-1.6, 0, 1.6]) bx(q, 0.7, 0.5, 0.7, 'E', x, 4.5, 0); }));
+  piece('body', s => { for (const x of [-5, 5]) bx(s, 2.2, 1, 3, INK, x, 12.6, 1.6); bx(s, 4.4, 0.9, 2.8, INK, 0, 12.3, -0.2); bx(s, 4.7, 0.4, 3.1, GOLD, 0, 12, -0.2); });
+  piece('volley_none', s => bx(s, 2.6, 0.4, 1.2, COAL, 0, 12.9, -0.2)); put('hub.lever', p => { bx(p, 0.7, 4, 0.7, STEEL, 0, 2, 0); bx(p, 1.8, 1.4, 1.4, PALE, 0, 4.3, 0); });
+  for (const [n, x, z] of [['lever.0', -5, 1.6], ['lever.1', 5, 1.6], ['grip', 0, -0.2]]) places['hub.' + n] = placed(s => s.at(at(x, 12.6, z), t => t.mark()));
+  put('hub.grip', q => { bx(q, 0.9, 3.4, 0.9, STEEL, 0, 1.8, 0); bx(q, 4.6, 1.2, 1.3, GOLD, 0, 3.7, 0); for (const x of [-1.6, 0, 1.6]) bx(q, 0.7, 0.5, 0.7, 'E', x, 4.5, 0); });
+  put('hub.dish', q => { q.at(new Matrix4().makeRotationX(Math.PI / 2), c => c.turn([[0, 0], [0.9, 0, SLATE], [2.1, 1.8, SLATE], [0, 1.8, SLATE]], 8)); hoopZ(q, 2.05, 0.3, GOLD, 0, 0, 1.9); tub(q, 0.3, 1, STEEL, 0, 0, 2.2, 'z'); hoopZ(q, 1.2, 0.22, 'E', 0, 0, 2); bx(q, 0.8, 0.8, 0.6, 'E', 0, 0, 2.8); });
   const made = {}; for (const [k, fs_] of Object.entries(H)) made[k] = quads(s => s.at(whole, q => fs_.forEach(f => f(q))));
+  for (let n = 0; n < DIPS; n++) { shapes['hub.keys.' + n] = made['keys_' + n]; delete made['keys_' + n]; }
+  for (const k of ['left', 'mid', 'right']) shapes['hub.screen.' + k] = made['screen_' + k];
   const span = [0, 1, 2].map(i => { const all = Object.values(made).flat().flatMap(q => [0, 1, 2, 3].map(n => q[1 + n * 3 + i] / 50)); return [Math.min(...all), Math.max(...all)].map(x => Math.round(x * 100) / 100); });
   const HB = { mtl: 'turret_hub', ahead: 8, side: 8, lit: 'lamp' }, item = [].concat(made.body, made.wireless_none, made.radius_1_none, made.radius_2_none, made.volley_none);
+  for (let n = 0; n < DIPS; n++) item.push(...shapes['hub.keys.' + n]); // its item: at rest, as it is placed
+  [0.3, -0.3].forEach((a, i) => move(shapes['hub.lever'], new Matrix4().set(places['hub.lever.' + i]).multiply(new Matrix4().makeRotationX(a)), item));
   const said = Object.entries({ ...made, item }).map(([k, q]) => k + ' ' + obj('turret_hub' + (k === 'body' ? '' : '_' + k), q, { ...HB, screen: k.startsWith('screen') }));
   fs.writeFileSync(path.join(ASSETS, 'models/block/turret_hub.mtl'), '# BSP-Weapons, tools/gen_turret_models.js\n' + [...new Set(Object.values(made).flat().map(q => q[0]).filter(t => t !== CELL))].map(t => 'newmtl ' + TEX[t] + '\nmap_Kd bsp_weapons:item/' + TEX[t] + '\n').join('\n') + '\n# a light or a screen, whose picture each model names itself\nnewmtl lamp\nKa 1 1 1\nmap_Kd #lamp\n');
   console.log('turret_hub faces: ' + said.join(', ') + '; from ' + span.map(p => p.join(' to ')).join(', '));
 }
+fs.writeFileSync(path.join(ASSETS, 'turret_shapes.json'), JSON.stringify({ textures: TEX, scale: 50, heat: HEAT, held, places, shapes: Object.fromEntries(Object.entries(shapes).map(([k, q]) => [k, [].concat(...q)])) }) + '\n');
 module.exports = { shapes, FRAME };

@@ -693,6 +693,8 @@ KEYS = {
     f"gui.{MOD}.turret_hub.in_volley": "IN VOLLEY",
     f"gui.{MOD}.turret_hub.all_hold": "ALL HOLD FIRE",
     f"gui.{MOD}.turret_hub.all_free": "ALL FREE FIRE",
+    f"gui.{MOD}.turret_hub.hum_on": "HUM ON",
+    f"gui.{MOD}.turret_hub.hum_off": "HUM OFF",
     f"gui.{MOD}.turret_hub.pick": "CLICK THE TURRETS TO COPY TO",
     f"gui.{MOD}.turret_hub.copied": "AI SETTINGS COPIED TO %s",
     f"gui.{MOD}.turret_hub.reach": "WIRELESS REACH %s BLOCKS",

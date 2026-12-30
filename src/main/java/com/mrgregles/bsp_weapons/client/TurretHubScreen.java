@@ -47,7 +47,7 @@ public class TurretHubScreen extends AbstractContainerScreen<TurretHubMenu> {
     private static final int PANEL = 0xFF1B1C1E, EDGE = 0xFF4A4D51, DEEP = 0xFF0C0D0E, SLOT = 0xFF101112, DIM = 0xFF3A3D41, MUTED = 0xFFB0B2B4, TEXT = 0xFFF0EEE9, GOLD = 0xFFD0A652, LIT = 0xFFE3B04E,
             GOOD = 0xFF8CCB7E, BAD = 0xFFFF8A6E, KEY = 0xFF2A2C2F, KEY_EDGE = 0xFF6E7377, BLUE = 0xFF9FD8EC, ORANGE = 0xFFFF9A56, GREY = 0xFF7D8185, WHOLE = 0xFFD8D8D8;
     private static final int PLACES = 8, LINE_X = 6, LINE_Y = 21, STEP = 41, CELL_W = 40, CELL_H = 108, STAGE_H = 88, INFO_X = 7, INFO_Y = 135, INFO_W = 155, ACTS_X = 172, ACTS_Y = 135, ACTS_W = 162, KEY_H = 17,
-            HUB_Y = 200, FOOT_Y = 217, DARK_H = 175;
+            HUB_Y = 200, HUM_Y = 198, FOOT_Y = 217, DARK_H = 175;
     /** GUI pixels to a sixteenth of a block, how far the row is looked down upon, and how far each turret is turned to show its side. */
     private static final float SCALE = 1.16f, DOWN = 0.19f, ASIDE = 0.5f;
     private static final int TAKE = 0, HOLD = 1, TRAYS = 2, COPY = 3, MARK = 4;
@@ -342,6 +342,7 @@ public class TurretHubScreen extends AbstractContainerScreen<TurretHubMenu> {
         int charge = menu.energyStored(), most = Math.max(1, menu.energyCapacity());
         bar(g, x + INFO_X, y + HUB_Y, "hub", (float) charge / most, charge < most * SHORT ? BAD : BLUE, String.format(Locale.ROOT, "%,d", charge));
         small(g, words("uses", view().draw()).getString(), x + ACTS_X, y + HUB_Y + 1, MUTED);
+        key(g, x + humX(), y + HUM_Y, humW(), hum(), true, in(mouseX, mouseY, humX(), HUM_Y, humW(), KEY_H), false);
         for (int i = 0; i < TurretHubBlockEntity.SLOTS; i++) {
             int sx = x + hollowX(i), sy = y + FOOT_Y;
             boolean hover = in(mouseX, mouseY, hollowX(i), FOOT_Y, 18, 18);
@@ -353,6 +354,19 @@ public class TurretHubScreen extends AbstractContainerScreen<TurretHubMenu> {
         small(g, say.getString(), x + hollowX(TurretHubBlockEntity.SLOTS) + 3, y + FOOT_Y + 7, from != null || note != null ? GOLD : MUTED);
         Component all = all();
         key(g, x + allX(), y + FOOT_Y, allW(), all, mayAll(), in(mouseX, mouseY, allX(), FOOT_Y, allW(), KEY_H), false);
+    }
+
+    /** What its hum is, which a click turns the other way. */
+    private Component hum() {
+        return words(view().quiet() ? "hum_off" : "hum_on");
+    }
+
+    private int humW() {
+        return Math.max(font.width(words("hum_on")), font.width(words("hum_off"))) + 12;
+    }
+
+    private int humX() {
+        return imageWidth - 6 - humW();
     }
 
     private Component all() {
@@ -420,6 +434,10 @@ public class TurretHubScreen extends AbstractContainerScreen<TurretHubMenu> {
             boolean in = !view().has(i);
             note = in && minecraft != null && minecraft.player != null && !minecraft.player.getInventory().contains(new ItemStack(kind(i))) ? words("none_carried", kind(i).getDescription().getString().toUpperCase(Locale.ROOT)) : null;
             if (note == null) send(TurretHubActionPacket.upgrade(hub, i, in));
+            return true;
+        }
+        if (in(mouseX, mouseY, humX(), HUM_Y, humW(), KEY_H)) {
+            send(TurretHubActionPacket.hum(hub, view().quiet()));
             return true;
         }
         if (!view().works()) return super.mouseClicked(mouseX, mouseY, button);

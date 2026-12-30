@@ -76,7 +76,10 @@ public final class Gunners {
         while (i < n && !all.get(i).base().equals(base.getBlockPos())) i++;
         for (int k = 1; k < n; k++) {
             TurretBaseBlockEntity it = hub.commands(player, all.get(Math.floorMod(i + Integer.signum(by) * k, n)).base());
-            if (it != null && it != base && it.gun().take(player, hub) == null) return;
+            if (it != null && it != base && it.gun().take(player, hub) == null) {
+                hub.sound(com.mrgregles.bsp_weapons.registry.ModSounds.HUB_NEXT, player);
+                return;
+            }
         }
     }
 

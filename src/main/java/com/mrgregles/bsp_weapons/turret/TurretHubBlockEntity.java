@@ -6,9 +6,13 @@ import com.mrgregles.bsp_weapons.compat.BspCore;
 import com.mrgregles.bsp_weapons.enhancer.MachineEnergy;
 import com.mrgregles.bsp_weapons.machine.EmpStops;
 import com.mrgregles.bsp_weapons.registry.ModBlocks;
+import com.mrgregles.bsp_weapons.item.TurretItem;
+import com.mrgregles.bsp_weapons.network.TurretHubShowPacket;
 import com.mrgregles.bsp_weapons.registry.ModItems;
+import com.mrgregles.bsp_weapons.registry.ModSounds;
 import com.mrgregles.bsp_weapons.turret.TurretHubReach.Way;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -19,8 +23,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
@@ -33,6 +40,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
@@ -40,6 +49,7 @@ import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.network.NetworkHooks;
+import net.minecraftforge.registries.RegistryObject;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -55,6 +65,10 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
     static final int EVERY = 20, SEARCH = 200;
     /** Ticks after a hit on one of its turrets that its lights still warn. */
     private static final int WARNS = 100;
+    /** How near a player is told what its pictures and levers show, in blocks: a little further than they are drawn moving. */
+    public static final double SEEN = 20;
+    /** Ticks between two words to them, between two looks at its turrets, and until the same is said again to one whose game may have missed it. */
+    private static final int TELL = 2, LOOK = 10, AGAIN = 60;
 
     /** A turret assigned to it, by where its base stands, and how the Hub has it at present. */
     public record Assigned(BlockPos base, Way way) {
@@ -96,6 +110,22 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
     private long search;
     /** Whether it has looked since it was loaded: until then it speaks for every turret it was saved with. */
     private boolean looked;
+    /** Whether its owner's side has turned its hum off. A client knows this much of it. */
+    private boolean quiet;
+    /** Goes up with each shot fired from it. */
+    private int shots;
+    private long clicked = Long.MIN_VALUE;
+
+    /** What a player near by was last told of it, when, and whether they may use it. */
+    private static final class Viewer {
+        private TurretHubShow last;
+        private long at;
+        private boolean may;
+    }
+
+    private final Map<UUID, Viewer> viewers = new HashMap<>();
+    /** Its turrets as its pictures show them, looked at twice a second while someone is there to see. */
+    private List<TurretHubShow.Mark> marks = List.of();
 
     public TurretHubBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.TURRET_HUB_ENTITY.get(), pos, state);
@@ -158,6 +188,7 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
             fits = true;
             if (has(i)) continue;
             upgrades.setStackInSlot(i, held.split(1));
+            sound(ModSounds.HUB_FIT);
             return TurretHubBlock.says("fitted", name);
         }
         return TurretHubBlock.says(fits ? "no_room" : "not_here", name);
@@ -170,6 +201,7 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
             if (out.isEmpty()) continue;
             Component name = out.getHoverName();
             ItemHandlerHelper.giveItemToPlayer(player, out);
+            sound(ModSounds.HUB_FIT);
             return TurretHubBlock.says("took", name);
         }
         return TurretHubBlock.says("nothing_in");
@@ -178,7 +210,11 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
     /** From a screen: the player's own upgrade goes into this hollow, or comes back to them. */
     @Nullable
     public Component upgrade(Player player, int slot, boolean in) {
-        return !mayUse(player) || slot < 0 || slot >= SLOTS ? null : move(upgrades, slot, kind(slot), player, in);
+        if (!mayUse(player) || slot < 0 || slot >= SLOTS) return null;
+        boolean was = has(slot);
+        Component why = move(upgrades, slot, kind(slot), player, in);
+        if (was != has(slot)) sound(ModSounds.HUB_FIT);
+        return why;
     }
 
     /** One upgrade from the player's inventory into a hollow, or out of it back to the player; the reason it did not, or null. The caller asked whether they may. */
@@ -302,7 +338,10 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
         TurretBaseBlockEntity it = commands(player, base);
         if (it == null) return refused(player, base);
         Component why = it.gun().take(player, this);
-        if (why == null) player.closeContainer();
+        if (why == null) {
+            sound(ModSounds.HUB_TAKE, player);
+            player.closeContainer();
+        }
         return why;
     }
 
@@ -316,6 +355,7 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
     private void order(Set<BlockPos> of, BlockPos base, boolean on) {
         if (!(on ? of.add(base.immutable()) : of.remove(base))) return;
         told++;
+        click();
         setChanged();
     }
 
@@ -325,6 +365,7 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
         if (it == null) return refused(player, base);
         it.name(name);
         told++;
+        click();
         return null;
     }
 
@@ -335,7 +376,9 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
         if (its == null) return refused(player, from);
         for (BlockPos at : to) {
             TurretAiBlockEntity ai = trays(player, at);
-            if (ai != null && ai != its) ai.copy(its.orders());
+            if (ai == null || ai == its) continue;
+            ai.copy(its.orders());
+            click();
         }
         return null;
     }
@@ -368,7 +411,7 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
         }
         int fitted = 0;
         for (int i = 0; i < SLOTS; i++) if (has(i)) fitted |= 1 << i;
-        return new TurretHubView(works(), stopped(), works() && fights(server), draw(), wirelessReach(), fitted, List.copyOf(rows));
+        return new TurretHubView(works(), stopped(), works() && fights(server), quiet, draw(), wirelessReach(), fitted, List.copyOf(rows));
     }
 
     int told() {
@@ -449,6 +492,7 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
 
     /** Once a second it pays for the next, and looks for turrets if anything changed. */
     public void serverTick() {
+        if (level instanceof ServerLevel shown) tell(shown);
         if (!(level instanceof ServerLevel server) || Math.floorMod(server.getGameTime() + worldPosition.hashCode(), EVERY) != 0 || stopped()) return;
         if (changes != TurretLink.joins(server) || server.getGameTime() >= search || search > server.getGameTime() + SEARCH) look(server);
         int cost = draw() * EVERY;
@@ -473,7 +517,160 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
         if (!was.is(ModBlocks.TURRET_HUB.get())) return;
         BlockState then = was.setValue(TurretHubBlock.LIGHT, !works() ? TurretHubBlock.Light.OFF : fights(server) ? TurretHubBlock.Light.SHOOT : TurretHubBlock.Light.WATCH)
                 .setValue(TurretHubBlock.WIRELESS, has(WIRELESS)).setValue(TurretHubBlock.RADIUS_1, has(RADIUS)).setValue(TurretHubBlock.RADIUS_2, has(RADIUS + 1)).setValue(TurretHubBlock.VOLLEY, has(VOLLEY));
-        if (then != was) server.setBlock(worldPosition, then, 2);
+        if (then == was) return;
+        server.setBlock(worldPosition, then, 2);
+        boolean lit = then.getValue(TurretHubBlock.LIGHT) != TurretHubBlock.Light.OFF;
+        if (lit != (was.getValue(TurretHubBlock.LIGHT) != TurretHubBlock.Light.OFF)) sound(lit ? ModSounds.HUB_ON : ModSounds.HUB_OFF);
+    }
+
+    // ---- what is heard and seen of it by those who stand near
+
+    private void sound(RegistryObject<SoundEvent> sound) {
+        sound(sound, null);
+    }
+
+    /** Heard at the console by all but {@code gunner}, whose ears are at a turret: their own game plays it to them. */
+    void sound(RegistryObject<SoundEvent> sound, @Nullable Player gunner) {
+        if (level != null) level.playSound(gunner, worldPosition, sound.get(), SoundSource.BLOCKS, 1, 1);
+    }
+
+    /** An order given at it is heard, and several at once are heard as one. */
+    private void click() {
+        if (level == null || level.getGameTime() == clicked) return;
+        clicked = level.getGameTime();
+        sound(ModSounds.HUB_ORDER);
+    }
+
+    public boolean quiet() {
+        return quiet;
+    }
+
+    /** Turns its hum on or off for everyone who stands near it. */
+    public void hum(Player player, boolean on) {
+        if (!mayUse(player) || quiet != on) return;
+        quiet = !on;
+        told++;
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+    }
+
+    /** A turret was fired from here. */
+    void fired() {
+        shots = shots + 1 & 255;
+    }
+
+    /** Tells those who stand near what its pictures and levers show each of them, when that is another thing than they know. */
+    private void tell(ServerLevel server) {
+        long now = server.getGameTime();
+        if (Math.floorMod(now + worldPosition.hashCode(), TELL) != 0) return;
+        Vec3 here = Vec3.atCenterOf(worldPosition);
+        List<ServerPlayer> near = null;
+        for (ServerPlayer p : server.players()) if (p.position().distanceToSqr(here) <= SEEN * SEEN) (near == null ? near = new ArrayList<>() : near).add(p);
+        if (near == null) {
+            viewers.clear();
+            return;
+        }
+        boolean look = Math.floorMod(now + worldPosition.hashCode(), LOOK) == 0, fresh = viewers.isEmpty(), any = false;
+        Set<UUID> there = new HashSet<>();
+        for (ServerPlayer p : near) {
+            there.add(p.getUUID());
+            Viewer v = viewers.computeIfAbsent(p.getUUID(), id -> new Viewer());
+            if (look || v.last == null) v.may = mayUse(p);
+            any |= v.may;
+        }
+        viewers.keySet().retainAll(there);
+        if (any && (look || fresh || marks.size() != turrets.size())) marks = marks(server);
+        TurretGun gun = gun(server);
+        for (ServerPlayer p : near) {
+            Viewer v = viewers.get(p.getUUID());
+            TurretHubShow show = show(gun, v.may);
+            if (show.equals(v.last) && now - v.at < AGAIN && now >= v.at) continue;
+            v.last = show;
+            v.at = now;
+            TurretHubShowPacket.send(p, worldPosition, show);
+        }
+    }
+
+    /** The gun fired from here: the one its gunner looks from. */
+    @Nullable
+    private TurretGun gun(ServerLevel server) {
+        for (Assigned t : turrets) {
+            TurretBaseBlockEntity base = mine(server, t.base());
+            if (base != null && base.gun().hub() == this && !base.gun().along()) return base.gun();
+        }
+        return null;
+    }
+
+    private TurretHubShow show(@Nullable TurretGun gun, boolean may) {
+        Player p = gun == null || level == null || gun.gunner() == null ? null : level.getPlayerByUUID(gun.gunner());
+        return new TurretHubShow(p == null ? -1 : p.getId(), shots, p != null && gun.inVolley(), may ? marks : null);
+    }
+
+    /** What this player was last told its pictures and levers show; null for one who is not near. */
+    @Nullable
+    public TurretHubShow shown(Player player) {
+        Viewer v = viewers.get(player.getUUID());
+        return v == null ? null : v.last;
+    }
+
+    private List<TurretHubShow.Mark> marks(ServerLevel server) {
+        List<TurretHubShow.Mark> all = new ArrayList<>();
+        for (Assigned t : turrets) {
+            TurretBaseBlockEntity base = controls(t.base());
+            TurretSpec spec = base == null || base.turret().isEmpty() ? null : TurretItem.specOf(base.turret());
+            if (spec == null) {
+                all.add(new TurretHubShow.Mark(t.base(), 0, 0, 0, false, true, null));
+                continue;
+            }
+            Vec3 way = TurretAim.way(base.mount(), base.gun().pose());
+            boolean rounds = TurretLook.firesRounds(spec);
+            double left = base.health().left(), supply = rounds ? base.roundsLeft() / (TurretBaseBlockEntity.RACK * 64.0) : (double) base.energy().getEnergyStored() / Math.max(1, base.energy().getMaxEnergyStored());
+            var foe = base.mind().target();
+            all.add(new TurretHubShow.Mark(t.base(), (int) Math.round(Math.atan2(-way.x, way.z) / (2 * Math.PI) * 256) & 255, left <= 0 ? 0 : Math.max(1, (int) Math.round(Math.min(1, left) * 100)),
+                    (int) Math.round(Math.max(0, Math.min(1, supply)) * 100), rounds, false, foe == null ? null : foe.blockPosition()));
+        }
+        return List.copyOf(all);
+    }
+
+    /** A client is told whether it hums, and nothing else of what is saved: the rest of it is its owner's. */
+    @Override
+    public CompoundTag getUpdateTag() {
+        CompoundTag tag = new CompoundTag();
+        tag.putBoolean("Quiet", quiet);
+        return tag;
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag tag) {
+        quiet = tag.getBoolean("Quiet");
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void onDataPacket(net.minecraft.network.Connection net, ClientboundBlockEntityDataPacket packet) {
+        if (packet.getTag() != null) handleUpdateTag(packet.getTag());
+    }
+
+    /** On a client: what its pictures and levers show this player, and when that last came. */
+    private TurretHubShow seen = TurretHubShow.NOTHING;
+
+    public TurretHubShow seen() {
+        return seen;
+    }
+
+    public void seen(TurretHubShow show) {
+        seen = show;
+    }
+
+    /** All its spaces: it is drawn while any of them is in view. */
+    @Override
+    public AABB getRenderBoundingBox() {
+        Direction.Axis along = getBlockState().hasProperty(TurretHubBlock.FACING) ? getBlockState().getValue(TurretHubBlock.FACING).getClockWise().getAxis() : Direction.Axis.X;
+        return new AABB(worldPosition).inflate(along == Direction.Axis.X ? 1 : 0, 0, along == Direction.Axis.Z ? 1 : 0).expandTowards(0, 1, 0);
     }
 
     /** Told by {@link EmpStops} that an EMP has just stopped it: a stopped machine has no ticks to go dark in. */
@@ -503,6 +700,7 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
         tag.put("Upgrades", upgrades.serializeNBT());
         tag.putInt("Energy", energy.getEnergyStored());
         tag.putBoolean("On", on);
+        tag.putBoolean("Quiet", quiet);
         tag.putLongArray("Turrets", turrets.stream().mapToLong(t -> t.base().asLong()).toArray());
         tag.putLongArray("Held", held.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putLongArray("Volley", marked.stream().mapToLong(BlockPos::asLong).toArray());
@@ -516,6 +714,7 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
         if (tag.contains("Upgrades")) upgrades.deserializeNBT(tag.getCompound("Upgrades"));
         energy.set(tag.getInt("Energy"));
         on = tag.getBoolean("On");
+        quiet = tag.getBoolean("Quiet");
         List<Assigned> was = new ArrayList<>();
         for (long at : tag.getLongArray("Turrets")) was.add(new Assigned(BlockPos.of(at), Way.NONE));
         turrets = List.copyOf(was);

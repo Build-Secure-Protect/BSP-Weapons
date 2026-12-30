@@ -162,6 +162,11 @@ public final class TurretGun {
         return gunner != null && (follows || volley);
     }
 
+    /** Whether it only follows the one its gunner looks from. */
+    boolean along() {
+        return follows;
+    }
+
     /** Whether it could fire in a volley now. */
     boolean ready() {
         TurretSheet s = base.mind().sheet();
@@ -173,8 +178,10 @@ public final class TurretGun {
     Component volley(ServerPlayer player, boolean on) {
         if (player != gunner || follows || hub == null) return null;
         if (on && !hub.has(TurretHubBlockEntity.VOLLEY)) return TurretHubBlock.says("no_volley");
+        boolean was = volley;
         volley = on;
         if (on) gather();
+        if (on && !was) hub.sound(ModSounds.HUB_VOLLEY, player);
         GunnerPacket.send(player, base);
         return null;
     }
@@ -415,6 +422,7 @@ public final class TurretGun {
         if (hub != null) shot.fromHub(hub.getBlockPos(), inVolley() ? e -> e instanceof Player p && !TotemWatch.allows(level, at, p) : e -> false);
         if (player == null) shot.byItself(base.owner(), base.ownerName(), base.mind().spares(level), target);
         level.addFreshEntity(shot);
+        if (hub != null && !follows) hub.fired();
         base.energy().spend(sheet.energy());
         base.spendRounds(sheet.rounds());
     }

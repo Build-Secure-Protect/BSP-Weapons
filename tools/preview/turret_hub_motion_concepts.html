@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turret Controller Hub Motion</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Three looks each of the Turret Controller Hub at rest, while someone fires from it, and as its power comes and goes. */
+  :root { --board: #141516; --slot: #101112; --dim: #3A3D41; --muted: #B0B2B4; --text: #F0EEE9; --gold: #D0A652; --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, sans-serif; color-scheme: dark; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--board); color: var(--text); font: 16px/1.5 var(--body); padding: 20px 16px 48px; overflow-x: clip; }
+  header, section { max-width: 1380px; margin: 0 auto 40px; }
+  h1 { font: 400 44px/1 var(--pixel); margin: 0 0 6px; color: var(--gold); } h2 { font: 400 34px/1 var(--pixel); margin: 0 0 8px; } h3 { font: 400 28px/1 var(--pixel); margin: 0 0 8px; }
+  p { margin: 0 0 10px; color: var(--muted); max-width: 66ch; } p b { color: var(--text); font-weight: 600; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 18px; margin-top: 16px; } @media (max-width: 980px) { .three { grid-template-columns: minmax(0, 1fr); } }
+  .cam { aspect-ratio: 760 / 620; background: linear-gradient(#8FA3AF, #5F6B72); border: 2px solid #0C0D0E; overflow: hidden; cursor: grab; touch-action: pan-y; margin-bottom: 10px; }
+  .group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; } button { font: 20px/1 var(--pixel); color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 12px; cursor: pointer; }
+  button:hover { border-color: var(--muted); } button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); } button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  #fail { display: none; padding: 14px; border: 1px solid var(--gold); color: var(--gold); }
+</style>
+</head>
+<body>
+<header><h1>The Hub in motion</h1><p>The console is the one you approved. Drag any picture to turn it.</p><div id="fail">The 3D pictures could not start: the three.js library did not load.</div></header>
+<section><h2>1. While it stands there</h2><p>Seven quiet seconds, then seven of a raid.</p><div class="group"><button data-k="state" data-v="auto">BY TURNS</button><button data-k="state" data-v="0">QUIET</button><button data-k="state" data-v="1">UNDER ATTACK</button></div><div class="three" id="idle"></div></section>
+<section><h2>2. While someone fires from it</h2><p>What the people around you see. Your own view is over the turret's barrels.</p><div class="group"><button data-k="volley" data-v="0">ONE TURRET</button><button data-k="volley" data-v="1">VOLLEY</button></div><div class="three" id="fire"></div></section>
+<section><h2>3. When its power comes and goes</h2><p>The power comes on after a second and a half and fails five seconds later. An EMP looks the same as a failure.</p><div class="three" id="power"></div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+  const T = window.THREE, $ = (i) => document.getElementById(i);
+  if (!T) $('fail').style.display = 'block'; else {
+  const BLUE = '#9FD8EC', ORANGE = '#FF8A3D', RED = '#FF8A6E', GOLD2 = '#D0A652', KEYS = [];
+  const lights = (s) => { s.add(new T.HemisphereLight(0xFFFFFF, 0x55585C, .9)); const d = new T.DirectionalLight(0xFFF4E0, .75); d.position.set(-30, 60, 40); s.add(d); };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mats = {}, mat = c => mats[c] || (mats[c] = new T.MeshLambertMaterial({ color: c })), unit = new T.BoxGeometry(1, 1, 1);
+  const box = (to, w, h, d, c, x, y, z, m) => { const o = new T.Mesh(unit, m || mat(c)); o.scale.set(w, h, d); o.position.set(x, y, z); to.add(o); return o; };
+  const INK = 0x17181A, COAL = 0x232527, SLATE = 0x34373A, ASH = 0x4B4F53, STEEL = 0x6E7377, GOLD = 0x9A7434, PALE = 0xB8914A, PIPE = 0x4A4034;
+  function being(id) {
+    const o = new T.Group(), legs = []; o.legs = legs;
+    const leg = (w, h, d, c, x, z, s) => { const p = new T.Group(); p.position.set(x, h, z); box(p, w, h, d, c, 0, -h / 2, 0); o.add(p); legs.push([p, s]); return p; };
+    const arm = (h, c, x, y, s, fwd, hand) => { const p = new T.Group(); p.position.set(x, y, 0); box(p, 3.6, h - 3, 3.6, c, 0, -h / 2 + 1.5, 0); box(p, 3.6, 3, 3.6, hand, 0, -h + 1.5, 0); if (fwd) p.rotation.x = -1.45; else legs.push([p, s]); o.add(p); };
+    const man = (skin, top, legC, eye, o2 = {}) => { const L = o2.L || 12, w = o2.thin ? 2.2 : 3.8; leg(w, L, w, legC, -2, 0, 1); leg(w, L, w, legC, 2, 0, -1); box(o, 8, 12, 4, top, 0, L + 6, 0);
+      arm(12, top, -6, L + 12, -1, o2.fwd, skin); arm(12, top, 6, L + 12, 1, o2.fwd, skin); box(o, 8, 8, 8, skin, 0, L + 16, 0);
+      for (const x of [-2, 2]) box(o, 1.8, 1.2, .4, eye, x, L + 16.2, 4.1); if (o2.hair) { box(o, 8.6, 2.4, 8.6, o2.hair, 0, L + 19.4, 0); box(o, 8.6, 6, 2, o2.hair, 0, L + 16.6, -3.4); } if (o2.belt) box(o, 8.3, 1.4, 4.3, o2.belt, 0, L + 1.2, 0); };
+    const beast = (c, spot, h, len, head) => { for (const [x, z, s] of [[-3, len / 2 - 2, 1], [3, len / 2 - 2, -1], [-3, 2 - len / 2, -1], [3, 2 - len / 2, 1]]) leg(3, h, 3, spot, x, z, s); box(o, 10, 9, len, c, 0, h + 4, 0); box(o, 10.3, 4, len * .35, spot, 0, h + 6, -len * .1); box(o, head, head, head * .8, c, 0, h + 9, len / 2 + 2); for (const x of [-1, 1]) box(o, 1.2, 1.2, .4, 0x111111, x * head * .3, h + 10, len / 2 + 2 + head * .41); box(o, head * .55, head * .35, 1, spot, 0, h + 7, len / 2 + 2 + head * .45); };
+    if (id === 'you') man(0xC99B77, 0x9A7434, 0x2B2D30, 0x2C3E50, { hair: 0x3A2A1E, belt: INK });
+    else if (id === 'team') man(0x8D5F43, 0x3E6C8A, 0x24282C, 0x1C1C1C, { hair: 0x1A1613, belt: PALE });
+    else if (id === 'ally') man(0xD9B18C, 0x4F7A52, 0x2E3330, 0x35503A, { hair: 0x7A4B28, belt: 0x2A2118 });
+    else if (id === 'friend') man(0xB98462, 0x6C6F73, 0x393C40, 0x2A2A2A, { hair: 0x9A958C, belt: 0x4A4034 });
+    else if (id === 'raider') { man(0xB08A6B, 0x3A2323, 0x1C1C1E, 0xC8452F, { hair: 0x141416, belt: 0x7A2E22 }); box(o, 8.8, 3.4, 8.8, 0x1C1C1E, 0, 25.4, 0); box(o, 2, 2, 13, ASH, 6, 18, 6); }
+    else if (id === 'zombie') man(0x5C8A4A, 0x3E7F86, 0x3D3A78, 0x10160E, { fwd: 1 });
+    else if (id === 'husk') man(0xA08A5C, 0x7A6540, 0x5E4E33, 0x17120A, { fwd: 1 });
+    else if (id === 'skeleton') { man(0xC9C9C4, 0xB4B4AE, 0xBDBDB7, 0x2A2A2A, { thin: 1 }); box(o, 1.4, 16, 1.4, 0x5A4025, 8.4, 14, 4); }
+    else if (id === 'ender') { man(0x17151B, 0x17151B, 0x17151B, 0xCF7BFF, { L: 26, thin: 1 }); o.scale.setScalar(.78); }
+    else if (id === 'witch') { man(0xA98A70, 0x3B2B45, 0x2A2030, 0x5A2E7A); box(o, 13, 1.2, 13, 0x241C22, 0, 32.4, 0); box(o, 7, 4, 7, 0x241C22, 0, 35, 0); box(o, 4, 4, 4, 0x241C22, 1, 38.6, -1); box(o, 2, 4, 2.4, 0x8D6E57, 0, 26.4, 5); o.scale.setScalar(.88); }
+    else if (id === 'villager') { man(0xB98A6C, 0x6A5140, 0x4A3A2E, 0x2E5A35); box(o, 9, 14, 5.6, 0x5C4636, 0, 13, 0); box(o, 11, 4, 4.4, 0x6A5140, 0, 17, 3.4); box(o, 2, 4, 2.4, 0xA87A5C, 0, 26, 5); }
+    else if (id === 'creeper') { for (const [x, z, s] of [[-2, 4, 1], [2, 4, -1], [-2, -4, -1], [2, -4, 1]]) leg(4, 6, 4, 0x3F7A38, x, z, s); box(o, 8, 12, 4, 0x57A04D, 0, 12, 0); box(o, 8, 8, 8, 0x57A04D, 0, 22, 0); for (const x of [-2, 2]) box(o, 2, 2, .4, 0x0E140D, x, 23, 4.1); box(o, 2, 3, .4, 0x0E140D, 0, 20.4, 4.1); for (const x of [-1.5, 1.5]) box(o, 1, 2.4, .4, 0x0E140D, x, 19.4, 4.1); }
+    else if (id === 'spider') { box(o, 10, 8, 12, 0x2B2422, 0, 8, -8); box(o, 6, 6, 6, 0x352C29, 0, 8, 0); box(o, 8, 7, 8, 0x2B2422, 0, 8, 6); for (const x of [-2.4, 2.4]) box(o, 1.8, 1.8, .4, 0xD13A2A, x, 9, 10.1); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const l = box(o, 14, 1.8, 1.8, 0x1F1A18, s * 9, 6.6, i * 3 - 4); l.rotation.z = -s * .5; l.rotation.y = s * (i - 1.5) * .3; } }
+    else if (id === 'slime') { const m = new T.MeshLambertMaterial({ color: 0x79C267, transparent: true, opacity: .72 }); box(o, 16, 16, 16, 0, 0, 8, 0, m); box(o, 9, 9, 9, 0x5CA04B, 0, 8, 0); for (const x of [-4, 4]) box(o, 3, 3, .5, 0x1D3318, x, 10, 8.2); }
+    else if (id === 'cow') beast(0x4A3527, 0xD8D3CA, 11, 18, 7); else if (id === 'pig') beast(0xE0A09A, 0xC98680, 6, 16, 8); else if (id === 'wolf') { beast(0xC9C6C2, 0xA5A19C, 8, 14, 6); o.scale.setScalar(.8); }
+    return o;
+  }
+  const walk = (o, t) => o.legs.forEach(([p, s]) => p.rotation.x = Math.sin(t) * .6 * s);
+  const views = [], scene = (el, w, h, cam) => { const r = new T.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(w, h, false); r.domElement.style.cssText = 'display:block;width:100%;height:100%'; el.prepend(r.domElement); const s = new T.Scene(); lights(s); const v = { r, s, c: cam, el }; views.push(v); new IntersectionObserver(x => v.seen = x[0].isIntersecting).observe(el); return v; };
+  const MON = []; function mon(to, w, h, kind, x, y, z, n) { const c = document.createElement('canvas'); c.width = 96; c.height = Math.round(96 * h / w); const g = c.getContext('2d'), tx = new T.CanvasTexture(c); tx.magFilter = T.NearestFilter; tx.minFilter = T.LinearFilter;
+    box(to, w + 1.4, h + 1.4, .8, INK, x, y, z - .3); for (const s of [-1, 1]) box(to, w + 1.8, .5, 1, GOLD, x, y + s * (h / 2 + .8), z - .2); const o = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tx })); o.position.set(x, y, z + .16); to.add(o); const m = { g, c, tx, kind, n: n || 0 }; MON.push(m); return m; }
+  function paint(m, t, k) { const { g, c } = m, w = c.width, h = c.height, col = k ? ORANGE : BLUE; g.fillStyle = k === 2 ? '#08090A' : '#0D1417'; g.fillRect(0, 0, w, h); if (k === 2) { m.tx.needsUpdate = true; return; } g.fillStyle = g.strokeStyle = col; g.lineWidth = 2;
+    if (m.kind === 'radar') { const x = w / 2, y = h * .55, r = h * .42; g.globalAlpha = .45; for (const q of [1, .62, .28]) { g.beginPath(); g.arc(x, y, r * q, 0, 7); g.stroke(); } g.globalAlpha = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(t * 1.6) * r, y + Math.sin(t * 1.6) * r); g.stroke(); for (let i = 0; i < 7; i++) { const a = i * .9; g.fillStyle = BLUE; g.fillRect(x + Math.cos(a) * r * .5 - 2, y + Math.sin(a) * r * .5 - 2, 4, 4); } if (k) { g.fillStyle = RED; for (let i = 0; i < 3; i++) g.fillRect(x + Math.cos(t * .3 + i) * r * .86 - 3, y + Math.sin(t * .3 + i) * r * .86 - 3, 6, 6); } }
+    else if (m.kind === 'bars') { for (let i = 0; i < 8; i++) { const v = i === 7 ? 0 : i === 5 ? .06 : .45 + .4 * Math.abs(Math.sin(i * 2.3)) + .06 * Math.sin(t * 2 + i); g.globalAlpha = .25; g.fillRect(6 + i * 11, 8, 7, h - 16); g.globalAlpha = 1; g.fillStyle = i === 5 ? RED : col; g.fillRect(6 + i * 11, 8 + (h - 16) * (1 - v), 7, (h - 16) * v); g.fillStyle = col; } }
+    else if (m.kind === 'list') { for (let i = 0; i < 7; i++) { g.fillStyle = i === 5 ? RED : col; g.fillRect(6, 7 + i * (h - 10) / 7, 6, 5); g.globalAlpha = .75; g.fillRect(18, 7 + i * (h - 10) / 7, 34 + (i * 17) % 30, 4); g.globalAlpha = 1; } }
+    else { const u = null; { g.fillStyle = '#2A2F32'; g.fillRect(0, 0, w, h); g.fillStyle = '#5C6165'; g.fillRect(w / 2 - 12, h / 2 - 2, 24, 4); } }
+    m.tx.needsUpdate = true; }
+
+  const lampM = c => new T.MeshBasicMaterial({ color: c || 0x9FD8EC }), tube = (to, r, h, c, x, y, z, m, ax) => { const o = new T.Mesh(new T.CylinderGeometry(r, r, h, 8), m || mat(c)); o.position.set(x, y, z); if (ax === 'x') o.rotation.z = Math.PI / 2; if (ax === 'z') o.rotation.x = Math.PI / 2; to.add(o); return o; }, hoop = (to, r, w, c, x, y, z, m) => { const o = new T.Mesh(new T.TorusGeometry(r, w, 4, 12), m || mat(c)); o.position.set(x, y, z); to.add(o); return o; };
+  const CELL = [0x9FD8EC, 0xFF8A3D, 0x1B2226];
+  const keys = (to, x, y, z, w, d, rx, lamps) => { const p = new T.Group(); p.position.set(x, y, z); p.rotation.x = rx; to.add(p); box(p, w, 1, d, COAL, 0, 0, 0); box(p, w + .4, .5, .6, GOLD, 0, .2, d / 2); for (let i = 0; i < Math.floor((w - 1) / 1.6); i++) for (let j = 0; j < Math.floor((d - 1) / 1.6); j++) { const lit = (i * 5 + j * 3) % 7 === 0, m = lit ? new T.MeshBasicMaterial() : null; if (m) lamps.push(m); KEYS.push(box(p, 1.1, .6, 1.1, (i + j) % 3 ? ASH : STEEL, -w / 2 + 1.2 + i * 1.6, .7, -d / 2 + 1.2 + j * 1.6, m)); } return p; };
+  const lever = (to, x, y, z, a) => { const p = new T.Group(); p.position.set(x, y, z); p.rotation.x = a; to.add(p); box(to, 2.2, 1, 3, INK, x, y, z); box(p, .7, 4, .7, STEEL, 0, 2, 0); box(p, 1.8, 1.4, 1.4, PALE, 0, 4.3, 0); return p; };
+  const vents = (to, x, y, z, w, n) => { for (let i = 0; i < n; i++) box(to, w, .6, .5, INK, x, y + i * 1.4, z); };
+  const pipeY = (to, x, z, y0, y1) => { box(to, 1.6, y1 - y0, 1.6, PIPE, x, (y0 + y1) / 2, z); for (const y of [y0 + .6, y1 - .6]) box(to, 2.4, 1, 2.4, GOLD, x, y, z); };
+  const glow = (lamps, t, k) => lamps.forEach((m, i) => m.color.setHex(CELL[k]).multiplyScalar(k === 2 ? 1 : .55 + .45 * Math.sin(t * (k ? 7 : 1.8) + i * 1.3)));
+  // what is fitted shows in a hollow of its own: the cage on the left, two sockets on the right, the bay under the middle desk
+  const newHub = () => {
+  const fitted = { full: [[], [], [], []], bare: [[], [], [], []], lamps: [], grip: null,
+    set(i, on, make, to) { const g = new T.Group(); make(g); to.add(g); (on ? fitted.full : fitted.bare)[i].push(g); return g; },
+    lamp(c) { const m = lampM(c); m.base = m.color.clone(); fitted.lamps.push(m); return m; },
+    step(t, k) { for (let i = 0; i < 4; i++) { fitted.full[i].forEach(g => g.visible = !!st.fit[i]); fitted.bare[i].forEach(g => g.visible = !st.fit[i]); } fitted.lamps.forEach((m, i) => m.color.copy(m.base).multiplyScalar(k === 2 ? .12 : .7 + .3 * Math.sin(t * (k ? 7 : 2) + i))); fitted.grip.rotation.x = .15; } };
+  const HUBS = [
+    { id: 'arc', deep: 1, make(o) { const lamps = [], DARK = 0x0B0C0D;
+      const part = (w, top, mid, s) => { const g = new T.Group(), bay = s ? 5.8 : 0, mw = w - bay, mx = -s * bay / 2; box(g, w, 2, 9, INK, 0, 1, 0); box(g, w + .3, .6, 9.3, GOLD, 0, 2.2, 0);
+        if (s) { box(g, w - 1.6, 9, 7, COAL, 0, 6, -.4); vents(g, 0, 4, 3.2, w - 6, 4); for (let i = 0; i < 4; i++) { const m = new T.MeshBasicMaterial(); lamps.push(m); box(g, 1, 3.4, .5, 0, -3 + i * 2, 7, 3.3, m); } }
+        for (const q of [-1, 1]) { box(g, 1.2, top - 3, 1.6, ASH, q * (w / 2 - .7), (top + 1) / 2, -3.6); pipeY(g, q * (w / 2 - (s ? 2.4 : 1.4)), 3.3, 2.6, 9.6); }
+        keys(g, 0, 11.4, 2.4, w - .6, 6.4, .32, lamps); const p = new T.Group(); p.position.set(mx, 12.6, -1.6); p.rotation.x = -.16; g.add(p); const h = top - 14.6; box(p, mw, h + 1.6, 1.6, SLATE, 0, h / 2 + .4, -.8); box(p, mw + .3, .7, 2, GOLD, 0, h + 1.4, -.8); mon(p, mw - 2.4, h - 1.4, mid, 0, h / 2 + .3, .5);
+        if (s) { const b = new T.Group(); b.position.set(s * (w / 2 - bay / 2), 0, -2.6); g.add(b); // the hollow's housing, as deep as the desk is behind its keys
+          box(b, bay, 12.4, 1, INK, 0, 17.6, -2.6); for (const q of [-1, 1]) { box(b, .9, 12.4, 6, SLATE, q * (bay / 2 - .45), 17.6, 0); box(b, .5, 12.4, .5, GOLD, q * (bay / 2 - .4), 17.6, 3.1); } box(b, bay, 1.2, 6, SLATE, 0, 23.4, 0); box(b, bay + .3, .6, 6.3, GOLD, 0, 23.9, 0); box(b, bay, 1, 6, COAL, 0, 12, 0); box(b, bay, .5, .5, GOLD, 0, 12.6, 3.1);
+          if (s < 0) { // the cage: a mast between two rails
+            fitted.set(0, 0, q => { box(q, 2, .6, 2, ASH, 0, 12.8, 0); box(q, 2, .6, 2, ASH, 0, 22.6, 0); for (const y of [15, 17.6, 20.2]) box(q, 2.6, .5, .4, COAL, 0, y, -1.9); box(q, .7, .7, .3, 0x5A2A20, 0, 13.6, 1.1); }, b);
+            fitted.set(0, 1, q => { box(q, 3.4, 1.6, 3.4, INK, 0, 13.4, 0); box(q, 3.7, .5, 3.7, GOLD, 0, 14.3, 0); box(q, 1.8, .7, .4, 0, 0, 13.4, 1.8, fitted.lamp()); tube(q, .55, 7, STEEL, 0, 18, 0); for (const [y, r] of [[15.8, 1.7], [17.6, 1.55], [19.4, 1.4]]) hoop(q, r, .32, PALE, 0, y, 0).rotation.x = Math.PI / 2; box(q, 1.5, 1.7, 1.5, 0, 0, 21.4, 0, fitted.lamp()); box(q, 2.4, .5, 2.4, STEEL, 0, 22.5, 0); for (const x of [-1.6, 1.6]) box(q, .35, 8, .35, ASH, x, 18.4, -1.6); }, b); }
+          else { box(b, bay - 1.6, .7, 5.6, GOLD, 0, 18, 0); [[20.6, 1], [15.3, 2]].forEach(([y, i]) => { // two round sockets, one above the other
+            fitted.set(i, 0, q => { tube(q, 2.05, .8, DARK, 0, y, -1.6, null, 'z'); hoop(q, 2, .28, ASH, 0, y, .6); for (let a = 0; a < 4; a++) box(q, .5, .5, .5, PALE, Math.cos(a * Math.PI / 2) * 1.1, y + Math.sin(a * Math.PI / 2) * 1.1, -1.1); }, b);
+            fitted.set(i, 1, q => { const c = new T.Mesh(new T.CylinderGeometry(2.1, .9, 1.8, 10, 1), mat(SLATE)); c.rotation.x = Math.PI / 2; c.position.set(0, y, .9); q.add(c); hoop(q, 2.05, .3, GOLD, 0, y, 1.9); hoop(q, 1.2, .22, 0, 0, y, 2, fitted.lamp()); tube(q, .3, 1, STEEL, 0, y, 2.2, null, 'z'); box(q, .8, .8, .6, 0, 0, y, 2.8, fitted.lamp()); }, b); }); } }
+        else { box(g, w - 1.6, 9, 3.6, COAL, 0, 6, -2.1); box(g, w - 1.6, 1.4, 7, COAL, 0, 9.8, -.4); box(g, w - 1.6, 1.2, 7, COAL, 0, 3, -.4); for (const q of [-1, 1]) box(g, 1.6, 9, 7, COAL, q * 6, 6, -.4); box(g, 10.6, .5, .5, GOLD, 0, 9.2, 3.2); box(g, 10.6, .5, .5, GOLD, 0, 3.7, 3.2); for (const q of [-1, 1]) box(g, .5, 5.6, .5, GOLD, q * 5.1, 6.4, 3.2);
+          fitted.set(3, 0, q => { box(q, 10, 5, .3, DARK, 0, 6.4, -.2); for (const x of [-3.1, 0, 3.1]) { hoop(q, 1.15, .25, ASH, x, 6.4, .1); box(q, .7, .7, .3, PALE, x, 6.4, .1); } }, g);
+          fitted.set(3, 1, q => { box(q, 9.8, 5, 1.6, SLATE, 0, 6.4, .5); for (const x of [-3.1, 0, 3.1]) { tube(q, 1.3, 1.6, STEEL, x, 6.4, 2, null, 'z'); hoop(q, 1.35, .3, GOLD, x, 6.4, 2.8); tube(q, .75, .3, 0, x, 6.4, 2.9, fitted.lamp(0xFF8A3D), 'z'); } for (const x of [-1.55, 1.55]) { box(q, .8, 1, 1.6, PIPE, x, 8.2, 1.6); box(q, .8, 1, 1.6, PIPE, x, 4.6, 1.6); } }, g); }
+        return g; };
+      const M = part(15.6, 28, 'radar', 0); M.position.z = -3; o.add(M); for (const s of [-1, 1]) { const g = part(16, 24, s < 0 ? 'bars' : 'list', s), h = new T.Group(); h.position.set(s * 7.8, 0, -3); h.rotation.y = -s * .3; g.position.set(s * 8.1, 0, .6); h.add(g); o.add(h); }
+      const lv = [lever(o, -5, 12.6, 1.6, .3), lever(o, 5, 12.6, 1.6, -.3)]; box(o, 4.4, .9, 2.8, INK, 0, 12.3, -.2); box(o, 4.7, .4, 3.1, GOLD, 0, 12, -.2);
+      fitted.set(3, 0, q => box(q, 2.6, .4, 1.2, COAL, 0, 12.9, -.2), o); const l = new T.Group(); l.position.set(0, 12.6, -.2); o.add(l); fitted.grip = l; fitted.set(3, 1, q => { box(q, .9, 3.4, .9, STEEL, 0, 1.8, 0); box(q, 4.6, 1.2, 1.3, GOLD, 0, 3.7, 0); for (const x of [-1.6, 0, 1.6]) box(q, .7, .5, .7, 0, x, 4.5, 0, fitted.lamp(0xFF8A3D)); }, l);
+      const rings = fitted.full[0][0].children.filter(m => m.geometry.type.startsWith('Torus')); rings.forEach(m => m.y0 = m.position.y);
+      return { lamps, fitted, lv, rings, dish: [fitted.full[1][0], fitted.full[2][0]] }; } }];
+  return HUBS[0]; };
+  // ---- one console of the approved shape, with handles on what can move
+  const consoleOf = (el, a0, y0, fov) => { const from = MON.length, H = newHub(), o = new T.Group(), k0 = KEYS.length, h = H.make(o); h.keys = KEYS.slice(k0); h.mine = MON.slice(from); h.o = o; o.scale.set(.965, 1, .95); o.position.z = .4;
+    const v = scene(el, 760, 620, new T.PerspectiveCamera(fov || 24, 760 / 620, 1, 900)); v.s.add(o); for (let x = -2; x < 3; x++) for (let z = -2; z < 3; z++) box(v.s, 16, 2, 16, (x + z) & 1 ? 0x3B3E41 : 0x37393C, x * 16, -1, z * 16);
+    let a = a0, drag = 0, px = 0; el.onpointerdown = e => { drag = 1; px = e.clientX; el.setPointerCapture(e.pointerId); }; el.onpointermove = e => { if (drag) { a -= (e.clientX - px) * .01; px = e.clientX; } }; el.onpointerup = el.onpointercancel = () => drag = 0;
+    h.v = v; h.n = 0; h.look = () => { v.c.position.set(Math.sin(a) * 100, y0, Math.cos(a) * 100); v.c.lookAt(0, 14, 2); }; return h; };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  const REST = [.3, -.3];
+  const lit = (h, t, k) => { h.lamps.forEach((m, i) => m.color.setHex(CELL[k]).multiplyScalar(k === 2 ? 1 : .55 + .45 * Math.sin(t * (k ? 7 : 1.8) + i * 1.3))); h.fitted.step(t, k); h.fitted.grip.rotation.x = .15; };
+
+  // the eight turrets the pictures know: where they stand round the console, what is left of them
+  const TU = [[-.55, -.8, 1], [.55, -.8, .8], [-.9, 0, 1], [.9, .05, .55], [-.6, .75, 1], [.5, .8, .3], [.1, .35, 1]];
+  const foes = t => [0, 1, 2].map(i => { const a = -1.6 + Math.sin(t * .5 + i * 2.1) * .7 + i * .3; return [Math.cos(a) * 1.02, Math.sin(a) * 1.02]; });
+  function live(m, t, k) { const { g, c } = m, w = c.width, h = c.height, hit = k === 1; g.fillStyle = '#0D1417'; g.fillRect(0, 0, w, h); const col = hit ? ORANGE : BLUE; g.lineWidth = 1.5;
+    if (m.kind === 'radar') { const x = w / 2, y = h / 2, r = h * .43, F = foes(t); g.strokeStyle = col; g.globalAlpha = .3; for (const q of [1, .55]) { g.beginPath(); g.arc(x, y, r * q, 0, 7); g.stroke(); } g.globalAlpha = 1; g.fillStyle = GOLD2; g.fillRect(x - 5, y - 2, 10, 4);
+      TU.forEach(([p, q, hp], i) => { const X = x + p * r * .8, Y = y + q * r * .8; let a = Math.atan2(q, p) + Math.sin(t * .4 + i * 1.7) * .7, to = null; if (hit) { to = F.slice().sort((A, B) => Math.hypot(A[0] - p, A[1] - q) - Math.hypot(B[0] - p, B[1] - q))[0]; a = Math.atan2(to[1] * r - q * r * .8, to[0] * r - p * r * .8); }
+        g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.cos(a) * 9, Y + Math.sin(a) * 9); g.stroke(); g.fillStyle = hp < .4 ? RED : col; g.fillRect(X - 3, Y - 3, 6, 6); if (to && Math.floor(t * 6 + i) % 3 === 0) { g.globalAlpha = .6; g.lineWidth = 1; g.beginPath(); g.moveTo(X, Y); g.lineTo(x + to[0] * r, y + to[1] * r); g.stroke(); g.globalAlpha = 1; } });
+      if (hit) { g.fillStyle = RED; F.forEach(f => g.fillRect(x + f[0] * r - 3, y + f[1] * r - 3, 6, 6)); } }
+    else if (m.kind === 'bars') TU.forEach(([, , hp], i) => { const v = clamp(hp - (hit && i === 1 ? (t % 7) * .07 : 0), .05, 1); g.fillStyle = col; g.globalAlpha = .22; g.fillRect(6 + i * 12.5, 8, 8, h - 16); g.globalAlpha = 1; g.fillStyle = v < .4 ? RED : col; g.fillRect(6 + i * 12.5, 8 + (h - 16) * (1 - v), 8, (h - 16) * v); });
+    else TU.forEach(([, , hp], i) => { const y = 7 + i * (h - 10) / 7, s = clamp(.95 - i * .1 - (hit ? (t % 7) * .03 : 0), .06, 1); g.fillStyle = hit && Math.floor(t * 5 + i) % 2 ? ORANGE : col; g.fillRect(6, y, 7, 6); g.globalAlpha = .22; g.fillStyle = col; g.fillRect(20, y, 68, 6); g.globalAlpha = 1; g.fillRect(20, y, 68 * s, 6); });
+    m.tx.needsUpdate = true; }
+  // the sight on a picture: a piece of one wide view, 'part' -1, 0, 1 from the left when it goes over all three
+  function sight(m, t, A, part) { const { g, c } = m, w = c.width, h = c.height, cx = w / 2 - part * w, X = cx - A.x * 60, hy = h * .5 + A.y * 40; g.fillStyle = '#122026'; g.fillRect(0, 0, w, h); g.fillStyle = '#0A0F11'; g.fillRect(0, hy, w, h); g.fillStyle = '#1F3A44'; for (let i = -6; i < 7; i++) g.fillRect(X + i * 46, hy - 10 - (i * i * 7) % 13, 26, 10 + (i * i * 7) % 13); g.strokeStyle = '#2B5563'; g.lineWidth = 1; for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(0, hy + i * i * 4); g.lineTo(w, hy + i * i * 4); g.stroke(); }
+    const fx = X + A.fx * 60, fy = hy; g.fillStyle = RED; g.fillRect(fx - 3, fy - 13, 6, 5); g.fillRect(fx - 4, fy - 8, 8, 9); g.fillRect(fx - 3, fy + 1, 2, 5); g.fillRect(fx + 1, fy + 1, 2, 5);
+    if (A.shot > .6) { g.fillStyle = '#FFE3B0'; for (const s of A.volley ? [-3, -1, 1, 3] : [-1, 1]) g.fillRect(cx + s * 9 * A.shot - 1, h / 2 + 26 * A.shot - 1, 3, 7); }
+    g.strokeStyle = GOLD2; g.lineWidth = 2; const b = 9, bx = cx + A.lag * 40; for (const p of [-1, 1]) for (const q of [-1, 1]) { g.beginPath(); g.moveTo(bx + p * b, h / 2 + q * (b - 5)); g.lineTo(bx + p * b, h / 2 + q * b); g.lineTo(bx + p * (b - 5), h / 2 + q * b); g.stroke(); } g.fillStyle = '#FFF'; g.fillRect(cx - 1, h / 2 - 1, 3, 3);
+    if (!part) { for (let i = 0; i < 12; i++) { g.fillStyle = i / 12 < A.heat ? ORANGE : '#33424A'; g.fillRect(12 + i * 6, h - 9, 4, 4); } } m.tx.needsUpdate = true; }
+
+  const card = (to, name, text) => { const el = document.createElement('article'); el.innerHTML = `<h3>${name}</h3><div class="cam"></div><p>${text}</p>`; $(to).append(el); return el.querySelector('.cam'); };
+  const st = { state: 'auto', volley: 0, fit: [1, 1, 1, 1] };
+
+  // ---- 1. while it stands there
+  const CAL = [], IDLE = [
+    ['A: Live Pictures', 'The pictures show <b>your own turrets</b>: where each stands round the Hub, which way it points and what it shoots at, with its health on the left and its rounds or power on the right. A raider who looks at your console sees only the plain pictures of C.', (h, t, k) => { h.mine.forEach(m => live(m, t, k)); }],
+    ['B: Working Machine', 'The plain pictures of C, and <b>the metal moves</b>: the levers rock, the mast\'s rings slide, both dishes swing and keys go down by themselves. Everything runs faster in a fight.', (h, t, k) => { h.mine.forEach(m => paint(m, t, k)); const q = k ? 2.6 : 1; h.lv.forEach((l, i) => l.rotation.x = REST[i] + .28 * Math.sin(t * q * .9 + i * 2)); h.rings.forEach((r, i) => r.position.y = r.y0 + .7 * Math.sin(t * q * 1.5 + i * .9)); h.dish.forEach((d, i) => d.rotation.y = .32 * Math.sin(t * q * .8 + i * 1.8)); h.keys.forEach((e, i) => e.position.y = .7 - (Math.sin(Math.floor(t * q * 3) * 12.9 + i * 78.2) > .97 ? .45 : 0)); }],
+    ['C: Lights Only', 'As it is in the mod today: a sweep, bars and a list that belong to no turret, and lights that pulse. <b>The cheapest to draw.</b>', (h, t, k) => { h.mine.forEach(m => paint(m, t, k)); }]];
+  IDLE.forEach(([n, d, f]) => { const h = consoleOf(card('idle', n, d), .3, 46); CAL.push(h); h.v.step = t => { const k = st.state === 'auto' ? (t % 14 < 7 ? 0 : 1) : +st.state; lit(h, t, k); if (h.n++ % 2 === 0) f(h, t, k); h.look(); }; });
+
+  // ---- 2. while someone fires from it
+  const aim = t => { const x = .75 * Math.sin(t * .7) + .25 * Math.sin(t * 1.9), y = .2 * Math.sin(t * .9), late = .75 * Math.sin((t - .22) * .7) + .25 * Math.sin((t - .22) * 1.9), on = t % 6 > 1.6, f = (t * 2.2) % 1; return { x, y, lag: late - x, fx: x + .06 * Math.sin(t * 1.3), shot: on ? Math.max(0, 1 - f * 2.2) : 0, heat: on ? clamp((t % 6 - 1.6) / 7, 0, 1) : clamp(.6 - (t % 6) * .5, 0, 1), volley: st.volley }; };
+  const FIRE = [
+    ['A: Hands on the Levers', 'Your body holds the two levers and <b>they follow your aim</b>. They kick with each shot, and a volley throws the gold lever forward.', () => 0],
+    ['B: The Sight in the Middle', 'The levers of A, and <b>the middle picture shows a small sight</b>: your crosshair, the barrels catching up, the heat, and whoever is under the crosshair.', h => 1],
+    ['C: One Wide Picture', 'The levers of A, and the sight goes <b>across all three pictures</b> like a window. Health and supplies are out of view while someone fires.', h => 2]];
+  const shoulder = [-6, 6];
+  FIRE.forEach(([n, d, f]) => { const h = consoleOf(card('fire', n, d), -.78, 74, 24), me = being('you'), at = 9.6; h.me = me; me.position.set(0, 0, at); me.rotation.y = Math.PI; h.v.s.add(me); CAL.push(h); const how = f(h);
+    h.v.step = t => { const A = aim(t); lit(h, t, 1); h.lv.forEach((l, i) => { l.rotation.x = REST[i] * .4 + A.y * 1.4 + A.shot * .16; l.rotation.z = -A.x * .42; }); h.fitted.grip.rotation.x = st.volley ? -.55 + A.shot * .3 : .15;
+      h.o.updateMatrixWorld(true); me.updateMatrixWorld(true); [2, 3].forEach(i => { const p = me.legs[i][0], s = me.localToWorld(p.position.clone()), l = h.lv.map(q => q.localToWorld(new T.Vector3(0, 4.6, 0))).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0], e = me.worldToLocal(l).sub(p.position).normalize(); p.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), e); });
+      if (h.n++ % 2 === 0) h.mine.forEach(m => { const part = m.kind === 'radar' ? 0 : m.kind === 'bars' ? -1 : 1; if (how === 2 || how === 1 && !part) sight(m, t, A, part); else paint(m, t, 1); }); h.look(); }; });
+
+  // ---- 3. power comes and goes: dark, on at 1.5 s, off at 6.5 s, eight seconds round
+  const shade = (m, a) => { if (a >= 1) return; m.g.globalAlpha = 1 - a; m.g.fillStyle = '#08090A'; m.g.fillRect(0, 0, m.c.width, m.c.height); m.g.globalAlpha = 1; };
+  const side = m => m.kind === 'radar' ? 0 : 1;
+  const POWER = [
+    ['A: From the Middle', 'The middle picture opens from a line of light, then the two at its sides, and the levers rise. Without power it runs <b>backwards</b> and the levers sink.', (m, t, u, off) => { const a = off ? 1 - ease((u - (1 - side(m)) * .35) / .5) : ease((u - side(m) * .45) / .55); paint(m, t, a > 0 ? 0 : 2); if (a > 0 && a < 1) { const H = m.c.height, k = Math.max(1, H * a / 2); m.g.fillStyle = '#08090A'; m.g.fillRect(0, 0, m.c.width, H / 2 - k); m.g.fillRect(0, H / 2 + k, m.c.width, H); m.g.fillStyle = '#E8F7FC'; m.g.fillRect(0, H / 2 - k - 1, m.c.width, 2); m.g.fillRect(0, H / 2 + k - 1, m.c.width, 2); } }],
+    ['B: Start-up Check', 'Each picture counts through <b>eight gold marks</b>, one for each turret it can hold, and then shows its own. Without power all three go dark at once.', (m, t, u, off) => { if (off) { paint(m, t, u < .12 ? 0 : 2); return; } if (u > 1.3) { paint(m, t, 0); return; } paint(m, t, 2); const n = Math.floor(u / 1.1 * 9), w = m.c.width, h = m.c.height; for (let i = 0; i < 8; i++) { m.g.fillStyle = i < n ? GOLD2 : '#22282B'; m.g.fillRect(w / 2 - 34 + (i % 4) * 18, h / 2 - 14 + (i >> 2) * 18, 12, 10); } }],
+    ['C: Flicker', 'The pictures <b>flicker like old lamps</b> and catch one after the other. Without power they stutter and die.', (m, t, u, off) => { const x = u * 14 + side(m) * 5 + (m.kind === 'list' ? 3 : 0), on = off ? u < .9 && Math.sin(x * 2.3) * Math.cos(x * 1.1) > u - .5 : u > .95 || Math.sin(x * 1.9) * Math.cos(x * .8) > .45 - u * .6; paint(m, t, on ? 0 : 2); if (on && (off || u < .95)) shade(m, .65); }]];
+  POWER.forEach(([n, d, f]) => { const h = consoleOf(card('power', n, d), .3, 46); CAL.push(h); h.v.step = t => { const p = t % 8, off = p >= 6.5, u = off ? p - 6.5 : Math.max(0, p - 1.5), dark = p < 1.5; const up = dark ? 0 : off ? 1 - ease(u / .9) : ease(u / .9), lamp = dark || off && u > .5 || !off && u < .5; lit(h, t, lamp ? 2 : 0); const sink = n[0] === 'A' ? 1 - up : dark || off ? 1 : 0; h.lv.forEach((l, i) => l.rotation.x = REST[i] + (.75 - REST[i]) * sink); h.mine.forEach(m => dark ? paint(m, t, 2) : f(m, t, u, off)); h.look(); }; });
+
+  const press = () => document.querySelectorAll('button[data-k]').forEach(b => b.setAttribute('aria-pressed', String(st[b.dataset.k]) === b.dataset.v));
+  document.addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; st[b.dataset.k] = b.dataset.k === 'volley' ? +b.dataset.v : b.dataset.v; press(); }); press();
+  let last = 0; const frame = ms => { requestAnimationFrame(frame); if (ms - last < 30) return; last = ms; const t = still ? 4 + (st.state === '1' ? 7 : 0) : ms / 1000; for (const v of views) if (v.seen !== false) { v.step(t); v.r.render(v.s, v.c); } }; requestAnimationFrame(frame);
+  // hands on levers and pieces inside the console, in numbers
+  window.motionCheck = () => { const out = { hand: 0, consoles: CAL.length }; for (let t = 0; t < 40; t += .13) CAL.forEach(h => { h.v.step(t); if (!h.me) return; h.v.s.updateMatrixWorld(true); [2, 3].forEach(i => { const p = h.me.legs[i][0], hand = p.localToWorld(new T.Vector3(0, -10.5, 0)); out.hand = Math.max(out.hand, Math.min(...h.lv.map(l => l.localToWorld(new T.Vector3(0, 4.3, 0)).distanceTo(hand)))); }); }); out.over = document.documentElement.scrollWidth - innerWidth; return out; };
+  }
+}
+</script>
+</body>
+</html>

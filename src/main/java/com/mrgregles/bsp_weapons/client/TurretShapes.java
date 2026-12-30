@@ -22,6 +22,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * The turrets' and the Turret Assembler's moving shapes: read once from turret_shapes.json (tools/gen_turret_models.js), each
@@ -34,6 +35,7 @@ final class TurretShapes {
     private static final Map<String, float[]> FACES = new HashMap<>();
     private static final Map<String, byte[]> TEXTURES = new HashMap<>();
     private static final Map<String, float[]> HELD = new HashMap<>();
+    private static final Map<String, Matrix4f> PLACES = new HashMap<>();
     private static String[] names = {};
     private static int metal = -1, cell = -1, eye = -1, muzzle = -1;
     /** The orange of a turret's eyes. */
@@ -65,6 +67,12 @@ final class TurretShapes {
         for (Map.Entry<String, JsonElement> e : all.getAsJsonObject("held").entrySet()) {
             JsonArray size = e.getValue().getAsJsonArray();
             HELD.put(e.getKey(), new float[]{size.get(0).getAsFloat(), size.get(1).getAsFloat()});
+        }
+        for (Map.Entry<String, JsonElement> e : all.getAsJsonObject("places").entrySet()) {
+            JsonArray m = e.getValue().getAsJsonArray(); // row by row, where the game's matrices go column by column
+            float[] v = new float[12];
+            for (int i = 0; i < 12; i++) v[i] = m.get(i).getAsFloat();
+            PLACES.put(e.getKey(), new Matrix4f(v[0], v[4], v[8], 0, v[1], v[5], v[9], 0, v[2], v[6], v[10], 0, v[3], v[7], v[11], 1));
         }
         for (Map.Entry<String, JsonElement> e : all.getAsJsonObject("shapes").entrySet()) {
             JsonArray in = e.getValue().getAsJsonArray();
@@ -112,6 +120,46 @@ final class TurretShapes {
     /** How tall and how wide a part's own item model is, in its units. */
     static float[] held(ResourceLocation part) {
         return HELD.getOrDefault(part.getPath(), new float[]{16, 16});
+    }
+
+    /** Where a piece that moves has its middle in its machine, and how it is turned there, in sixteenths. */
+    static Matrix4f place(String piece) {
+        return new Matrix4f(PLACES.get(piece));
+    }
+
+    /** Several shapes, each at its place, as one that is drawn at once; made the first time it is asked for. */
+    static String joined(String name, Supplier<Map<Matrix4f, String>> pieces) {
+        if (FACES.containsKey(name)) return name;
+        Map<Matrix4f, String> all = pieces.get();
+        int n = 0, at = 0;
+        for (String s : all.values()) n += TEXTURES.get(s).length;
+        float[] out = new float[n * STRIDE];
+        byte[] texture = new byte[n];
+        Vector3f v = new Vector3f();
+        for (Map.Entry<Matrix4f, String> e : all.entrySet()) {
+            float[] f = FACES.get(e.getValue());
+            byte[] t = TEXTURES.get(e.getValue());
+            System.arraycopy(t, 0, texture, at, t.length);
+            System.arraycopy(f, 0, out, at * STRIDE, f.length);
+            for (int i = 0; i < t.length; i++) for (int k = 0; k < 5; k++) { // its corners, then which way it faces
+                int o = (at + i) * STRIDE + k * 3;
+                if (k == 4) e.getKey().transformDirection(v.set(out[o], out[o + 1], out[o + 2])).normalize();
+                else e.getKey().transformPosition(v.set(out[o], out[o + 1], out[o + 2]));
+                out[o] = v.x;
+                out[o + 1] = v.y;
+                out[o + 2] = v.z;
+            }
+            at += t.length;
+        }
+        FACES.put(name, out);
+        TEXTURES.put(name, texture);
+        return name;
+    }
+
+    /** The corners of a shape that is one face: its lower left, lower right, upper right and upper left as one looks at it. */
+    static Vector3f[] corners(String shape) {
+        float[] f = FACES.get(shape);
+        return new Vector3f[]{corner(f, 0, 0), corner(f, 0, 1), corner(f, 0, 2), corner(f, 0, 3)};
     }
 
     /** How much light a hit throws on the pane whose middle is here, 0 to 1, or less than nothing where the shield has opened. */

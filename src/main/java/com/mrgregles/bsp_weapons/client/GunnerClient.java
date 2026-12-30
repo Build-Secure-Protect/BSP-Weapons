@@ -16,6 +16,7 @@ import com.mrgregles.bsp_weapons.network.TurretTriggerPacket;
 import com.mrgregles.bsp_weapons.network.WeaponsNetwork;
 import com.mrgregles.bsp_weapons.parts.Stat;
 import com.mrgregles.bsp_weapons.registry.ModItems;
+import com.mrgregles.bsp_weapons.registry.ModSounds;
 import com.mrgregles.bsp_weapons.turret.TurretAim;
 import com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity;
 import com.mrgregles.bsp_weapons.turret.TurretMount;
@@ -98,6 +99,7 @@ public final class GunnerClient {
             if (e.phase != TickEvent.Phase.END) return;
             tick();
             TurretNoise.tick();
+            HubHum.onTick();
         });
         bus.addListener(EventPriority.LOWEST, GunnerClient::still);
         bus.addListener(EventPriority.HIGHEST, (InputEvent.InteractionKeyMappingTriggered e) -> {
@@ -155,10 +157,18 @@ public final class GunnerClient {
             if (player != null && p.pos() == null) face(player, before[0], before[1]); // back at the console
             before = null;
         }
+        if (p.hub() != null) { // what is heard at the console, by the one whose ears are at the turret
+            if (!p.pos().equals(at)) heard(hub == null ? ModSounds.HUB_TAKE : ModSounds.HUB_NEXT);
+            else if (hub != null && p.hub().volley() && !hub.volley()) heard(ModSounds.HUB_VOLLEY);
+        }
         hub = p.hub();
         at = p.pos();
         rounds = p.rounds();
         charge = p.charge();
+    }
+
+    private static void heard(net.minecraftforge.registries.RegistryObject<net.minecraft.sounds.SoundEvent> sound) {
+        Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound.get(), 1, 1));
     }
 
     private static void face(LocalPlayer player, float yaw, float pitch) {

@@ -67,6 +67,7 @@ public final class ClientSetup {
             e.registerBlockEntityRenderer(ModBlocks.TURRET_ASSEMBLER_ENTITY.get(), TurretAssemblerRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.COMPONENT_FACTORY_ENTITY.get(), ComponentFactoryRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.TURRET_BASE_ENTITY.get(), TurretBaseRenderer::new);
+            e.registerBlockEntityRenderer(ModBlocks.TURRET_HUB_ENTITY.get(), TurretHubRenderer::new);
         });
         modBus.addListener((EntityRenderersEvent.AddLayers e) -> {
             for (String skin : e.getSkins()) {
@@ -77,6 +78,7 @@ public final class ClientSetup {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(WardenReach::onHighlight);
         ScopeClient.register(modBus);
         GunnerClient.register(modBus);
+        HubHands.register();
         WrenchClient.register(modBus);
         TurretMeshes.register(modBus);
         // the ready cue (D245): a click, for the one holding the weapon only, on the tick its charge becomes complete

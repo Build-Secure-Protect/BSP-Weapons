@@ -456,7 +456,8 @@ def hub_pictures():
 
 def turret_hub(models, states, item_models, turns):
     """The Turret Controller Hub (D807, D811), whose shapes are OBJ files tools/gen_turret_models.js writes. The ground's own mesh shows
-    all of it: the console, each hollow with its upgrade or without, its lights and its three screens."""
+    all of it that stands still: the console, each hollow with its upgrade or without, its lights and its three screens. Its levers,
+    the keys that go down, the mast's rings and the dishes are drawn by its renderer."""
     import math
     pulse = lambda c, n, low: lambda f: [dim(c, low + (1 - low) * (.5 + .5 * math.sin(f / n * 2 * math.pi)))] * 16
     light_texture("hub_watch", pulse(BLUE, 12, .55), 12, 4)
@@ -483,6 +484,8 @@ def turret_hub(models, states, item_models, turns):
         shape(up, up)
         shape(f"{up}_none", f"{up}_none")
         when += [(up, {up: "true"}), (f"{up}_none", {up: "false"})]
+        if up.startswith("radius"):
+            continue  # a dish swings, its light with it: drawn by the Hub's renderer
         for lit in ("off", "on"):  # a fitted upgrade glows while the Hub works
             shape(f"{up}_{lit}", f"{up}_light", "hub_off" if lit == "off" else "hub_volley" if up == "volley" else "hub_watch")
             when.append((f"{up}_{lit}", {up: "true", "light": "off" if lit == "off" else "watch|shoot"}))

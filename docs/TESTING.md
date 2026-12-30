@@ -2011,6 +2011,7 @@ To try in a client:
 - [ ] RENAME a turret, typing the letter of your inventory key: the screen stays open.
 - [ ] Click each hollow with and without its upgrade in your inventory, on the Hub's screen and on an AI block's.
 - [ ] Cut the cable, and stop the Hub with an EMP, with its screen open.
+
 ## 2026-12-29: turrets fired from the Turret Controller Hub (WP-19c, unreleased)
 
 Headless: 675 required GameTests in all, 17 of them for this. TAKE CONTROL gives a turret of the Hub to a player with its screen open and closes the screen, and refuses one that is manned, unpowered, held by an EMP, wrecked, out of the Hub's hands or on ground the player's game does not have. At the Hub a gunner holds on through a push and a hit, and lets go by sneaking, by death, by going more than eight blocks from the Hub, and when the Hub has no power, is held by an EMP, is cut off or is mined. The wheel goes round the row past turrets that cannot be taken, and nobody fires faster by going from one to the next. In a volley the marked turrets turn to the point under the crosshair, fire only on the trigger, from their own rounds and with their own heat, and hold their fire where they cannot hit it; it needs its upgrade, goes on from turret to turret, takes in one marked or powered later and none that another player fires. Against someone close enough to steal a totem a volley and turrets that work by themselves share one limit. Players are hurt only where the Hub too may fight.
@@ -2024,3 +2025,17 @@ To try in a client:
 - [ ] Have someone hit you at the console while you fire: you see your hearts go down, and can go on.
 - [ ] Take a turret near the edge of the Hub's reach with a short render distance.
 
+## 2026-12-30: the Turret Controller Hub's motion and sounds (WP-19d, unreleased)
+
+Headless: 681 required GameTests in all, six of them for this. Within 20 blocks of a Hub a player is told who fires from it, each shot and whether a volley is on; its turrets are told only to those who may use it, and no longer once they may not, and what a client gets with the ground says only whether it hums. A turret's place, heading, health, rounds or power and target are told as they are, and of one out of reach only its place. The hum is turned off and on at the Hub's screen by its own side, and stays so when the ground is loaded again. Each sound is heard once at what it belongs to, and several orders at once as one. Each of 25 rules was taken out in turn, and its test failed.
+
+Seen in a client, in a scratch copy of the mod, without a shader pack and with Bliss: the pictures of seven turrets, one hurt and one wrecked, at rest and in a fight; the plain pictures of a player who may not use the Hub; the pictures opening and closing; a player drawn at the levers from behind and from the side; the hum key. Counted there, not listened to: the hum starts beside the Hub and not when it is turned off, five blocks further away or without power, and taking control, the wheel and the jump key each play their sound once to the gunner.
+
+64 Hubs in view with every upgrade, measured on battery: 342 fps, against 309 to 424 without them; with Bliss 136 to 150 fps, against 154 to 156. Hubs behind the viewer cost nothing that could be measured. The four nearest within 16 blocks move, and the others stand at rest; with a shader pack the levers and the other small pieces are drawn on the eight nearest within 12 blocks.
+
+To try in a client:
+- [ ] Stand at a Hub with turrets around it: each is on the middle picture where it stands. Hurt one, and empty one of its rounds.
+- [ ] Look at the same Hub as a player of another team: the pictures are plain.
+- [ ] Have someone fire from the Hub and watch them: both hands are on the levers, and what they hold is not drawn. From further back than half a block they stand as they are.
+- [ ] Take its power and give it back.
+- [ ] Listen to each sound and to the hum; turn the hum off and on at the screen, with someone else beside you.

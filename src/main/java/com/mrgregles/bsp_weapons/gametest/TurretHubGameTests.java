@@ -487,7 +487,13 @@ public class TurretHubGameTests {
         String assets = "/assets/" + BspWeapons.MODID + "/";
         Set<String> models = new HashSet<>();
         for (String block : List.of("turret_hub", "turret_ai")) for (JsonElement e : read(assets + "blockstates/" + block + ".json").getAsJsonArray("multipart")) models.add(e.getAsJsonObject().getAsJsonObject("apply").get("model").getAsString().split(":")[1]);
-        h.assertTrue(models.stream().filter(m -> m.startsWith("block/turret_hub")).count() == 29 && models.contains("block/turret_ai_aerial"), "29 pieces, and the AI block's aerial: " + models.size());
+        h.assertTrue(models.stream().filter(m -> m.startsWith("block/turret_hub")).count() == 25 && models.contains("block/turret_ai_aerial"), "25 pieces, and the AI block's aerial: " + models.size());
+        JsonObject drawn = read(assets + "turret_shapes.json"); // and what moves on it
+        for (String s : List.of("ring.0", "ring.1", "ring.2", "lever", "grip", "dish", "keys.0", "keys.1", "keys.2", "keys.3", "keys.4", "screen.left", "screen.mid", "screen.right"))
+            h.assertTrue(drawn.getAsJsonObject("shapes").has("hub." + s), "a shape for its " + s);
+        h.assertTrue(drawn.getAsJsonObject("shapes").keySet().stream().filter(s -> s.startsWith("hub.")).count() == 14, "and none that is not drawn");
+        for (String s : List.of("ring.0", "ring.1", "ring.2", "lever.0", "lever.1", "dish.0", "dish.1", "grip"))
+            h.assertTrue(drawn.getAsJsonObject("places").getAsJsonArray("hub." + s).size() == 12, "a place for its " + s);
         for (JsonElement e : read(assets + "models/item/turret_hub.json").getAsJsonObject("children").asMap().values()) models.add(e.getAsJsonObject().get("parent").getAsString().split(":")[1]);
         for (String m : models) {
             JsonObject model = read(assets + "models/" + m + ".json");

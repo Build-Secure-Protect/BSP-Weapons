@@ -175,26 +175,6 @@
     {
       "when": {
         "facing": "south",
-        "radius_1": "true",
-        "light": "off"
-      },
-      "apply": {
-        "model": "bsp_weapons:block/turret_hub_radius_1_off"
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "radius_1": "true",
-        "light": "watch|shoot"
-      },
-      "apply": {
-        "model": "bsp_weapons:block/turret_hub_radius_1_on"
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
         "radius_2": "true"
       },
       "apply": {
@@ -208,26 +188,6 @@
       },
       "apply": {
         "model": "bsp_weapons:block/turret_hub_radius_2_none"
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "radius_2": "true",
-        "light": "off"
-      },
-      "apply": {
-        "model": "bsp_weapons:block/turret_hub_radius_2_off"
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
-        "radius_2": "true",
-        "light": "watch|shoot"
-      },
-      "apply": {
-        "model": "bsp_weapons:block/turret_hub_radius_2_on"
       }
     },
     {
@@ -462,28 +422,6 @@
     {
       "when": {
         "facing": "west",
-        "radius_1": "true",
-        "light": "off"
-      },
-      "apply": {
-        "model": "bsp_weapons:block/turret_hub_radius_1_off",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "radius_1": "true",
-        "light": "watch|shoot"
-      },
-      "apply": {
-        "model": "bsp_weapons:block/turret_hub_radius_1_on",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
         "radius_2": "true"
       },
       "apply": {
@@ -498,28 +436,6 @@
       },
       "apply": {
         "model": "bsp_weapons:block/turret_hub_radius_2_none",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "radius_2": "true",
-        "light": "off"
-      },
-      "apply": {
-        "model": "bsp_weapons:block/turret_hub_radius_2_off",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "radius_2": "true",
-        "light": "watch|shoot"
-      },
-      "apply": {
-        "model": "bsp_weapons:block/turret_hub_radius_2_on",
         "y": 90
       }
     },
@@ -759,28 +675,6 @@
     {
       "when": {
         "facing": "north",
-        "radius_1": "true",
-        "light": "off"
-      },
-      "apply": {
-        "model": "bsp_weapons:block/turret_hub_radius_1_off",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "radius_1": "true",
-        "light": "watch|shoot"
-      },
-      "apply": {
-        "model": "bsp_weapons:block/turret_hub_radius_1_on",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
         "radius_2": "true"
       },
       "apply": {
@@ -795,28 +689,6 @@
       },
       "apply": {
         "model": "bsp_weapons:block/turret_hub_radius_2_none",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "radius_2": "true",
-        "light": "off"
-      },
-      "apply": {
-        "model": "bsp_weapons:block/turret_hub_radius_2_off",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
-        "radius_2": "true",
-        "light": "watch|shoot"
-      },
-      "apply": {
-        "model": "bsp_weapons:block/turret_hub_radius_2_on",
         "y": 180
       }
     },
@@ -1056,28 +928,6 @@
     {
       "when": {
         "facing": "east",
-        "radius_1": "true",
-        "light": "off"
-      },
-      "apply": {
-        "model": "bsp_weapons:block/turret_hub_radius_1_off",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "radius_1": "true",
-        "light": "watch|shoot"
-      },
-      "apply": {
-        "model": "bsp_weapons:block/turret_hub_radius_1_on",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
         "radius_2": "true"
       },
       "apply": {
@@ -1092,28 +942,6 @@
       },
       "apply": {
         "model": "bsp_weapons:block/turret_hub_radius_2_none",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "radius_2": "true",
-        "light": "off"
-      },
-      "apply": {
-        "model": "bsp_weapons:block/turret_hub_radius_2_off",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "radius_2": "true",
-        "light": "watch|shoot"
-      },
-      "apply": {
-        "model": "bsp_weapons:block/turret_hub_radius_2_on",
         "y": 270
       }
     },

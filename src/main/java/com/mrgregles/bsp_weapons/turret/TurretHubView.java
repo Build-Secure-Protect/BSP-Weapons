@@ -11,10 +11,11 @@ import net.minecraft.world.item.ItemStack;
  * a rule; every click is asked again on the server.
  *
  * @param fights whether one of its turrets shoots, or was hit a moment ago
+ * @param quiet  whether its hum is turned off
  * @param reach  how far it reaches without cable, 0 for not at all
  * @param fitted a bit for each hollow that holds its upgrade
  */
-public record TurretHubView(boolean works, boolean stopped, boolean fights, int draw, int reach, int fitted, List<Row> rows) {
+public record TurretHubView(boolean works, boolean stopped, boolean fights, boolean quiet, int draw, int reach, int fitted, List<Row> rows) {
     /** What a turret does that the Hub does not have in reach; the others are {@link TurretAiBlockEntity}'s words. */
     public static final int OUT = 15;
 
@@ -41,7 +42,7 @@ public record TurretHubView(boolean works, boolean stopped, boolean fights, int 
     }
 
     public void write(FriendlyByteBuf buf) {
-        buf.writeByte((works ? 1 : 0) | (stopped ? 2 : 0) | (fights ? 4 : 0));
+        buf.writeByte((works ? 1 : 0) | (stopped ? 2 : 0) | (fights ? 4 : 0) | (quiet ? 8 : 0));
         buf.writeVarInt(draw);
         buf.writeVarInt(reach);
         buf.writeByte(fitted);
@@ -62,7 +63,7 @@ public record TurretHubView(boolean works, boolean stopped, boolean fights, int 
 
     public static TurretHubView read(FriendlyByteBuf buf) {
         int is = buf.readByte();
-        return new TurretHubView((is & 1) != 0, (is & 2) != 0, (is & 4) != 0, buf.readVarInt(), buf.readVarInt(), buf.readByte(), buf.readList(b -> {
+        return new TurretHubView((is & 1) != 0, (is & 2) != 0, (is & 4) != 0, (is & 8) != 0, buf.readVarInt(), buf.readVarInt(), buf.readByte(), buf.readList(b -> {
             BlockPos base = b.readBlockPos();
             Way way = b.readEnum(Way.class);
             int away = b.readVarInt(), doing = b.readByte(), on = b.readByte();

@@ -62,6 +62,16 @@ SOUNDS = {
     # the Component Factory (D826): the shutter that rolls up for a Second Line, and a weld now and then while it works
     "factory_shutter": ("minecraft:block.iron_trapdoor.open", 0.8, 0.7, "Factory shutter rolls"),
     "factory_weld": ("minecraft:block.fire.extinguish", 0.16, 1.9, "Component Factory welds"),
+    # the Turret Controller Hub (D856): its pictures opening and closing, its controls taken, the next turret, a volley begun, an
+    # order, an upgrade in or out, and a hum within four blocks, which each client plays for the nearest one (client/HubHum)
+    "hub_on": ("minecraft:block.beacon.power_select", 0.5, 1.5, "Turret Hub powers up"),
+    "hub_off": ("minecraft:block.beacon.deactivate", 0.6, 1.2, "Turret Hub powers down"),
+    "hub_take": ("minecraft:item.armor.equip_netherite", 0.8, 0.8, "Turret controls taken"),
+    "hub_next": ("minecraft:item.spyglass.use", 1.0, 0.9, "Turret changed"),
+    "hub_volley": ("minecraft:block.piston.extend", 0.45, 0.7, "Volley lever thrown"),
+    "hub_order": ("minecraft:block.note_block.hat", 0.7, 1.4, "Turret Hub clicks"),
+    "hub_fit": ("minecraft:item.armor.equip_iron", 0.8, 0.8, "Upgrade clicks"),
+    "hub_hum": (["minecraft:block/beacon/ambient"], 0.35, 0.6, "Turret Hub hums", 4),
     "turret_wrench": ("minecraft:block.anvil.land", 0.22, 1.9, "Turret Wrench taps"),
 }
 
