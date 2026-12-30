@@ -10,6 +10,7 @@ import com.mrgregles.bsp_weapons.network.TurretPosePacket;
 import com.mrgregles.bsp_weapons.parts.Stat;
 import com.mrgregles.bsp_weapons.registry.ModBlocks;
 import com.mrgregles.bsp_weapons.registry.ModItems;
+import com.mrgregles.bsp_weapons.registry.ModSounds;
 import com.mrgregles.bsp_weapons.turret.FieldOfFire;
 import com.mrgregles.bsp_weapons.turret.Guarded;
 import com.mrgregles.bsp_weapons.turret.Gunners;
@@ -364,6 +365,203 @@ public class HiddenDoorGameTests {
                 Gunners.letGo(p);
                 TurretAiGameTests.gone(p);
             }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 500)
+    public void a_hub_gives_no_control_of_one_that_cannot_open(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            ServerPlayer p = TurretAiGameTests.raider(h, 12.5, 2, 11.2);
+            TurretHubBlockEntity hub = TurretHubGameTests.hub(h, new BlockPos(12, 2, 9), p);
+            hub.fit(TurretHubGameTests.one(TurretHubGameTests.volley()));
+            HiddenBaseBlockEntity be = hidden(h, p);
+            for (int x = 7; x <= 12; x++) TurretHubGameTests.cable(h, new BlockPos(x, 2, 8));
+            TurretHubGameTests.cable(h, new BlockPos(7, 2, 7), new BlockPos(7, 2, 6), new BlockPos(10, 2, 7));
+            TurretBaseBlockEntity other = TurretAiGameTests.base(h, new BlockPos(10, 2, 6), TurretAiGameTests.yoke(), p);
+            BlockPos lid = AT.offset(0, 3, 0);
+            h.setBlock(lid, Blocks.STONE);
+            h.startSequence().thenIdle(45).thenExecute(() -> {
+                h.assertTrue(TurretHubGameTests.way(hub, be) != null && TurretHubGameTests.way(hub, other) != null, "the Hub has both");
+                h.assertTrue(TurretHubGameTests.why(hub.take(p, be.getBlockPos())).equals("blocked") && Gunners.base(p) == null, "a block on its doors: no control, and it says why");
+                hub.mark(p, be.getBlockPos(), true);
+                h.assertTrue(hub.take(p, other.getBlockPos()) == null, "the one in the open is taken");
+                Gunners.volley(p, true);
+                h.assertTrue(other.gun().inVolley() && !be.gun().inVolley(), "and the shut one joins no volley");
+                Gunners.letGo(p);
+                h.setBlock(lid, Blocks.AIR);
+                h.assertTrue(hub.take(p, be.getBlockPos()) == null && Gunners.base(p) == be, "with its doors free it is taken");
+            }).thenIdle(20).thenExecute(() -> {
+                h.assertTrue(!be.shut() && !be.raised() && Gunners.base(p) == be, "it opens");
+                h.setBlock(lid, Blocks.STONE);
+            }).thenIdle(3).thenExecute(() -> {
+                h.assertTrue(Gunners.base(p) == null, "a block set on its doors as they open: its gunner is let go");
+                TurretAiGameTests.gone(p);
+            }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public void a_warden_over_any_block_of_it_answers_for_the_whole(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            HiddenBaseBlockEntity be = hidden(h, owner(h));
+            Vec3 top = Vec3.atCenterOf(h.absolutePos(AT.offset(2, 4, 2)));
+            for (int off : new int[]{6, 7}) { // six from its main space is four from its far side
+                BlockPos at = AT.offset(off, 0, 0);
+                com.mrgregles.bsp_weapons.warden.FaradayWardenBlockEntity warden = WardenGameTests.warden(h, at, 2, 1);
+                EmpMachines.burst(h.getLevel(), top, 2, null);
+                int left = EmpStops.left(h.getLevel(), be.getBlockPos());
+                h.assertTrue(warden.charges() == (off == 6 ? 1 : 2), "it answers from " + off + " blocks: " + warden.charges());
+                h.assertTrue(left == (off == 6 ? 140 : 200), "a covered one is stopped for seven seconds, another for ten: " + left);
+                h.setBlock(at, Blocks.AIR);
+            }
+            EmpStops.stop(h.getLevel(), be.getBlockPos(), 1);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public void shut_it_does_not_tell_a_stranger_who_digs_that_a_turret_is_in_it(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            ServerPlayer p = owner(h), foe = TurretAiGameTests.player(h, 8, 2, 5);
+            HiddenBaseBlockEntity be = hidden(h, p);
+            List<String> told = lines(h, foe);
+            BlockPos wall = be.spaces().get(2);
+            be.getBlockState().getBlock().attack(h.getLevel().getBlockState(wall), h.getLevel(), wall, foe);
+            h.assertTrue(told.isEmpty(), "shut, it says nothing: " + told);
+            knock(h, be);
+            h.runAfterDelay(5, () -> {
+                be.getBlockState().getBlock().attack(h.getLevel().getBlockState(wall), h.getLevel(), wall, foe);
+                h.assertTrue(!be.hushed() && told.equals(List.of("message.bsp_weapons.turret_base.shoot_it")), "open, it says why they get nowhere: " + told);
+                h.succeed();
+            });
+        });
+    }
+
+    /** What is said to this player over their hotbar or in chat, by its key. */
+    private static List<String> lines(GameTestHelper h, ServerPlayer p) {
+        List<String> all = new ArrayList<>();
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(h.getLevel().getServer(), p.connection.connection, p) {
+            @Override
+            public void send(net.minecraft.network.protocol.Packet<?> packet) {
+                send(packet, null);
+            }
+
+            @Override
+            public void send(net.minecraft.network.protocol.Packet<?> packet, @javax.annotation.Nullable net.minecraft.network.PacketSendListener after) {
+                if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket s && s.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t) all.add(t.getKey());
+            }
+        };
+        return all;
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public void neither_a_wrench_nor_a_base_set_beside_it_tells_a_stranger_what_it_is(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            ServerPlayer p = owner(h), foe = TurretAiGameTests.player(h, 9, 2, 5);
+            HiddenBaseBlockEntity be = hidden(h, p);
+            h.assertTrue(HiddenBaseBlock.unknown(be, foe) && !HiddenBaseBlock.unknown(be, p), "shut, only its own side knows it");
+            List<String> foes = lines(h, foe), ours = lines(h, p);
+            for (ServerPlayer who : List.of(foe, p)) for (net.minecraft.world.level.block.Block b : List.of(ModBlocks.TURRET_BASE.get(), HiddenBaseGameTests.small())) {
+                BlockPos ground = h.absolutePos(new BlockPos(7, 1, 5));
+                var hit = new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(ground).add(0, 0.5, 0), Direction.UP, ground, false);
+                h.assertTrue(b.getStateForPlacement(new net.minecraft.world.item.context.BlockPlaceContext(who, net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(b), hit)) == null, "no base goes beside it");
+            }
+            h.assertTrue(foes.equals(List.of("message.bsp_weapons.turret_base.not_here", "message.bsp_weapons.hidden_base.not_here")), "a stranger is not told that a base is near: " + foes);
+            h.assertTrue(ours.equals(List.of("message.bsp_weapons.turret_base.too_close", "message.bsp_weapons.hidden_base.too_close")), "its own side is: " + ours);
+            knock(h, be);
+            h.runAfterDelay(5, () -> {
+                h.assertTrue(!be.shut() && !HiddenBaseBlock.unknown(be, foe), "open, everyone sees what it is");
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public void a_turret_knocked_off_it_falls_before_its_doors(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            HiddenBaseBlockEntity be = hidden(h, owner(h));
+            knock(h, be);
+            h.startSequence().thenIdle(OPENS + 5).thenExecute(() -> {
+                h.assertTrue(be.raised(), "it is up");
+                h.getLevel().removeBlock(be.bodies().get(0), false);
+                List<net.minecraft.world.entity.item.ItemEntity> fell = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(be.getBlockPos()).inflate(6), i -> i.getItem().is(ModItems.ANTI_PERSONNEL_TURRET.get()));
+                h.assertTrue(fell.size() == 1 && be.turret().isEmpty(), "it falls off, once: " + fell.size());
+                h.assertTrue(fell.get(0).position().distanceTo(be.stand()) < 1 && !be.spaces().contains(fell.get(0).blockPosition()), "where it stood, not in the machine: " + fell.get(0).position() + ", it stood at " + be.stand());
+                fell.get(0).discard();
+            }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public void stopped_as_it_opens_its_doors_stand_still_for_clients_too(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            HiddenBaseBlockEntity be = hidden(h, owner(h));
+            knock(h, be);
+            h.startSequence().thenIdle(20).thenExecute(() -> {
+                h.assertTrue(!be.shut() && !be.raised() && be.getUpdateTag().getByte("Going") == 1, "it opens");
+                EmpStops.stop(h.getLevel(), be.getBlockPos(), 60);
+                h.assertTrue(be.stopped() && be.getUpdateTag().getByte("Going") == 0, "an EMP: clients are told that its doors stand");
+            }).thenIdle(70).thenExecute(() -> h.assertTrue(!be.stopped() && be.getUpdateTag().getByte("Going") != 0, "and that they move again after it")).thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "hidden_door_quiet", timeoutTicks = 400)
+    public void a_hit_on_one_that_cannot_open_is_not_heard(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            HiddenBaseBlockEntity be = hidden(h, owner(h));
+            Vec3 at = Vec3.atCenterOf(be.getBlockPos());
+            BlockPos lid = AT.offset(0, 3, 0);
+            h.setBlock(lid, Blocks.STONE);
+            long before = MachineSoundGameTests.heardNear(at, ModSounds.TURRET_HIT, 3);
+            knock(h, be);
+            h.assertTrue(lost(be) > 0 && MachineSoundGameTests.heardNear(at, ModSounds.TURRET_HIT, 3) == before, "a block on its doors: hurt, and nobody hears it");
+            h.setBlock(lid, Blocks.AIR);
+            knock(h, be);
+            h.assertTrue(MachineSoundGameTests.heardNear(at, ModSounds.TURRET_HIT, 3) == before + 1, "one that opens for it is heard");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public void shut_it_sends_nothing_as_its_charge_goes_up_and_down(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            HiddenBaseBlockEntity be = hidden(h, owner(h));
+            h.runAfterDelay(2, () -> {
+                be.energy().spend(40000);
+                h.assertTrue(!told(h, be), "shut, its charge is nobody's business");
+                knock(h, be);
+                h.runAfterDelay(5, () -> {
+                    be.energy().spend(40000);
+                    h.assertTrue(!be.shut() && told(h, be), "open, it is told");
+                    h.succeed();
+                });
+            });
+        });
+    }
+
+    /** Whether clients will be sent this block's news at the end of the tick. */
+    private static boolean told(GameTestHelper h, HiddenBaseBlockEntity be) {
+        try {
+            BlockPos at = be.getBlockPos();
+            var map = h.getLevel().getChunkSource().chunkMap;
+            var find = net.minecraftforge.fml.util.ObfuscationReflectionHelper.findMethod(net.minecraft.server.level.ChunkMap.class, "m_140327_", long.class);
+            Object holder = find.invoke(map, new net.minecraft.world.level.ChunkPos(at).toLong());
+            var f = net.minecraft.server.level.ChunkHolder.class.getDeclaredField("changedBlocksPerSection");
+            f.setAccessible(true);
+            var all = (it.unimi.dsi.fastutil.shorts.ShortSet[]) f.get(holder);
+            var here = all[h.getLevel().getSectionIndex(at.getY())];
+            return here != null && here.contains(net.minecraft.core.SectionPos.sectionRelativePos(at));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 500)
+    public void its_own_side_does_not_take_it_down_in_a_fight_to_set_it_up_afresh(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            ServerPlayer p = owner(h), foe = TurretAiGameTests.player(h, 9, 2, 5);
+            HiddenBaseBlockEntity be = hidden(h, p);
+            TurretHealthGameTests.takesTime(h, be, p, foe);
         });
     }
 

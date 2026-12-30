@@ -99,10 +99,17 @@ public class TurretBaseBlock extends DirectionalBlock implements EntityBlock, Gu
     /** Why no base may be placed here, or null when one may: the space before it must be free (D753) and no other base may touch it, not even by a corner (D754). */
     @Nullable
     public static Component cannotStand(LevelReader level, BlockPos pos, Direction facing) {
+        return cannotStand(level, pos, facing, null);
+    }
+
+    /** As it is said to this player: near a hidden base that is not of their side it does not say that a base is there. */
+    @Nullable
+    static Component cannotStand(LevelReader level, BlockPos pos, Direction facing, @Nullable Player player) {
         BlockPos before = pos.relative(facing);
         if (level.isOutsideBuildHeight(before) || !level.getWorldBorder().isWithinBounds(before) || !level.getBlockState(before).canBeReplaced()) return says("no_room");
         for (BlockPos at : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
-            if (!at.equals(pos) && isBase(level.getBlockState(at))) return says("too_close");
+            if (at.equals(pos) || !isBase(level.getBlockState(at))) continue;
+            return player != null && HiddenBaseBlock.unknown(TurretBaseBlockEntity.of(level, at), player) ? says("not_here") : says("too_close");
         }
         return null;
     }
@@ -120,7 +127,7 @@ public class TurretBaseBlock extends DirectionalBlock implements EntityBlock, Gu
     @Nullable
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         Direction facing = ctx.getClickedFace();
-        Component why = cannotStand(ctx.getLevel(), ctx.getClickedPos(), facing);
+        Component why = cannotStand(ctx.getLevel(), ctx.getClickedPos(), facing, ctx.getPlayer());
         if (why != null) {
             if (ctx.getPlayer() instanceof ServerPlayer p) p.displayClientMessage(why, true);
             return null;
@@ -181,7 +188,7 @@ public class TurretBaseBlock extends DirectionalBlock implements EntityBlock, Gu
     /** Nobody but the owner's side makes any headway on a base under a turret. */
     @Override
     public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof TurretBaseBlockEntity be && be.holds(player) ? 0 : Guarded.progress(state, player, pos);
+        return level.getBlockEntity(pos) instanceof TurretBaseBlockEntity be && be.keeps(player) ? 0 : Guarded.progress(state, player, pos);
     }
 
     @Override

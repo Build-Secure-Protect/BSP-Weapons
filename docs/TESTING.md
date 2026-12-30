@@ -2107,3 +2107,15 @@ To try in a client:
 - [ ] Set off five bases together: the nearest are heard, and it is no din.
 - [ ] Particles on Decreased and on Minimal: less grit, and none.
 - [ ] Fit an upgrade and use the Turret Wrench on a shut base with another player beside you: they hear nothing.
+
+## 2026-12-30: the hidden turret bases' page and audit (WP-20e, unreleased)
+
+Headless: 740 required GameTests in all, ten of them for this. The information page says the figures the game goes by. A Turret Controller Hub gives no control of a base with a block on its doors and says why, leaves it out of a volley, and lets its gunner go when its doors are blocked as they open. A Faraday Warden answers for a hidden base by whichever block of it is in reach. Shut, a base tells a stranger nothing: not one who digs at it, holds a Turret Wrench to it or sets a base beside it. A hit on one that cannot open is not heard. A turret knocked off falls before the doors. Stopped by an EMP as it opens, clients are told that its doors stand, and that they go on after it. Shut, it sends nothing as its charge changes. In the ten seconds after its turret's last hit a base, hidden or not, is neither mined nor picked up by its own side; a raider can mine it, and the wreck comes off at once.
+
+Seen in a client, from pictures, in a scratch copy of the mod: the information page, from the upgrades and by its tab from the bases; the Turret Wrench's dial on a shut base of one's own, on a stranger's, on plain stone and on an open base.
+
+To try in a client:
+- [ ] Two players of different sides: one hides a base, the other looks for it with a Turret Wrench, a pickaxe and a base in hand.
+- [ ] Set off an Arc Grenade by a base as it opens: the doors stop, and go on after it.
+- [ ] Take control of a base from the Hub, and have someone set a block on its doors as it opens.
+- [ ] Knock the turret off a base in a ceiling: it lies below.

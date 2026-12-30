@@ -235,6 +235,17 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     void struck() {
     }
 
+    /** Whether a hit on it makes no sound: a hidden one that is shut and stays shut. */
+    boolean mute() {
+        return false;
+    }
+
+    /** What keeps the turret from coming up to fire, or null: only a hidden one has to. */
+    @Nullable
+    Component keptIn() {
+        return null;
+    }
+
     /** The space base and turret fill, for a blast to be measured to. */
     AABB body() {
         return new AABB(worldPosition).minmax(new AABB(worldPosition.relative(mount().facing())).deflate(0.125));
@@ -304,10 +315,15 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         return guards(player) || level != null && !level.isClientSide && standing() && !player.isCreative() && health.fight() > 0;
     }
 
+    /** The same of the base itself, which its own side does not take from under a wreck either, nor empty, while a fight goes on: set down again it would take a fresh turret at once (D799). */
+    boolean keeps(Player player) {
+        return holds(player) || level != null && !level.isClientSide && !player.isCreative() && health.fight() > 0 && mayUse(player);
+    }
+
     /** Tells a player who starts to mine a guarded base or turret why they get nowhere. */
     void warn(Player player) {
         if (guards(player)) player.displayClientMessage(TurretBaseBlock.says("shoot_it"), true);
-        else if (holds(player)) player.displayClientMessage(inFight(), true);
+        else if (keeps(player)) player.displayClientMessage(inFight(), true);
     }
 
     Component inFight() {
@@ -318,7 +334,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     public static void onBreak(BlockEvent.BreakEvent event) {
         BlockState state = event.getState();
         TurretBaseBlockEntity base = of(event.getLevel(), event.getPos());
-        if (base != null && base.holds(event.getPlayer())) event.setCanceled(true);
+        if (base != null && (state.is(ModBlocks.TURRET_BODY.get()) ? base.holds(event.getPlayer()) : base.keeps(event.getPlayer()))) event.setCanceled(true);
         if (state.is(ModBlocks.TURRET_AI.get()) && event.getLevel().getBlockEntity(event.getPos()) instanceof TurretAiBlockEntity ai && ai.guards(event.getPlayer())) event.setCanceled(true);
     }
 
@@ -397,14 +413,19 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     void bodyBroken() {
         if (level == null || turret.isEmpty()) return;
         boolean wreck = health.wrecked();
-        fall(level, worldPosition, takeOff(), wreck);
+        fall(level, drops(), takeOff(), wreck);
+    }
+
+    /** Where a turret knocked off this base falls: a hidden one's own space is walled in. */
+    Vec3 drops() {
+        return Vec3.atCenterOf(worldPosition);
     }
 
     /** What falls off a broken base: a wreck lies where only its own side can take it, and never vanishes (D778); anything else is an ordinary drop. */
-    private void fall(Level level, BlockPos pos, ItemStack off, boolean wreck) {
+    private void fall(Level level, Vec3 at, ItemStack off, boolean wreck) {
         if (off.isEmpty()) return;
-        if (wreck && owner != null) TurretWreckEntity.lay(level, Vec3.atCenterOf(pos), off, owner, ownerName);
-        else Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), off);
+        if (wreck && owner != null) TurretWreckEntity.lay(level, at, off, owner, ownerName);
+        else Containers.dropItemStack(level, at.x - 0.5, at.y - 0.5, at.z - 0.5, off);
     }
 
     /** Its turret has just become a wreck: nobody holds its controls, and everyone sees it. */
@@ -483,6 +504,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     /** The empty base into the holder's pack with its rounds; its charge is lost, as when it is mined. */
     @Nullable
     private Component pickUp(ServerLevel server, Player player) {
+        if (keeps(player)) return inFight();
         if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, worldPosition, getBlockState(), player))) return TurretBaseBlock.says("not_here");
         java.util.List<ItemStack> all = new java.util.ArrayList<>();
         if (!player.isCreative()) all.add(new ItemStack(getBlockState().getBlock()));
@@ -605,7 +627,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         int e = energy.getEnergyStored(), step = e == 0 ? 0 : 1 + (int) (20L * e / Math.max(1, energy.getMaxEnergyStored()));
         if (step == lastStep) return;
         lastStep = step;
-        sync();
+        if (!hushed()) sync(); // a shut hidden base tells nobody of its charge, and a cable that tops it up would have it told each second
     }
 
     void sync() {
@@ -699,7 +721,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
 
     /** Drops the turret and the rounds; the charge is lost, as with every machine. */
     void dropContents(Level level, BlockPos pos) {
-        fall(level, pos, turret, health.wrecked());
+        fall(level, Vec3.atCenterOf(pos), turret, health.wrecked());
         if (level instanceof ServerLevel server) TotemWatch.lost(server, pos);
         turret = ItemStack.EMPTY;
         for (net.minecraftforge.items.ItemStackHandler store : stores()) for (int i = 0; i < store.getSlots(); i++) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), store.getStackInSlot(i));

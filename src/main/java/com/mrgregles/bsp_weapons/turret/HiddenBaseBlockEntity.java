@@ -352,6 +352,37 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
         wake();
     }
 
+    @Nullable
+    @Override
+    Component keptIn() {
+        return !up && blocked() ? HiddenBaseBlock.says("blocked") : null;
+    }
+
+    /** It opens for a hit, unless it cannot; then nobody hears that there is a turret in it (D879). */
+    @Override
+    boolean mute() {
+        return hushed() && (stopped() || energy().getEnergyStored() <= 0 || blocked());
+    }
+
+    /** Before the doors, where the turret stood. */
+    @Override
+    Vec3 drops() {
+        return stand();
+    }
+
+    /** Its doors stand still at once, for clients too, which move them on by what they last heard. */
+    @Override
+    public void onStopped() {
+        going = 0;
+        super.onStopped();
+    }
+
+    /** Shut, it does not say to a stranger who digs at it that there is a turret in it (D869). */
+    @Override
+    void warn(Player player) {
+        if (!hushed() || mayUse(player)) super.warn(player);
+    }
+
     private void wake() {
         trying = false;
         if (level != null) awake = level.getGameTime() + STAYS;

@@ -54,7 +54,7 @@ public class WardenGameTests {
         return new ItemStack(ModItems.DAMPING_RINGS.get(tier - 1).get());
     }
 
-    private static FaradayWardenBlockEntity warden(GameTestHelper h, BlockPos at, int charges, int rings) {
+    static FaradayWardenBlockEntity warden(GameTestHelper h, BlockPos at, int charges, int rings) {
         h.setBlock(at, ModBlocks.FARADAY_WARDEN.get());
         FaradayWardenBlockEntity be = (FaradayWardenBlockEntity) h.getBlockEntity(at);
         for (int r = 1; r <= rings; r++) be.items().setStackInSlot(Warding.RING_1 + r - 1, ring(r));

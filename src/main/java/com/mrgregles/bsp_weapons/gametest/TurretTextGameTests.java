@@ -6,6 +6,7 @@ import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.WeaponsConfig;
 import com.mrgregles.bsp_weapons.item.TurretItem;
 import com.mrgregles.bsp_weapons.registry.ModItems;
+import com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity;
 import com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity;
 import com.mrgregles.bsp_weapons.turret.TurretHubBlockEntity;
 import com.mrgregles.bsp_weapons.turret.TurretSpec;
@@ -89,6 +90,10 @@ public class TurretTextGameTests {
         says(h, page(h, lang, "turret_hub"), "up to eight turrets", "up to " + WeaponsConfig.HUB_CABLE_REACH.getDefault() + " blocks away", "reach " + WeaponsConfig.HUB_WIRELESS_REACH.getDefault() + " blocks",
                 "two at most, " + WeaponsConfig.HUB_RADIUS_REACH.getDefault() + " further", WeaponsConfig.HUB_CHARGE.getDefault() + " FE a tick, and " + WeaponsConfig.HUB_WIRELESS_CHARGE.getDefault() + " more",
                 "Volley Upgrade", "At most " + numbers[WeaponsConfig.TURRETS_PER_TOTEM.getDefault()] + " turrets of a volley", "can be hurt", "Turret Cable");
+        h.assertTrue(HiddenBaseBlockEntity.SLOWEST == 100 && HiddenBaseBlockEntity.STAYS == 100 && HiddenBaseBlockEntity.QUICKER == 20, "five seconds to open and to stay, one less an upgrade");
+        says(h, page(h, lang, "hidden_base"), "2 x 2 x 2", "Light Chassis", "3 x 3 x 3", rounds + " Turret Rounds", String.format(Locale.ROOT, "%,d FE", WeaponsConfig.TURRET_BASE_CAPACITY.getDefault()),
+                "within " + HiddenBaseBlockEntity.senses(0) + " blocks", "shuts five seconds after", "opens in five seconds, one less for each Deployment Upgrade, " + numbers[HiddenBaseBlockEntity.MOST_QUICKER] + " at most",
+                "Each Detection Upgrade, " + numbers[HiddenBaseBlockEntity.MOST_FURTHER] + " at most, has it sense " + HiddenBaseBlockEntity.FURTHER + " blocks further", "half its damage", "Turret AI Block", "Turret Cable");
         h.succeed();
     }
 

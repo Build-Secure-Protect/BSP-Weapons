@@ -200,7 +200,7 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
     @Override
     public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         HiddenBaseBlockEntity be = of(level, pos);
-        return be != null && be.holds(player) ? 0 : Guarded.progress(state, player, pos);
+        return be != null && be.keeps(player) ? 0 : Guarded.progress(state, player, pos);
     }
 
     @Override
@@ -226,6 +226,11 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
         return level.isClientSide ? (lvl, pos, st, be) -> ((HiddenBaseBlockEntity) be).clientTick() : (lvl, pos, st, be) -> ((HiddenBaseBlockEntity) be).serverTick();
     }
 
+    /** Whether this is a hidden base that passes, to this player, for the block it looks like: shut, and not of their side (D869). */
+    public static boolean unknown(@Nullable TurretBaseBlockEntity base, @Nullable Player player) {
+        return base instanceof HiddenBaseBlockEntity it && it.shut() && (player == null || !(player.level().isClientSide ? KNOWN.test(it.getBlockPos()) : it.mayUse(player)));
+    }
+
     // ---- placing
 
     /** Why none can stand with its main space at {@code main}, or null when one can: every space free with nobody in it, and no other base touching it, not even by a corner (D754). */
@@ -240,7 +245,7 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
         if (!level.isUnobstructed(null, Shapes.create(whole))) return says("no_room", size());
         AABB round = whole.inflate(1);
         for (BlockPos at : BlockPos.betweenClosed((int) round.minX, (int) round.minY, (int) round.minZ, (int) round.maxX - 1, (int) round.maxY - 1, (int) round.maxZ - 1)) {
-            if (TurretBaseBlock.isBase(level.getBlockState(at))) return says("too_close");
+            if (TurretBaseBlock.isBase(level.getBlockState(at))) return unknown(of(level, at), ctx.getPlayer()) ? says("not_here") : says("too_close");
         }
         if (level instanceof ServerLevel server && ctx.getPlayer() != null) {
             for (BlockPos at : BlockPos.betweenClosed(main, far)) if (!RegionGuard.blockPlaceAllowed(server, at, ctx.getPlayer())) return says("not_here");

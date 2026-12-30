@@ -103,6 +103,9 @@ public final class Jei implements IModPlugin {
         // the Turret Controller Hub with its three upgrades (WP-19e)
         registration.addIngredientInfo(java.util.List.of(new ItemStack(ModItems.TURRET_HUB.get()), new ItemStack(ModItems.WIRELESS_UPGRADE.get()), new ItemStack(ModItems.RADIUS_UPGRADE.get()), new ItemStack(ModItems.VOLLEY_UPGRADE.get())),
                 mezz.jei.api.constants.VanillaTypes.ITEM_STACK, info("turret_hub"));
+        // the two hidden turret bases with their upgrades (WP-20e)
+        registration.addIngredientInfo(java.util.List.of(new ItemStack(ModItems.SMALL_HIDDEN_BASE.get()), new ItemStack(ModItems.LARGE_HIDDEN_BASE.get()), new ItemStack(ModItems.DEPLOYMENT_UPGRADE.get()), new ItemStack(ModItems.DETECTION_UPGRADE.get())),
+                mezz.jei.api.constants.VanillaTypes.ITEM_STACK, info("hidden_base"));
         registration.addIngredientInfo(java.util.List.of(new net.minecraft.world.item.ItemStack(ModItems.BLANK_JOB_CARD.get()), new net.minecraft.world.item.ItemStack(ModItems.JOB_CARD.get())),
                 mezz.jei.api.constants.VanillaTypes.ITEM_STACK, info("job_card"));
         registration.addIngredientInfo(ModItems.TEST_DUMMY.get(), info("test_dummy"));

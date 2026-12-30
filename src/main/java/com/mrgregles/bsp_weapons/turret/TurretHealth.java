@@ -96,7 +96,7 @@ public final class TurretHealth {
         if (amount > 1e-9) {
             hurt(level, s.afterArmour(amount) * open / Math.max(1, s.get(Stat.HEALTH)));
             if (wrecked()) return;
-            if (told == TurretHealthPacket.HURT) ModSounds.play(level, base.getBlockPos(), ModSounds.TURRET_HIT);
+            if (told == TurretHealthPacket.HURT && !base.mute()) ModSounds.play(level, base.getBlockPos(), ModSounds.TURRET_HIT);
         }
         base.setChanged();
         TurretHealthPacket.send(level, base, told, on);

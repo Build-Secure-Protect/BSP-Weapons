@@ -92,6 +92,7 @@ public final class WrenchClient {
         if (wrench.isEmpty()) return;
         TurretWrenchItem.Mode mode = TurretWrenchItem.modeOf(wrench);
         TurretBaseBlockEntity base = mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK ? TurretBaseBlockEntity.of(mc.level, hit.getBlockPos()) : null;
+        if (com.mrgregles.bsp_weapons.turret.HiddenBaseBlock.unknown(base, player)) base = null; // it passes for the block it looks like
         double cx = width / 2.0, cy = height / 2.0;
         TurretWrenchItem.Mode[] modes = TurretWrenchItem.Mode.values();
         GunnerClient.Fan fan = new GunnerClient.Fan(g.pose().last().pose(), cx, cy);
@@ -116,6 +117,8 @@ public final class WrenchClient {
         int y = (int) cy + RING + 8;
         middle(g, mode.title(), width, y, 0xFF000000 | mode.colour);
         if (base == null) return;
+        // what is in a shut one a client is not told, so there it promises nothing
+        if (mode != TurretWrenchItem.Mode.TURN && base instanceof com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity it && it.shut()) return;
         Job job = job(base, mode, player);
         middle(g, job.words, width, y + 11, job.bad ? BAD : TEXT);
     }

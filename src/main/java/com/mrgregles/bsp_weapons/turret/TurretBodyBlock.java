@@ -120,7 +120,7 @@ public class TurretBodyBlock extends DirectionalBlock implements EntityBlock, Gu
     @Override
     public void attack(BlockState state, Level level, BlockPos pos, Player player) {
         TurretBaseBlockEntity base = base(level, pos, state);
-        if (base != null) base.warn(player);
+        if (base != null && base.holds(player)) base.warn(player);
     }
 
     @Override

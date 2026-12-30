@@ -525,6 +525,35 @@ public class TurretHealthGameTests {
         });
     }
 
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 500)
+    public void a_base_is_not_taken_down_and_set_again_for_a_fresh_turret_while_the_fight_goes_on(GameTestHelper h) {
+        run(h, () -> {
+            ServerPlayer p = owner(h);
+            takesTime(h, base(h, mantis(), p), p, raider(h));
+        });
+    }
+
+    /** Shot down, a base stays where it is for ten seconds as far as its own side goes; a raider may take it at once. */
+    static void takesTime(GameTestHelper h, TurretBaseBlockEntity be, ServerPlayer p, ServerPlayer foe) {
+        TurretSheet s = be.sheet();
+        TurretHits.shot(h.getLevel(), be.getBlockPos(), s.get(Stat.HEALTH) * 20, be.stand(), new Vec3(0, -1, 0), foe);
+        TurretHits.shot(h.getLevel(), be.getBlockPos(), s.get(Stat.HEALTH) * 20, be.stand(), new Vec3(0, -1, 0), foe);
+        h.assertTrue(be.health().wrecked(), "it is shot down");
+        BlockPos at = be.getBlockPos();
+        BlockState state = be.getBlockState();
+        for (ServerPlayer one : List.of(p, foe)) one.getInventory().setItem(one.getInventory().selected, new ItemStack(Items.NETHERITE_PICKAXE));
+        h.assertTrue(state.getDestroyProgress(p, h.getLevel(), at) == 0 && state.getDestroyProgress(foe, h.getLevel(), at) > 0, "its side cannot mine it from under the wreck, a raider can");
+        h.assertTrue(net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.level.BlockEvent.BreakEvent(h.getLevel(), at, state, p)), "nor break it any other way");
+        h.assertTrue(be.run(TurretBaseBlockEntity.OP_LIFT, p) == null && be.turret().isEmpty(), "the wreck comes off at once");
+        h.assertTrue(state.getDestroyProgress(p, h.getLevel(), at) == 0, "nor the empty base");
+        h.assertTrue(why(be.wrench(TurretWrenchItem.Mode.PICK_UP, p)).equals("in_fight") && h.getLevel().getBlockState(at).is(state.getBlock()), "nor does the wrench pick it up, and it says how long to wait");
+        h.runAfterDelay(204, () -> {
+            h.assertTrue(state.getDestroyProgress(p, h.getLevel(), at) > 0, "ten seconds on it can be mined");
+            h.assertTrue(be.wrench(TurretWrenchItem.Mode.PICK_UP, p) == null && !h.getLevel().getBlockState(at).is(state.getBlock()), "and picked up");
+            h.succeed();
+        });
+    }
+
     /** As one who has not struck for a while. */
     private static void rested(ServerPlayer p) {
         try {

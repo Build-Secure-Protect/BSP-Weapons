@@ -213,6 +213,11 @@ public final class EmpMachines {
                 FaradayWardenBlockEntity w = Warding.answering(wardens, of);
                 if (w != null && (warden == null || w.rings() > warden.rings())) warden = w;
             }
+            // and over any block of a hidden base, whose main one nobody can tell from the others
+            if (!wardens.isEmpty() && be instanceof com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity base) for (BlockPos of : base.spaces()) {
+                FaradayWardenBlockEntity w = Warding.answering(wardens, of);
+                if (w != null && (warden == null || w.rings() > warden.rings())) warden = w;
+            }
             if (warden != null && warden.stopTicks() >= ticks) warden = null; // it would shorten nothing here: it does not answer, and pays nothing
             if (warden != null) answered.add(warden);
             int stop = warden == null ? ticks : warden.stopTicks();

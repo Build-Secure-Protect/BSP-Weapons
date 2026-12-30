@@ -114,6 +114,7 @@ public final class TurretGun {
         if (base.sheet() == null) return TurretBaseBlock.says("no_build");
         if (base.stopped()) return TurretBaseBlock.says("emp_holds");
         if (base.energy().getEnergyStored() <= 0) return TurretBaseBlock.says("unpowered");
+        if (base.keptIn() != null) return base.keptIn();
         if (gunner != null && gunner != player && leaves(gunner, base.sheet()) == null) return TurretBaseBlock.says("manned", gunner.getGameProfile().getName());
         TurretBaseBlockEntity was = Gunners.base(player);
         boolean over = at != null && was != null && was.gun().hub == at, goesOn = over && was.gun().volley;
@@ -196,7 +197,7 @@ public final class TurretGun {
     }
 
     private void join(ServerLevel level, ServerPlayer player, TurretHubBlockEntity at) {
-        if (gunner != null || base.health().wrecked() || base.sheet() == null || base.stopped() || base.energy().getEnergyStored() <= 0) return;
+        if (gunner != null || base.health().wrecked() || base.sheet() == null || base.stopped() || base.energy().getEnergyStored() <= 0 || base.keptIn() != null) return;
         gunner = player;
         hub = at;
         follows = true;
@@ -245,6 +246,7 @@ public final class TurretGun {
         if (hub != null && p.position().distanceToSqr(Vec3.atCenterOf(hub.getBlockPos())) > HUB_HOLD * HUB_HOLD) return TurretHubBlock.says("hub_too_far");
         if (base.stopped()) return TurretBaseBlock.says("emp_holds");
         if (base.energy().getEnergyStored() <= 0) return TurretBaseBlock.says("unpowered");
+        if (base.keptIn() != null) return base.keptIn();
         if (hub != null && hub.commands(p, base.getBlockPos()) != base) return TurretHubBlock.says("lost");
         if (follows && lead(p) == null) return Component.empty();
         return base.mayUse(p) ? null : TurretBaseBlock.says("not_yours", base.ownerName());

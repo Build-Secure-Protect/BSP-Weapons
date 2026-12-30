@@ -77,6 +77,7 @@ public final class Disguise {
             BlockState s = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), in.getCompound(d.getName()));
             if (suits(s)) read[d.ordinal()] = s; // a block of a mod that is gone reads as air
         }
+        if (java.util.Arrays.equals(faces, read)) return; // nothing to draw afresh
         faces = read;
         redraw();
     }
