@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alarm Block Refined</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* The two alarm blocks and their screen. Pixel type for names and switches, Inter for reading. */
+  :root {
+    --board: #141516; --panel: #1D1F21; --slot: #101112; --dim: #3A3D41; --muted: #B0B2B4; --text: #F0EEE9; --gold: #D0A652;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--board); color: var(--text); font: 15px/1.5 var(--body); padding: 20px 16px 48px; overflow-x: clip; }
+  header, section { max-width: 1380px; margin: 0 auto 18px; }
+  h1 { font: 400 44px/1 var(--pixel); margin: 0 0 6px; color: var(--gold); }
+  h2 { font: 400 30px/1 var(--pixel); margin: 0; }
+  p { margin: 0; color: var(--muted); max-width: 88ch; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 980px) { .three { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--panel); border: 1px solid var(--dim); }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 10px; padding: 12px 14px 8px; flex-wrap: wrap; }
+  .head small { font: 18px/1 var(--pixel); color: var(--muted); }
+  .stage { position: relative; max-height: 640px; width: 100%; background: linear-gradient(#A9ACAD, #6F7375 70%, #5C6062); aspect-ratio: 1 / 1; overflow: hidden; cursor: grab; touch-action: pan-y; }
+  .stage.room { aspect-ratio: 2 / 1; background: #2A2C2E; }
+  @media (max-width: 700px) { .stage.room { aspect-ratio: 1 / 1; } }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .tag { position: absolute; transform: translate(-50%, 0); font: 17px/1 var(--pixel); color: var(--text); background: rgba(16, 17, 18, 0.85); padding: 4px 7px; pointer-events: none; white-space: nowrap; bottom: 12px; left: 50%; }
+  .cross { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px; pointer-events: none; border: 2px solid var(--gold); border-radius: 50%; }
+  .cross::after { content: ''; position: absolute; left: 9px; top: 9px; width: 4px; height: 4px; background: var(--gold); }
+  .cross[hidden], .tag[hidden] { display: none; }
+  .switches { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 12px 0; }
+  .room + .switches { padding: 12px 14px; }
+  .group { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+  .group span { font: 18px/1 var(--pixel); color: var(--muted); margin-right: 3px; }
+  button { font: 18px/1 var(--pixel); color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 10px 11px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+  .text { padding: 12px 14px 16px; display: grid; gap: 8px; color: var(--muted); }
+  .text b, ol b { color: var(--text); font-weight: 600; }
+  ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; color: var(--muted); max-width: 92ch; }
+  #fail { display: none; padding: 14px; border: 1px solid var(--gold); color: var(--gold); }
+  .stage.dark { background: linear-gradient(#3B3F42, #202325); }
+  .slots { display: flex; gap: 6px; padding: 12px 14px 0; } .slots canvas { width: 48px; height: 48px; background: #8B8B8B; border: 2px solid; border-color: #373737 #fff #fff #373737; image-rendering: auto; }
+  .slots span { font: 18px/1 var(--pixel); color: var(--muted); align-self: center; margin-left: 6px; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; } @media (max-width: 1120px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+  h2.title { color: var(--gold); margin: 26px 0 8px; } .pair .stage { aspect-ratio: 34 / 27; }
+  .fit { width: 100%; overflow: hidden; } .gui { position: relative; width: 680px; height: 416px; background: #1B1C1E; border: 2px solid; border-color: #4A4D51 #0C0D0E #0C0D0E #4A4D51; transform-origin: 0 0; font: 18px/1 var(--pixel); color: #F0EEE9; user-select: none; }
+  .gui > * { position: absolute; } .gui .h { color: #D0A652; font-size: 21px; } .gui .m { color: #B0B2B4; font-size: 17px; } .gui .r { text-align: right; } .gui .good { color: #8CCB7E; } .gui .bad { color: #FF8A6E; }
+  .gui canvas.pic { background: #0C0D0E; border: 2px solid; border-color: #0C0D0E #4A4D51 #4A4D51 #0C0D0E; touch-action: none; }
+  .gui .s { width: 36px; height: 36px; padding: 0; background: #101112; border: 2px solid; border-color: #060607 #4A4D51 #4A4D51 #060607; } .gui .s:hover { background: #2A2C2F; }
+  .gui .s img { position: absolute; inset: 0; width: 32px; height: 32px; } .gui .s i { position: absolute; right: 1px; bottom: -1px; font: 17px/1 var(--pixel); text-shadow: 2px 2px 0 #000; color: #fff; }
+  .gui .hole { width: 44px; height: 44px; border-color: #9A7434; background: #0C0D0E; } .gui .hole img { width: 40px; height: 40px; } .gui .hole.t { border-color: #6E7377; }
+  .gui .k { height: 34px; padding: 0; background: #2A2C2F; border: 2px solid; border-color: #6E7377 #0C0D0E #0C0D0E #6E7377; font-size: 18px; } .gui .k:hover { background: #383B3F; } .gui .k:disabled { color: #6E7377; cursor: default; background: #222426; }
+  .gui .g { background: #0C0D0E; border: 2px solid #3A3D41; } .gui .g b { position: absolute; left: 0; top: 0; bottom: 0; background: #4F7E94; } .gui .n { width: 12px; height: 26px; padding: 0; background: #101112; border: 1px solid #3A3D41; } .gui .n.on { background: #9A7434; border-color: #D0A652; } .gui .n.no { opacity: 0.35; }
+  .items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } @media (max-width: 980px) { .items { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (max-width: 460px) { .items { grid-template-columns: minmax(0, 1fr); } }
+  .items .big { display: block; width: 100%; max-width: 220px; margin: 0 auto; } .items .card { padding: 12px 14px 16px; } .items h2 { font-size: 26px; } .items p { font-size: 14px; }
+  .craft { display: flex; gap: 12px; align-items: center; margin: 10px 0; } .grid9 { display: grid; grid-template-columns: repeat(3, 40px); } .grid9 span { width: 40px; height: 40px; background: #101112; border: 2px solid; border-color: #060607 #4A4D51 #4A4D51 #060607; font: 15px/0.9 var(--pixel); color: var(--text); display: grid; place-items: center; text-align: center; }
+  .gui .note { background: rgba(12, 13, 14, 0.85); padding: 3px 6px; font-size: 17px; }
+  .pad { padding: 0 14px; } .stage.room { max-height: 560px; }
+  .screens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } @media (max-width: 1120px) { .screens { grid-template-columns: minmax(0, 1fr); } }
+  .gui .pic3 { background: linear-gradient(#33373A, #1A1C1E); border: 2px solid; border-color: #0C0D0E #4A4D51 #4A4D51 #0C0D0E; overflow: hidden; touch-action: none; cursor: grab; } .pic3 canvas { width: 100%; height: 100%; display: block; }
+  .gui .siren { background: #232527; border: 2px solid; border-color: #4A4D51 #0C0D0E #0C0D0E #4A4D51; text-align: left; padding: 0; } .gui .siren span { position: absolute; left: 12px; white-space: nowrap; } .gui .siren .nm { top: 7px; font-size: 21px; } .gui .siren .sub { top: 28px; font-size: 17px; color: #B0B2B4; } .gui .siren canvas { position: absolute; right: 10px; top: 5px; } .gui .siren.on { border-color: #D0A652; } .gui .siren.on .nm { color: #D0A652; }
+  .gui .join { background: #101112; border: 2px solid; border-color: #060607 #4A4D51 #4A4D51 #060607; padding: 0; } .gui .join img { position: absolute; left: 12px; top: 3px; width: 50px; height: 50px; image-rendering: pixelated; } .gui .join span { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 17px; color: #D8D9DA; }
+  .gui .node { background: #232527; border: 2px solid; border-color: #4A4D51 #0C0D0E #0C0D0E #4A4D51; padding: 0; } .gui .node img { position: absolute; left: 6px; top: 3px; width: 46px; height: 46px; image-rendering: pixelated; } .gui .node span { position: absolute; left: 62px; top: 17px; font-size: 19px; }
+  .gui .hot { border-color: #FF8A3C; background: #3A2115; } .gui .hot span { color: #FFB680; }
+  .gui .roll { padding: 0; background: #0C0D0E; border: 2px solid #3A3D41; color: #D0A652; font-size: 20px; }
+  @media (prefers-reduced-motion: no-preference) { .gui .hot { animation: hot 0.9s steps(2) infinite; } @keyframes hot { 50% { border-color: #7A4120; } } }
+
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } @media (max-width: 760px) { .two { grid-template-columns: minmax(0, 1fr); } } .two .stage { aspect-ratio: 4 / 3; }
+  .items { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 760px) { .items { grid-template-columns: minmax(0, 1fr); } } .grid9 span { font-size: 14px; line-height: 0.8; overflow-wrap: anywhere; } .grid9 { grid-template-columns: repeat(3, 58px); } .grid9 span { width: 58px; height: 58px; }
+  .gui .node img { left: 5px; top: 0; width: 23px; height: 23px; } .gui .node span { left: 36px; top: 3px; font-size: 18px; white-space: nowrap; } .gui .none { opacity: 0.45; cursor: default; } .gui .none span { left: 12px; color: #8A8E92; }
+  .gui .out img { width: 32px; height: 32px; top: 2px; } .gui .out span { left: 46px; top: 9px; font-size: 19px; } .gui .siren .nm { top: 5px; font-size: 20px; } .gui .siren .sub { top: 25px; }
+  .gui .vol { display: flex; gap: 3px; } .gui .vol button { flex: 1; padding: 0; background: #101112; border: 1px solid #3A3D41; color: #8A8E92; } .gui .vol .on { background: #4F7E94; border-color: #7FB2C8; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Alarm blocks: two machines, one screen</h1>
+  <p>Press QUIET and SOUNDING to see the second one fold away and out. Drag a picture to turn it. The switches change every picture and the screen.</p>
+  <div class="switches" id="switches"></div>
+  <div id="fail">The 3D pictures could not start: the three.js library did not load.</div>
+</header>
+<section class="two" id="cards"></section>
+<section class="card"><div class="head"><h2>In a base</h2><small>a turret and a player for scale</small></div><div class="stage room" id="room"></div><div class="switches" id="roomkeys"></div></section>
+<section class="card"><div class="head"><h2>Its screen</h2></div><div class="pad"><div class="fit" id="fit"></div></div><div class="text"><span>What can set it off stands on the left, wired to the alarm as you placed it. The line that tripped it runs orange. Click a turret to have it set the alarm off, or a siren to hear it. Below the alarm is the redstone signal it gives while it sounds. The volume is yours alone: it changes nothing for anyone else.</span></div></section>
+<header><h2 class="title">Items and recipes</h2></header>
+<section class="items" id="items"></section>
+<header><p>The sirens on this page are stand-ins made by your browser. The game's would be mixed from Minecraft's own sounds.</p></header>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const T = window.THREE;
+  if (!T) { document.getElementById('fail').style.display = 'block'; return; }
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  // near black, dark greys, worn steel, muted gold
+  const INK = 0x17181A, COAL = 0x232527, SLATE = 0x34373A, ASH = 0x4B4F53, STEEL = 0x6E7377, GOLD = 0x9A7434, PALE = 0xB8914A, PIPE = 0x4A4034, BRASS = 0x94713A;
+  const CELLS = [['ICE', 0x6FD0F2], ['AMBER', 0xFFA63D], ['RED', 0xFF5A44]];
+  const state = { mount: 0, barrels: 2, feed: 1, fire: 1, detail: 0, show: 0, round: 0, armour: 1, shield: 0, sensor: 0, drive: 0, life: 0, cell: 0, play: !still, look: 2, view: 0 };
+
+  // ---- shapes: units are pixels, sixteen to a block. A colour is a number, or 'E' an energy cell, 'S' a sensor lens, 'H' a muzzle that heats.
+  function Shape() { this.b = {}; this.quads = 0; this.m = null; this.q = []; this.hulls = []; }
+  Shape.prototype.solid = function (test) { this.hulls.push([this.m ? new T.Matrix4().copy(this.m).invert() : null, test]); };
+  Shape.prototype.finish = function () {
+    const mid = (a, b) => a.clone().add(b).multiplyScalar(0.5);
+    this.q.forEach(f => { const v = f[0], pts = v.concat(v.map((p, i) => mid(p, v[(i + 1) % v.length])), [mid(v[0], v[2])]);
+      if (!this.hulls.some(h => pts.every(p => h[1](h[0] ? p.clone().applyMatrix4(h[0]) : p)))) this.emit(v, f[1]); });
+    return this;
+  };
+  Shape.prototype.put = function (pts, col) { this.q.push([this.m ? pts.map(p => p.clone().applyMatrix4(this.m)) : pts, col]); };
+  Shape.prototype.emit = function (pts, col) {
+    const key = typeof col === 'string' ? col : 'solid', k = this.b[key] || (this.b[key] = { p: [], c: [], u: [] }), c = new T.Color(typeof col === 'string' ? 0xFFFFFF : col);
+    const n = pts[1].clone().sub(pts[0]).cross(pts[pts.length - 1].clone().sub(pts[0])), ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+    const order = pts.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2];
+    order.forEach(i => { const p = pts[i]; k.p.push(p.x, p.y, p.z); k.c.push(c.r, c.g, c.b); if (ax >= ay && ax >= az) k.u.push(p.z / 16, p.y / 16); else if (ay >= az) k.u.push(p.x / 16, p.z / 16); else k.u.push(p.x / 16, p.y / 16); });
+    this.quads++;
+  };
+  Shape.prototype.at = function (m, f) { const old = this.m; this.m = old ? old.clone().multiply(m) : m; f(this); this.m = old; return this; };
+  // a box with every edge cut away; the cuts carry the edge colour
+  Shape.prototype.box = function (x0, y0, z0, x1, y1, z1, h, face, edge) {
+    if (edge !== GOLD && h < 0.45) h = 0;
+    const c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], r = [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2];
+    this.solid(p => { const d = [Math.abs(p.x - c[0]) - r[0], Math.abs(p.y - c[1]) - r[1], Math.abs(p.z - c[2]) - r[2]]; return d[0] < -0.02 && d[1] < -0.02 && d[2] < -0.02 && d[0] + d[1] < -h - 0.02 && d[1] + d[2] < -h - 0.02 && d[0] + d[2] < -h - 0.02; });
+    const P = (s, full) => V(...[0, 1, 2].map(i => c[i] + s[i] * (r[i] - (i === full ? 0 : h))));
+    for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, d = (a + 2) % 3;
+      for (const s of [-1, 1]) {
+        const f = (p, q) => { const v = []; v[a] = s; v[b] = p; v[d] = q; return P(v, a); };
+        this.put([f(-1, -1), f(1, -1), f(1, 1), f(-1, 1)], face);
+        if (h > 0) for (const t of [-1, 1]) { const e = (q, w) => { const v = []; v[a] = s; v[b] = t; v[d] = q; return P(v, w); }; this.put([e(-1, a), e(1, a), e(1, b), e(-1, b)], edge === undefined ? face : edge); }
+      } }
+    if (h > 0) for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) this.put([P([i, j, k], 0), P([i, j, k], 1), P([i, j, k], 2)], edge === undefined ? face : edge);
+    return this;
+  };
+  // a side outline (z, y) pulled out along x, its two outlines cut away
+  Shape.prototype.plate = function (o, x0, x1, h, face, edge, rim) {
+    const n = o.length; let area = 0; o.forEach((p, i) => { const q = o[(i + 1) % n]; area += p[0] * q[1] - q[0] * p[1]; }); const w = area > 0 ? 1 : -1;
+    const ins = o.map((p, i) => { const a = o[(i + n - 1) % n], b = o[(i + 1) % n], N = (u, v) => { const x = v[0] - u[0], y = v[1] - u[1], l = Math.hypot(x, y); return [-y / l * w, x / l * w]; }, m = N(a, p), k = N(p, b), d = 1 + m[0] * k[0] + m[1] * k[1]; return [p[0] + h * (m[0] + k[0]) / d, p[1] + h * (m[1] + k[1]) / d]; });
+    this.solid(p => { if (p.x < x0 + 0.02 || p.x > x1 - 0.02) return false; let k = false, near = 9; for (let i = 0; i < n; i++) { const a = ins[i], b = ins[(i + 1) % n], ex = b[0] - a[0], ey = b[1] - a[1], t = clamp(((p.z - a[0]) * ex + (p.y - a[1]) * ey) / (ex * ex + ey * ey), 0, 1); near = Math.min(near, Math.hypot(p.z - a[0] - ex * t, p.y - a[1] - ey * t)); if ((a[1] > p.y) !== (b[1] > p.y) && p.z < ex * (p.y - a[1]) / ey + a[0]) k = !k; } return k && near > 0.02; });
+    const tris = T.ShapeUtils.triangulateShape(ins.map(p => new T.Vector2(p[0], p[1])), []);
+    o.forEach((p, i) => { const q = o[(i + 1) % n], j = (i + 1) % n;
+      this.put([V(x0 + h, p[1], p[0]), V(x0 + h, q[1], q[0]), V(x1 - h, q[1], q[0]), V(x1 - h, p[1], p[0])], rim === undefined ? face : rim);
+      if (h > 0) this.put([V(x0 + h, p[1], p[0]), V(x0 + h, q[1], q[0]), V(x0, ins[j][1], ins[j][0]), V(x0, ins[i][1], ins[i][0])], edge);
+      if (h > 0) this.put([V(x1 - h, p[1], p[0]), V(x1 - h, q[1], q[0]), V(x1, ins[j][1], ins[j][0]), V(x1, ins[i][1], ins[i][0])], edge); });
+    for (const x of [x0, x1]) tris.forEach(t => this.put(t.map(i => V(x, ins[i][1], ins[i][0])), face));
+    return this;
+  };
+  // a profile [radius, height, colour] turned round the y axis, whole or in part
+  Shape.prototype.turn = function (prof, n, a0, a1) {
+    a0 = a0 === undefined ? 0 : a0; a1 = a1 === undefined ? Math.PI * 2 : a1; if (a1 - a0 > 6) n = Math.min(n, 14);
+    const P = (r, y, i) => { const a = a0 + (a1 - a0) * i / n; return V(r * Math.sin(a), y, r * Math.cos(a)); };
+    for (let j = 1; j < prof.length; j++) { const a = prof[j - 1], b = prof[j], end = a[0] < 1e-6 ? b : b[0] < 1e-6 ? a : null;
+      if (end && a1 - a0 > 6 && n % 2 === 0 && Math.abs(a[1] - b[1]) < 1e-6) { for (let i = 1; i < n - 1; i += 2) this.put([P(end[0], end[1], 0), P(end[0], end[1], i), P(end[0], end[1], i + 1), P(end[0], end[1], i + 2)], b[2]); continue; }
+      for (let i = 0; i < n; i++) { const q = [P(a[0], a[1], i), P(a[0], a[1], i + 1), P(b[0], b[1], i + 1), P(b[0], b[1], i)]; if (a[0] < 1e-6) q.splice(0, 1); else if (b[0] < 1e-6) q.splice(3, 1); this.put(q, b[2]); } }
+    return this;
+  };
+  const AX = { x: new T.Matrix4().makeRotationZ(-Math.PI / 2), y: new T.Matrix4(), z: new T.Matrix4().makeRotationX(Math.PI / 2) };
+  Shape.prototype.rod = function (axis, x, y, z, r, len, n, col, end, h) { h = 0; n = Math.min(n, 8); end = end === undefined ? col : end; const p = h ? [[0, 0], [r - h, 0, end], [r, h, end], [r, len - h, col], [r - h, len, end], [0, len, end]] : [[0, 0], [r, 0, end], [r, len, col], [0, len, end]]; return this.at(new T.Matrix4().makeTranslation(x, y, z).multiply(AX[axis]), s => { s.solid(p => p.y > 0.02 && p.y < len - 0.02 && Math.hypot(p.x, p.z) < r * Math.cos(Math.PI / n) - 0.02); s.turn(p, n); }); };
+  Shape.prototype.ring = function (axis, x, y, z, r0, r1, len, n, col) { return this.at(new T.Matrix4().makeTranslation(x, y, z).multiply(AX[axis]), s => s.turn([[r0, 0], [r1, 0, col], [r1, len, col], [r0, len, col], [r0, 0, col]], n)); };
+  Shape.prototype.pipe = function (pts, r, col, seg, n) {
+    const c = new T.CatmullRomCurve3(pts.map(p => V(...p)), false, 'catmullrom', 0.3), N = seg || (pts.length - 1) * 2, S = n || 4, f = c.computeFrenetFrames(N, false), P = [];
+    for (let i = 0; i <= N; i++) { const o = c.getPointAt(i / N); P.push(Array.from({ length: S }, (_, k) => { const a = k / S * Math.PI * 2; return o.clone().addScaledVector(f.normals[i], Math.cos(a) * r).addScaledVector(f.binormals[i], Math.sin(a) * r); })); }
+    for (let i = 0; i < N; i++) for (let k = 0; k < S; k++) this.put([P[i][k], P[i][(k + 1) % S], P[i + 1][(k + 1) % S], P[i + 1][k]], col);
+    return this;
+  };
+  Shape.prototype.bolts = function (list, axis, r, len, col) { list.forEach(p => this.rod(axis, p[0], p[1], p[2], r, len, 6, col)); return this; };
+
+  // ---- one plain metal texture, sixteen pixels to a block, tinted by each face's own colour
+  function hash(x, y) { let h = (x * 73856093) ^ (y * 19349663); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; }
+  function pixels(n, f) { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) { g.fillStyle = f(x, y); g.fillRect(x, y, 1, 1); } const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.wrapS = t.wrapT = T.RepeatWrapping; return t; }
+  const grey = k => { const v = Math.round(clamp(k, 0, 1) * 255); return 'rgb(' + v + ',' + v + ',' + v + ')'; };
+  const METAL = pixels(16, (x, y) => grey(0.86 + hash(x, y) * 0.1 + (hash(x >> 2, y + 40) > 0.8 ? 0.05 : 0)));
+  const solid = new T.MeshLambertMaterial({ vertexColors: true, map: METAL, side: T.DoubleSide });
+  const lens = new T.MeshBasicMaterial({ color: 0xFF8A3C, side: T.DoubleSide });
+  function meshOf(s, mats) { const g = new T.Group(); Object.keys(s.b).forEach(k => { const b = s.b[k], q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(b.p, 3)); q.setAttribute('color', new T.Float32BufferAttribute(b.c, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(b.u, 2)); q.computeVertexNormals(); g.add(new T.Mesh(q, mats[k])); }); return g; }
+
+  // ---- barrels: a jacket with cooling slots, the bore, a muzzle with a gold collar. All lie on the pitch axis' own height, so they aim true.
+  Shape.prototype.turnRing = function (x, z, r, l) { return this.at(new T.Matrix4().makeTranslation(x, 0, z).multiply(AX.z), q => q.turn([[r - 0.6, 0], [r, l * 0.5, INK], [r - 0.6, l, INK]], 8)); };
+  function barrel(s, x, z0, z1, r, style) {
+    s.rod('z', x, 0, z0, r + 0.9, 1.4, 8, ASH);
+    if (style === 'cage') { for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; s.rod('z', x + Math.cos(a) * r, Math.sin(a) * r, z0, 0.32, z1 - z0 - 2, 5, SLATE); } for (let z = z0 + 2.4; z < z1 - 3; z += 2.4) s.turnRing(x, z, r + 0.45, 0.7); }
+    else { s.rod('z', x, 0, z0 + 1.2, r, (z1 - z0) * 0.45, 8, SLATE); for (let z = z0 + 1.8; z < z0 + (z1 - z0) * 0.45; z += 1.5) s.turnRing(x, z, r + 0.35, 0.6); }
+    s.rod('z', x, 0, z0 + 1, r * 0.56, z1 - z0 - 1.6, 8, STEEL);
+    if (state.round) { s.rod('z', x, 0, z1 - 3.4, r * 0.98, 2.6, 8, COAL).ring('z', x, 0, z1 - 3.8, r * 0.5, r * 1.02, 0.4, 8, GOLD); for (const v of [-1, 1]) for (const z of [z1 - 3, z1 - 1.9]) s.box(x + v * r * 0.9 - 0.2, -0.5, z, x + v * r * 0.9 + 0.2, 0.5, z + 0.7, 0, 0x050506); }
+    else { s.ring('z', x, 0, z1 - 4.6, r * 0.5, r * 0.8, 1.2, 8, 'E').rod('z', x, 0, z1 - 2.7, r * 0.98, 1.8, 8, COAL).ring('z', x, 0, z1 - 3.1, r * 0.5, r * 1.02, 0.4, 8, GOLD); }
+    s.ring('z', x, 0, z1 - 0.9, r * 0.42, r * 0.86, 0.9, 8, 'H').rod('z', x, 0, z1 - 0.65, r * 0.5, 0.25, 8, state.round ? 0x050506 : 'E');
+  }
+  // the one-barrel damage upgrade: the siege bore. Twin rails (rails = true) are kept for a rail gun turret and are not shown.
+  function heavyBarrel(s, z0, z1, r, rails) {
+    s.rod('z', 0, 0, z0, r + 1.1, 1.6, 8, ASH);
+    if (!rails) {
+      s.rod('z', 0, 0, z0 + 1.4, r * 1.05, z1 - z0 - 4, 8, SLATE).ring('z', 0, 0, z0 + 2, r, r * 1.2, 0.7, 8, INK).ring('z', 0, 0, z0 + 3.4, r, r * 1.2, 0.7, 8, INK);
+      s.rod('z', 0, 0, z1 - 3.6, r * 1.38, 3, 8, COAL).ring('z', 0, 0, z1 - 4.1, r, r * 1.44, 0.5, 8, GOLD);
+      for (const v of [-1, 1]) for (const z of [z1 - 3.1, z1 - 1.8]) s.box(v * r * 1.3 - 0.25, -0.8, z, v * r * 1.3 + 0.25, 0.8, z + 0.8, 0, state.round ? 0x050506 : 'E');
+      s.ring('z', 0, 0, z1 - 0.8, r * 0.62, r * 1.3, 0.8, 8, 'H').rod('z', 0, 0, z1 - 0.7, r * 0.66, 0.25, 8, state.round ? 0x050506 : 'E');
+    } else {
+      for (const v of [-1, 1]) { s.box(-1.5, v * 2 - 0.95, z0 + 1, 1.5, v * 2 + 0.95, z1, 0.45, COAL, GOLD); s.box(-0.7, v * 1.1 - 0.15, z0 + 2, 0.7, v * 1.1 + 0.15, z1 - 0.4, 0, 'H'); }
+      s.box(-0.45, -0.45, z0 + 1, 0.45, 0.45, z1 - 1.6, 0, state.round ? STEEL : 'E');
+      for (let z = z0 + 2.2; z < z1 - 2; z += 2.6) for (const v of [-1, 1]) s.box(v * 1.75 - 0.4, -2.3, z, v * 1.75 + 0.4, 2.3, z + 0.9, 0, ASH);
+    }
+  }
+  // the barrel shield: a bent wall of six-sided tiles, the middle one left out so the shots pass. Sizes from the pitch axis.
+  function frontShield(hex) {
+    const g = new T.Group(), pane = new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.24, depthWrite: false, side: T.DoubleSide }), line = new T.LineBasicMaterial({ color: hex, transparent: true, opacity: 0.8, depthWrite: false });
+    const add = (geo, m) => { const a = new T.Mesh(geo, pane), b = new T.LineSegments(new T.EdgesGeometry(geo), line); if (m) { a.applyMatrix4(m); b.applyMatrix4(m); } g.add(a, b); };
+    const R = 3.5, tile = new T.CircleGeometry(R * 0.93, 6); for (let q = -3; q <= 3; q++) for (let k = -3; k <= 3; k++) { const x = R * 1.5 * q, y = R * 1.732 * (k + q / 2); if (Math.hypot(x, y) > 12.5 || (q === 0 && k === 0)) continue; const d = V(x, y, 17).normalize(); add(tile, new T.Matrix4().compose(d.multiplyScalar(18.5), new T.Quaternion().setFromUnitVectors(V(0, 0, 1), V(x, y, 17).normalize()), V(1, 1, 1))); }
+    return { g, pane, line };
+  }
+  const farBarrel = (s, x, z0, z1, r) => s.rod('z', x, 0, z0, r * 0.85, z1 - z0, 5, SLATE);
+
+  // ---- the three. Each gives its still base, what turns (yaw), what tips (pitch), and where the barrels, belt and eye sit.
+  const LOOKS = [
+    { name: 'Twin Yoke', chassis: 'Heavy Chassis', turn: 0.6, pivot: 16.6, xs: 3, bar: [7.4, 16, 1.9], from: [0, 14.6, -9.2], to: [0, 4.3, -3.4], bulge: [0, 9, -6], eye: [0, 5, 5.2],
+      text: '<p><b>The armoured one.</b> It carries the most weight, so it takes heavy armour and a shield. It turns slowly.</p>',
+      base(s) {
+        s.box(-8, 0, -8, 8, 1.5, 8, 0.4, INK, ASH).box(-7.8, 1.5, -7.8, 7.8, 1.9, 7.8, 0, GOLD).box(-7.6, 1.8, -7.6, 7.6, 2.1, 7.6, 0, COAL);
+        s.at(new T.Matrix4().makeRotationY(Math.PI / 8), q => q.turn([[8.2, 2], [8.2, 3, INK], [7.4, 6.4, SLATE], [6.6, 7, ASH]], 8));
+        for (const x of [-1, 1]) for (const z of [-1, 1]) { s.box(x * 6.4 - 1.4, 1.6, z * 6.4 - 1.4, x * 6.4 + 1.4, 4.4, z * 6.4 + 1.4, 0.5, SLATE, ASH); s.rod('y', x * 6.4, 4.2, z * 6.4, 0.8, 0.8, 6, GOLD); }
+        for (const x of [-1, 1]) { s.box(x * 7.4 - 0.9, 2.4, -2.2, x * 7.4 + 0.9, 5.8, 2.2, 0.4, INK, ASH); for (let i = 0; i < 3; i++) s.box(x * 8.2 - 0.25, 2.9 + i * 0.95, -1.5, x * 8.2 + 0.25, 3.4 + i * 0.95, 1.5, 0, 'E'); }
+        s.box(-2.4, 2.2, 6.6, 2.4, 5.8, 8, 0.4, INK, GOLD).rod('z', 0, 4, 7.8, 1.2, 0.5, 8, ASH);
+        s.pipe([[-4, 2, 7.4], [-4.6, 5, 7.6], [-5, 6.4, 5.6], [-4.4, 7.6, 4.6]], 0.55, PIPE).pipe([[4, 2, 7.4], [4.6, 5, 7.6], [5, 6.4, 5.6], [4.4, 7.6, 4.6]], 0.55, PIPE);
+        s.turn([[6.8, 6.9], [8.6, 7.1, INK], [8.6, 7.9, INK], [8.9, 8, GOLD], [8.9, 8.4, GOLD], [8.2, 8.6, COAL], [0, 8.6, COAL]], 20);
+      },
+      yaw(s) {
+        s.turn([[8, 8.6], [8, 9.8, SLATE], [7.4, 10.3, ASH], [0, 10.3, COAL]], 16);
+        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.2; s.box(Math.sin(a) * 6.8 - 0.4, 10.2, Math.cos(a) * 6.8 - 0.4, Math.sin(a) * 6.8 + 0.4, 10.7, Math.cos(a) * 6.8 + 0.4, 0, STEEL); }
+        const arm = [[-6.2, 9.8], [-6.6, 12.4], [-3.6, 19.4], [-1.8, 20.6], [2.2, 20.6], [3.8, 19], [6.6, 12.4], [6, 9.8]];
+        for (const x of [-1, 1]) { const a = Math.min(x * 7.9, x * 10.7), b = Math.max(x * 7.9, x * 10.7);
+          s.plate(arm, a, b, 0.38, COAL, GOLD, SLATE);
+          const c = Math.min(x * 10.5, x * 11.3), d = Math.max(x * 10.5, x * 11.3);
+          s.box(c, 10.6, -4.4, d, 13.9, 4.4, 0.3, SLATE, ASH); for (const z of [-1, 1]) s.box(x > 0 ? 11 : -11.5, 11.3, z * 2 - 1.5, x > 0 ? 11.5 : -11, 13.2, z * 2 + 1.5, 0.1, 'E');
+          s.rod('x', x > 0 ? 10.4 : -12, 16.6, 0, 2.7, 1.6, 12, ASH, SLATE, 0.4).ring('x', x > 0 ? 11.3 : -11.8, 16.6, 0, 2.1, 2.9, 0.5, 12, GOLD).rod('x', x > 0 ? 11.7 : -12, 16.6, 0, 0.9, 0.3, 6, PALE);
+          s.pipe([[x * 5.6, 10, 6], [x * 9.2, 11.4, 7.4], [x * 9.4, 15, 5.2], [x * 9.2, 17.6, 3.6]], 0.5, PIPE).pipe([[x * 5, 10, -6], [x * 9, 11, -7.4], [x * 9.2, 14.6, -6]], 0.5, STEEL); }
+        s.box(-6, 10, -3, 6, 11.4, 5, 0.4, INK, SLATE);
+      },
+      feedBox(s) { s.box(-4.6, 9.4, -11.8, 4.6, 14.4, -6.6, 0.5, COAL, GOLD).box(-3.6, 10.4, -12, 3.6, 13.4, -11.6, 0, INK).box(-3, 14.2, -10.6, 3, 14.9, -7.8, 0.2, ASH, ASH); for (const x of [-1, 1]) s.box(x * 4.7 - 0.3, 10, -10.6, x * 4.7 + 0.3, 13.6, -9.6, 0.1, STEEL); },
+      pitch(s) {
+        const body = [[-7.6, -3.6], [-8.4, -1], [-8, 2.6], [-5, 4.7], [2.4, 4.7], [7.4, 2.6], [8, -0.6], [6.4, -3.8], [1, -4.9], [-4, -4.9]];
+        s.plate(body, -6.9, 6.9, 0.6, COAL, ASH, SLATE);
+        for (const x of [-1, 1]) { for (let i = 0; i < 5; i++) { const z = -1.4 + i * 1.5; s.box(x * 6.9 - 0.25, -1.9, z, x * 6.9 + 0.25, 1.9, z + 0.75, 0, INK); } s.rod('x', x > 0 ? 6.8 : -8, 0, 0, 2.2, 1.2, 10, STEEL);
+          s.rod('x', x > 0 ? 1 : -6, 0.2, -8.2, 1.9, 5, 10, 'E').ring('x', x > 0 ? 0.6 : -1.4, 0.2, -8.2, 0.5, 2.3, 0.8, 10, ASH).ring('x', x > 0 ? 3.2 : -3.8, 0.2, -8.2, 1.5, 2.3, 0.6, 10, INK).ring('x', x > 0 ? 5.6 : -6.4, 0.2, -8.2, 0.5, 2.3, 0.8, 10, GOLD); }
+        s.box(-6.5, -3.2, -9.4, 6.5, -2.2, -7.4, 0.3, INK, ASH);
+        s.box(-2.2, 4.4, -0.6, 2.2, 6.6, 4, 0.5, SLATE, ASH).rod('z', -0.9, 5.6, 3.8, 0.85, 0.7, 8, INK, 'S').rod('z', 1.1, 5.6, 3.8, 0.5, 0.5, 6, 'S').box(-2.6, 6.4, -0.2, 2.6, 7, 4.6, 0.2, INK, ASH);
+        s.box(-5.9, -2.6, 6.6, 5.9, 2.6, 7.9, 0.5, SLATE, ASH).box(-1, -1.7, 7.7, 1, 1.7, 8.15, 0.1, 'E');
+        s.pipe([[-5.4, 4, -6.4], [-5.2, 5.4, -4], [-4.6, 5.3, -1], [-3.6, 4.5, 1]], 0.45, PIPE).pipe([[5.4, 4, -6.4], [5.2, 5.4, -4], [4.6, 5.3, -1], [3.6, 4.5, 1]], 0.45, PIPE);
+      },
+      parts: {
+        armour1: { yaw: s => { for (const x of [-1, 1]) s.plate([[6, 10.6], [7.8, 11.4], [5.4, 19], [3.8, 19.8]], Math.min(x * 7.7, x * 11.2), Math.max(x * 7.7, x * 11.2), 0.35, SLATE, GOLD, SLATE); },
+          pitch: s => { for (const x of [-1, 1]) s.plate([[2.6, 4.7], [2.6, 5.7], [8.3, 3.5], [8.2, 2.2]], Math.min(x * 2.9, x * 6.6), Math.max(x * 2.9, x * 6.6), 0.3, SLATE, ASH, SLATE); } },
+        armour2: { yaw: s => { s.plate([[6.4, 9.2], [9.4, 9.8], [9.8, 11.6], [7.6, 12.6], [6.4, 12]], -7.2, 7.2, 0.4, COAL, GOLD, SLATE); for (const x of [-1, 1]) { s.plate([[-7.6, 10.4], [-8.4, 12.2], [-5, 20], [-3, 20.4], [-6.4, 12.4]], Math.min(x * 7.7, x * 11.4), Math.max(x * 7.7, x * 11.4), 0.35, SLATE, GOLD, SLATE); s.bolts([[x * 5.4, 11, 9.4], [x * 2.6, 11, 9.4]], 'z', 0.45, 0.6, STEEL); } },
+          pitch: s => { for (const x of [-1, 1]) s.plate([[-7.9, 2.8], [-5.4, 5.8], [1.8, 5.8], [1.8, 4.7], [-5, 4.7]], Math.min(x * 2.9, x * 6.8), Math.max(x * 2.9, x * 6.8), 0.3, SLATE, GOLD, SLATE); } },
+        sensor: { pitch: s => s.box(-5.8, 5.6, -4.4, -2.9, 7.2, -0.2, 0, INK).rod('z', -4.35, 6.4, -0.3, 0.7, 0.6, 8, 'S').box(2.9, 5.6, -4.4, 5.8, 7.2, -0.2, 0, INK).rod('z', 4.35, 6.4, -0.3, 0.7, 0.6, 8, 'S') },
+        drive: { yaw: s => { for (let i = 0; i < 20; i++) s.at(new T.Matrix4().makeRotationY(i * Math.PI / 10), q => q.box(-0.6, 8.7, 7.6, 0.6, 9.7, 8.8, 0, STEEL)); for (const x of [-1, 1]) s.rod('y', x * 3.4, 10.2, 5.8, 1.3, 2.4, 8, SLATE, ASH); } },
+        shield: { yaw: s => { for (const x of [-1, 1]) s.box(x * 9.3 - 0.9, 20.4, -1.4, x * 9.3 + 0.9, 21.6, 1.8, 0, INK).box(x * 9.3 - 0.5, 21.5, -1, x * 9.3 + 0.5, 22, 1.4, 0, 'E'); } },
+        front: { pitch: s => { for (const x of [-1, 1]) s.box(x * 6.5 - 0.8, -1.6, 7, x * 6.5 + 0.8, 1.6, 9.8, 0.45, INK, GOLD).box(x * 6.5 - 0.45, -1.1, 9.7, x * 6.5 + 0.45, 1.1, 10.3, 0, 'E'); } } },
+      far: { base: s => s.box(-8, 0, -8, 8, 2, 8, 0, COAL).at(new T.Matrix4().makeRotationY(Math.PI / 8), q => q.turn([[8.2, 2], [7, 7, SLATE], [8.8, 8, GOLD], [0, 8.6, COAL]], 8)),
+        yaw: s => { for (const x of [-1, 1]) s.plate([[-6.4, 8.6], [-3.6, 19.6], [3.6, 19.6], [6.4, 8.6]], Math.min(x * 7.9, x * 11.8), Math.max(x * 7.9, x * 11.8), 0.5, COAL, GOLD, SLATE); },
+        pitch: s => s.plate([[-8, -3.6], [-8, 2.6], [-5, 4.7], [2.4, 6], [7.6, 2.4], [7, -3.8], [0, -4.9]], -6.9, 6.9, 0.7, COAL, GOLD, SLATE).box(-6, -1.6, -10, 6, 2, -7.9, 0, 'E') } },
+
+    { name: 'Mantis', chassis: 'Light Chassis', turn: 1.35, pivot: 17, xs: 2, bar: [5.4, 16, 1.65], from: [6.6, 11.4, -6.6], to: [3.6, 0.2, -1], bulge: [8.6, 17.4, -6.4], eye: [0, 4.7, 3.6],
+      text: '<p><b>The damage one.</b> It turns fast and hits harder with the same barrels, but takes light armour only and is destroyed sooner. A shield uses weight its barrels and feed could have had.</p>',
+      base(s) {
+        s.turn([[0, 0], [5.6, 0, INK], [5.6, 1.4, INK], [6.2, 2, ASH], [6.2, 5.6, COAL], [5.4, 6.4, SLATE], [6.6, 6.6, GOLD], [6.6, 7.2, GOLD], [0, 7.2, INK]], 12);
+        for (let i = 0; i < 4; i++) s.at(new T.Matrix4().makeRotationY(i * Math.PI / 2 + Math.PI / 4), q => {
+          q.plate([[4.6, 6.2], [7.4, 5.4], [11, 1.6], [11, 0], [8, 0], [6.4, 2.6], [4.6, 3.2]], -1.7, 1.7, 0.35, COAL, ASH, SLATE); q.box(-2.2, 0, 8.4, 2.2, 1.2, 11.6, 0.35, SLATE, ASH); q.rod('x', -2.3, 3.8, 6.9, 0.9, 4.6, 8, STEEL); });
+        for (let i = 0; i < 4; i++) s.at(new T.Matrix4().makeRotationY(i * Math.PI / 2), q => { q.box(-1.6, 1.8, 5.6, 1.6, 5.2, 7.2, 0.35, INK, ASH); if (i % 2) q.box(-1, 2.5, 7, 1, 4.5, 7.4, 0, 'E'); else q.rod('z', 0, 3.5, 7, 1.1, 0.6, 8, GOLD); q.pipe([[2.4, 0.5, 7.4], [2.7, 3.4, 7], [3, 5.4, 6], [2.6, 6.5, 5.2]], 0.4, PIPE, 4); });
+      },
+      yaw(s) {
+        s.turn([[6, 7.2], [6, 8.6, SLATE], [5.2, 9.2, ASH], [0, 9.2, COAL]], 12);
+        for (const x of [-1, 1]) { const o = x * 3.6, p = (a, b) => [Math.min(a, b), Math.max(a, b)], [a0, a1] = p(o - 0.9, o + 0.9), [b0, b1] = p(x * 4.7, x * 6.1);
+          s.plate([[2.6, 8.6], [4, 10], [-5.6, 15.4], [-8.4, 15.2], [-8.8, 12.8], [-2.6, 8.6]], a0, a1, 0.35, COAL, ASH, SLATE);
+          s.plate([[-8.6, 12.4], [-9, 14.8], [-7.2, 16.2], [0.4, 19], [2, 17.6], [1.8, 15.8], [0.2, 15], [-5.6, 12]], b0, b1, 0.4, SLATE, ASH, COAL);
+          s.rod('x', x > 0 ? 2.4 : -6.8, 14, -7, 1.7, 4.4, 10, STEEL, GOLD, 0.3).rod('x', x > 0 ? 4 : -7, 17, 0, 1.6, 3, 10, STEEL, GOLD, 0.3);
+          s.plate([[-3, 11.4], [-4.4, 14.6], [-3, 20.4], [2.6, 21.6], [4.8, 18.6], [4, 12.8]], x > 0 ? 10.6 : -11.8, x > 0 ? 11.8 : -10.6, 0.35, COAL, GOLD, INK).plate([[-1.6, 13.6], [-2.4, 16], [-1.4, 18.8], [1.4, 19.4], [2.8, 17.6], [2.2, 14.4]], x > 0 ? 11.6 : -11.85, x > 0 ? 11.85 : -11.6, 0.1, SLATE, ASH).box(x > 0 ? 11.7 : -12, 15, -0.7, x > 0 ? 12 : -11.7, 18.4, 0.9, 0, 'E').rod('x', x > 0 ? 6.6 : -10.8, 17, 0, 0.8, 4.2, 8, ASH);
+          s.pipe([[x * 2.4, 9, 3.4], [x * 5.4, 10.6, 1], [x * 5.6, 13, -5], [x * 7, 14.4, -7.6], [x * 7, 16.6, -4.4], [x * 6.7, 18, -1]], 0.42, PIPE, 8).pipe([[x * 1.6, 9, -4.6], [x * 2, 10.6, -7], [x * 2, 13.4, -9.4]], 0.42, STEEL); }
+        s.rod('x', -3, 12.2, -3.8, 0.9, 6, 8, ASH);
+      },
+      feedBox(s) { s.box(5.6, 7.6, -9, 9.8, 12, -4.2, 0.4, COAL, GOLD).box(6.4, 8.4, -9.2, 9, 11, -8.8, 0, INK).box(3, 8.2, -7.6, 5.8, 9.4, -5.6, 0.2, SLATE); },
+      pitch(s) {
+        s.plate([[-4.4, -2.4], [-4.6, 1.8], [-2.8, 3.1], [3.4, 3.1], [6, 1.8], [6.2, -1.6], [4.4, -3], [-2.6, -3]], -3.3, 3.3, 0.35, COAL, GOLD, SLATE);
+        for (const x of [-1, 1]) { for (let i = 0; i < 4; i++) s.box(x * 3.35 - 0.2, -1.6, -2.6 + i * 1.7, x * 3.35 + 0.2, 1.2, -1.7 + i * 1.7, 0, i % 2 ? INK : ASH); s.pipe([[x * 2.6, 2.4, -3.6], [x * 2.9, 3.9, -1.6], [x * 2.8, 3.7, 2.4], [x * 2.4, 1.6, 6.4]], 0.38, PIPE); }
+        s.ring('z', 0, 0, -5.4, 1, 4, 0.9, 12, ASH).ring('z', 0, 0, -10.6, 1, 4, 0.8, 12, SLATE).ring('z', 0, 0, -10.9, 2.8, 4.1, 0.4, 12, GOLD).rod('z', 0, 0, -11.4, 1.1, 6, 8, INK);
+        s.box(1.2, 2.9, -1.4, 4.4, 5.8, 2.8, 0.4, INK, ASH).rod('z', 2.9, 4.6, 2.6, 0.95, 0.6, 8, INK, 'S').rod('z', 1.9, 3.5, 2.6, 0.35, 0.5, 6, 'S').rod('z', 3.8, 3.5, 2.6, 0.35, 0.5, 6, 'S').rod('y', 3.8, 5.6, -0.8, 0.2, 1.2, 5, STEEL);
+        s.box(-3.4, -4.2, -1.6, 3.4, -2.8, 2, 0.3, SLATE, ASH);
+      },
+      drum(s) { for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = Math.cos(a) * 2.7, y = Math.sin(a) * 2.7; s.rod('z', x, y, -10, 0.95, 4.8, 6, 'E').ring('z', x, y, -7.9, 0.75, 1.15, 0.6, 6, INK); } },
+      rams: [[[4.2, 9.8, 2.6], [3.2, -2.6, 4.2]], [[-4.2, 9.8, 2.6], [-3.2, -2.6, 4.2]]],
+      parts: {
+        armour1: { yaw: s => { for (const x of [-1, 1]) s.plate([[2.9, 11.2], [4.4, 11.6], [-4.4, 16.4], [-5, 15.6]], Math.min(x * 2.5, x * 4.6), Math.max(x * 2.5, x * 4.6), 0.25, SLATE, GOLD, SLATE); },
+          pitch: s => { for (const x of [-1, 1]) s.plate([[-2.6, -1.8], [-2.6, 1.8], [3.6, 2.2], [5.8, 1], [5.2, -1.6]], Math.min(x * 3.5, x * 4.4), Math.max(x * 3.5, x * 4.4), 0.25, SLATE, GOLD, SLATE); } },
+        sensor: { pitch: s => s.box(-4.6, 2.9, -1.4, -1.2, 6, 2.4, 0, INK).rod('z', -2.9, 4.6, 2.2, 1.15, 0.7, 8, INK, 'S') },
+        drive: { yaw: s => { for (let i = 0; i < 16; i++) s.at(new T.Matrix4().makeRotationY(i * Math.PI / 8), q => q.box(-0.55, 7.4, 5.7, 0.55, 8.4, 6.8, 0, STEEL)); for (const x of [-1, 1]) s.rod('y', x * 3.6, 9, 3.4, 1.1, 2.2, 8, SLATE, ASH); } },
+        shield: { yaw: s => { for (const x of [-1, 1]) s.box(x * 11.2 - 0.7, 20.6, -1.6, x * 11.2 + 0.7, 22.2, 1.4, 0, INK).box(x * 11.2 - 0.4, 22.1, -1.2, x * 11.2 + 0.4, 22.6, 1, 0, 'E'); } },
+        front: { pitch: s => { for (const x of [-1, 1]) s.box(x * 4.9 - 0.7, -1.4, 3.6, x * 4.9 + 0.7, 1.4, 7.4, 0.45, INK, GOLD).box(x * 4.9 - 0.4, -0.95, 7.3, x * 4.9 + 0.4, 0.95, 7.9, 0, 'E'); } } },
+      far: { base: s => { s.turn([[6, 0], [6.2, 6, COAL], [6.6, 7.2, GOLD], [0, 7.2, INK]], 8); for (let i = 0; i < 4; i++) s.at(new T.Matrix4().makeRotationY(i * Math.PI / 2 + Math.PI / 4), q => q.plate([[4.6, 6], [7.4, 5.4], [11.4, 1.4], [11.4, 0], [8, 0]], -1.9, 1.9, 0, COAL, COAL)); },
+        yaw: s => { for (const x of [-1, 1]) { s.plate([[3.4, 7.2], [3.6, 10], [-5.8, 16], [-9, 14.6], [-2.6, 7.2]], x > 0 ? 2.7 : -4.5, x > 0 ? 4.5 : -2.7, 0, COAL, COAL).plate([[-9, 12.6], [-8.6, 16], [0.4, 19], [2, 16]], x > 0 ? 4.7 : -6.1, x > 0 ? 6.1 : -4.7, 0, SLATE, SLATE).plate([[-3.4, 11.8], [-4.2, 15], [-3, 20.4], [2.8, 21.4], [4.6, 18.4], [4, 12.8]], x > 0 ? 10.6 : -12, x > 0 ? 12 : -10.6, 0.4, COAL, GOLD); } },
+        pitch: s => s.plate([[-5, -3], [-5, 2.6], [3.4, 3.8], [6, 1.8], [5.4, -3]], -3.3, 3.3, 0.4, COAL, GOLD).rod('z', 0, 0, -11, 3.6, 6, 6, 'E', GOLD) } }
+  ];
+
+  const wreckSkin = solid.clone(); wreckSkin.color.setHex(0x80746A);
+  const SHELL = new T.IcosahedronGeometry(17.5, 2);
+  function turret(L, far, barrels, feed, cellHex) {
+    const dead = state.life > 0, cell = new T.MeshBasicMaterial({ color: cellHex, side: T.DoubleSide }), eye = new T.MeshBasicMaterial({ color: dead ? 0x2A211C : 0xFF8A3C, side: T.DoubleSide }), skin = state.life === 2 ? wreckSkin : solid, hot = new T.MeshLambertMaterial({ color: state.life === 2 ? 0x1E1B19 : ASH, side: T.DoubleSide }), mats = { solid: skin, E: cell, S: eye, H: hot };
+    const D = far ? L.far : L, root = new T.Group(), yaw = new T.Group(), pitch = new T.Group(), t = { root, yaw, pitch, L, slides: [], quads: 0, cell, hot, base: new T.Color(cellHex), y: 0, p: 0, heat: 0, spin: 0, since: 9, charge: 1, links: [], rams: [] };
+    const make = (f, to) => { const s = new Shape(); f(s); s.finish(); t.quads += s.quads; const m = meshOf(s, mats); to.add(m); return m; };
+    root.add(yaw); yaw.add(pitch); pitch.position.y = L.pivot;
+    make(D.base, root); const bare = t.quads; make(D.yaw, yaw); make(D.pitch, pitch);
+    t.heavy = barrels === 3;
+    (barrels === 2 ? [-L.xs, L.xs] : [0]).forEach(x => { const g = new T.Group(); pitch.add(g); make(s => far ? farBarrel(s, x, L.bar[0] - 1, L.bar[1], t.heavy ? L.bar[2] * 1.7 : L.bar[2]) : t.heavy ? heavyBarrel(s, L.bar[0], L.bar[1], L.bar[2] * 1.3) : barrel(s, x, L.bar[0], L.bar[1], barrels === 1 ? L.bar[2] * 1.3 : L.bar[2], L.name[0] === 'M' ? 'cage' : ''), g);
+      const f = new T.Mesh(FLASH, new T.MeshBasicMaterial({ color: state.round ? 0xFFC46A : cellHex, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); f.position.set(x, 0, L.bar[1]); if (t.heavy) f.scale.set(1.7, 1.7, 1.5); f.visible = false; g.add(f); t.slides.push({ g, f, x }); });
+    if (!far && L.drum) { t.drum = new T.Group(); pitch.add(t.drum); make(L.drum, t.drum); }
+    if (!far && L.rams) L.rams.forEach(r => { const a = new T.Group(), b = new T.Group(); yaw.add(a); yaw.add(b); make(s => s.rod('z', 0, 0, 0, 0.9, 3.6, 8, SLATE, GOLD, 0.2), a); make(s => s.rod('z', 0, 0, 0, 0.45, 4, 6, 0xB4B9BE), b); t.rams.push({ a, b, r }); });
+    if (feed) { make(far ? s => { const f = L.from; s.box(f[0] - 4 + (f[0] ? 2 : 0), f[1] - 4.4, f[2] - 2, f[0] + 4 - (f[0] ? 2 : 0), f[1], f[2] + 2, 0, COAL); } : L.feedBox, yaw);
+      if (!far) for (let i = 0; i < 11; i++) { const g = new T.Group(); yaw.add(g); make(s => !state.round ? s.rod('z', 0, 0, -0.6, 1.15, 1, 6, INK).rod('z', 0, 0, 0.3, 0.85, 0.5, 6, 'E') : s.box(-1.5, -0.35, -0.55, 1.5, 0.35, 0.55, 0, INK).box(-2, 0, -0.4, 1.3, 0.75, 0.4, 0, BRASS).box(1.3, 0.12, -0.26, 1.9, 0.62, 0.26, 0, STEEL), g); t.links.push(g); } }
+    const P = L.parts, grade = Math.min(state.armour, P.armour2 ? 2 : 1), fit = p => { if (p) { if (p.yaw) make(p.yaw, yaw); if (p.pitch) make(p.pitch, pitch); } };
+    if (!far) { if (grade > 0) fit(P.armour1); if (grade > 1) fit(P.armour2); if (state.sensor) fit(P.sensor); if (state.drive) fit(P.drive); }
+    if (state.shield === 1 && state.show !== 3) { if (!far) fit(P.shield); if (!dead) { t.shell = new T.Mesh(SHELL, new T.MeshBasicMaterial({ color: cellHex, transparent: true, opacity: 0.1, depthWrite: false })); t.shell.position.y = 11.5; t.net = new T.Mesh(SHELL, new T.MeshBasicMaterial({ color: cellHex, transparent: true, opacity: 0.16, wireframe: true, depthWrite: false })); t.shell.add(t.net); root.add(t.shell); } }
+    if (state.shield === 2 && state.show !== 3) { if (!far) fit(P.front); if (!dead) { t.front = frontShield(cellHex); pitch.add(t.front.g); } }
+    if (state.life === 2) { t.smoke = []; for (let i = 0; i < 9; i++) { const m = new T.Mesh(new T.BoxGeometry(2.4, 2.4, 2.4), new T.MeshLambertMaterial({ color: 0x2C2A28, transparent: true })); root.add(m); t.smoke.push(m); } }
+    if (state.show === 3) { yaw.visible = false; t.quads = bare; }
+    pose(t); return t;
+  }
+  const FLASH = (() => { const g = new T.BufferGeometry(), p = []; for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI, c = Math.cos(a), s = Math.sin(a); p.push(0, 0, 11, c * 1.6, s * 1.6, 1.5, -c * 1.6, -s * 1.6, 1.5, 0, 0, 0, c * 1.6, s * 1.6, 1.5, -c * 1.6, -s * 1.6, 1.5, c * 4.4, s * 4.4, 1.6, -c * 0.5, -s * 0.5, 0.6, -c * 0.5, -s * 0.5, 2.6); } g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); return g; })();
+  const Z = V(0, 0, 1), Q = new T.Quaternion();
+  // the recoil: straight back along the barrel in a tenth of a second, then a slower push home
+  const kick = s => s < 0.05 ? s / 0.05 : s < 0.42 ? Math.pow(1 - (s - 0.05) / 0.37, 2) : 0;
+  function pose(t) {
+    const L = t.L, k = kick(t.heavy ? t.since / 1.9 : t.since) * (t.heavy ? 1.45 : 1);
+    t.yaw.rotation.y = t.y; t.pitch.rotation.x = -t.p;
+    t.pitch.position.set(0, L.pivot - Math.sin(t.p) * k * 0.45, -Math.cos(t.p) * k * 0.45);
+    t.slides.forEach(s => { s.g.position.z = -2.6 * k; s.f.visible = t.since < 0.07; if (s.f.visible) s.f.rotation.z = t.since * 40 + s.x; });
+    t.hot.emissive.setHex(0xFF4A10).multiplyScalar(t.heat * t.heat * 0.8);
+    if (t.drum) t.drum.rotation.z = t.spin;
+    t.yaw.updateMatrixWorld(); t.pitch.updateMatrix();
+    t.rams.forEach(m => { const a = V(...m.r[0]), b = V(...m.r[1]).applyMatrix4(t.pitch.matrix), d = b.clone().sub(a).normalize(); m.a.position.copy(a); m.a.quaternion.setFromUnitVectors(Z, d); m.b.position.copy(b); m.b.quaternion.setFromUnitVectors(Z, d.negate()); });
+    if (t.links.length) { const a = V(...L.from), b = V(...L.to).applyMatrix4(t.pitch.matrix), c = V(...L.bulge); c.y += L.pivot === 12.6 ? 0 : (L.name[0] === 'T' ? 15 : 0); const at = q => a.clone().multiplyScalar((1 - q) * (1 - q)).addScaledVector(c, 2 * q * (1 - q)).addScaledVector(b, q * q);
+      t.links.forEach((g, i) => { const q = ((i + (t.belt || 0) % 1) / t.links.length), p = at(q), d = at(Math.min(1, q + 0.02)).sub(at(Math.max(0, q - 0.02))).normalize(); g.position.copy(p); g.quaternion.setFromUnitVectors(Z, d); }); }
+  }
+  // turns towards a point given in the turret's own space (pixels); true once it is on target
+  function aim(t, p, dt, k) {
+    const want = Math.atan2(p.x, p.z), up = clamp(Math.atan2(p.y - t.L.pivot, Math.hypot(p.x, p.z)), -0.2, 1.5);
+    let e = want - t.y; e = Math.atan2(Math.sin(e), Math.cos(e)); const f = up - t.p;
+    t.y += clamp(e * Math.min(1, dt * 20), -2.4 * dt * k, 2.4 * dt * k); t.p += clamp(f * Math.min(1, dt * 20), -1.4 * dt * k, 1.4 * dt * k);
+    return Math.abs(e) < 0.03 && Math.abs(f) < 0.03;
+  }
+  function live(t, dt, now, firing) {
+    if (state.life) { t.y = 0.5; t.p += clamp(-0.19 - t.p, -dt, dt); if (still) t.p = -0.19; t.heat = 0; t.since = 9; t.cell.color.setHex(state.life === 2 ? 0x15181A : 0x24323A); if (state.life === 2) { t.yaw.rotation.z = 0.11; t.smoke.forEach((m, i) => { const q = (now * 0.35 + i / 9) % 1; m.position.set(Math.sin(i * 9) * 3 + q * 3, 18 + q * 22, Math.cos(i * 7) * 3 - 3); m.rotation.y = i + q * 2; m.scale.setScalar(0.7 + q * 1.6); m.material.opacity = 0.75 * (1 - q); }); } return; }
+    if (t.front) { t.front.pane.opacity = 0.22 + 0.05 * Math.sin(now * 2.2); t.front.line.opacity = 0.7 + 0.2 * Math.sin(now * 2.2 + 1); }
+    if (t.shell) { t.shell.material.opacity = 0.08 + 0.04 * Math.sin(now * 2); t.net.material.opacity = 0.13 + 0.07 * Math.sin(now * 2 + 1); }
+    t.since += dt; t.heat = clamp(t.heat - dt * 0.32, 0, 1); t.charge = Math.min(1, t.charge + dt * 1.6); const moving = t.since < 0.42;
+    t.spin += dt * (firing ? 7 : 0.5); if (moving) t.belt = (t.belt || 0) + dt * 2.6;
+    t.cell.color.copy(t.base).multiplyScalar((0.86 + 0.24 * Math.sin(now * 3.2)) * (0.66 + 0.34 * t.charge)).lerp(new T.Color(0xFFFFFF), 0.22 * (0.5 + 0.5 * Math.sin(now * 3.2)) * t.charge);
+  }
+  function shoot(t) { t.since = 0; t.heat = Math.min(1, t.heat + 0.16); t.charge = 0.15; }
+
+  // ---- shared stage parts
+  function lights(s, k) { s.add(new T.HemisphereLight(0xE9EEF3, 0x7A766E, 0.7 * k)); const a = new T.DirectionalLight(0xFFF1DC, 0.72 * k); a.position.set(40, 70, 60); s.add(a); const b = new T.DirectionalLight(0xBFD6EE, 0.34 * k); b.position.set(-60, 30, -40); s.add(b); }
+  function mount(el, st) {
+    st.on = true; st.r = new T.WebGLRenderer({ antialias: true, alpha: true }); st.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); el.appendChild(st.r.domElement);
+    const size = () => { const b = el.getBoundingClientRect(); if (b.width < 2) return; st.r.setSize(b.width, b.height, false); st.cam.aspect = b.width / b.height; st.cam.updateProjectionMatrix(); };
+    new ResizeObserver(size).observe(el); size();
+    new IntersectionObserver(e => { st.on = e[e.length - 1].isIntersecting; }).observe(el);
+    let last = null; st.held = () => last !== null;
+    el.addEventListener('pointerdown', e => { last = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointermove', e => { if (!last) return; st.yaw -= (e.clientX - last[0]) * 0.01; st.tilt = clamp((st.tilt || 0) + (e.clientY - last[1]) * 0.005, -0.7, 0.9); last = [e.clientX, e.clientY]; });
+    ['pointerup', 'pointercancel'].forEach(n => el.addEventListener(n, () => { last = null; }));
+  }
+  const STONE = pixels(32, (x, y) => { const seam = y % 16 === 15 || (x + (y < 16 ? 0 : 16)) % 32 === 31; const v = Math.round((seam ? 0.36 : 0.45 + hash(x, y + 9) * 0.05) * 255); return 'rgb(' + v + ',' + v + ',' + (v - 5) + ')'; });
+  function slab(w, h, tw, th) { const t = STONE.clone(); t.needsUpdate = true; t.repeat.set(tw / 2, th / 2); return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map: t, side: T.DoubleSide })); }
+  // ---- the hidden base: a housing of joined blocks in the ground, its doors, its lift and the turret on it. 16 units are a block.
+  const tex = f => { const t = pixels(16, f); t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+  const rgb = (r, g, b, k) => 'rgb(' + [r, g, b].map(v => Math.round(clamp(v * k, 0, 255))).join(',') + ')';
+  const BLOCKS = {
+    STONE: tex((x, y) => { const e = y % 8 === 7 || (x + (y < 8 ? 0 : 8)) % 16 === 15; return rgb(128, 128, 126, e ? 0.68 : 0.9 + hash(x, y) * 0.16); }),
+    GRASS: tex((x, y) => rgb(98, 142, 62, 0.8 + hash(x + 3, y) * 0.34)),
+    PLANKS: tex((x, y) => { const e = y % 4 === 3, j = (x + (y >> 2) * 7) % 16 === 15; return rgb(162, 128, 78, e || j ? 0.68 : 0.92 + hash(x >> 2, y) * 0.14); }),
+    DIRT: tex((x, y) => rgb(122, 88, 62, 0.8 + hash(x, y + 5) * 0.32)),
+  };
+  const matOf = k => new T.MeshLambertMaterial({ map: BLOCKS[k] });
+  const GROUND = { STONE: matOf('STONE'), GRASS: matOf('GRASS'), PLANKS: matOf('PLANKS'), DIRT: matOf('DIRT') };
+  // ---- the alarm block: one block, its foot at y = 0, y pointing away from whatever it is fixed to
+  const EMBER = 0xFF6A2C, ICE = 0x6FD0F2, TAU = Math.PI * 2;
+  const own = { state: 'SOUND', place: 0, siren: 0, cause: 0, look: 1 };
+  const loud = () => own.state === 'SOUND', lit = () => own.state === 'SOUND' || own.state === 'HUSH', dead = () => own.state === 'DEAD';
+  const spun = (m, f) => (s => { for (let i = 0; i < m; i++) s.at(new T.Matrix4().makeRotationY(i * TAU / m), f); });
+  // an open flared horn along +x, dark down its throat, gold on its lip
+  function horn(s, m, k) { s.at(m, q => q.at(AX.x, h => h.turn([[0, 0, ASH], [1.5 * k, 0, ASH], [1.7 * k, 1.8, SLATE], [2.1 * k, 3, SLATE], [3, 4.3, ASH], [4.4 * k, 5.2, ASH], [4.7 * k, 5.6, GOLD], [4.2 * k, 5.6, GOLD], [2.6 * k, 4.4, COAL], [1.5 * k, 3, INK], [0, 2.2, INK]], 12))); }
+  function foot(s, w, h) {
+    s.box(-w, 0, -w, w, h, w, 0.5, SLATE, GOLD);
+    s.bolts([[-w + 1.4, h, -w + 1.4], [w - 1.4, h, -w + 1.4], [-w + 1.4, h, w - 1.4], [w - 1.4, h, w - 1.4]], 'y', 0.6, 0.5, STEEL);
+  }
+  const glassOf = (hex, o) => new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide });
+  // one fan of light, bright at the lamp and gone at its far end
+  function beam(len, wide) {
+    const g = new T.BufferGeometry(), p = [], c = [], quad = (a, b, d, e) => [[a, 1], [b, 1], [d, 0], [a, 1], [d, 0], [e, 0]].forEach(([v, k]) => { p.push(...v); c.push(k, k, k); });
+    quad([0, 0, -1.2], [0, 0, 1.2], [len, 0, wide], [len, 0, -wide]); quad([0, -1.2, 0], [0, 1.2, 0], [len, wide * 0.6, 0], [len, -wide * 0.6, 0]);
+    g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+    return new T.Mesh(g, new T.MeshBasicMaterial({ color: EMBER, vertexColors: true, transparent: true, opacity: 0.4, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide }));
+  }
+  const ALARMS = [
+    { name: 'Alarm Beacon', say: 'The Turning Beacon you picked: a caged lamp with a mirror that turns inside it and throws two beams of light. The siren sounds from the slots in its foot.',
+      build(a) {
+        a.make(s => {
+          foot(s, 6.5, 2.2); s.box(-5.2, 2.2, -5.2, 5.2, 4.6, 5.2, 0.5, COAL, SLATE);
+          spun(4, q => { for (let i = -1; i < 2; i++) q.box(i * 2.6 - 0.9, 2.7, 5, i * 2.6 + 0.9, 4.1, 5.5, 0, INK, INK); })(s);
+          s.turn([[5, 4.6, GOLD], [5, 5.4, GOLD], [4.5, 5.8, ASH], [0, 5.8, INK]], 12);
+          spun(4, q => q.at(new T.Matrix4().makeRotationY(TAU / 8), r => { r.box(-0.45, 5, 4.6, 0.45, 12.9, 5.4, 0, STEEL, STEEL); }))(s);
+          s.ring('y', 0, 9, 0, 4.7, 5.3, 0.6, 12, STEEL); s.turn([[0, 12.6, ASH], [5.2, 12.6, ASH], [5.2, 13.4, GOLD], [3.6, 14.4, SLATE], [1.4, 14.9, ASH], [0, 14.9, ASH]], 12);
+          s.pipe([[-5.4, 1.2, 3.4], [-6.9, 1.6, 3.4], [-6.9, 3.4, 3.2], [-5, 3.6, 3]], 0.5, BRASS);
+        }, a.root);
+        const g = new T.Mesh(new T.CylinderGeometry(4.1, 4.3, 6.9, 14, 1, true), a.pane = glassOf(EMBER, 0.2)); g.position.y = 9.2; a.root.add(g);
+        a.turner = new T.Group(); a.root.add(a.turner);
+        a.make(s => { s.rod('y', 0, 5.8, 0, 0.8, 6.6, 8, STEEL); s.box(-0.35, 6.8, -2.9, 0.35, 11.6, 2.9, 0, 0xA9ADB0, 0xA9ADB0); s.rod('y', 1.5, 7.6, 0, 1, 3.2, 8, 'E'); s.rod('y', -1.5, 7.6, 0, 1, 3.2, 8, 'E'); }, a.turner);
+        [0, Math.PI].forEach(r => { const b = beam(66, 15); b.rotation.y = r; b.position.y = 9.2; a.turner.add(b); a.beams.push(b); });
+      },
+      move(a, dt) { a.speed += clamp((lit() ? (loud() ? 5.2 : 2) : 0) - a.speed, -dt * 3, dt * 3); a.angle += a.speed * dt; a.turner.rotation.y = a.angle; } },
+    { flush: true, name: 'Fold-out Alarm', say: 'Set into the surface in place of a block, level with what is round it. When something sets it off, four plates swing out and the lamp climbs up between them. It folds away again when the trouble is over.',
+      build(a) {
+        a.flush = true;
+        a.make(s => {
+          [-1, 1].forEach(k => { s.box(k > 0 ? 6.4 : -7.98, -15.98, -7.98, k > 0 ? 7.98 : -6.4, -0.02, 7.98, 0, SLATE, SLATE); s.box(-6.4, -15.98, k > 0 ? 6.4 : -7.98, 6.4, -0.02, k > 0 ? 7.98 : -6.4, 0, SLATE, SLATE); });
+          s.box(-6.4, -15.98, -6.4, 6.4, -14.6, 6.4, 0, INK, INK);
+          spun(4, q => { q.box(-5.6, -13.6, 7.9, 5.6, -2.6, 8, 0, COAL, COAL); q.box(-7.98, -15.98, 7.98, 7.98, -15, 8, 0, GOLD, GOLD); [-4.6, 4.6].forEach(x => [-12.4, -3.8].forEach(y => q.box(x - 0.5, y - 0.5, 7.95, x + 0.5, y + 0.5, 8.06, 0, STEEL, STEEL))); [-1, 0, 1].forEach(i => q.box(-3, -8.6 + i * 2 - 0.5, 7.95, 3, -8.6 + i * 2 + 0.5, 8.04, 0, INK, INK)); })(s);
+          [-1, 1].forEach(k => { s.box(k > 0 ? 6.3 : -6.8, -0.5, -6.8, k > 0 ? 6.8 : -6.3, 0.02, 6.8, 0, GOLD, GOLD); s.box(-6.3, -0.5, k > 0 ? 6.3 : -6.8, 6.3, 0.02, k > 0 ? 6.8 : -6.3, 0, GOLD, GOLD); });
+          [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([x, z]) => { s.rod('y', x * 7.4, -0.3, z * 7.4, 0.34, 0.45, 6, 'E'); s.rod('y', x * 5.4, -14.6, z * 5.4, 0.45, 13.4, 6, STEEL); });
+          s.rod('y', 0, -14.6, 0, 2.6, 4, 8, COAL, ASH); s.pipe([[3, -14, 3], [5.6, -12, 3], [5.8, -6, 2], [5.9, -2, 1]], 0.4, BRASS); s.pipe([[-3, -14, -3], [-5.6, -11, -3], [-5.8, -7, -2], [-5.9, -2, -1]], 0.4, BRASS);
+        }, a.root);
+        a.petals = [0, 1, 2, 3].map(i => { const at = new T.Group(), p = new T.Group(); at.rotation.y = i * TAU / 4; p.position.set(0, -0.35, 6.2); at.add(p); a.root.add(at);
+          a.make(s => { s.at(new T.Matrix4().makeBasis(V(0, 1, 0), V(0, 0, 1), V(1, 0, 0)), q => q.plate([[-6, -0.06], [6, -0.06], [0, -6.08]], -0.35, 0.35, 0.3, SLATE, GOLD)); s.box(-1.7, -0.75, -2.9, 1.7, -0.35, -0.9, 0, COAL, STEEL); s.box(-1.2, -0.85, -2.5, 1.2, -0.7, -1.3, 0, 'E', 'E'); s.rod('x', -3.4, -0.1, 0, 0.42, 6.8, 6, STEEL); }, p); return p; });
+        a.head = new T.Group(); a.root.add(a.head); a.ram = new T.Group(); a.root.add(a.ram); a.make(s => { s.rod('y', 0, 0, 0, 1.7, 1, 8, STEEL); }, a.ram);
+        a.make(s => {
+          s.box(-4.2, 0, -4.2, 4.2, 1.1, 4.2, 0.4, SLATE, GOLD); s.turn([[4, 1.1, COAL], [4, 2.8, COAL], [3.9, 3.1, GOLD], [3.5, 3.4, ASH], [0, 3.4, INK]], 12); spun(8, q => q.box(-0.5, 1.4, 3.7, 0.5, 2.5, 4.1, 0, INK, INK))(s);
+          spun(4, q => q.at(new T.Matrix4().makeRotationY(TAU / 8), r => { r.box(-0.35, 3, 3.5, 0.35, 8.6, 4.1, 0, STEEL, STEEL); }))(s); s.ring('y', 0, 5.6, 0, 3.6, 4.1, 0.5, 12, STEEL);
+          s.turn([[0, 8.4, ASH], [4.1, 8.4, ASH], [4.1, 9, GOLD], [2.8, 9.8, SLATE], [1, 10.2, ASH], [0, 10.2, ASH]], 12);
+        }, a.head);
+        const g = new T.Mesh(new T.CylinderGeometry(3.2, 3.4, 5.1, 14, 1, true), a.pane = glassOf(EMBER, 0.2)); g.position.y = 5.9; a.head.add(g);
+        a.turner = new T.Group(); a.head.add(a.turner);
+        a.make(s => { s.rod('y', 0, 3.4, 0, 0.6, 5, 8, STEEL); s.box(-0.3, 4.1, -2.3, 0.3, 7.8, 2.3, 0, 0xA9ADB0, 0xA9ADB0); s.rod('y', 1.2, 4.6, 0, 0.8, 2.5, 8, 'E'); s.rod('y', -1.2, 4.6, 0, 0.8, 2.5, 8, 'E'); }, a.turner);
+        [0, Math.PI].forEach(r => { const b = beam(66, 15); b.rotation.y = r; b.position.y = 5.9; a.turner.add(b); a.beams.push(b); });
+        a.out = own.state === 'SOUND' || own.state === 'HUSH' ? 1 : 0; this.put(a);
+      },
+      // plates first, falling open against their stops, then the lamp in two pulls; shut runs it backwards
+      put(a) { const q = a.out, ease = k => k * k * (3 - 2 * k), p = clamp(q / 0.5, 0, 1), th = (p < 0.86 ? Math.pow(p / 0.86, 1.7) : 1 - Math.sin((p - 0.86) / 0.14 * Math.PI) * 0.05) * 1.75, u = clamp((q - 0.42) / 0.58, 0, 1), up = u < 0.5 ? ease(u * 2) * 0.55 : 0.55 + ease(u * 2 - 1) * 0.45;
+        a.petals.forEach(x => { x.rotation.x = th; }); a.head.position.y = -11.6 + up * 11.8; a.ram.position.y = -14; a.ram.scale.y = a.head.position.y + 14; a.th = th; },
+      move(a, dt) { const go = lit() ? 1 : dead() ? (a.out > 0 ? a.out : 0) : 0; a.out += clamp(go - a.out, -dt / 1.4, dt / 0.9); this.put(a); a.speed += clamp((lit() && a.out > 0.9 ? (loud() ? 5.2 : 2) : 0) - a.speed, -dt * 3, dt * 4); a.angle += a.speed * dt; a.turner.rotation.y = a.angle; } },
+  ];
+  function alarm(i) {
+    const A = ALARMS[i], cell = new T.MeshBasicMaterial({ color: ICE, side: T.DoubleSide }), a = { A, root: new T.Group(), cell, beams: [], speed: 0, angle: 0.6, quads: 0 };
+    a.make = (f, to) => { const s = new Shape(); f(s); s.finish(); a.quads += s.quads; to.add(meshOf(s, { solid, E: cell, S: cell })); };
+    A.build(a); a.glow = new T.PointLight(EMBER, 0, 90); a.glow.position.y = 12; a.root.add(a.glow); return a;
+  }
+  function run(a, dt, now) {
+    a.A.move(a, dt, now); const beat = 0.75 + 0.25 * Math.sin(now * (lit() ? 9 : 2.4));
+    a.cell.color.setHex(dead() ? 0x24282B : lit() ? 0xFF7A34 : ICE).multiplyScalar(dead() ? 1 : beat);
+    if (a.pane) { a.pane.color.setHex(dead() ? 0x55595D : lit() ? EMBER : 0x9FC9DA); a.pane.opacity = lit() ? 0.3 : 0.16; }
+    a.beams.forEach(b => { b.visible = lit() && (!a.flush || a.out > 0.75); b.material.opacity = loud() ? 0.5 : 0.24; });
+    a.glow.position.y = a.flush ? a.head.position.y + 8 : 12; a.glow.intensity = lit() && (!a.flush || a.out > 0.5) ? (loud() ? 1.1 : 0.55) : 0;
+  }
+  // fixed to a floor, a wall behind it or a ceiling
+  function fix(g, place) { g.rotation.set(place === 1 ? Math.PI / 2 : place === 2 ? Math.PI : 0, 0, 0); g.position.set(0, place === 0 ? 0 : place === 1 ? 8 : 16, place === 1 ? -8 : 0); }
+
+  // ---- a picture of anything, for the screens' slots
+  const PR = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  function picture(g, px, d, k) {
+    const s = new T.Scene(), box = new T.Box3().setFromObject(g), mid = box.getCenter(V(0, 0, 0)), r = box.getSize(V(0, 0, 0)).length() / 2, c = new T.OrthographicCamera(-r, r, r, -r, 1, 400); lights(s, k || 1.9); s.add(g); g.updateMatrixWorld(true);
+    c.position.copy(mid).addScaledVector(V(...(d || [-0.75, 0.55, 1])).normalize(), 150); c.lookAt(mid); c.updateMatrixWorld(true); const b = [9e9, -9e9, 9e9, -9e9], v = V(0, 0, 0);
+    g.traverse(o => { if (!o.isMesh || !o.visible) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(c.matrixWorldInverse); b[0] = Math.min(b[0], v.x); b[1] = Math.max(b[1], v.x); b[2] = Math.min(b[2], v.y); b[3] = Math.max(b[3], v.y); } });
+    const w = Math.max(b[1] - b[0], b[3] - b[2]) * 0.53, x = (b[0] + b[1]) / 2, y = (b[2] + b[3]) / 2; c.left = x - w; c.right = x + w; c.bottom = y - w; c.top = y + w; c.updateProjectionMatrix(); PR.setSize(px, px, false); PR.setClearColor(0, 0); PR.render(s, c); return PR.domElement.toDataURL();
+  }
+  const still1 = i => { const a = alarm(i), was = own.state; own.state = 'QUIET'; run(a, 0, 0); a.beams.forEach(b => { a.turner.remove(b); }); own.state = was; return a.root; };
+  const PIC = { t0: picture(turret(LOOKS[0], false, 2, 1, CELLS[1][1]).root, 160), t1: picture(turret(LOOKS[1], false, 2, 1, CELLS[1][1]).root, 160) };
+  ALARMS.forEach((_, i) => { PIC['a' + i] = picture(still1(i), 400, null, 1.25); });
+  const pic16 = (rows, cols) => { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); rows.forEach((r, y) => [...r].forEach((k, x) => { if (cols[k]) { g.fillStyle = cols[k]; g.fillRect(x, y, 1, 1); } })); return c.toDataURL(); };
+  PIC.torch = pic16(['', '', '', '', '', '      RR', '      WR', '      SS', '      SD', '      SD', '      SD', '      SD', '      SD', '      SD'].map(r => r.padEnd(16)), { R: '#FF3A1E', W: '#FFC0A0', S: '#8A6A3E', D: '#5F472A' });
+  PIC.door = pic16(['', '   GGGGGGGGGG', '   GDDDDDDDDG', '   GDLLDDLLDG', '   GDLLDDLLDG', '   GDDDDDDDDG', '   GDDDDDDDDG', '   GDDDDDDDDG', '   GDDDDDDYDG', '   GDDDDDDDDG', '   GDLLLLLLDG', '   GDLLLLLLDG', '   GDDDDDDDDG', '   GDDDDDDDDG', '   GGGGGGGGGG', ''].map(r => r.padEnd(16)), { G: '#C4C6C8', D: '#8E9194', L: '#5C6063', Y: '#D0A652' });
+  PIC.chip = (() => { const s = new Shape(); s.box(-6, 0, -4, 6, 1.6, 4, 0.4, SLATE, GOLD); s.box(-3.6, 1.6, -2.4, 0.4, 2.8, 1.6, 0.2, COAL, STEEL); s.rod('y', 3.6, 1.6, 0, 0.6, 7, 8, STEEL); s.ring('y', 3.6, 5.2, 0, 1.4, 2, 0.6, 10, 'E'); s.ring('y', 3.6, 7.4, 0, 1, 1.5, 0.6, 10, 'E'); s.finish(); return picture(meshOf(s, { solid, E: new T.MeshBasicMaterial({ color: ICE, side: T.DoubleSide }) }), 120); })();
+
+  // ---- what they sound like: stand-ins made here, near what the game's own samples can be mixed to
+  const SIRENS = [
+    { name: 'WAIL', say: 'climbs and falls', form: 'sawtooth', at: t => 430 + 330 * (0.5 - 0.5 * Math.cos(t * TAU / 3.2)), vol: () => 1 },
+    { name: 'KLAXON', say: 'hoarse blasts', form: 'square', at: t => 196 + 6 * Math.sin(t * 120), vol: t => (t % 1.1 < 0.62 ? 1 : 0) },
+    { name: 'TWO TONE', say: 'high, low, high', form: 'triangle', at: t => (t % 1 < 0.5 ? 740 : 555), vol: () => 1.5 },
+    { name: 'BELL', say: 'a struck bell', form: 'sine', at: () => 880, vol: t => 2 * Math.exp(-(t % 0.28) * 11) },
+  ];
+  let ac = null, voice = null;
+  function hush() { if (voice) { voice.o.stop(); voice = null; } document.querySelectorAll('.hear').forEach(b => b.setAttribute('aria-pressed', 'false')); }
+  function hear(i, secs) {
+    hush(); const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = ac || new A(); ac.resume();
+    const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); o.type = SIRENS[i].form; f.type = 'lowpass'; f.frequency.value = 1900; g.gain.value = 0; o.connect(f); f.connect(g); g.connect(ac.destination); o.start(); voice = { o, g, i, from: ac.currentTime, secs };
+  }
+  function tune() { if (!voice) return; const t = ac.currentTime - voice.from, S = SIRENS[voice.i]; if (t > voice.secs) { hush(); return; } voice.o.frequency.setTargetAtTime(S.at(t), ac.currentTime, 0.008); voice.g.gain.setTargetAtTime(0.07 * (window.__al ? window.__al.m.vol / 8 : 1) * S.vol(t) * Math.min(1, t * 4), ac.currentTime, 0.006); }
+
+  // ---- the three pictures, and the room
+  const stages = [], $ = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+  const scene = k => { const st = { scene: new T.Scene(), cam: new T.PerspectiveCamera(30, 1, 1, 900), yaw: 0.6, tilt: 0 }; lights(st.scene, k || 0.78); return st; };
+  function ground(st, look) { if (st.g) st.scene.remove(st.g); st.g = new T.Group(); const skin = GROUND.STONE; for (let x = -1; x < 2; x++) for (let z = -1; z < 2; z++) { if (ALARMS[look].flush && !x && !z) continue; const b = new T.Mesh(new T.BoxGeometry(16, 16, 16), skin); if (own.place === 1) b.position.set(x * 16, 8 + z * 16, -16); else b.position.set(x * 16, own.place === 0 ? -8 : 24, z * 16); st.g.add(b); } st.scene.add(st.g); }
+  ALARMS.forEach((A, i) => {
+    const card = $('div', 'card', '<div class="head"><h2>' + A.name + '</h2></div>'), el = $('div', 'stage dark'); card.append(el, $('div', 'text', '<span>' + A.say + '</span>')); document.getElementById('cards').append(card);
+    const st = scene(); st.a = alarm(i); st.scene.add(st.a.root); mount(el, st); stages.push(st);
+    st.set = () => { fix(st.a.root, own.place); ground(st, i); };
+    st.look = () => { const f = V(0, own.place === 2 ? 11 : own.place === 1 ? 8 : 5, own.place === 1 ? -2 : 0), up = (own.place === 2 ? -0.4 : 0.42) + st.tilt, d = 74; st.cam.position.set(f.x + Math.sin(st.yaw) * Math.cos(up) * d, f.y + Math.sin(up) * d, f.z + Math.cos(st.yaw) * Math.cos(up) * d); st.cam.lookAt(f); };
+  });
+  const room = scene(); (() => {
+    room.scene = new T.Scene(); room.scene.add(new T.HemisphereLight(0xC9D3DC, 0x4A4744, 0.42)); const d = new T.DirectionalLight(0xFFF1DC, 0.22); d.position.set(30, 60, 50); room.scene.add(d);
+    const W = 7, D = 5, H = 4, put = (x, y, z, m) => { const b = new T.Mesh(CUBE, m); b.position.set(x * 16, y * 16 + 8, z * 16); room.scene.add(b); at[[x, y, z]] = b; }, at = {}, CUBE = new T.BoxGeometry(16, 16, 16);
+    for (let x = -W; x <= W; x++) for (let z = -D; z <= 4; z++) { put(x, -1, z, GROUND.PLANKS); if (z === -D || Math.abs(x) === W) for (let y = 0; y < H; y++) if (!(z === -D && x > 3 && x < 6 && y < 2)) put(x, y, z, GROUND.STONE); }
+    const t = turret(LOOKS[0], false, 2, 1, CELLS[1][1]); t.root.scale.setScalar(1); t.root.position.set(-64, 16, -30); room.scene.add(t.root); room.t = t; const b = new Shape(); b.box(-8, 0, -8, 8, 16, 8, 0.7, SLATE, GOLD); b.finish(); const bm = meshOf(b, { solid }); bm.position.set(-64, 0, -30); room.scene.add(bm);
+    const man = new T.Group(), M = (w, h, dd, x, y, c) => { const m = new T.Mesh(new T.BoxGeometry(w, h, dd), new T.MeshLambertMaterial({ color: c })); m.position.set(x, y, 0); man.add(m); }; M(7.6, 11, 3.8, 0, 17, 0x4C6A78); M(3.7, 11.4, 3.8, -1.9, 5.7, 0x3A3F52); M(3.7, 11.4, 3.8, 1.9, 5.7, 0x3A3F52); M(3.7, 11, 3.8, -5.7, 17, 0xA98468); M(3.7, 11, 3.8, 5.7, 17, 0xA98468); M(7.5, 7.5, 7.5, 0, 26.4, 0xB08C70); man.position.set(34, 0, -22); man.rotation.y = -0.5; room.scene.add(man);
+    room.yaw = 0.12; const el = document.getElementById('room'); mount(el, room); stages.push(room);
+    room.set = () => { if (room.a) room.hold.remove(room.a.root); if (!room.hold) { room.hold = new T.Group(); room.scene.add(room.hold); } room.a = alarm(own.look); fix(room.a.root, own.place); room.a.glow.distance = 190; room.a.root.updateMatrix(); room.hold.add(room.a.root); room.hold.position.set(0, own.place === 0 ? 0 : own.place === 1 ? 32 : 48, own.place === 1 ? -64 : -32);  if (!room.roof) { room.roof = new T.Group(); for (let x = -W; x <= W; x++) for (let z = -5; z < 0; z++) { const b = new T.Mesh(CUBE, GROUND.STONE); b.position.set(x * 16, 72, z * 16); room.roof.add(b); at['roof' + x + ',' + z] = b; } room.scene.add(room.roof); } room.roof.visible = own.place === 2; [[0, -1, -2], [0, 2, -5]].forEach((k, i) => { at[k].visible = !(ALARMS[own.look].flush && own.place === i); }); at['roof0,-2'].visible = !ALARMS[own.look].flush; };
+    room.look = () => { const f = V(0, 30, -30), up = 0.16 + room.tilt * 0.4, y = clamp(room.yaw, -0.5, 0.5), d = 170; room.yaw = y; room.cam.position.set(f.x + Math.sin(y) * d, f.y + Math.sin(up) * d, f.z + Math.cos(y) * d); room.cam.fov = 38; room.cam.updateProjectionMatrix(); room.cam.lookAt(f); };
+  })();
+
+  // ---- the one screen: what trips it on the left, wired to the live alarm, its four sirens on the right, what it switches below
+  const JOINED = [['GATE', 't0'], ['ROOF', 't1'], ['HALL', 't0'], ['VAULT', 't1'], ['NORTH WALL', 't0']], REDSTONE = 8;
+  const m = { left: 300, chip: false, power: 0.72, vol: 8 };
+  const why = i => i === REDSTONE ? 'Redstone signal' : JOINED[i][0] + ['sees someone', 'was hit', 'is opening', 'sees someone', 'was hit'].map(x => ' ' + x)[i];
+  const line = () => dead() ? 'No power' : own.state === 'QUIET' ? 'All quiet' : own.state === 'HUSH' ? 'Silenced for ' + Math.floor(m.left / 60) + ':' + String(Math.floor(m.left % 60)).padStart(2, '0') : why(own.cause);
+  const to = s => { own.state = s; if (s === 'HUSH') m.left = 300; if (s !== 'SOUND') hush(); refresh(); };
+  const quiet = () => own.state === 'SOUND' ? to('HUSH') : own.state === 'HUSH' ? to('SOUND') : null, test = () => { if (dead()) return; own.cause = REDSTONE; to('SOUND'); hear(own.siren, 4); };
+  const pickSiren = i => { own.siren = i; hear(i, 3.2); refresh(); }, strike = i => { if (dead()) return; own.cause = i; to('SOUND'); };
+  const el = (g, tag, cls, x, y, w, h, html) => { const e = $(tag, cls, html); e.style.cssText = 'left:' + x + 'px;top:' + y + 'px;' + (w ? 'width:' + w + 'px;' : '') + (h ? 'height:' + h + 'px;' : ''); g.append(e); return e; };
+  const key = (g, x, y, w, t, f) => { const b = el(g, 'button', 'k', x, y, w, 34, t); b.onclick = f; return b; };
+  const live3d = (g, x, y, w, h) => { const e = el(g, 'div', 'pic3', x, y, w, h), st = scene(0.9); st.yaw = 0.55; mount(e, st); stages.push(st);
+    st.set = () => { if (st.a) st.scene.remove(st.a.root); st.a = alarm(own.look); fix(st.a.root, own.place); st.scene.add(st.a.root); ground(st, own.look); }; st.look = () => { const f = V(0, own.place === 2 ? 11 : own.place === 1 ? 8 : 5, own.place === 1 ? -3 : 0), up = (own.place === 2 ? -0.36 : 0.4) + st.tilt, d = 72; st.cam.position.set(f.x + Math.sin(st.yaw) * Math.cos(up) * d, f.y + Math.sin(up) * d, f.z + Math.cos(st.yaw) * Math.cos(up) * d); st.cam.lookAt(f); }; return e; };
+  const wave = (c, i, now, on) => { const g = c.getContext('2d'), w = c.width, h = c.height; g.clearRect(0, 0, w, h); g.fillStyle = on ? '#FF9A4A' : '#5C6165'; for (let x = 0; x < w; x += 3) { const t = x / w * 3.2 + (on ? now : 0), S = SIRENS[i], p = clamp((S.at(t) - 180) / 720, 0, 1), v = clamp(S.vol(t), 0, 1); g.fillRect(x, h - 4 - p * (h - 12), 2, 2 + v * 3); } };
+  const board = (() => {
+    const fit = document.getElementById('fit'), g = $('div', 'gui'); fit.append(g); const scale = () => { const k = Math.min(1, fit.clientWidth / 680); g.style.transform = 'scale(' + k + ')'; g.style.marginLeft = Math.max(0, (fit.clientWidth - 680) / 2) + 'px'; fit.style.height = 420 * k + 'px'; }; new ResizeObserver(scale).observe(fit); scale();
+    const wires = el(g, 'canvas', '', 0, 0, 676, 416); wires.width = 676; wires.height = 416; const title = el(g, 'div', 'h', 12, 9, 0, 0, ''), say = el(g, 'div', 'm r', 300, 11, 366, 0);
+    const Y = i => 36 + i * 28, row = Array.from({ length: 9 }, (_, i) => { const j = i === REDSTONE ? ['REDSTONE', 'torch'] : JOINED[i], b = el(g, 'button', 'node' + (j ? '' : ' none'), 12, Y(i), 146, 27, j ? '<img alt="" src="' + PIC[j[1]] + '"><span>' + j[0] + '</span>' : '<span>FREE</span>'); if (j) b.onclick = () => strike(i); else b.disabled = true; return b; });
+    live3d(g, 206, 36, 214, 210); const out = el(g, 'div', 'node out', 236, 276, 154, 40, '<img alt="" src="' + PIC.torch + '"><span></span>');
+    const cards = SIRENS.map((S, i) => { const b = el(g, 'button', 'siren', 444, 36 + i * 54, 220, 49, '<span class="nm">' + S.name + '</span><span class="sub">' + S.say + '</span><canvas width="78" height="36"></canvas>'); b.onclick = () => pickSiren(i); return b; });
+    el(g, 'div', 'm', 12, 306, 0, 0, 'POWER'); const bar = el(g, 'div', 'g', 12, 328, 146, 16, '<b></b>'), hole = el(g, 'button', 's hole', 12, 358, 44, 44); hole.setAttribute('aria-label', 'Wireless Upgrade slot'); hole.onclick = () => { m.chip = !m.chip; refresh(); }; el(g, 'div', 'm', 64, 360, 0, 0, 'WIRELESS<br>TO A HUB');
+    const q = key(g, 444, 262, 220, 'SILENCE', quiet), t = key(g, 444, 302, 220, 'TEST', test); el(g, 'div', 'm', 444, 350, 0, 0, 'HOW LOUD FOR YOU'); const vol = el(g, 'div', 'vol', 444, 372, 220, 28, ''); const ticks = Array.from({ length: 11 }, (_, i) => { const b = $('button', '', i ? '' : 'x'); b.setAttribute('aria-label', 'Volume ' + i * 10 + '%'); b.onclick = () => { m.vol = i; hear(own.siren, 1.2); refresh(); }; vol.append(b); return b; });
+    const run1 = (c, now, pts, hot) => { c.lineWidth = 6; c.strokeStyle = '#0C0D0E'; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); c.stroke(); c.lineWidth = 2; c.strokeStyle = dead() ? '#33373A' : hot ? '#B4552A' : '#3E6E80'; c.stroke(); if (dead()) return; let len = 0; const seg = pts.slice(1).map((p, i) => { const l = Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]); len += l; return l; }); for (let d = (now * (hot ? 90 : 22)) % 26; d < len; d += 26) { let r = d, i = 0; while (r > seg[i]) r -= seg[i++]; const a = pts[i], b = pts[i + 1], k = r / seg[i]; c.fillStyle = hot ? '#FFB067' : '#6FD0F2'; c.fillRect(a[0] + (b[0] - a[0]) * k - 3, a[1] + (b[1] - a[1]) * k - 3, 6, 6); } };
+    return { g, row, cards, out, fresh() { title.textContent = ALARMS[own.look].name.toUpperCase(); say.textContent = line(); say.style.color = loud() ? '#FF9A4A' : ''; bar.firstChild.style.width = dead() ? 0 : m.power * 100 + '%'; hole.innerHTML = m.chip ? '<img alt="" src="' + PIC.chip + '">' : ''; q.textContent = own.state === 'HUSH' ? 'SOUND AGAIN' : 'SILENCE'; q.disabled = !lit(); t.disabled = dead(); cards.forEach((c, i) => c.classList.toggle('on', own.siren === i)); row.forEach((c, i) => c.classList.toggle('hot', lit() && own.cause === i)); out.classList.toggle('hot', loud()); out.lastChild.textContent = loud() ? 'SIGNAL ON' : 'SIGNAL OFF'; ticks.forEach((b, i) => b.classList.toggle('on', i > 0 && i <= m.vol)); },
+      tick(now) { const c = wires.getContext('2d'); c.clearRect(0, 0, 676, 416); row.map((_, i) => i).filter(i => i === REDSTONE || JOINED[i]).sort((a, b) => (a === own.cause) - (b === own.cause)).forEach(i => run1(c, now, [[158, Y(i) + 13], [182, Y(i) + 13], [182, 140], [206, 140]], lit() && own.cause === i)); run1(c, now, [[313, 246], [313, 276]], loud()); cards.forEach((b, i) => wave(b.lastChild, i, now, own.siren === i && loud())); } };
+  })();
+
+  // ---- the two items and what they are made of
+  [['Alarm Beacon', 0, ['TURRET PLATE', 'RED&shy;STONE LAMP', 'TURRET PLATE', 'NOTE BLOCK', 'CON&shy;TROL BOARD', 'NOTE BLOCK', 'TURRET PLATE', 'SERVO MOTOR', 'TURRET PLATE'], 'Four Turret Plates, two note blocks, a redstone lamp, a Control Board and a Servo Motor.'], ['Fold-out Alarm', 1, ['TURRET PLATE', 'SERVO MOTOR', 'TURRET PLATE', '', 'ALARM BEACON', '', 'TURRET PLATE', 'SERVO MOTOR', 'TURRET PLATE'], 'An Alarm Beacon, four Turret Plates and two Servo Motors.']].forEach(([n, i, grid, say]) => {
+    const c = $('div', 'card', '<h2>' + n + '</h2><img class="big" alt="' + n + '" src="' + PIC['a' + i] + '"><div class="craft"><div class="grid9">' + grid.map(x => '<span>' + x + '</span>').join('') + '</div><div class="slots" style="padding:0"><img alt="In a slot" width="48" height="48" style="background:#8B8B8B" src="' + PIC['a' + i] + '"></div></div><p>' + say + '</p>'); document.getElementById('items').append(c); });
+
+  // ---- the switches
+  const keys = [], GROUPS = [['switches', 'NOW', 'state', [['QUIET', 'QUIET'], ['SOUNDING', 'SOUND'], ['SILENCED', 'HUSH'], ['NO POWER', 'DEAD']]], ['switches', 'ON A', 'place', [['FLOOR', 0], ['WALL', 1], ['CEILING', 2]]], ['roomkeys', 'IN THE ROOM AND ON THE SCREEN', 'look', [['ALARM BEACON', 0], ['FOLD-OUT ALARM', 1]]]];
+  function refresh() { keys.forEach(([b, k, v]) => b.setAttribute('aria-pressed', own[k] === v)); board.fresh(); }
+  const all = () => { stages.forEach(s => s.set()); refresh(); };
+  GROUPS.forEach(([at, name, k, list]) => { const g = $('div', 'group', '<span>' + name + '</span>'); list.forEach(([n, v]) => { const b = $('button', '', n); b.onclick = () => { if (k === 'state') { to(v); return; } own[k] = v; all(); }; keys.push([b, k, v]); g.append(b); }); document.getElementById(at).append(g); });
+  all();
+  let before = performance.now();
+  function tick(dt, now) { if (own.state === 'HUSH') { const was = Math.floor(m.left); m.left = Math.max(0, m.left - dt); if (Math.floor(m.left) !== was) board.fresh(); if (!m.left) to('QUIET'); } stages.forEach(st => { run(st.a, dt, now); if (!st.on) return; if (st.t) { live(st.t, dt, now, false); pose(st.t); } st.look(); st.r.render(st.scene, st.cam); }); board.tick(now); tune(); }
+  function frame(ms) { const dt = Math.min(0.05, (ms - before) / 1000); before = ms; tick(still ? 0 : dt, still ? 1 : ms / 1000); requestAnimationFrame(frame); }
+  requestAnimationFrame(frame);
+  window.__al = { own, m, stages, tick, all, to, alarm, ALARMS, board };
+})();
+</script>
+</body>
+</html>
