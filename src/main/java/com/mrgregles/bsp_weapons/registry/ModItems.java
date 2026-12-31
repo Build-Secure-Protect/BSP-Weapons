@@ -183,6 +183,8 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> SMALL_HIDDEN_BASE = ITEMS.register("small_hidden_base", () -> told(ModBlocks.SMALL_HIDDEN_BASE.get(), "small_hidden_base"));
     public static final RegistryObject<BlockItem> LARGE_HIDDEN_BASE = ITEMS.register("large_hidden_base", () -> told(ModBlocks.LARGE_HIDDEN_BASE.get(), "large_hidden_base"));
     public static final RegistryObject<BlockItem> TURRET_AI = ITEMS.register("turret_ai", () -> told(ModBlocks.TURRET_AI.get(), "turret_ai"));
+    public static final RegistryObject<BlockItem> ALARM_BEACON = ITEMS.register("alarm_beacon", () -> told(ModBlocks.ALARM_BEACON.get(), "alarm_beacon"));
+    public static final RegistryObject<BlockItem> FOLD_OUT_ALARM = ITEMS.register("fold_out_alarm", () -> told(ModBlocks.FOLD_OUT_ALARM.get(), "fold_out_alarm"));
     /** The Turret Controller Hub (D807) and its three kinds of upgrade; the Wireless one goes in an AI block too. */
     public static final RegistryObject<BlockItem> TURRET_HUB = ITEMS.register("turret_hub", () -> told(ModBlocks.TURRET_HUB.get(), "turret_hub", () -> WeaponsConfig.HUB_TURRETS.get(), () -> WeaponsConfig.HUB_CABLE_REACH.get()));
     public static final RegistryObject<Item> WIRELESS_UPGRADE = ITEMS.register("wireless_upgrade", () -> hinted("wireless_upgrade", 16));
@@ -255,6 +257,8 @@ public final class ModItems {
                     output.accept(DETECTION_UPGRADE.get());
                     output.accept(TURRET_AI.get());
                     output.accept(TURRET_CABLE.get());
+                    output.accept(ALARM_BEACON.get());
+                    output.accept(FOLD_OUT_ALARM.get());
                     output.accept(TURRET_HUB.get());
                     output.accept(WIRELESS_UPGRADE.get());
                     output.accept(RADIUS_UPGRADE.get());

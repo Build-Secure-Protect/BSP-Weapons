@@ -2119,3 +2119,15 @@ To try in a client:
 - [ ] Set off an Arc Grenade by a base as it opens: the doors stop, and go on after it.
 - [ ] Take control of a base from the Hub, and have someone set a block on its doors as it opens.
 - [ ] Knock the turret off a base in a ceiling: it lies below.
+
+## 2026-12-31: the two alarms watch, go off and hide (WP-22a, unreleased)
+
+Headless: 758 required GameTests in all, eighteen of them for this. A turret that finds someone sets a joined alarm off, a hit on one without an AI block does, and a hidden base does while it is still on its way up, but not for a test of its doors; it stops ten seconds after. Cable joins it on any side but its front, to a base or to its AI block, and only to its owner's side; standing beside a base does not, and a cut cable joins nothing. Of ten turrets on its cable it has the nearest eight. A Turret Controller Hub joins it to all its turrets, by cable or with a Wireless Upgrade in both, within the Hub's reach and while the Hub has power. Redstone at its back sets it off for as long as it is there, at a side it does nothing; its own signal, on every side but its back, does not hold it on when it is led round; redstone that came while it sounded counts two seconds after. Its owner's side silences it, for five minutes, and has it heard again; a stranger does not. It draws 2 FE a tick quiet and 40 sounding, is dark and gives no signal without, and does not stutter on a trickle. An EMP stops it at once and it goes on after. Anyone can mine it, and it drops once, with its upgrade. A block before the Fold-out Alarm keeps it shut while it sounds. A full block disguises it on every face; a stranger is told that block, their click passes over it, and no game is told more than its look. It is saved with all it knows. Both are set on whichever side is clicked, and are made as agreed.
+
+Seen in a client, from pictures, in a scratch copy of the mod: both alarms, quiet and set off, on the ground, on a wall and, the Beacon, under a ceiling; the Fold-out Alarm disguised as grass and as stone bricks, not to be told from what is round it while it is shut; both in hand.
+
+To try in a client:
+- [ ] Join an alarm to a turret by cable and have someone of another side walk up: it lights and folds out, and doors or lamps beside it switch.
+- [ ] Disguise a Fold-out Alarm in a wall; a player of another side finds only the wall, by its name, its sound and with a block in hand.
+- [ ] Set an alarm off by a lever behind the wall it is on, and silence it with a click.
+- [ ] Set off an Arc Grenade by one that sounds: it goes dark, and comes back.

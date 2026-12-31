@@ -680,6 +680,18 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
 
     // ---- going, moving, saving
 
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel server) TurretHubReach.hub(server, worldPosition, true);
+    }
+
+    @Override
+    public void setRemoved() {
+        if (level instanceof ServerLevel server) TurretHubReach.hub(server, worldPosition, false);
+        super.setRemoved();
+    }
+
     /** It is broken: its upgrades drop, and its turrets are free for another Hub. */
     void dropContents(Level level, BlockPos pos) {
         for (int i = 0; i < SLOTS; i++) if (has(i)) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), upgrades.getStackInSlot(i));

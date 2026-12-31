@@ -720,6 +720,40 @@ def dim(colour, k):
     return sum(max(0, min(255, round((colour >> s & 255) * k))) << s for s in (16, 8, 0))
 
 
+def alarms(models, states, item_models):
+    """The two alarms, plain for the present: their proper shapes are still to come. Each stands on a floor; the state turns it."""
+    lamps = {"off": UNLIT, "watch": dim(BLUE, .5), "sound": ORANGE, "silent": AMBER}
+    for name, colour in lamps.items():
+        light_texture(f"alarm_{name}", lambda f, colour=colour: [colour] * 16, 1, 1)
+    write = lambda name, data: (models / f"{name}.json").write_text(json.dumps(data, indent=2) + "\n")
+    turned = {"up": {}, "down": {"x": 180}, "north": {"x": 90}, "south": {"x": 90, "y": 180}, "west": {"x": 90, "y": 270}, "east": {"x": 90, "y": 90}}
+    foot = [(13, 2, 13, INK, 0, 1, 0), (11.4, .6, 11.4, TGOLD, 0, 2.3, 0), (10, 1.6, 10, COAL, 0, 3.4, 0), (9, 1.4, 9, INK, 0, 13.6, 0), (6, .7, 6, TGOLD, 0, 14.65, 0)]
+    foot += [(.9, 8.8, .9, STEEL, a * 3.9, 8.6, b * 3.9) for a in (-1, 1) for b in (-1, 1)]
+    lamp = lambda up: [(5.6, 8.6, 5.6, "light", 0, up + 8.55, 0, 6, 2)]
+    display = lambda size: {"gui": {"rotation": [30, 225, 0], "scale": [size] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.3] * 3}, "fixed": {"scale": [.6] * 3},
+        "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}, "firstperson_lefthand": {"rotation": [0, 225, 0], "scale": [.4] * 3}}
+    plate = [(16, 16, 16, INK, 0, 8, 0), (13, .02, 13, TGOLD, 0, 16, 0), (12.4, .04, 12.4, COAL, 0, 16, 0)]
+
+    def whole(boxes):  # its outer faces are left out against a block beside it, as a full block's are
+        out = boxed(boxes)
+        for face in out[0]["faces"]:
+            out[0]["faces"][face]["cullface"] = face
+        return out
+
+    for name in lamps:
+        write(f"alarm_beacon_{name}", boxed_model(boxed(foot) + boxed(lamp(0)), f"bsp_weapons:block/alarm_{name}"))
+        write(f"fold_out_alarm_{name}", boxed_model(whole(plate) + boxed([(5, 7, 5, "light", 0, 19.5, 0, 6, 2), (6.4, 1.2, 6.4, INK, 0, 23.6, 0)]), f"bsp_weapons:block/alarm_{name}"))
+        write(f"fold_out_alarm_{name}_worn", {"loader": "bsp_weapons:disguised", "plain": f"bsp_weapons:block/fold_out_alarm_{name}", "textures": {"particle": "bsp_weapons:item/part_turret_coal"}})
+    write("fold_out_alarm_shut", boxed_model(whole(plate)))
+    write("fold_out_alarm_shut_worn", {"loader": "bsp_weapons:disguised", "plain": "bsp_weapons:block/fold_out_alarm_shut", "textures": {"particle": "bsp_weapons:item/part_turret_coal"}})
+    (states / "alarm_beacon.json").write_text(json.dumps({"variants": {f"facing={d},light={n}": {"model": f"bsp_weapons:block/alarm_beacon_{n}", **t} for d, t in turned.items() for n in lamps}}, indent=2) + "\n")
+    (states / "fold_out_alarm.json").write_text(json.dumps({"variants": {f"facing={d},light={n},out={o}": {"model": f"bsp_weapons:block/fold_out_alarm_{n if o == 'true' else 'shut'}_worn", **t}
+        for d, t in turned.items() for n in lamps for o in ("false", "true")}}, indent=2) + "\n")
+    (item_models / "alarm_beacon.json").write_text(json.dumps({"parent": "bsp_weapons:block/alarm_beacon_watch", "display": display(.75)}, indent=2) + "\n")
+    (item_models / "fold_out_alarm.json").write_text(json.dumps({"parent": "bsp_weapons:block/fold_out_alarm_shut", "display": display(.625)}, indent=2) + "\n")
+    print("alarms: blockstates 2; item models 2")
+
+
 def turret_ai(models, states, item_models):
     import math
     strip = lambda per: [per(min(i // 3, STRIPS - 1)) for i in range(16)]
@@ -874,6 +908,7 @@ def main():
     turret_base(models, states, item_models)
     turret_ai(models, states, item_models)
     hidden_bases(models, states, item_models)
+    alarms(models, states, item_models)
     e = enhancer()
     data, ne = block_model(e, False)
     (models / "weapon_enhancer_parked.json").write_text(json.dumps(data, indent=2) + "\n")

@@ -29,6 +29,7 @@ public final class WeaponsConfig {
     public static final ForgeConfigSpec.IntValue TURRET_ASSEMBLER_CAPACITY, TURRET_ASSEMBLER_MAX_RECEIVE, TURRET_CHARGE_PER_PART, TURRET_TICKS_PER_PART;
     public static final ForgeConfigSpec.IntValue FACTORY_CAPACITY, FACTORY_MAX_RECEIVE;
     public static final ForgeConfigSpec.IntValue HUB_CAPACITY, HUB_MAX_RECEIVE, HUB_CHARGE, HUB_WIRELESS_CHARGE, HUB_TURRETS, HUB_CABLE_REACH, HUB_WIRELESS_REACH, HUB_RADIUS_REACH;
+    public static final ForgeConfigSpec.IntValue ALARM_CAPACITY, ALARM_MAX_RECEIVE, ALARM_CHARGE, ALARM_SOUND_CHARGE, ALARM_STAYS, ALARM_SILENCE, ALARM_TURRETS, ALARM_CABLE_REACH;
     /** A Component Factory's ticks and charge a job with no, one and two Speed Upgrades. */
     public static final ForgeConfigSpec.IntValue[] COMPONENT_TICKS = new ForgeConfigSpec.IntValue[3], COMPONENT_CHARGE = new ForgeConfigSpec.IntValue[3];
     public static final ForgeConfigSpec.IntValue TURRET_BASE_CAPACITY, TURRET_BASE_MAX_RECEIVE, TURRET_IDLE_CHARGE, TURRET_HEAT_TICKS, TURRET_COOL_TICKS, TURRET_LOCK_TICKS, TURRET_LINK_RANGE, TURRETS_PER_TOTEM, TURRET_UNSEEN_RANGE, TURRET_FIGHT_TICKS, TURRET_SHIELD_WAIT, TURRET_SHIELD_FILL, TURRET_SHIELD_CHARGE;
@@ -146,6 +147,16 @@ public final class WeaponsConfig {
         HUB_CABLE_REACH = b.comment("How far from a Hub, in blocks, its cable and the turrets on it may be.").defineInRange("hubCableReach", 64, 1, 128);
         HUB_WIRELESS_REACH = b.comment("How far from a Hub with a Wireless Upgrade, in blocks, the AI blocks it reaches wirelessly may be.").defineInRange("hubWirelessReach", 32, 1, 256);
         HUB_RADIUS_REACH = b.comment("The blocks each Radius Upgrade adds to that.").defineInRange("hubRadiusReach", 16, 0, 256);
+        b.pop();
+        b.push("alarm");
+        ALARM_CAPACITY = b.comment("Forge Energy an Alarm Beacon or a Fold-out Alarm stores. It pays for a quarter of a second at a time, which must fit.").defineInRange("alarmCapacity", 10000, 1, 100000000);
+        ALARM_MAX_RECEIVE = b.comment("Forge Energy an alarm takes a tick from cables and chargers.").defineInRange("alarmMaxReceive", 200, 1, 100000000);
+        ALARM_CHARGE = b.comment("Forge Energy an alarm draws a tick while it is quiet or silenced.").defineInRange("alarmCharge", 2, 0, 100000);
+        ALARM_SOUND_CHARGE = b.comment("Forge Energy an alarm draws a tick while it sounds.").defineInRange("alarmSoundCharge", 40, 0, 100000);
+        ALARM_STAYS = b.comment("Seconds an alarm stays set off after the last sign of trouble.").defineInRange("alarmStays", 10, 1, 600);
+        ALARM_SILENCE = b.comment("Seconds a click silences an alarm.").defineInRange("alarmSilence", 300, 1, 3600);
+        ALARM_TURRETS = b.comment("The most turrets one alarm is joined to by cable, besides those of a Hub.").defineInRange("alarmTurrets", 8, 1, 64);
+        ALARM_CABLE_REACH = b.comment("How far from an alarm, in blocks, its cable and what is joined to it may be.").defineInRange("alarmCableReach", 64, 1, 128);
         b.pop();
         b.push("dummy");
         DUMMY_QUIET_SECONDS = b.comment("Seconds without a hit after which a Test Dummy's burst has ended: its hearts fill, and the next hit starts a fresh count.").defineInRange("quietSeconds", 5, 1, 600);

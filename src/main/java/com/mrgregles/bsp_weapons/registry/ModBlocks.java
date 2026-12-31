@@ -112,6 +112,14 @@ public final class ModBlocks {
     public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.HiddenBaseMenu>> HIDDEN_BASE_MENU = MENUS.register("hidden_base",
             () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.turret.HiddenBaseMenu(windowId, inventory, data.readBlockPos(), data.readByte())));
 
+    /** The two alarms (D891): one on a surface, one level with it that folds out. */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.alarm.AlarmBlock> ALARM_BEACON = BLOCKS.register("alarm_beacon", () -> new com.mrgregles.bsp_weapons.alarm.AlarmBlock(machine().forceSolidOn()
+            .lightLevel(s -> s.getValue(com.mrgregles.bsp_weapons.alarm.AlarmBlock.LIGHT).tripped() ? 12 : s.getValue(com.mrgregles.bsp_weapons.alarm.AlarmBlock.LIGHT) == com.mrgregles.bsp_weapons.alarm.AlarmBlock.Light.OFF ? 0 : 4)));
+    public static final RegistryObject<com.mrgregles.bsp_weapons.alarm.FoldOutAlarmBlock> FOLD_OUT_ALARM = BLOCKS.register("fold_out_alarm", () -> new com.mrgregles.bsp_weapons.alarm.FoldOutAlarmBlock(hidden()
+            .lightLevel(s -> s.getValue(com.mrgregles.bsp_weapons.alarm.FoldOutAlarmBlock.OUT) && s.getValue(com.mrgregles.bsp_weapons.alarm.AlarmBlock.LIGHT).tripped() ? 12 : 0)));
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.alarm.AlarmBlockEntity>> ALARM_ENTITY = BLOCK_ENTITIES.register("alarm",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.alarm.AlarmBlockEntity::new, ALARM_BEACON.get(), FOLD_OUT_ALARM.get()).build(null));
+
     /** What makes a turret work by itself, and the cable that joins it to a base further off (D768). */
     public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretAiBlock> TURRET_AI = BLOCKS.register("turret_ai", () -> new com.mrgregles.bsp_weapons.turret.TurretAiBlock(machine()));
     public static final RegistryObject<com.mrgregles.bsp_weapons.turret.TurretCableBlock> TURRET_CABLE = BLOCKS.register("turret_cable", () -> new com.mrgregles.bsp_weapons.turret.TurretCableBlock(machine().strength(1.5f, 6).noOcclusion().forceSolidOn()));

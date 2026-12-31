@@ -1,0 +1,223 @@
+{
+  "credit": "BSP-Weapons, tools/gen_block_models.py",
+  "render_type": "minecraft:solid",
+  "ambientocclusion": false,
+  "textures": {
+    "part_turret_coal": "bsp_weapons:item/part_turret_coal",
+    "part_turret_gold": "bsp_weapons:item/part_turret_gold",
+    "part_turret_ink": "bsp_weapons:item/part_turret_ink",
+    "particle": "bsp_weapons:item/part_turret_coal"
+  },
+  "elements": [
+    {
+      "from": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#part_turret_ink",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#part_turret_ink",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#part_turret_ink",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#part_turret_ink",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#part_turret_ink",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            0.0,
+            0.0,
+            16.0,
+            16.0
+          ],
+          "texture": "#part_turret_ink",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        15.99,
+        1.5
+      ],
+      "to": [
+        14.5,
+        16.01,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1.5,
+            0.0,
+            14.5,
+            0.01
+          ],
+          "texture": "#part_turret_gold"
+        },
+        "south": {
+          "uv": [
+            1.5,
+            0.0,
+            14.5,
+            0.01
+          ],
+          "texture": "#part_turret_gold"
+        },
+        "east": {
+          "uv": [
+            1.5,
+            0.0,
+            14.5,
+            0.01
+          ],
+          "texture": "#part_turret_gold"
+        },
+        "west": {
+          "uv": [
+            1.5,
+            0.0,
+            14.5,
+            0.01
+          ],
+          "texture": "#part_turret_gold"
+        },
+        "up": {
+          "uv": [
+            1.5,
+            1.5,
+            14.5,
+            14.5
+          ],
+          "texture": "#part_turret_gold"
+        },
+        "down": {
+          "uv": [
+            1.5,
+            1.5,
+            14.5,
+            14.5
+          ],
+          "texture": "#part_turret_gold"
+        }
+      }
+    },
+    {
+      "from": [
+        1.8,
+        15.98,
+        1.8
+      ],
+      "to": [
+        14.2,
+        16.02,
+        14.2
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1.8,
+            0.0,
+            14.2,
+            0.02
+          ],
+          "texture": "#part_turret_coal"
+        },
+        "south": {
+          "uv": [
+            1.8,
+            0.0,
+            14.2,
+            0.02
+          ],
+          "texture": "#part_turret_coal"
+        },
+        "east": {
+          "uv": [
+            1.8,
+            0.0,
+            14.2,
+            0.02
+          ],
+          "texture": "#part_turret_coal"
+        },
+        "west": {
+          "uv": [
+            1.8,
+            0.0,
+            14.2,
+            0.02
+          ],
+          "texture": "#part_turret_coal"
+        },
+        "up": {
+          "uv": [
+            1.8,
+            1.8,
+            14.2,
+            14.2
+          ],
+          "texture": "#part_turret_coal"
+        },
+        "down": {
+          "uv": [
+            1.8,
+            1.8,
+            14.2,
+            14.2
+          ],
+          "texture": "#part_turret_coal"
+        }
+      }
+    }
+  ]
+}

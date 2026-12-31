@@ -43,6 +43,7 @@ import net.minecraftforge.client.model.pipeline.QuadBakingVertexConsumer;
 public final class HiddenBaseModel implements IUnbakedGeometry<HiddenBaseModel> {
     static void register(ModelEvent.RegisterGeometryLoaders event) {
         event.register("hidden_base", new Loader());
+        event.register("disguised", new DisguisedModel.Loader());
     }
 
     private static final class Loader implements IGeometryLoader<HiddenBaseModel> {
@@ -60,7 +61,7 @@ public final class HiddenBaseModel implements IUnbakedGeometry<HiddenBaseModel> 
     private record Face(BlockState state, Direction side) {
     }
 
-    private static final class Baked implements IDynamicBakedModel {
+    static final class Baked implements IDynamicBakedModel {
         private static final ChunkRenderTypeSet PLATES = ChunkRenderTypeSet.of(RenderType.solid());
         private final TextureAtlasSprite side, doors, back;
         /** Its own plates, made once for each face of each state that is looked at. */
@@ -72,12 +73,12 @@ public final class HiddenBaseModel implements IUnbakedGeometry<HiddenBaseModel> 
             this.back = back;
         }
 
-        private static BlockState[] faces(ModelData data) {
+        static BlockState[] faces(ModelData data) {
             BlockState[] faces = data.get(Disguise.FACES);
             return faces == null ? new BlockState[6] : faces;
         }
 
-        private static BakedModel of(BlockState as) {
+        static BakedModel of(BlockState as) {
             return Minecraft.getInstance().getBlockRenderer().getBlockModel(as);
         }
 
@@ -86,6 +87,11 @@ public final class HiddenBaseModel implements IUnbakedGeometry<HiddenBaseModel> 
             if (state == null || side == null || !(state.getBlock() instanceof HiddenBaseBlock block) || !block.outer(state, side) || data.get(Disguise.GAP) == side) return List.of();
             BlockState as = faces(data)[side.ordinal()];
             if (as == null) return type == null || type == RenderType.solid() ? List.of(plates.computeIfAbsent(new Face(state, side), f -> plate(block, state, side))) : List.of();
+            return worn(as, side, rand, type);
+        }
+
+        /** This face of the block it is disguised as. */
+        static List<BakedQuad> worn(BlockState as, Direction side, RandomSource rand, @Nullable RenderType type) {
             BakedModel model = of(as);
             long seed = rand.nextLong();
             if (type != null && !model.getRenderTypes(as, RandomSource.create(seed), ModelData.EMPTY).contains(type)) return List.of();

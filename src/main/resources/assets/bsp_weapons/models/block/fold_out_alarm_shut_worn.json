@@ -1,0 +1,7 @@
+{
+  "loader": "bsp_weapons:disguised",
+  "plain": "bsp_weapons:block/fold_out_alarm_shut",
+  "textures": {
+    "particle": "bsp_weapons:item/part_turret_coal"
+  }
+}

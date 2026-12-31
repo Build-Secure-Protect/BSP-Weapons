@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
@@ -30,6 +31,13 @@ public final class TurretHubReach {
     /** The loaded AI blocks with a Wireless Upgrade in them. */
     private static final Map<ResourceKey<Level>, Set<BlockPos>> WIRELESS = new HashMap<>();
 
+    /** The loaded Hubs, for what is joined to one without cable. */
+    private static final Map<ResourceKey<Level>, Set<BlockPos>> HUBS = new HashMap<>();
+
+    /** What an alarm's cable comes to: bases, the nearest first, and Hubs, whoever owns them. */
+    public record Met(List<BlockPos> bases, Set<BlockPos> hubs) {
+    }
+
     private TurretHubReach() {
     }
 
@@ -39,21 +47,50 @@ public final class TurretHubReach {
         if (on ? here.add(ai.immutable()) : here.remove(ai)) TurretLink.joined(level);
     }
 
+    /** A Hub is there, or is gone. */
+    static void hub(ServerLevel level, BlockPos hub, boolean on) {
+        Set<BlockPos> here = HUBS.computeIfAbsent(level.dimension(), key -> new HashSet<>());
+        if (on ? here.add(hub.immutable()) : here.remove(hub)) TurretLink.joined(level);
+    }
+
+    public static Set<BlockPos> hubs(ServerLevel level) {
+        return Set.copyOf(HUBS.getOrDefault(level.dimension(), Set.of()));
+    }
+
+    /** What the cable from an alarm at {@code at} comes to, within {@code most} blocks of it. */
+    public static Met from(ServerLevel level, BlockPos at, Direction facing, int most) {
+        List<BlockPos> starts = new ArrayList<>();
+        for (Direction d : Direction.values()) if (d != facing) starts.add(at.relative(d));
+        Map<BlockPos, Way> found = new HashMap<>();
+        Set<BlockPos> hubs = new HashSet<>();
+        walk(level, at, starts, most, MOST_CABLES, found, hubs);
+        return new Met(sorted(found.keySet(), at), hubs);
+    }
+
+    private static List<BlockPos> sorted(Set<BlockPos> found, BlockPos from) {
+        List<BlockPos> near = new ArrayList<>(found);
+        near.sort(Comparator.<BlockPos>comparingDouble(at -> at.distSqr(from)).thenComparing(Comparator.naturalOrder()));
+        return near;
+    }
+
     static void clear() {
+        HUBS.clear();
         WIRELESS.clear();
     }
 
     /** Every base in reach of a Hub at {@code hub}, the nearest first, whoever owns it. A turret reached both ways is reached by cable, which costs less. {@code wireless} is 0 without a Wireless Upgrade; {@code cables} is the most a walk follows. */
     public static Map<BlockPos, Way> find(ServerLevel level, BlockPos hub, Direction facing, int cable, int wireless, int cables) {
         Map<BlockPos, Way> found = new HashMap<>();
-        walk(level, hub, facing, cable, cables, found);
+        List<BlockPos> starts = new ArrayList<>();
+        for (int part = 0; part < 3; part++) for (Direction d : Direction.values()) {
+            if (d != facing && d != Direction.UP) starts.add(TurretHubBlock.partPos(hub, facing, part).relative(d));
+        }
+        walk(level, hub, starts, cable, cables, found, null);
         if (wireless > 0) for (BlockPos at : WIRELESS.getOrDefault(level.dimension(), Set.of())) {
             if (at.distSqr(hub) <= (double) wireless * wireless) add(level, at, found, Way.WIRELESS);
         }
-        List<BlockPos> near = new ArrayList<>(found.keySet());
-        near.sort(Comparator.<BlockPos>comparingDouble(at -> at.distSqr(hub)).thenComparing(Comparator.naturalOrder()));
         Map<BlockPos, Way> out = new LinkedHashMap<>();
-        for (BlockPos at : near) out.put(at, found.get(at));
+        for (BlockPos at : sorted(found.keySet(), hub)) out.put(at, found.get(at));
         return out;
     }
 
@@ -64,24 +101,18 @@ public final class TurretHubReach {
         if (base != null) found.putIfAbsent(base.getBlockPos(), way);
     }
 
-    private static void walk(ServerLevel level, BlockPos hub, Direction facing, int most, int cables, Map<BlockPos, Way> found) {
+    /** Follows the cable from those of {@code starts} that are cable. {@code hubs} takes the Hubs it meets, where they are asked for. */
+    private static void walk(ServerLevel level, BlockPos from, List<BlockPos> starts, int most, int cables, Map<BlockPos, Way> found, @Nullable Set<BlockPos> hubs) {
         Set<BlockPos> seen = new HashSet<>();
         ArrayDeque<BlockPos> next = new ArrayDeque<>();
-        for (int part = 0; part < 3; part++) {
-            BlockPos space = TurretHubBlock.partPos(hub, facing, part);
-            for (Direction d : Direction.values()) {
-                BlockPos at = space.relative(d);
-                if (d == facing || d == Direction.UP || !level.isLoaded(at) || !level.getBlockState(at).is(ModBlocks.TURRET_CABLE.get()) || !seen.add(at)) continue;
-                next.add(at);
-            }
-        }
+        for (BlockPos at : starts) if (level.isLoaded(at) && level.getBlockState(at).is(ModBlocks.TURRET_CABLE.get()) && seen.add(at)) next.add(at);
         double far = (double) most * most;
         int left = cables - next.size();
         while (!next.isEmpty()) {
             BlockPos cable = next.poll();
             for (Direction d : Direction.values()) {
                 BlockPos at = cable.relative(d);
-                if (seen.contains(at) || at.distSqr(hub) > far || !level.isLoaded(at)) continue;
+                if (seen.contains(at) || at.distSqr(from) > far || !level.isLoaded(at)) continue;
                 BlockState there = level.getBlockState(at);
                 if (there.is(ModBlocks.TURRET_CABLE.get())) {
                     seen.add(at);
@@ -89,6 +120,9 @@ public final class TurretHubReach {
                 } else if (there.is(ModBlocks.TURRET_AI.get())) {
                     seen.add(at);
                     add(level, at, found, Way.CABLE);
+                } else if (hubs != null && TurretHubBlock.meets(there, d)) {
+                    BlockPos main = there.is(ModBlocks.TURRET_HUB.get()) ? at : TurretHubPartBlock.main(level, at, there);
+                    if (main != null) hubs.add(main.immutable());
                 } else if (TurretBaseBlock.isBase(there) && TurretLink.joins(there, d)) {
                     TurretBaseBlockEntity base = TurretBaseBlockEntity.of(level, at);
                     if (base != null) found.put(base.getBlockPos(), Way.CABLE); // not marked as seen: another cable may meet it on a side that counts

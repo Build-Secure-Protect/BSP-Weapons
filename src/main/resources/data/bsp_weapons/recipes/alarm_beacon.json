@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PLP",
+    "NBN",
+    "PSP"
+  ],
+  "key": {
+    "P": {
+      "item": "bsp_weapons:turret_plate"
+    },
+    "L": {
+      "item": "minecraft:redstone_lamp"
+    },
+    "N": {
+      "item": "minecraft:note_block"
+    },
+    "B": {
+      "item": "bsp_weapons:control_board"
+    },
+    "S": {
+      "item": "bsp_weapons:servo_motor"
+    }
+  },
+  "result": {
+    "item": "bsp_weapons:alarm_beacon",
+    "count": 1
+  }
+}

@@ -383,6 +383,17 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
         if (!hushed() || mayUse(player)) super.warn(player);
     }
 
+    /** When it last sensed someone. */
+    private long sensed = Long.MIN_VALUE;
+
+    /** Not for a test of its doors, nor for whoever fires it by hand. */
+    @Override
+    public boolean roused() {
+        if (level == null || sensed == Long.MIN_VALUE || hushed()) return false;
+        long since = level.getGameTime() - sensed;
+        return since >= 0 && since <= FEELS;
+    }
+
     private void wake() {
         trying = false;
         if (level != null) awake = level.getGameTime() + STAYS;
@@ -409,7 +420,10 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
     private void doors(ServerLevel level) {
         long now = level.getGameTime();
         if (gun().gunner() != null || mind().target() != null) wake();
-        else if (Math.floorMod(now + worldPosition.hashCode(), FEELS) == 0 && standing() && mind().senses(level, middle(), range())) wake();
+        else if (Math.floorMod(now + worldPosition.hashCode(), FEELS) == 0 && standing() && mind().senses(level, middle(), range())) {
+            sensed = now;
+            wake();
+        }
         boolean want = (standing() || trying && turret().isEmpty()) && now < awake && awake - now <= STAYS;
         if (want && !up && blocked()) want = false;
         // a wreck stays as it fell; and nothing moves without power or under an EMP

@@ -1,6 +1,7 @@
 package com.mrgregles.bsp_weapons.turret;
 
 import com.mrgregles.bsp_weapons.WeaponsConfig;
+import com.mrgregles.bsp_weapons.alarm.AlarmBlock;
 import com.mrgregles.bsp_weapons.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -39,7 +40,7 @@ public final class TurretLink {
     }
 
     /** As {@link #changes}, and another number too whenever a base is joined to another AI block or to none, or an AI block's upgrade is changed: what a Hub goes by. */
-    static int joins(Level level) {
+    public static int joins(Level level) {
         return changes(level) + JOINS.getOrDefault(level.dimension(), 0);
     }
 
@@ -47,9 +48,9 @@ public final class TurretLink {
         if (!level.isClientSide) JOINS.merge(level.dimension(), 1, Integer::sum);
     }
 
-    /** Whether a cable joins what stands {@code way} of it: another cable, an AI block, a Hub, or a base on any side but the turret's. */
+    /** Whether a cable joins what stands {@code way} of it: another cable, an AI block, a Hub, an alarm on any side but its front, or a base on any side but the turret's. */
     public static boolean joins(BlockState there, Direction way) {
-        return there.is(ModBlocks.TURRET_CABLE.get()) || there.is(ModBlocks.TURRET_AI.get()) || TurretHubBlock.meets(there, way) || TurretBaseBlock.isBase(there) && there.getValue(TurretBaseBlock.FACING) != way.getOpposite();
+        return there.is(ModBlocks.TURRET_CABLE.get()) || there.is(ModBlocks.TURRET_AI.get()) || TurretHubBlock.meets(there, way) || AlarmBlock.meets(there, way) || TurretBaseBlock.isBase(there) && there.getValue(TurretBaseBlock.FACING) != way.getOpposite();
     }
 
     private static boolean within(BlockPos a, BlockPos b, int most) {

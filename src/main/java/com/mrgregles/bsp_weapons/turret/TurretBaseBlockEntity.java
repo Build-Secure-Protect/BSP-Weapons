@@ -52,7 +52,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 
 /** What a turret's base holds: its owner, eight stacks of Turret Rounds, its charge and the turret set on it. Pipes put rounds in from any side and take none out; cables only fill it. */
-public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, Clearable {
+public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, Clearable, Disguising.Sided {
     public static final int RACK = 8;
     /** The operations of the screen's two keys, by packet number. */
     public static final int OP_TURN = 0, OP_LIFT = 1;
@@ -142,6 +142,11 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     /** The gun of the turret standing here, and who fires it. */
     public TurretGun gun() {
         return gun;
+    }
+
+    /** Whether it is a hidden base that comes up, or is up, for someone it senses. */
+    public boolean roused() {
+        return false;
     }
 
     /** What works the turret with nobody at its controls, where its base is joined to an AI block. */

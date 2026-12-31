@@ -61,10 +61,8 @@ import net.minecraftforge.eventbus.api.Event;
  * doors look. {@code ACROSS} says which of the two ways the line between its doors runs. Each space wears a disguise on its outer
  * faces (D864), and to all but its owner's side it answers as the block it is disguised as (D869).
  */
-public abstract class HiddenBaseBlock extends DirectionalBlock implements EntityBlock, Guarded {
+public abstract class HiddenBaseBlock extends DirectionalBlock implements EntityBlock, Guarded, Disguising {
     public static final BooleanProperty ACROSS = BooleanProperty.create("across");
-    /** On a client: whether the base whose main space is here is known to be of the viewer's side. The client supplies it. */
-    public static Predicate<BlockPos> KNOWN = main -> false;
 
     /** Two blocks a side. */
     public static class Small extends HiddenBaseBlock {
@@ -228,7 +226,7 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
 
     /** Whether this is a hidden base that passes, to this player, for the block it looks like: shut, and not of their side (D869). */
     public static boolean unknown(@Nullable TurretBaseBlockEntity base, @Nullable Player player) {
-        return base instanceof HiddenBaseBlockEntity it && it.shut() && (player == null || !(player.level().isClientSide ? KNOWN.test(it.getBlockPos()) : it.mayUse(player)));
+        return base instanceof HiddenBaseBlockEntity it && it.shut() && (player == null || !(player.level().isClientSide ? Disguising.Known.TEST.test(it.getBlockPos()) : it.mayUse(player)));
     }
 
     // ---- placing
@@ -325,26 +323,11 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
 
     // ---- the disguise
 
-    /** The state a block in the hand would disguise the clicked face as, or null when it is no block for that. */
-    @Nullable
-    static BlockState disguiseOf(Player player, InteractionHand hand, ItemStack held, BlockHitResult hit) {
-        if (!(held.getItem() instanceof BlockItem item) || !Disguise.suits(item.getBlock().defaultBlockState())) return null;
-        BlockState lying = item.getBlock().getStateForPlacement(new BlockPlaceContext(player, hand, held, hit));
-        return lying != null && Disguise.suits(lying) ? lying : item.getBlock().defaultBlockState();
-    }
-
-    /** Whether this player is of the base's side: the server asks its teams, a client goes by what the server told it. */
-    boolean ours(Level level, BlockPos pos, BlockState state, Player player) {
-        if (level.isClientSide) return KNOWN.test(main(pos, state));
-        HiddenBaseBlockEntity be = of(level, pos);
-        return be != null && be.mayUse(player);
-    }
-
     /** A full block in the hand of its own side disguises the clicked face, or with a sneak the whole side, and is not used up; with no block in the hand its screen opens. To anyone else it is the block it looks like. */
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         Direction side = hit.getDirection();
-        if (!outer(state, side) || !ours(level, pos, state, player)) return InteractionResult.PASS;
+        if (!outer(state, side) || !Disguising.ours(level, pos, state, player)) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
         if (held.getItem() instanceof TurretItem || held.is(ModItems.TURRET_ROUND.get())) return level.isClientSide ? InteractionResult.SUCCESS : fill(of(level, pos), held, player);
         if (!(held.getItem() instanceof BlockItem)) {
@@ -352,7 +335,7 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
             if (player instanceof ServerPlayer sp && be != null) NetworkHooks.openScreen(sp, be, buf -> buf.writeBlockPos(be.getBlockPos()).writeByte(size()));
             return level.isClientSide ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
         }
-        BlockState as = player.mayBuild() ? disguiseOf(player, hand, held, hit) : null;
+        BlockState as = player.mayBuild() ? Disguising.disguiseOf(player, hand, held, hit) : null;
         if (as == null) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (player.isSecondaryUseActive()) {
@@ -388,32 +371,10 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
         if (!old.is(this)) TurretLink.changed(level);
     }
 
-    /** Sneaking with a block in the hand passes over a block's own use; disguising is let through, and {@link #use} asks whose base it is. */
-    public static void onRightClick(PlayerInteractEvent.RightClickBlock event) {
-        Player player = event.getEntity();
-        BlockState state = event.getLevel().getBlockState(event.getPos());
-        if (!player.isSecondaryUseActive() || !(state.getBlock() instanceof HiddenBaseBlock)) return;
-        if (disguiseOf(player, event.getHand(), event.getItemStack(), event.getHitVec()) != null) event.setUseBlock(Event.Result.ALLOW);
-    }
-
-    /** What this face passes for to {@code player}, or null when they see what it is: it has no disguise there, or it is their side's. */
-    @Nullable
-    public static BlockState passesFor(BlockGetter level, BlockPos pos, Direction side, Player player) {
-        BlockState state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof HiddenBaseBlock block) || !(level.getBlockEntity(pos) instanceof Disguised it)) return null;
-        BlockState as = it.disguise().face(side);
-        return as == null || block.ours(player.level(), pos, state, player) ? null : as;
-    }
-
     @Override
     public ItemStack getCloneItemStack(BlockState state, HitResult target, BlockGetter level, BlockPos pos, Player player) {
-        BlockState as = target instanceof BlockHitResult hit ? passesFor(level, pos, hit.getDirection(), player) : null;
+        BlockState as = target instanceof BlockHitResult hit ? Disguising.passesFor(level, pos, hit.getDirection(), player) : null;
         return as == null ? super.getCloneItemStack(state, target, level, pos, player) : as.getCloneItemStack(target, level, pos, player);
-    }
-
-    @Nullable
-    private static BlockState whole(BlockGetter level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof Disguised it ? it.disguise().whole() : null;
     }
 
     /** Joined textures and the like take each face for what it shows. */
@@ -426,23 +387,20 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
     /** It sounds underfoot and under a pickaxe like what it shows. */
     @Override
     public SoundType getSoundType(BlockState state, LevelReader level, BlockPos pos, @Nullable Entity entity) {
-        BlockState as = whole(level, pos);
+        BlockState as = Disguising.whole(level, pos);
         return as == null ? super.getSoundType(state, level, pos, entity) : as.getSoundType(level, pos, entity);
     }
 
     @Override
     public MapColor getMapColor(BlockState state, BlockGetter level, BlockPos pos, MapColor defaultColor) {
-        BlockState as = whole(level, pos);
+        BlockState as = Disguising.whole(level, pos);
         return as == null ? defaultColor : as.getMapColor(level, pos);
     }
 
     /** The dust of a fall is sent by its state alone, so it goes out as the disguise's. */
     @Override
     public boolean addLandingEffects(BlockState state, ServerLevel level, BlockPos pos, BlockState state2, LivingEntity entity, int numberOfParticles) {
-        BlockState as = whole(level, pos);
-        if (as == null) return false;
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, as), entity.getX(), entity.getY(), entity.getZ(), numberOfParticles, 0, 0, 0, 0.15);
-        return true;
+        return Disguising.landed(level, pos, entity, numberOfParticles);
     }
 
     @Override

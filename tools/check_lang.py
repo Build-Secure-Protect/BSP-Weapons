@@ -124,6 +124,10 @@ def main():
     # the turret's base, AI block, cable and wrench: their pages, and the two lines ModItems.told builds from the block's name
     needed |= {f"jei.{MOD}.info.{t}" for t in ("turret_base", "turret_ai", "turret_wrench", "turret_hub", "component_factory")}
     needed |= {f"tooltip.{MOD}.{t}.{tail}" for t in ("turret_base", "turret_ai", "turret_cable") for tail in ("use", "place")}
+    # the two alarms: their names, their two lines and what they say("key")
+    needed |= {f"{t}.{MOD}.{b}{tail}" for b in ("alarm_beacon", "fold_out_alarm") for t, tail in (("block", ""), ("tooltip", ".use"), ("tooltip", ".place"))}
+    alarm = "".join((SRC / f"alarm/{f}.java").read_text() for f in ("AlarmBlock", "AlarmBlockEntity"))
+    needed |= {f"message.{MOD}.alarm.{k}" for k in re.findall(r'\bsays\((?:stopped\(\) \? )?"([a-z_]+)"', alarm)} | {f"message.{MOD}.alarm.no_power"}
     # the hidden turret bases: their names, their two lines and their refusals says("key")
     needed |= {f"{t}.{MOD}.{b}_hidden_base{tail}" for b in ("small", "large") for t, tail in (("block", ""), ("tooltip", ".use"), ("tooltip", ".place"))}
     needed |= {f"message.{MOD}.hidden_base.{k}" for k in re.findall(r'\bsays\("([a-z_]+)"', (SRC / "turret/HiddenBaseBlock.java").read_text())}

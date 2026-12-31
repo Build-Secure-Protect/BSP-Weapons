@@ -46,7 +46,7 @@ public class BspWeapons {
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.weapon.BackCarry::onRespawn);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.machine.EmpStops::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity::onBreak);
-        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.turret.HiddenBaseBlock::onRightClick);
+        MinecraftForge.EVENT_BUS.addListener(com.mrgregles.bsp_weapons.turret.Disguising::onRightClick);
         com.mrgregles.bsp_weapons.compat.BspCore.hearSteals();
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, com.mrgregles.bsp_weapons.turret.TurretHits::onImpact);
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, com.mrgregles.bsp_weapons.turret.TurretHits::onExplosion);

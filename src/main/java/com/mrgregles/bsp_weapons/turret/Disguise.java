@@ -25,13 +25,13 @@ public final class Disguise {
     private final BlockEntity at;
     private BlockState[] faces = new BlockState[6];
 
-    Disguise(BlockEntity at) {
+    public Disguise(BlockEntity at) {
         this.at = at;
     }
 
     /** Whether a block can be a disguise: whole, seen through nowhere, drawn by its model alone, and with nothing kept in it. */
     public static boolean suits(BlockState state) {
-        return !(state.getBlock() instanceof HiddenBaseBlock) && !state.hasBlockEntity() && state.getRenderShape() == RenderShape.MODEL
+        return !(state.getBlock() instanceof Disguising) && !state.hasBlockEntity() && state.getRenderShape() == RenderShape.MODEL
                 && state.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
     }
 
@@ -59,17 +59,17 @@ public final class Disguise {
     }
 
     /** Takes it off every face. */
-    void bare() {
+    public void bare() {
         for (Direction d : Direction.values()) set(d, null);
     }
 
-    void save(CompoundTag tag) {
+    public void save(CompoundTag tag) {
         CompoundTag out = new CompoundTag();
         for (Direction d : Direction.values()) if (face(d) != null) out.put(d.getName(), NbtUtils.writeBlockState(face(d)));
         if (!out.isEmpty()) tag.put(TAG, out);
     }
 
-    void load(CompoundTag tag) {
+    public void load(CompoundTag tag) {
         CompoundTag in = tag.getCompound(TAG);
         BlockState[] read = new BlockState[6];
         for (Direction d : Direction.values()) {
@@ -83,17 +83,19 @@ public final class Disguise {
     }
 
     /** On a client: has the space's model made afresh. */
-    void redraw() {
+    public void redraw() {
         Level level = at.getLevel();
         if (level == null || !level.isClientSide) return;
         at.requestModelDataUpdate();
         level.sendBlockUpdated(at.getBlockPos(), at.getBlockState(), at.getBlockState(), 8);
     }
 
-    ModelData model() {
+    public ModelData model() {
+        ModelData.Builder worn = ModelData.builder().with(FACES, faces);
+        Direction gap = at instanceof Disguised it ? it.gap() : null;
+        if (gap != null) return worn.with(GAP, gap).build();
         Level level = at.getLevel();
         HiddenBaseBlockEntity base = level == null ? null : HiddenBaseBlock.of(level, at.getBlockPos());
-        ModelData.Builder made = ModelData.builder().with(FACES, faces);
-        return (base == null || base.shut() ? made : made.with(GAP, base.mount().facing())).build();
+        return (base == null || base.shut() ? worn : worn.with(GAP, base.mount().facing())).build();
     }
 }

@@ -1,0 +1,108 @@
+{
+  "variants": {
+    "facing=up,light=off": {
+      "model": "bsp_weapons:block/alarm_beacon_off"
+    },
+    "facing=up,light=watch": {
+      "model": "bsp_weapons:block/alarm_beacon_watch"
+    },
+    "facing=up,light=sound": {
+      "model": "bsp_weapons:block/alarm_beacon_sound"
+    },
+    "facing=up,light=silent": {
+      "model": "bsp_weapons:block/alarm_beacon_silent"
+    },
+    "facing=down,light=off": {
+      "model": "bsp_weapons:block/alarm_beacon_off",
+      "x": 180
+    },
+    "facing=down,light=watch": {
+      "model": "bsp_weapons:block/alarm_beacon_watch",
+      "x": 180
+    },
+    "facing=down,light=sound": {
+      "model": "bsp_weapons:block/alarm_beacon_sound",
+      "x": 180
+    },
+    "facing=down,light=silent": {
+      "model": "bsp_weapons:block/alarm_beacon_silent",
+      "x": 180
+    },
+    "facing=north,light=off": {
+      "model": "bsp_weapons:block/alarm_beacon_off",
+      "x": 90
+    },
+    "facing=north,light=watch": {
+      "model": "bsp_weapons:block/alarm_beacon_watch",
+      "x": 90
+    },
+    "facing=north,light=sound": {
+      "model": "bsp_weapons:block/alarm_beacon_sound",
+      "x": 90
+    },
+    "facing=north,light=silent": {
+      "model": "bsp_weapons:block/alarm_beacon_silent",
+      "x": 90
+    },
+    "facing=south,light=off": {
+      "model": "bsp_weapons:block/alarm_beacon_off",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,light=watch": {
+      "model": "bsp_weapons:block/alarm_beacon_watch",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,light=sound": {
+      "model": "bsp_weapons:block/alarm_beacon_sound",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,light=silent": {
+      "model": "bsp_weapons:block/alarm_beacon_silent",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,light=off": {
+      "model": "bsp_weapons:block/alarm_beacon_off",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,light=watch": {
+      "model": "bsp_weapons:block/alarm_beacon_watch",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,light=sound": {
+      "model": "bsp_weapons:block/alarm_beacon_sound",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,light=silent": {
+      "model": "bsp_weapons:block/alarm_beacon_silent",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east,light=off": {
+      "model": "bsp_weapons:block/alarm_beacon_off",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,light=watch": {
+      "model": "bsp_weapons:block/alarm_beacon_watch",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,light=sound": {
+      "model": "bsp_weapons:block/alarm_beacon_sound",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,light=silent": {
+      "model": "bsp_weapons:block/alarm_beacon_silent",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

@@ -432,10 +432,10 @@ public class HiddenBaseGameTests {
         BlockHitResult west = new BlockHitResult(Vec3.atCenterOf(main), Direction.WEST, main, false), up = new BlockHitResult(Vec3.atCenterOf(main), Direction.UP, main.above(), false);
         BlockState state = level.getBlockState(main);
         h.assertTrue(state.getCloneItemStack(west, level, main, other).is(Items.GRASS_BLOCK), "a stranger picks grass");
-        h.assertTrue(HiddenBaseBlock.passesFor(level, main, Direction.WEST, other).is(Blocks.GRASS_BLOCK), "and is told grass");
-        h.assertTrue(HiddenBaseBlock.passesFor(level, main.above(), Direction.UP, other) == null && level.getBlockState(main.above()).getCloneItemStack(up, level, main.above(), other).is(small().asItem()), "a bare face hides nothing");
+        h.assertTrue(com.mrgregles.bsp_weapons.turret.Disguising.passesFor(level, main, Direction.WEST, other).is(Blocks.GRASS_BLOCK), "and is told grass");
+        h.assertTrue(com.mrgregles.bsp_weapons.turret.Disguising.passesFor(level, main.above(), Direction.UP, other) == null && level.getBlockState(main.above()).getCloneItemStack(up, level, main.above(), other).is(small().asItem()), "a bare face hides nothing");
         for (ServerPlayer ours : List.of(owner, mate, admin)) {
-            h.assertTrue(HiddenBaseBlock.passesFor(level, main, Direction.WEST, ours) == null && state.getCloneItemStack(west, level, main, ours).is(small().asItem()), "its own side, and an admin in creative, see what it is");
+            h.assertTrue(com.mrgregles.bsp_weapons.turret.Disguising.passesFor(level, main, Direction.WEST, ours) == null && state.getCloneItemStack(west, level, main, ours).is(small().asItem()), "its own side, and an admin in creative, see what it is");
             h.assertTrue(HiddenSideAskPacket.answer(ours, main), "and their games are told so");
         }
         h.assertTrue(!HiddenSideAskPacket.answer(other, main) && !HiddenSideAskPacket.answer(owner, main.east()), "a stranger's is not, nor of a block that is no base");

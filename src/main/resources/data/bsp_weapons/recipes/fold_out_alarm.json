@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PSP",
+    " A ",
+    "PSP"
+  ],
+  "key": {
+    "P": {
+      "item": "bsp_weapons:turret_plate"
+    },
+    "S": {
+      "item": "bsp_weapons:servo_motor"
+    },
+    "A": {
+      "item": "bsp_weapons:alarm_beacon"
+    }
+  },
+  "result": {
+    "item": "bsp_weapons:fold_out_alarm",
+    "count": 1
+  }
+}

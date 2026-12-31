@@ -10,6 +10,7 @@ import com.mrgregles.bsp_weapons.network.HiddenSidePacket;
 import com.mrgregles.bsp_weapons.network.WeaponsNetwork;
 import com.mrgregles.bsp_weapons.registry.ModBlocks;
 import com.mrgregles.bsp_weapons.turret.Disguised;
+import com.mrgregles.bsp_weapons.turret.Disguising;
 import com.mrgregles.bsp_weapons.turret.HiddenBaseBlock;
 import com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity;
 import net.minecraft.ChatFormatting;
@@ -46,7 +47,7 @@ public final class HiddenBaseClient {
     static void register(IEventBus modBus) {
         modBus.addListener(HiddenBaseModel::register);
         modBus.addListener(HiddenBaseClient::onColours);
-        HiddenBaseBlock.KNOWN = HiddenBaseClient::ours;
+        Disguising.Known.TEST = HiddenBaseClient::ours;
         HiddenBaseBlockEntity.STEPS = HiddenBaseNoise::moved;
         HiddenSidePacket.SHOWN = p -> ANSWERS.put(p.main().immutable(), new Answer(p.ours(), now, now));
         MinecraftForge.EVENT_BUS.addListener(HiddenBaseClient::onTick);
@@ -73,7 +74,7 @@ public final class HiddenBaseClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
         BlockState state = mc.level.getBlockState(hit.getBlockPos());
-        if (state.getBlock() instanceof HiddenBaseBlock block) ours(block.main(hit.getBlockPos(), state));
+        if (state.getBlock() instanceof Disguising block) ours(block.main(hit.getBlockPos(), state));
     }
 
     // ---- colours: a disguise keeps its own, such as grass's by its biome. A face's quads carry which face they are of
@@ -86,7 +87,7 @@ public final class HiddenBaseClient {
 
     private static void onColours(RegisterColorHandlersEvent.Block event) {
         BlockColors all = event.getBlockColors();
-        event.register((state, level, pos, tint) -> colour(all, level, pos, tint), ModBlocks.SMALL_HIDDEN_BASE.get(), ModBlocks.LARGE_HIDDEN_BASE.get());
+        event.register((state, level, pos, tint) -> colour(all, level, pos, tint), ModBlocks.SMALL_HIDDEN_BASE.get(), ModBlocks.LARGE_HIDDEN_BASE.get(), ModBlocks.FOLD_OUT_ALARM.get());
     }
 
     private static int colour(BlockColors all, BlockAndTintGetter level, BlockPos pos, int tint) {
@@ -105,7 +106,7 @@ public final class HiddenBaseClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.getCameraEntity() == null) return;
         if (!(mc.getCameraEntity().pick(20, 0, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
-        BlockState as = HiddenBaseBlock.passesFor(mc.level, hit.getBlockPos(), hit.getDirection(), mc.player);
+        BlockState as = Disguising.passesFor(mc.level, hit.getBlockPos(), hit.getDirection(), mc.player);
         if (as == null) return;
         List<String> lines = event.getRight();
         int from = lines.indexOf(String.valueOf(BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(hit.getBlockPos()).getBlock())));
