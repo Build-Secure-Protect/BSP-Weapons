@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Siege Turret Refined</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* The siege turret: its three machines, parts, screens and recipes. Pixel type for names and switches, Inter for reading. */
+  :root {
+    --board: #141516; --panel: #1D1F21; --slot: #101112; --dim: #3A3D41; --muted: #B0B2B4; --text: #F0EEE9; --gold: #D0A652;
+    --pixel: 'VT323', 'Courier New', monospace; --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--board); color: var(--text); font: 15px/1.5 var(--body); padding: 20px 16px 48px; overflow-x: clip; }
+  header, section { max-width: 1380px; margin: 0 auto 18px; }
+  h1 { font: 400 44px/1 var(--pixel); margin: 0 0 6px; color: var(--gold); }
+  h2 { font: 400 30px/1 var(--pixel); margin: 0; }
+  p { margin: 0; color: var(--muted); max-width: 88ch; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 980px) { .three { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--panel); border: 1px solid var(--dim); }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 10px; padding: 12px 14px 8px; flex-wrap: wrap; }
+  .head small { font: 18px/1 var(--pixel); color: var(--muted); }
+  .stage { position: relative; max-height: 640px; width: 100%; background: linear-gradient(#A9ACAD, #6F7375 70%, #5C6062); aspect-ratio: 1 / 1; overflow: hidden; cursor: grab; touch-action: pan-y; }
+  .stage.room { aspect-ratio: 2 / 1; background: linear-gradient(#8FA9BF, #C6D0D6 62%, #8FA36F 62%); }
+  @media (max-width: 700px) { .stage.room { aspect-ratio: 1 / 1; } }
+  .stage canvas { display: block; width: 100%; height: 100%; }
+  .tag { position: absolute; transform: translate(-50%, 0); font: 17px/1 var(--pixel); color: var(--text); background: rgba(16, 17, 18, 0.85); padding: 4px 7px; pointer-events: none; white-space: nowrap; bottom: 12px; left: 50%; }
+  .cross { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px; pointer-events: none; border: 2px solid var(--gold); border-radius: 50%; }
+  .cross::after { content: ''; position: absolute; left: 9px; top: 9px; width: 4px; height: 4px; background: var(--gold); }
+  .cross[hidden], .tag[hidden] { display: none; }
+  .switches { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 12px 0; }
+  .room + .switches { padding: 12px 14px; }
+  .group { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+  .group span { font: 18px/1 var(--pixel); color: var(--muted); margin-right: 3px; }
+  button { font: 18px/1 var(--pixel); color: var(--text); background: var(--slot); border: 1px solid var(--dim); padding: 10px 11px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+  .text { padding: 12px 14px 16px; display: grid; gap: 8px; color: var(--muted); }
+  .text b, ol b { color: var(--text); font-weight: 600; }
+  ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; color: var(--muted); max-width: 92ch; }
+  #fail { display: none; padding: 14px; border: 1px solid var(--gold); color: var(--gold); }
+  .stage.dark { background: linear-gradient(#3B3F42, #202325); }
+  .slots { display: flex; gap: 6px; padding: 12px 14px 0; } .slots canvas { width: 48px; height: 48px; background: #8B8B8B; border: 2px solid; border-color: #373737 #fff #fff #373737; image-rendering: auto; }
+  .slots span { font: 18px/1 var(--pixel); color: var(--muted); align-self: center; margin-left: 6px; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; } @media (max-width: 1120px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+  h2.title { color: var(--gold); margin: 26px 0 8px; } .pair .stage { aspect-ratio: 34 / 27; }
+  .fit { width: 100%; overflow: hidden; } .gui { position: relative; width: 680px; height: 372px; background: #1B1C1E; border: 2px solid; border-color: #4A4D51 #0C0D0E #0C0D0E #4A4D51; transform-origin: 0 0; font: 18px/1 var(--pixel); color: #F0EEE9; user-select: none; }
+  .gui > * { position: absolute; } .gui .h { color: #D0A652; font-size: 21px; } .gui .m { color: #B0B2B4; font-size: 17px; } .gui .r { text-align: right; } .gui .good { color: #8CCB7E; } .gui .bad { color: #FF8A6E; }
+  .gui canvas.pic { background: #0C0D0E; border: 2px solid; border-color: #0C0D0E #4A4D51 #4A4D51 #0C0D0E; touch-action: none; }
+  .gui .s { width: 36px; height: 36px; padding: 0; background: #101112; border: 2px solid; border-color: #060607 #4A4D51 #4A4D51 #060607; } .gui .s:hover { background: #2A2C2F; }
+  .gui .s img { position: absolute; inset: 0; width: 32px; height: 32px; } .gui .s i { position: absolute; right: 1px; bottom: -1px; font: 17px/1 var(--pixel); text-shadow: 2px 2px 0 #000; color: #fff; }
+  .gui .hole { width: 44px; height: 44px; border-color: #9A7434; background: #0C0D0E; } .gui .hole img { width: 40px; height: 40px; } .gui .hole.t { border-color: #6E7377; }
+  .gui .k { height: 34px; padding: 0; background: #2A2C2F; border: 2px solid; border-color: #6E7377 #0C0D0E #0C0D0E #6E7377; font-size: 18px; } .gui .k:hover { background: #383B3F; } .gui .k:disabled { color: #6E7377; cursor: default; background: #222426; }
+  .gui .g { background: #0C0D0E; border: 2px solid #3A3D41; } .gui .g b { position: absolute; left: 0; top: 0; bottom: 0; background: #4F7E94; } .gui .n { width: 12px; height: 26px; padding: 0; background: #101112; border: 1px solid #3A3D41; } .gui .n.on { background: #9A7434; border-color: #D0A652; } .gui .n.no { opacity: 0.35; }
+  .items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } @media (max-width: 980px) { .items { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (max-width: 460px) { .items { grid-template-columns: minmax(0, 1fr); } }
+  .items .big { display: block; width: 100%; max-width: 220px; margin: 0 auto; } .items .card { padding: 12px 14px 16px; } .items h2 { font-size: 26px; } .items p { font-size: 14px; }
+  .craft { display: flex; gap: 12px; align-items: center; margin: 10px 0; } .grid9 { display: grid; grid-template-columns: repeat(3, 40px); } .grid9 span { width: 40px; height: 40px; background: #101112; border: 2px solid; border-color: #060607 #4A4D51 #4A4D51 #060607; font: 15px/0.9 var(--pixel); color: var(--text); display: grid; place-items: center; text-align: center; }
+  .gui .note { background: rgba(12, 13, 14, 0.85); padding: 3px 6px; font-size: 17px; }
+  .pad { padding: 0 14px; } .stage.room { max-height: 560px; }
+  .screens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } @media (max-width: 1120px) { .screens { grid-template-columns: minmax(0, 1fr); } }
+  .gui .pic3 { background: linear-gradient(#33373A, #1A1C1E); border: 2px solid; border-color: #0C0D0E #4A4D51 #4A4D51 #0C0D0E; overflow: hidden; touch-action: none; cursor: grab; } .pic3 canvas { width: 100%; height: 100%; display: block; }
+  .gui .siren { background: #232527; border: 2px solid; border-color: #4A4D51 #0C0D0E #0C0D0E #4A4D51; text-align: left; padding: 0; } .gui .siren span { position: absolute; left: 12px; white-space: nowrap; } .gui .siren .nm { top: 7px; font-size: 21px; } .gui .siren .sub { top: 28px; font-size: 17px; color: #B0B2B4; } .gui .siren canvas { position: absolute; right: 10px; top: 5px; } .gui .siren.on { border-color: #D0A652; } .gui .siren.on .nm { color: #D0A652; }
+  .gui .join { background: #101112; border: 2px solid; border-color: #060607 #4A4D51 #4A4D51 #060607; padding: 0; } .gui .join img { position: absolute; left: 12px; top: 3px; width: 50px; height: 50px; image-rendering: pixelated; } .gui .join span { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 17px; color: #D8D9DA; }
+  .gui .node { background: #232527; border: 2px solid; border-color: #4A4D51 #0C0D0E #0C0D0E #4A4D51; padding: 0; } .gui .node img { position: absolute; left: 6px; top: 3px; width: 46px; height: 46px; image-rendering: pixelated; } .gui .node span { position: absolute; left: 62px; top: 17px; font-size: 19px; }
+  .gui .hot { border-color: #FF8A3C; background: #3A2115; } .gui .hot span { color: #FFB680; }
+  .gui .roll { padding: 0; background: #0C0D0E; border: 2px solid #3A3D41; color: #D0A652; font-size: 20px; }
+  @media (prefers-reduced-motion: no-preference) { .gui .hot { animation: hot 0.9s steps(2) infinite; } @keyframes hot { 50% { border-color: #7A4120; } } }
+  .parts { overflow-x: auto; } .parts table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; } .parts th { text-align: left; font: 400 18px/1 var(--pixel); color: var(--gold); padding: 10px 12px; } .parts td { padding: 6px 12px; border-top: 1px solid var(--dim); color: var(--muted); } .parts td b { color: var(--text); font-weight: 600; } .parts img { width: 44px; height: 44px; display: block; }
+  .gui .bar { background: #0C0D0E; border: 2px solid #3A3D41; } .gui .bar b { position: absolute; left: 0; top: 0; bottom: 0; } .gui .row { display: flex; align-items: center; gap: 7px; font-size: 17px; white-space: nowrap; } .gui .row img { width: 26px; height: 26px; } .gui canvas { display: block; }
+  .stack { display: grid; gap: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Siege turret: three machines, three jobs</h1>
+  <p>Three blocks wide, three deep and two high. The chassis decides which of the three it is. Every part shows on the machine; the switches change the whole page. Drag a picture to turn it.</p>
+  <div class="switches" id="switches"></div>
+  <div id="fail">The 3D pictures could not start: the three.js library did not load.</div>
+</header>
+<section class="three" id="cards"></section>
+<section class="card"><div class="head"><h2>In a siege</h2><small>the field is far shorter here than in play</small></div><div class="stage room" id="room"></div><div class="switches" id="roomkeys"></div>
+<div class="text"><p><b>A beam</b> burns until it is hot, and mines whatever block it touches, at the speed of its lens. A block it leaves is whole again. <b>Shells</b> fly over the wall and come down on the gold ring, which only the one who fires sees. Reloading, heat and mining run at the speed of play.</p></div></section>
+<header><h2 class="title">Three screens</h2><p>Each shows the turret picked above, live. Click a shell slot to load shells.</p></header>
+<section class="screens" id="screens"></section>
+<header><h2 class="title">Its parts</h2><p>Made at the Weapon Fabricator: a metal, and a turret component beside it. The Turret Assembler builds the turret from them.</p></header>
+<section class="card parts"><table id="parts"></table></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const T = window.THREE;
+  if (!T) { document.getElementById('fail').style.display = 'block'; return; }
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  // near black, dark greys, worn steel, muted gold
+  const INK = 0x17181A, COAL = 0x232527, SLATE = 0x34373A, ASH = 0x4B4F53, STEEL = 0x6E7377, GOLD = 0x9A7434, PALE = 0xB8914A, PIPE = 0x4A4034, BRASS = 0x94713A;
+  const CELLS = [['ICE', 0x6FD0F2], ['AMBER', 0xFFA63D], ['RED', 0xFF5A44]];
+  const state = { mount: 0, barrels: 2, feed: 1, fire: 1, detail: 0, show: 0, round: 0, armour: 1, shield: 0, sensor: 0, drive: 0, life: 0, cell: 0, play: !still, look: 2, view: 0 };
+
+  // ---- shapes: units are pixels, sixteen to a block. A colour is a number, or 'E' an energy cell, 'S' a sensor lens, 'H' a muzzle that heats.
+  function Shape() { this.b = {}; this.quads = 0; this.m = null; this.q = []; this.hulls = []; }
+  Shape.prototype.solid = function (test) { this.hulls.push([this.m ? new T.Matrix4().copy(this.m).invert() : null, test]); };
+  Shape.prototype.finish = function () {
+    const mid = (a, b) => a.clone().add(b).multiplyScalar(0.5);
+    this.q.forEach(f => { const v = f[0], pts = v.concat(v.map((p, i) => mid(p, v[(i + 1) % v.length])), [mid(v[0], v[2])]);
+      if (!this.hulls.some(h => pts.every(p => h[1](h[0] ? p.clone().applyMatrix4(h[0]) : p)))) this.emit(v, f[1]); });
+    return this;
+  };
+  Shape.prototype.put = function (pts, col) { this.q.push([this.m ? pts.map(p => p.clone().applyMatrix4(this.m)) : pts, col]); };
+  Shape.prototype.emit = function (pts, col) {
+    const key = typeof col === 'string' ? col : 'solid', k = this.b[key] || (this.b[key] = { p: [], c: [], u: [] }), c = new T.Color(typeof col === 'string' ? 0xFFFFFF : col);
+    const n = pts[1].clone().sub(pts[0]).cross(pts[pts.length - 1].clone().sub(pts[0])), ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+    const order = pts.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2];
+    order.forEach(i => { const p = pts[i]; k.p.push(p.x, p.y, p.z); k.c.push(c.r, c.g, c.b); if (ax >= ay && ax >= az) k.u.push(p.z / 16, p.y / 16); else if (ay >= az) k.u.push(p.x / 16, p.z / 16); else k.u.push(p.x / 16, p.y / 16); });
+    this.quads++;
+  };
+  Shape.prototype.at = function (m, f) { const old = this.m; this.m = old ? old.clone().multiply(m) : m; f(this); this.m = old; return this; };
+  // a box with every edge cut away; the cuts carry the edge colour
+  Shape.prototype.box = function (x0, y0, z0, x1, y1, z1, h, face, edge) {
+    if (edge !== GOLD && h < 0.45) h = 0;
+    const c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], r = [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2];
+    this.solid(p => { const d = [Math.abs(p.x - c[0]) - r[0], Math.abs(p.y - c[1]) - r[1], Math.abs(p.z - c[2]) - r[2]]; return d[0] < -0.02 && d[1] < -0.02 && d[2] < -0.02 && d[0] + d[1] < -h - 0.02 && d[1] + d[2] < -h - 0.02 && d[0] + d[2] < -h - 0.02; });
+    const P = (s, full) => V(...[0, 1, 2].map(i => c[i] + s[i] * (r[i] - (i === full ? 0 : h))));
+    for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, d = (a + 2) % 3;
+      for (const s of [-1, 1]) {
+        const f = (p, q) => { const v = []; v[a] = s; v[b] = p; v[d] = q; return P(v, a); };
+        this.put([f(-1, -1), f(1, -1), f(1, 1), f(-1, 1)], face);
+        if (h > 0) for (const t of [-1, 1]) { const e = (q, w) => { const v = []; v[a] = s; v[b] = t; v[d] = q; return P(v, w); }; this.put([e(-1, a), e(1, a), e(1, b), e(-1, b)], edge === undefined ? face : edge); }
+      } }
+    if (h > 0) for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) this.put([P([i, j, k], 0), P([i, j, k], 1), P([i, j, k], 2)], edge === undefined ? face : edge);
+    return this;
+  };
+  // a side outline (z, y) pulled out along x, its two outlines cut away
+  Shape.prototype.plate = function (o, x0, x1, h, face, edge, rim) {
+    const n = o.length; let area = 0; o.forEach((p, i) => { const q = o[(i + 1) % n]; area += p[0] * q[1] - q[0] * p[1]; }); const w = area > 0 ? 1 : -1;
+    const ins = o.map((p, i) => { const a = o[(i + n - 1) % n], b = o[(i + 1) % n], N = (u, v) => { const x = v[0] - u[0], y = v[1] - u[1], l = Math.hypot(x, y); return [-y / l * w, x / l * w]; }, m = N(a, p), k = N(p, b), d = 1 + m[0] * k[0] + m[1] * k[1]; return [p[0] + h * (m[0] + k[0]) / d, p[1] + h * (m[1] + k[1]) / d]; });
+    this.solid(p => { if (p.x < x0 + 0.02 || p.x > x1 - 0.02) return false; let k = false, near = 9; for (let i = 0; i < n; i++) { const a = ins[i], b = ins[(i + 1) % n], ex = b[0] - a[0], ey = b[1] - a[1], t = clamp(((p.z - a[0]) * ex + (p.y - a[1]) * ey) / (ex * ex + ey * ey), 0, 1); near = Math.min(near, Math.hypot(p.z - a[0] - ex * t, p.y - a[1] - ey * t)); if ((a[1] > p.y) !== (b[1] > p.y) && p.z < ex * (p.y - a[1]) / ey + a[0]) k = !k; } return k && near > 0.02; });
+    const tris = T.ShapeUtils.triangulateShape(ins.map(p => new T.Vector2(p[0], p[1])), []);
+    o.forEach((p, i) => { const q = o[(i + 1) % n], j = (i + 1) % n;
+      this.put([V(x0 + h, p[1], p[0]), V(x0 + h, q[1], q[0]), V(x1 - h, q[1], q[0]), V(x1 - h, p[1], p[0])], rim === undefined ? face : rim);
+      if (h > 0) this.put([V(x0 + h, p[1], p[0]), V(x0 + h, q[1], q[0]), V(x0, ins[j][1], ins[j][0]), V(x0, ins[i][1], ins[i][0])], edge);
+      if (h > 0) this.put([V(x1 - h, p[1], p[0]), V(x1 - h, q[1], q[0]), V(x1, ins[j][1], ins[j][0]), V(x1, ins[i][1], ins[i][0])], edge); });
+    for (const x of [x0, x1]) tris.forEach(t => this.put(t.map(i => V(x, ins[i][1], ins[i][0])), face));
+    return this;
+  };
+  // a profile [radius, height, colour] turned round the y axis, whole or in part
+  Shape.prototype.turn = function (prof, n, a0, a1) {
+    a0 = a0 === undefined ? 0 : a0; a1 = a1 === undefined ? Math.PI * 2 : a1; if (a1 - a0 > 6) n = Math.min(n, 14);
+    const P = (r, y, i) => { const a = a0 + (a1 - a0) * i / n; return V(r * Math.sin(a), y, r * Math.cos(a)); };
+    for (let j = 1; j < prof.length; j++) { const a = prof[j - 1], b = prof[j], end = a[0] < 1e-6 ? b : b[0] < 1e-6 ? a : null;
+      if (end && a1 - a0 > 6 && n % 2 === 0 && Math.abs(a[1] - b[1]) < 1e-6) { for (let i = 1; i < n - 1; i += 2) this.put([P(end[0], end[1], 0), P(end[0], end[1], i), P(end[0], end[1], i + 1), P(end[0], end[1], i + 2)], b[2]); continue; }
+      for (let i = 0; i < n; i++) { const q = [P(a[0], a[1], i), P(a[0], a[1], i + 1), P(b[0], b[1], i + 1), P(b[0], b[1], i)]; if (a[0] < 1e-6) q.splice(0, 1); else if (b[0] < 1e-6) q.splice(3, 1); this.put(q, b[2]); } }
+    return this;
+  };
+  const AX = { x: new T.Matrix4().makeRotationZ(-Math.PI / 2), y: new T.Matrix4(), z: new T.Matrix4().makeRotationX(Math.PI / 2) };
+  Shape.prototype.rod = function (axis, x, y, z, r, len, n, col, end, h) { h = 0; n = Math.min(n, 8); end = end === undefined ? col : end; const p = h ? [[0, 0], [r - h, 0, end], [r, h, end], [r, len - h, col], [r - h, len, end], [0, len, end]] : [[0, 0], [r, 0, end], [r, len, col], [0, len, end]]; return this.at(new T.Matrix4().makeTranslation(x, y, z).multiply(AX[axis]), s => { s.solid(p => p.y > 0.02 && p.y < len - 0.02 && Math.hypot(p.x, p.z) < r * Math.cos(Math.PI / n) - 0.02); s.turn(p, n); }); };
+  Shape.prototype.ring = function (axis, x, y, z, r0, r1, len, n, col) { return this.at(new T.Matrix4().makeTranslation(x, y, z).multiply(AX[axis]), s => s.turn([[r0, 0], [r1, 0, col], [r1, len, col], [r0, len, col], [r0, 0, col]], n)); };
+  Shape.prototype.pipe = function (pts, r, col, seg, n) {
+    const c = new T.CatmullRomCurve3(pts.map(p => V(...p)), false, 'catmullrom', 0.3), N = seg || (pts.length - 1) * 2, S = n || 4, f = c.computeFrenetFrames(N, false), P = [];
+    for (let i = 0; i <= N; i++) { const o = c.getPointAt(i / N); P.push(Array.from({ length: S }, (_, k) => { const a = k / S * Math.PI * 2; return o.clone().addScaledVector(f.normals[i], Math.cos(a) * r).addScaledVector(f.binormals[i], Math.sin(a) * r); })); }
+    for (let i = 0; i < N; i++) for (let k = 0; k < S; k++) this.put([P[i][k], P[i][(k + 1) % S], P[i + 1][(k + 1) % S], P[i + 1][k]], col);
+    return this;
+  };
+  Shape.prototype.bolts = function (list, axis, r, len, col) { list.forEach(p => this.rod(axis, p[0], p[1], p[2], r, len, 6, col)); return this; };
+
+  // ---- one plain metal texture, sixteen pixels to a block, tinted by each face's own colour
+  function hash(x, y) { let h = (x * 73856093) ^ (y * 19349663); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; }
+  function pixels(n, f) { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) { g.fillStyle = f(x, y); g.fillRect(x, y, 1, 1); } const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; t.wrapS = t.wrapT = T.RepeatWrapping; return t; }
+  const grey = k => { const v = Math.round(clamp(k, 0, 1) * 255); return 'rgb(' + v + ',' + v + ',' + v + ')'; };
+  const METAL = pixels(16, (x, y) => grey(0.86 + hash(x, y) * 0.1 + (hash(x >> 2, y + 40) > 0.8 ? 0.05 : 0)));
+  const solid = new T.MeshLambertMaterial({ vertexColors: true, map: METAL, side: T.DoubleSide });
+  const lens = new T.MeshBasicMaterial({ color: 0xFF8A3C, side: T.DoubleSide });
+  function meshOf(s, mats) { const g = new T.Group(); Object.keys(s.b).forEach(k => { const b = s.b[k], q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(b.p, 3)); q.setAttribute('color', new T.Float32BufferAttribute(b.c, 3)); q.setAttribute('uv', new T.Float32BufferAttribute(b.u, 2)); q.computeVertexNormals(); g.add(new T.Mesh(q, mats[k])); }); return g; }
+
+  // ---- barrels: a jacket with cooling slots, the bore, a muzzle with a gold collar. All lie on the pitch axis' own height, so they aim true.
+  Shape.prototype.turnRing = function (x, z, r, l) { return this.at(new T.Matrix4().makeTranslation(x, 0, z).multiply(AX.z), q => q.turn([[r - 0.6, 0], [r, l * 0.5, INK], [r - 0.6, l, INK]], 8)); };
+  function barrel(s, x, z0, z1, r, style) {
+    s.rod('z', x, 0, z0, r + 0.9, 1.4, 8, ASH);
+    if (style === 'cage') { for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; s.rod('z', x + Math.cos(a) * r, Math.sin(a) * r, z0, 0.32, z1 - z0 - 2, 5, SLATE); } for (let z = z0 + 2.4; z < z1 - 3; z += 2.4) s.turnRing(x, z, r + 0.45, 0.7); }
+    else { s.rod('z', x, 0, z0 + 1.2, r, (z1 - z0) * 0.45, 8, SLATE); for (let z = z0 + 1.8; z < z0 + (z1 - z0) * 0.45; z += 1.5) s.turnRing(x, z, r + 0.35, 0.6); }
+    s.rod('z', x, 0, z0 + 1, r * 0.56, z1 - z0 - 1.6, 8, STEEL);
+    if (state.round) { s.rod('z', x, 0, z1 - 3.4, r * 0.98, 2.6, 8, COAL).ring('z', x, 0, z1 - 3.8, r * 0.5, r * 1.02, 0.4, 8, GOLD); for (const v of [-1, 1]) for (const z of [z1 - 3, z1 - 1.9]) s.box(x + v * r * 0.9 - 0.2, -0.5, z, x + v * r * 0.9 + 0.2, 0.5, z + 0.7, 0, 0x050506); }
+    else { s.ring('z', x, 0, z1 - 4.6, r * 0.5, r * 0.8, 1.2, 8, 'E').rod('z', x, 0, z1 - 2.7, r * 0.98, 1.8, 8, COAL).ring('z', x, 0, z1 - 3.1, r * 0.5, r * 1.02, 0.4, 8, GOLD); }
+    s.ring('z', x, 0, z1 - 0.9, r * 0.42, r * 0.86, 0.9, 8, 'H').rod('z', x, 0, z1 - 0.65, r * 0.5, 0.25, 8, state.round ? 0x050506 : 'E');
+  }
+  // the one-barrel damage upgrade: the siege bore. Twin rails (rails = true) are kept for a rail gun turret and are not shown.
+  function heavyBarrel(s, z0, z1, r, rails) {
+    s.rod('z', 0, 0, z0, r + 1.1, 1.6, 8, ASH);
+    if (!rails) {
+      s.rod('z', 0, 0, z0 + 1.4, r * 1.05, z1 - z0 - 4, 8, SLATE).ring('z', 0, 0, z0 + 2, r, r * 1.2, 0.7, 8, INK).ring('z', 0, 0, z0 + 3.4, r, r * 1.2, 0.7, 8, INK);
+      s.rod('z', 0, 0, z1 - 3.6, r * 1.38, 3, 8, COAL).ring('z', 0, 0, z1 - 4.1, r, r * 1.44, 0.5, 8, GOLD);
+      for (const v of [-1, 1]) for (const z of [z1 - 3.1, z1 - 1.8]) s.box(v * r * 1.3 - 0.25, -0.8, z, v * r * 1.3 + 0.25, 0.8, z + 0.8, 0, state.round ? 0x050506 : 'E');
+      s.ring('z', 0, 0, z1 - 0.8, r * 0.62, r * 1.3, 0.8, 8, 'H').rod('z', 0, 0, z1 - 0.7, r * 0.66, 0.25, 8, state.round ? 0x050506 : 'E');
+    } else {
+      for (const v of [-1, 1]) { s.box(-1.5, v * 2 - 0.95, z0 + 1, 1.5, v * 2 + 0.95, z1, 0.45, COAL, GOLD); s.box(-0.7, v * 1.1 - 0.15, z0 + 2, 0.7, v * 1.1 + 0.15, z1 - 0.4, 0, 'H'); }
+      s.box(-0.45, -0.45, z0 + 1, 0.45, 0.45, z1 - 1.6, 0, state.round ? STEEL : 'E');
+      for (let z = z0 + 2.2; z < z1 - 2; z += 2.6) for (const v of [-1, 1]) s.box(v * 1.75 - 0.4, -2.3, z, v * 1.75 + 0.4, 2.3, z + 0.9, 0, ASH);
+    }
+  }
+  // the barrel shield: a bent wall of six-sided tiles, the middle one left out so the shots pass. Sizes from the pitch axis.
+  function frontShield(hex) {
+    const g = new T.Group(), pane = new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.24, depthWrite: false, side: T.DoubleSide }), line = new T.LineBasicMaterial({ color: hex, transparent: true, opacity: 0.8, depthWrite: false });
+    const add = (geo, m) => { const a = new T.Mesh(geo, pane), b = new T.LineSegments(new T.EdgesGeometry(geo), line); if (m) { a.applyMatrix4(m); b.applyMatrix4(m); } g.add(a, b); };
+    const R = 3.5, tile = new T.CircleGeometry(R * 0.93, 6); for (let q = -3; q <= 3; q++) for (let k = -3; k <= 3; k++) { const x = R * 1.5 * q, y = R * 1.732 * (k + q / 2); if (Math.hypot(x, y) > 12.5 || (q === 0 && k === 0)) continue; const d = V(x, y, 17).normalize(); add(tile, new T.Matrix4().compose(d.multiplyScalar(18.5), new T.Quaternion().setFromUnitVectors(V(0, 0, 1), V(x, y, 17).normalize()), V(1, 1, 1))); }
+    return { g, pane, line };
+  }
+  const farBarrel = (s, x, z0, z1, r) => s.rod('z', x, 0, z0, r * 0.85, z1 - z0, 5, SLATE);
+
+  // ---- the three. Each gives its still base, what turns (yaw), what tips (pitch), and where the barrels, belt and eye sit.
+  const LOOKS = [
+    { name: 'Twin Yoke', chassis: 'Heavy Chassis', turn: 0.6, pivot: 16.6, xs: 3, bar: [7.4, 16, 1.9], from: [0, 14.6, -9.2], to: [0, 4.3, -3.4], bulge: [0, 9, -6], eye: [0, 5, 5.2],
+      text: '<p><b>The armoured one.</b> It carries the most weight, so it takes heavy armour and a shield. It turns slowly.</p>',
+      base(s) {
+        s.box(-8, 0, -8, 8, 1.5, 8, 0.4, INK, ASH).box(-7.8, 1.5, -7.8, 7.8, 1.9, 7.8, 0, GOLD).box(-7.6, 1.8, -7.6, 7.6, 2.1, 7.6, 0, COAL);
+        s.at(new T.Matrix4().makeRotationY(Math.PI / 8), q => q.turn([[8.2, 2], [8.2, 3, INK], [7.4, 6.4, SLATE], [6.6, 7, ASH]], 8));
+        for (const x of [-1, 1]) for (const z of [-1, 1]) { s.box(x * 6.4 - 1.4, 1.6, z * 6.4 - 1.4, x * 6.4 + 1.4, 4.4, z * 6.4 + 1.4, 0.5, SLATE, ASH); s.rod('y', x * 6.4, 4.2, z * 6.4, 0.8, 0.8, 6, GOLD); }
+        for (const x of [-1, 1]) { s.box(x * 7.4 - 0.9, 2.4, -2.2, x * 7.4 + 0.9, 5.8, 2.2, 0.4, INK, ASH); for (let i = 0; i < 3; i++) s.box(x * 8.2 - 0.25, 2.9 + i * 0.95, -1.5, x * 8.2 + 0.25, 3.4 + i * 0.95, 1.5, 0, 'E'); }
+        s.box(-2.4, 2.2, 6.6, 2.4, 5.8, 8, 0.4, INK, GOLD).rod('z', 0, 4, 7.8, 1.2, 0.5, 8, ASH);
+        s.pipe([[-4, 2, 7.4], [-4.6, 5, 7.6], [-5, 6.4, 5.6], [-4.4, 7.6, 4.6]], 0.55, PIPE).pipe([[4, 2, 7.4], [4.6, 5, 7.6], [5, 6.4, 5.6], [4.4, 7.6, 4.6]], 0.55, PIPE);
+        s.turn([[6.8, 6.9], [8.6, 7.1, INK], [8.6, 7.9, INK], [8.9, 8, GOLD], [8.9, 8.4, GOLD], [8.2, 8.6, COAL], [0, 8.6, COAL]], 20);
+      },
+      yaw(s) {
+        s.turn([[8, 8.6], [8, 9.8, SLATE], [7.4, 10.3, ASH], [0, 10.3, COAL]], 16);
+        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.2; s.box(Math.sin(a) * 6.8 - 0.4, 10.2, Math.cos(a) * 6.8 - 0.4, Math.sin(a) * 6.8 + 0.4, 10.7, Math.cos(a) * 6.8 + 0.4, 0, STEEL); }
+        const arm = [[-6.2, 9.8], [-6.6, 12.4], [-3.6, 19.4], [-1.8, 20.6], [2.2, 20.6], [3.8, 19], [6.6, 12.4], [6, 9.8]];
+        for (const x of [-1, 1]) { const a = Math.min(x * 7.9, x * 10.7), b = Math.max(x * 7.9, x * 10.7);
+          s.plate(arm, a, b, 0.38, COAL, GOLD, SLATE);
+          const c = Math.min(x * 10.5, x * 11.3), d = Math.max(x * 10.5, x * 11.3);
+          s.box(c, 10.6, -4.4, d, 13.9, 4.4, 0.3, SLATE, ASH); for (const z of [-1, 1]) s.box(x > 0 ? 11 : -11.5, 11.3, z * 2 - 1.5, x > 0 ? 11.5 : -11, 13.2, z * 2 + 1.5, 0.1, 'E');
+          s.rod('x', x > 0 ? 10.4 : -12, 16.6, 0, 2.7, 1.6, 12, ASH, SLATE, 0.4).ring('x', x > 0 ? 11.3 : -11.8, 16.6, 0, 2.1, 2.9, 0.5, 12, GOLD).rod('x', x > 0 ? 11.7 : -12, 16.6, 0, 0.9, 0.3, 6, PALE);
+          s.pipe([[x * 5.6, 10, 6], [x * 9.2, 11.4, 7.4], [x * 9.4, 15, 5.2], [x * 9.2, 17.6, 3.6]], 0.5, PIPE).pipe([[x * 5, 10, -6], [x * 9, 11, -7.4], [x * 9.2, 14.6, -6]], 0.5, STEEL); }
+        s.box(-6, 10, -3, 6, 11.4, 5, 0.4, INK, SLATE);
+      },
+      feedBox(s) { s.box(-4.6, 9.4, -11.8, 4.6, 14.4, -6.6, 0.5, COAL, GOLD).box(-3.6, 10.4, -12, 3.6, 13.4, -11.6, 0, INK).box(-3, 14.2, -10.6, 3, 14.9, -7.8, 0.2, ASH, ASH); for (const x of [-1, 1]) s.box(x * 4.7 - 0.3, 10, -10.6, x * 4.7 + 0.3, 13.6, -9.6, 0.1, STEEL); },
+      pitch(s) {
+        const body = [[-7.6, -3.6], [-8.4, -1], [-8, 2.6], [-5, 4.7], [2.4, 4.7], [7.4, 2.6], [8, -0.6], [6.4, -3.8], [1, -4.9], [-4, -4.9]];
+        s.plate(body, -6.9, 6.9, 0.6, COAL, ASH, SLATE);
+        for (const x of [-1, 1]) { for (let i = 0; i < 5; i++) { const z = -1.4 + i * 1.5; s.box(x * 6.9 - 0.25, -1.9, z, x * 6.9 + 0.25, 1.9, z + 0.75, 0, INK); } s.rod('x', x > 0 ? 6.8 : -8, 0, 0, 2.2, 1.2, 10, STEEL);
+          s.rod('x', x > 0 ? 1 : -6, 0.2, -8.2, 1.9, 5, 10, 'E').ring('x', x > 0 ? 0.6 : -1.4, 0.2, -8.2, 0.5, 2.3, 0.8, 10, ASH).ring('x', x > 0 ? 3.2 : -3.8, 0.2, -8.2, 1.5, 2.3, 0.6, 10, INK).ring('x', x > 0 ? 5.6 : -6.4, 0.2, -8.2, 0.5, 2.3, 0.8, 10, GOLD); }
+        s.box(-6.5, -3.2, -9.4, 6.5, -2.2, -7.4, 0.3, INK, ASH);
+        s.box(-2.2, 4.4, -0.6, 2.2, 6.6, 4, 0.5, SLATE, ASH).rod('z', -0.9, 5.6, 3.8, 0.85, 0.7, 8, INK, 'S').rod('z', 1.1, 5.6, 3.8, 0.5, 0.5, 6, 'S').box(-2.6, 6.4, -0.2, 2.6, 7, 4.6, 0.2, INK, ASH);
+        s.box(-5.9, -2.6, 6.6, 5.9, 2.6, 7.9, 0.5, SLATE, ASH).box(-1, -1.7, 7.7, 1, 1.7, 8.15, 0.1, 'E');
+        s.pipe([[-5.4, 4, -6.4], [-5.2, 5.4, -4], [-4.6, 5.3, -1], [-3.6, 4.5, 1]], 0.45, PIPE).pipe([[5.4, 4, -6.4], [5.2, 5.4, -4], [4.6, 5.3, -1], [3.6, 4.5, 1]], 0.45, PIPE);
+      },
+      parts: {
+        armour1: { yaw: s => { for (const x of [-1, 1]) s.plate([[6, 10.6], [7.8, 11.4], [5.4, 19], [3.8, 19.8]], Math.min(x * 7.7, x * 11.2), Math.max(x * 7.7, x * 11.2), 0.35, SLATE, GOLD, SLATE); },
+          pitch: s => { for (const x of [-1, 1]) s.plate([[2.6, 4.7], [2.6, 5.7], [8.3, 3.5], [8.2, 2.2]], Math.min(x * 2.9, x * 6.6), Math.max(x * 2.9, x * 6.6), 0.3, SLATE, ASH, SLATE); } },
+        armour2: { yaw: s => { s.plate([[6.4, 9.2], [9.4, 9.8], [9.8, 11.6], [7.6, 12.6], [6.4, 12]], -7.2, 7.2, 0.4, COAL, GOLD, SLATE); for (const x of [-1, 1]) { s.plate([[-7.6, 10.4], [-8.4, 12.2], [-5, 20], [-3, 20.4], [-6.4, 12.4]], Math.min(x * 7.7, x * 11.4), Math.max(x * 7.7, x * 11.4), 0.35, SLATE, GOLD, SLATE); s.bolts([[x * 5.4, 11, 9.4], [x * 2.6, 11, 9.4]], 'z', 0.45, 0.6, STEEL); } },
+          pitch: s => { for (const x of [-1, 1]) s.plate([[-7.9, 2.8], [-5.4, 5.8], [1.8, 5.8], [1.8, 4.7], [-5, 4.7]], Math.min(x * 2.9, x * 6.8), Math.max(x * 2.9, x * 6.8), 0.3, SLATE, GOLD, SLATE); } },
+        sensor: { pitch: s => s.box(-5.8, 5.6, -4.4, -2.9, 7.2, -0.2, 0, INK).rod('z', -4.35, 6.4, -0.3, 0.7, 0.6, 8, 'S').box(2.9, 5.6, -4.4, 5.8, 7.2, -0.2, 0, INK).rod('z', 4.35, 6.4, -0.3, 0.7, 0.6, 8, 'S') },
+        drive: { yaw: s => { for (let i = 0; i < 20; i++) s.at(new T.Matrix4().makeRotationY(i * Math.PI / 10), q => q.box(-0.6, 8.7, 7.6, 0.6, 9.7, 8.8, 0, STEEL)); for (const x of [-1, 1]) s.rod('y', x * 3.4, 10.2, 5.8, 1.3, 2.4, 8, SLATE, ASH); } },
+        shield: { yaw: s => { for (const x of [-1, 1]) s.box(x * 9.3 - 0.9, 20.4, -1.4, x * 9.3 + 0.9, 21.6, 1.8, 0, INK).box(x * 9.3 - 0.5, 21.5, -1, x * 9.3 + 0.5, 22, 1.4, 0, 'E'); } },
+        front: { pitch: s => { for (const x of [-1, 1]) s.box(x * 6.5 - 0.8, -1.6, 7, x * 6.5 + 0.8, 1.6, 9.8, 0.45, INK, GOLD).box(x * 6.5 - 0.45, -1.1, 9.7, x * 6.5 + 0.45, 1.1, 10.3, 0, 'E'); } } },
+      far: { base: s => s.box(-8, 0, -8, 8, 2, 8, 0, COAL).at(new T.Matrix4().makeRotationY(Math.PI / 8), q => q.turn([[8.2, 2], [7, 7, SLATE], [8.8, 8, GOLD], [0, 8.6, COAL]], 8)),
+        yaw: s => { for (const x of [-1, 1]) s.plate([[-6.4, 8.6], [-3.6, 19.6], [3.6, 19.6], [6.4, 8.6]], Math.min(x * 7.9, x * 11.8), Math.max(x * 7.9, x * 11.8), 0.5, COAL, GOLD, SLATE); },
+        pitch: s => s.plate([[-8, -3.6], [-8, 2.6], [-5, 4.7], [2.4, 6], [7.6, 2.4], [7, -3.8], [0, -4.9]], -6.9, 6.9, 0.7, COAL, GOLD, SLATE).box(-6, -1.6, -10, 6, 2, -7.9, 0, 'E') } },
+
+    { name: 'Mantis', chassis: 'Light Chassis', turn: 1.35, pivot: 17, xs: 2, bar: [5.4, 16, 1.65], from: [6.6, 11.4, -6.6], to: [3.6, 0.2, -1], bulge: [8.6, 17.4, -6.4], eye: [0, 4.7, 3.6],
+      text: '<p><b>The damage one.</b> It turns fast and hits harder with the same barrels, but takes light armour only and is destroyed sooner. A shield uses weight its barrels and feed could have had.</p>',
+      base(s) {
+        s.turn([[0, 0], [5.6, 0, INK], [5.6, 1.4, INK], [6.2, 2, ASH], [6.2, 5.6, COAL], [5.4, 6.4, SLATE], [6.6, 6.6, GOLD], [6.6, 7.2, GOLD], [0, 7.2, INK]], 12);
+        for (let i = 0; i < 4; i++) s.at(new T.Matrix4().makeRotationY(i * Math.PI / 2 + Math.PI / 4), q => {
+          q.plate([[4.6, 6.2], [7.4, 5.4], [11, 1.6], [11, 0], [8, 0], [6.4, 2.6], [4.6, 3.2]], -1.7, 1.7, 0.35, COAL, ASH, SLATE); q.box(-2.2, 0, 8.4, 2.2, 1.2, 11.6, 0.35, SLATE, ASH); q.rod('x', -2.3, 3.8, 6.9, 0.9, 4.6, 8, STEEL); });
+        for (let i = 0; i < 4; i++) s.at(new T.Matrix4().makeRotationY(i * Math.PI / 2), q => { q.box(-1.6, 1.8, 5.6, 1.6, 5.2, 7.2, 0.35, INK, ASH); if (i % 2) q.box(-1, 2.5, 7, 1, 4.5, 7.4, 0, 'E'); else q.rod('z', 0, 3.5, 7, 1.1, 0.6, 8, GOLD); q.pipe([[2.4, 0.5, 7.4], [2.7, 3.4, 7], [3, 5.4, 6], [2.6, 6.5, 5.2]], 0.4, PIPE, 4); });
+      },
+      yaw(s) {
+        s.turn([[6, 7.2], [6, 8.6, SLATE], [5.2, 9.2, ASH], [0, 9.2, COAL]], 12);
+        for (const x of [-1, 1]) { const o = x * 3.6, p = (a, b) => [Math.min(a, b), Math.max(a, b)], [a0, a1] = p(o - 0.9, o + 0.9), [b0, b1] = p(x * 4.7, x * 6.1);
+          s.plate([[2.6, 8.6], [4, 10], [-5.6, 15.4], [-8.4, 15.2], [-8.8, 12.8], [-2.6, 8.6]], a0, a1, 0.35, COAL, ASH, SLATE);
+          s.plate([[-8.6, 12.4], [-9, 14.8], [-7.2, 16.2], [0.4, 19], [2, 17.6], [1.8, 15.8], [0.2, 15], [-5.6, 12]], b0, b1, 0.4, SLATE, ASH, COAL);
+          s.rod('x', x > 0 ? 2.4 : -6.8, 14, -7, 1.7, 4.4, 10, STEEL, GOLD, 0.3).rod('x', x > 0 ? 4 : -7, 17, 0, 1.6, 3, 10, STEEL, GOLD, 0.3);
+          s.plate([[-3, 11.4], [-4.4, 14.6], [-3, 20.4], [2.6, 21.6], [4.8, 18.6], [4, 12.8]], x > 0 ? 10.6 : -11.8, x > 0 ? 11.8 : -10.6, 0.35, COAL, GOLD, INK).plate([[-1.6, 13.6], [-2.4, 16], [-1.4, 18.8], [1.4, 19.4], [2.8, 17.6], [2.2, 14.4]], x > 0 ? 11.6 : -11.85, x > 0 ? 11.85 : -11.6, 0.1, SLATE, ASH).box(x > 0 ? 11.7 : -12, 15, -0.7, x > 0 ? 12 : -11.7, 18.4, 0.9, 0, 'E').rod('x', x > 0 ? 6.6 : -10.8, 17, 0, 0.8, 4.2, 8, ASH);
+          s.pipe([[x * 2.4, 9, 3.4], [x * 5.4, 10.6, 1], [x * 5.6, 13, -5], [x * 7, 14.4, -7.6], [x * 7, 16.6, -4.4], [x * 6.7, 18, -1]], 0.42, PIPE, 8).pipe([[x * 1.6, 9, -4.6], [x * 2, 10.6, -7], [x * 2, 13.4, -9.4]], 0.42, STEEL); }
+        s.rod('x', -3, 12.2, -3.8, 0.9, 6, 8, ASH);
+      },
+      feedBox(s) { s.box(5.6, 7.6, -9, 9.8, 12, -4.2, 0.4, COAL, GOLD).box(6.4, 8.4, -9.2, 9, 11, -8.8, 0, INK).box(3, 8.2, -7.6, 5.8, 9.4, -5.6, 0.2, SLATE); },
+      pitch(s) {
+        s.plate([[-4.4, -2.4], [-4.6, 1.8], [-2.8, 3.1], [3.4, 3.1], [6, 1.8], [6.2, -1.6], [4.4, -3], [-2.6, -3]], -3.3, 3.3, 0.35, COAL, GOLD, SLATE);
+        for (const x of [-1, 1]) { for (let i = 0; i < 4; i++) s.box(x * 3.35 - 0.2, -1.6, -2.6 + i * 1.7, x * 3.35 + 0.2, 1.2, -1.7 + i * 1.7, 0, i % 2 ? INK : ASH); s.pipe([[x * 2.6, 2.4, -3.6], [x * 2.9, 3.9, -1.6], [x * 2.8, 3.7, 2.4], [x * 2.4, 1.6, 6.4]], 0.38, PIPE); }
+        s.ring('z', 0, 0, -5.4, 1, 4, 0.9, 12, ASH).ring('z', 0, 0, -10.6, 1, 4, 0.8, 12, SLATE).ring('z', 0, 0, -10.9, 2.8, 4.1, 0.4, 12, GOLD).rod('z', 0, 0, -11.4, 1.1, 6, 8, INK);
+        s.box(1.2, 2.9, -1.4, 4.4, 5.8, 2.8, 0.4, INK, ASH).rod('z', 2.9, 4.6, 2.6, 0.95, 0.6, 8, INK, 'S').rod('z', 1.9, 3.5, 2.6, 0.35, 0.5, 6, 'S').rod('z', 3.8, 3.5, 2.6, 0.35, 0.5, 6, 'S').rod('y', 3.8, 5.6, -0.8, 0.2, 1.2, 5, STEEL);
+        s.box(-3.4, -4.2, -1.6, 3.4, -2.8, 2, 0.3, SLATE, ASH);
+      },
+      drum(s) { for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = Math.cos(a) * 2.7, y = Math.sin(a) * 2.7; s.rod('z', x, y, -10, 0.95, 4.8, 6, 'E').ring('z', x, y, -7.9, 0.75, 1.15, 0.6, 6, INK); } },
+      rams: [[[4.2, 9.8, 2.6], [3.2, -2.6, 4.2]], [[-4.2, 9.8, 2.6], [-3.2, -2.6, 4.2]]],
+      parts: {
+        armour1: { yaw: s => { for (const x of [-1, 1]) s.plate([[2.9, 11.2], [4.4, 11.6], [-4.4, 16.4], [-5, 15.6]], Math.min(x * 2.5, x * 4.6), Math.max(x * 2.5, x * 4.6), 0.25, SLATE, GOLD, SLATE); },
+          pitch: s => { for (const x of [-1, 1]) s.plate([[-2.6, -1.8], [-2.6, 1.8], [3.6, 2.2], [5.8, 1], [5.2, -1.6]], Math.min(x * 3.5, x * 4.4), Math.max(x * 3.5, x * 4.4), 0.25, SLATE, GOLD, SLATE); } },
+        sensor: { pitch: s => s.box(-4.6, 2.9, -1.4, -1.2, 6, 2.4, 0, INK).rod('z', -2.9, 4.6, 2.2, 1.15, 0.7, 8, INK, 'S') },
+        drive: { yaw: s => { for (let i = 0; i < 16; i++) s.at(new T.Matrix4().makeRotationY(i * Math.PI / 8), q => q.box(-0.55, 7.4, 5.7, 0.55, 8.4, 6.8, 0, STEEL)); for (const x of [-1, 1]) s.rod('y', x * 3.6, 9, 3.4, 1.1, 2.2, 8, SLATE, ASH); } },
+        shield: { yaw: s => { for (const x of [-1, 1]) s.box(x * 11.2 - 0.7, 20.6, -1.6, x * 11.2 + 0.7, 22.2, 1.4, 0, INK).box(x * 11.2 - 0.4, 22.1, -1.2, x * 11.2 + 0.4, 22.6, 1, 0, 'E'); } },
+        front: { pitch: s => { for (const x of [-1, 1]) s.box(x * 4.9 - 0.7, -1.4, 3.6, x * 4.9 + 0.7, 1.4, 7.4, 0.45, INK, GOLD).box(x * 4.9 - 0.4, -0.95, 7.3, x * 4.9 + 0.4, 0.95, 7.9, 0, 'E'); } } },
+      far: { base: s => { s.turn([[6, 0], [6.2, 6, COAL], [6.6, 7.2, GOLD], [0, 7.2, INK]], 8); for (let i = 0; i < 4; i++) s.at(new T.Matrix4().makeRotationY(i * Math.PI / 2 + Math.PI / 4), q => q.plate([[4.6, 6], [7.4, 5.4], [11.4, 1.4], [11.4, 0], [8, 0]], -1.9, 1.9, 0, COAL, COAL)); },
+        yaw: s => { for (const x of [-1, 1]) { s.plate([[3.4, 7.2], [3.6, 10], [-5.8, 16], [-9, 14.6], [-2.6, 7.2]], x > 0 ? 2.7 : -4.5, x > 0 ? 4.5 : -2.7, 0, COAL, COAL).plate([[-9, 12.6], [-8.6, 16], [0.4, 19], [2, 16]], x > 0 ? 4.7 : -6.1, x > 0 ? 6.1 : -4.7, 0, SLATE, SLATE).plate([[-3.4, 11.8], [-4.2, 15], [-3, 20.4], [2.8, 21.4], [4.6, 18.4], [4, 12.8]], x > 0 ? 10.6 : -12, x > 0 ? 12 : -10.6, 0.4, COAL, GOLD); } },
+        pitch: s => s.plate([[-5, -3], [-5, 2.6], [3.4, 3.8], [6, 1.8], [5.4, -3]], -3.3, 3.3, 0.4, COAL, GOLD).rod('z', 0, 0, -11, 3.6, 6, 6, 'E', GOLD) } }
+  ];
+
+  const wreckSkin = solid.clone(); wreckSkin.color.setHex(0x80746A);
+  const SHELL = new T.IcosahedronGeometry(17.5, 2);
+  function turret(L, far, barrels, feed, cellHex) {
+    const dead = state.life > 0, cell = new T.MeshBasicMaterial({ color: cellHex, side: T.DoubleSide }), eye = new T.MeshBasicMaterial({ color: dead ? 0x2A211C : 0xFF8A3C, side: T.DoubleSide }), skin = state.life === 2 ? wreckSkin : solid, hot = new T.MeshLambertMaterial({ color: state.life === 2 ? 0x1E1B19 : ASH, side: T.DoubleSide }), mats = { solid: skin, E: cell, S: eye, H: hot };
+    const D = far ? L.far : L, root = new T.Group(), yaw = new T.Group(), pitch = new T.Group(), t = { root, yaw, pitch, L, slides: [], quads: 0, cell, hot, base: new T.Color(cellHex), y: 0, p: 0, heat: 0, spin: 0, since: 9, charge: 1, links: [], rams: [] };
+    const make = (f, to) => { const s = new Shape(); f(s); s.finish(); t.quads += s.quads; const m = meshOf(s, mats); to.add(m); return m; };
+    root.add(yaw); yaw.add(pitch); pitch.position.y = L.pivot;
+    make(D.base, root); const bare = t.quads; make(D.yaw, yaw); make(D.pitch, pitch);
+    t.heavy = barrels === 3;
+    (barrels === 2 ? [-L.xs, L.xs] : [0]).forEach(x => { const g = new T.Group(); pitch.add(g); make(s => far ? farBarrel(s, x, L.bar[0] - 1, L.bar[1], t.heavy ? L.bar[2] * 1.7 : L.bar[2]) : t.heavy ? heavyBarrel(s, L.bar[0], L.bar[1], L.bar[2] * 1.3) : barrel(s, x, L.bar[0], L.bar[1], barrels === 1 ? L.bar[2] * 1.3 : L.bar[2], L.name[0] === 'M' ? 'cage' : ''), g);
+      const f = new T.Mesh(FLASH, new T.MeshBasicMaterial({ color: state.round ? 0xFFC46A : cellHex, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); f.position.set(x, 0, L.bar[1]); if (t.heavy) f.scale.set(1.7, 1.7, 1.5); f.visible = false; g.add(f); t.slides.push({ g, f, x }); });
+    if (!far && L.drum) { t.drum = new T.Group(); pitch.add(t.drum); make(L.drum, t.drum); }
+    if (!far && L.rams) L.rams.forEach(r => { const a = new T.Group(), b = new T.Group(); yaw.add(a); yaw.add(b); make(s => s.rod('z', 0, 0, 0, 0.9, 3.6, 8, SLATE, GOLD, 0.2), a); make(s => s.rod('z', 0, 0, 0, 0.45, 4, 6, 0xB4B9BE), b); t.rams.push({ a, b, r }); });
+    if (feed) { make(far ? s => { const f = L.from; s.box(f[0] - 4 + (f[0] ? 2 : 0), f[1] - 4.4, f[2] - 2, f[0] + 4 - (f[0] ? 2 : 0), f[1], f[2] + 2, 0, COAL); } : L.feedBox, yaw);
+      if (!far) for (let i = 0; i < 11; i++) { const g = new T.Group(); yaw.add(g); make(s => !state.round ? s.rod('z', 0, 0, -0.6, 1.15, 1, 6, INK).rod('z', 0, 0, 0.3, 0.85, 0.5, 6, 'E') : s.box(-1.5, -0.35, -0.55, 1.5, 0.35, 0.55, 0, INK).box(-2, 0, -0.4, 1.3, 0.75, 0.4, 0, BRASS).box(1.3, 0.12, -0.26, 1.9, 0.62, 0.26, 0, STEEL), g); t.links.push(g); } }
+    const P = L.parts, grade = Math.min(state.armour, P.armour2 ? 2 : 1), fit = p => { if (p) { if (p.yaw) make(p.yaw, yaw); if (p.pitch) make(p.pitch, pitch); } };
+    if (!far) { if (grade > 0) fit(P.armour1); if (grade > 1) fit(P.armour2); if (state.sensor) fit(P.sensor); if (state.drive) fit(P.drive); }
+    if (state.shield === 1 && state.show !== 3) { if (!far) fit(P.shield); if (!dead) { t.shell = new T.Mesh(SHELL, new T.MeshBasicMaterial({ color: cellHex, transparent: true, opacity: 0.1, depthWrite: false })); t.shell.position.y = 11.5; t.net = new T.Mesh(SHELL, new T.MeshBasicMaterial({ color: cellHex, transparent: true, opacity: 0.16, wireframe: true, depthWrite: false })); t.shell.add(t.net); root.add(t.shell); } }
+    if (state.shield === 2 && state.show !== 3) { if (!far) fit(P.front); if (!dead) { t.front = frontShield(cellHex); pitch.add(t.front.g); } }
+    if (state.life === 2) { t.smoke = []; for (let i = 0; i < 9; i++) { const m = new T.Mesh(new T.BoxGeometry(2.4, 2.4, 2.4), new T.MeshLambertMaterial({ color: 0x2C2A28, transparent: true })); root.add(m); t.smoke.push(m); } }
+    if (state.show === 3) { yaw.visible = false; t.quads = bare; }
+    pose(t); return t;
+  }
+  const FLASH = (() => { const g = new T.BufferGeometry(), p = []; for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI, c = Math.cos(a), s = Math.sin(a); p.push(0, 0, 11, c * 1.6, s * 1.6, 1.5, -c * 1.6, -s * 1.6, 1.5, 0, 0, 0, c * 1.6, s * 1.6, 1.5, -c * 1.6, -s * 1.6, 1.5, c * 4.4, s * 4.4, 1.6, -c * 0.5, -s * 0.5, 0.6, -c * 0.5, -s * 0.5, 2.6); } g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); return g; })();
+  const Z = V(0, 0, 1), Q = new T.Quaternion();
+  // the recoil: straight back along the barrel in a tenth of a second, then a slower push home
+  const kick = s => s < 0.05 ? s / 0.05 : s < 0.42 ? Math.pow(1 - (s - 0.05) / 0.37, 2) : 0;
+  function pose(t) {
+    const L = t.L, k = kick(t.heavy ? t.since / 1.9 : t.since) * (t.heavy ? 1.45 : 1);
+    t.yaw.rotation.y = t.y; t.pitch.rotation.x = -t.p;
+    t.pitch.position.set(0, L.pivot - Math.sin(t.p) * k * 0.45, -Math.cos(t.p) * k * 0.45);
+    t.slides.forEach(s => { s.g.position.z = -2.6 * k; s.f.visible = t.since < 0.07; if (s.f.visible) s.f.rotation.z = t.since * 40 + s.x; });
+    t.hot.emissive.setHex(0xFF4A10).multiplyScalar(t.heat * t.heat * 0.8);
+    if (t.drum) t.drum.rotation.z = t.spin;
+    t.yaw.updateMatrixWorld(); t.pitch.updateMatrix();
+    t.rams.forEach(m => { const a = V(...m.r[0]), b = V(...m.r[1]).applyMatrix4(t.pitch.matrix), d = b.clone().sub(a).normalize(); m.a.position.copy(a); m.a.quaternion.setFromUnitVectors(Z, d); m.b.position.copy(b); m.b.quaternion.setFromUnitVectors(Z, d.negate()); });
+    if (t.links.length) { const a = V(...L.from), b = V(...L.to).applyMatrix4(t.pitch.matrix), c = V(...L.bulge); c.y += L.pivot === 12.6 ? 0 : (L.name[0] === 'T' ? 15 : 0); const at = q => a.clone().multiplyScalar((1 - q) * (1 - q)).addScaledVector(c, 2 * q * (1 - q)).addScaledVector(b, q * q);
+      t.links.forEach((g, i) => { const q = ((i + (t.belt || 0) % 1) / t.links.length), p = at(q), d = at(Math.min(1, q + 0.02)).sub(at(Math.max(0, q - 0.02))).normalize(); g.position.copy(p); g.quaternion.setFromUnitVectors(Z, d); }); }
+  }
+  // turns towards a point given in the turret's own space (pixels); true once it is on target
+  function aim(t, p, dt, k) {
+    const want = Math.atan2(p.x, p.z), up = clamp(Math.atan2(p.y - t.L.pivot, Math.hypot(p.x, p.z)), -0.2, 1.5);
+    let e = want - t.y; e = Math.atan2(Math.sin(e), Math.cos(e)); const f = up - t.p;
+    t.y += clamp(e * Math.min(1, dt * 20), -2.4 * dt * k, 2.4 * dt * k); t.p += clamp(f * Math.min(1, dt * 20), -1.4 * dt * k, 1.4 * dt * k);
+    return Math.abs(e) < 0.03 && Math.abs(f) < 0.03;
+  }
+  function live(t, dt, now, firing) {
+    if (state.life) { t.y = 0.5; t.p += clamp(-0.19 - t.p, -dt, dt); if (still) t.p = -0.19; t.heat = 0; t.since = 9; t.cell.color.setHex(state.life === 2 ? 0x15181A : 0x24323A); if (state.life === 2) { t.yaw.rotation.z = 0.11; t.smoke.forEach((m, i) => { const q = (now * 0.35 + i / 9) % 1; m.position.set(Math.sin(i * 9) * 3 + q * 3, 18 + q * 22, Math.cos(i * 7) * 3 - 3); m.rotation.y = i + q * 2; m.scale.setScalar(0.7 + q * 1.6); m.material.opacity = 0.75 * (1 - q); }); } return; }
+    if (t.front) { t.front.pane.opacity = 0.22 + 0.05 * Math.sin(now * 2.2); t.front.line.opacity = 0.7 + 0.2 * Math.sin(now * 2.2 + 1); }
+    if (t.shell) { t.shell.material.opacity = 0.08 + 0.04 * Math.sin(now * 2); t.net.material.opacity = 0.13 + 0.07 * Math.sin(now * 2 + 1); }
+    t.since += dt; t.heat = clamp(t.heat - dt * 0.32, 0, 1); t.charge = Math.min(1, t.charge + dt * 1.6); const moving = t.since < 0.42;
+    t.spin += dt * (firing ? 7 : 0.5); if (moving) t.belt = (t.belt || 0) + dt * 2.6;
+    t.cell.color.copy(t.base).multiplyScalar((0.86 + 0.24 * Math.sin(now * 3.2)) * (0.66 + 0.34 * t.charge)).lerp(new T.Color(0xFFFFFF), 0.22 * (0.5 + 0.5 * Math.sin(now * 3.2)) * t.charge);
+  }
+  function shoot(t) { t.since = 0; t.heat = Math.min(1, t.heat + 0.16); t.charge = 0.15; }
+
+  // ---- shared stage parts
+  function lights(s, k) { s.add(new T.HemisphereLight(0xE9EEF3, 0x7A766E, 0.7 * k)); const a = new T.DirectionalLight(0xFFF1DC, 0.72 * k); a.position.set(40, 70, 60); s.add(a); const b = new T.DirectionalLight(0xBFD6EE, 0.34 * k); b.position.set(-60, 30, -40); s.add(b); }
+  function mount(el, st) {
+    st.on = true; st.r = new T.WebGLRenderer({ antialias: true, alpha: true }); st.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); el.appendChild(st.r.domElement);
+    const size = () => { const b = el.getBoundingClientRect(); if (b.width < 2) return; st.r.setSize(b.width, b.height, false); st.cam.aspect = b.width / b.height; st.cam.updateProjectionMatrix(); };
+    new ResizeObserver(size).observe(el); size();
+    new IntersectionObserver(e => { st.on = e[e.length - 1].isIntersecting; }).observe(el);
+    let last = null; st.held = () => last !== null;
+    el.addEventListener('pointerdown', e => { last = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointermove', e => { if (!last) return; st.yaw -= (e.clientX - last[0]) * 0.01; st.tilt = clamp((st.tilt || 0) + (e.clientY - last[1]) * 0.005, -0.7, 0.9); last = [e.clientX, e.clientY]; });
+    ['pointerup', 'pointercancel'].forEach(n => el.addEventListener(n, () => { last = null; }));
+  }
+  const STONE = pixels(32, (x, y) => { const seam = y % 16 === 15 || (x + (y < 16 ? 0 : 16)) % 32 === 31; const v = Math.round((seam ? 0.36 : 0.45 + hash(x, y + 9) * 0.05) * 255); return 'rgb(' + v + ',' + v + ',' + (v - 5) + ')'; });
+  function slab(w, h, tw, th) { const t = STONE.clone(); t.needsUpdate = true; t.repeat.set(tw / 2, th / 2); return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map: t, side: T.DoubleSide })); }
+  const tex = f => { const t = pixels(16, f); t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+  const rgb = (r, g, b, k) => 'rgb(' + [r, g, b].map(v => Math.round(clamp(v * k, 0, 255))).join(',') + ')';
+  const BLOCKS = {
+    STONE: tex((x, y) => { const e = y % 8 === 7 || (x + (y < 8 ? 0 : 8)) % 16 === 15; return rgb(128, 128, 126, e ? 0.68 : 0.9 + hash(x, y) * 0.16); }),
+    GRASS: tex((x, y) => rgb(98, 142, 62, 0.8 + hash(x + 3, y) * 0.34)),
+    PLANKS: tex((x, y) => { const e = y % 4 === 3, j = (x + (y >> 2) * 7) % 16 === 15; return rgb(162, 128, 78, e || j ? 0.68 : 0.92 + hash(x >> 2, y) * 0.14); }),
+    DIRT: tex((x, y) => rgb(122, 88, 62, 0.8 + hash(x, y + 5) * 0.32)),
+  };
+  const matOf = k => new T.MeshLambertMaterial({ map: BLOCKS[k] });
+  const GROUND = { STONE: matOf('STONE'), GRASS: matOf('GRASS'), PLANKS: matOf('PLANKS'), DIRT: matOf('DIRT') };
+  // ---- the siege turret. Three blocks by three, two high: 48 x 48 x 32. Its front is +z. Barrels lie on the pitch axis.
+  const ICE = 0x6FD0F2, EMBER = 0xFF8A3C, TAU = Math.PI * 2, LIFT = Math.PI / 4;
+  const own = { beam: 0, cur: 0, barrels: 3, act: 'FIRE', armour: 1, shield: 0, loader: 1, lens: 2, drive: 0, range: 0, wall: 0 };
+  const narrow = new T.Matrix4().makeScale(1, 1, 0.73), slid = z => new T.Matrix4().makeTranslation(0, 0, z);
+  const ry = a => new T.Matrix4().makeRotationY(a), mv = (x, y, z) => new T.Matrix4().makeTranslation(x, y, z);
+  const around = (s, n, a0, f) => { for (let i = 0; i < n; i++) s.at(ry(a0 + i * TAU / n), q => f(q, i)); };
+  const span = (x, a, b) => x > 0 ? [a, b] : [-b, -a];
+  // a shell barrel: breech ring, thick sleeve, thinner tube, vented muzzle brake
+  function shellBarrel(s, z0, z1, r) {
+    const L = z1 - z0;
+    s.rod('z', 0, 0, z0, r * 1.45, 3, 8, ASH).ring('z', 0, 0, z0 + 3, r, r * 1.5, 0.8, 8, GOLD);
+    s.rod('z', 0, 0, z0 + 3.8, r * 1.18, L * 0.34, 8, SLATE); for (let i = 0; i < 3; i++) s.ring('z', 0, 0, z0 + 5.6 + i * 3.1, r, r * 1.34, 1.1, 8, INK);
+    s.ring('z', 0, 0, z0 + 3.8 + L * 0.34, r * 0.8, r * 1.3, 1.3, 8, ASH);
+    s.rod('z', 0, 0, z0 + 5 + L * 0.34, r * 0.88, L * 0.66 - 11, 8, COAL); s.ring('z', 0, 0, z0 + L * 0.68, r * 0.8, r * 1.02, 0.9, 8, ASH);
+    s.rod('z', 0, 0, z1 - 6.4, r * 1.3, 5.6, 8, SLATE, ASH).ring('z', 0, 0, z1 - 7.1, r * 0.8, r * 1.38, 0.8, 8, GOLD);
+    for (const v of [-1, 1]) for (const z of [z1 - 5.4, z1 - 3]) s.box(v * r * 1.25 - 0.3, -r * 0.6, z, v * r * 1.25 + 0.3, r * 0.6, z + 1.3, 0, 0x050506);
+    s.ring('z', 0, 0, z1 - 0.8, r * 0.66, r * 1.2, 0.8, 8, 'H').rod('z', 0, 0, z1 - 0.75, r * 0.7, 0.3, 8, 0x050506);
+  }
+  // a beam barrel: a live core between three rails, held by coils, three gold-edged prongs at the end
+  function beamBarrel(s, z0, z1, r) {
+    const L = z1 - z0;
+    s.rod('z', 0, 0, z0, r * 1.45, 3, 8, ASH).ring('z', 0, 0, z0 + 3, r, r * 1.5, 0.8, 8, GOLD).rod('z', 0, 0, z0 + 3.8, r * 1.15, 5, 8, SLATE);
+    s.rod('z', 0, 0, z0 + 8, r * 0.42, L - 14, 8, 'E');
+    for (let i = 0; i < 3; i++) s.at(new T.Matrix4().makeRotationZ(i * TAU / 3), q => { q.box(-r * 0.34, r * 0.62, z0 + 8, r * 0.34, r * 1.05, z1 - 7, 0, COAL);
+      q.plate([[z1 - 9, r * 0.5], [z1 - 9, r * 1.35], [z1 - 5, r * 1.6], [z1, r * 0.95], [z1, r * 0.7], [z1 - 5, r * 0.95]], -r * 0.36, r * 0.36, 0.3, COAL, GOLD, SLATE); });
+    for (let z = z0 + 10; z < z1 - 10; z += 3.6) s.ring('z', 0, 0, z, r * 0.6, r * 1.28, 1.5, 8, z > z0 + 22 ? ASH : INK);
+    s.ring('z', 0, 0, z1 - 9.6, r * 0.45, r * 1.42, 1.6, 8, SLATE).rod('z', 0, 0, z1 - 7.8, r * 0.55, 1.6, 8, 'E');
+  }
+  // where the barrels sit and how thick they are, for one, two and three
+  const row = (w, r) => n => n === 1 ? [[0, 0, r * 1.4]] : n === 2 ? [[-w, 0, r * 1.1], [w, 0, r * 1.1]] : [[-w, 0, r], [0, 0, r], [w, 0, r]];
+
+  const turned = Shape.prototype.turn;
+  Shape.prototype.turn = function (prof, n, a0, a1) { if (a1 === undefined) { const k = Math.cos(Math.PI / Math.min(n, 14)); this.solid(p => { const d = Math.hypot(p.x, p.z) + 0.05; let odd = false; for (let i = 1; i < prof.length; i++) { const a = prof[i - 1], b = prof[i]; if ((a[1] > p.y) === (b[1] > p.y)) continue; if ((a[0] + (b[0] - a[0]) * (p.y - a[1]) / (b[1] - a[1])) * k > d) odd = !odd; } return odd; }); } return turned.call(this, prof, n, a0, a1); };
+
+  const SIEGE = [
+    { name: 'Dreadnought', sub: 'armoured: shells or a beam', turnRate: 20, cool: 10, pivot: [17.6, 9], len: [-6.5, 36], bores: row(10.4, 2.5), sink: 4, tuck: 20,
+      text: '<p><b>The armoured one.</b> It has the most health and is the only one to take heavy armour. It fires shells or a beam, but turns slowest, and its shells reach 96 blocks.</p>',
+      base(s) {
+        s.at(ry(Math.PI / 8), q => q.turn([[25.9, 0], [25.9, 2.2, INK], [25, 3, ASH], [21.6, 3, COAL]], 8));
+        s.turn([[21.6, 3], [20.4, 7.6, SLATE], [21.2, 8.2, ASH], [21.2, 9, GOLD], [20.4, 9.2, GOLD], [0, 9.2, INK]], 14);
+        around(s, 8, 0, (q, i) => { if (i % 2) return; q.box(-4.6, 3, 19, 4.6, 7.8, 23.2, 0.5, INK, ASH); if (i === 4) q.rod('z', 0, 5.3, 23, 1.7, 0.7, 8, GOLD).rod('z', 0, 5.3, 23.3, 1, 0.6, 8, INK); else for (const x of [-1, 0, 1]) q.box(x * 2.7 - 0.9, 3.9, 23, x * 2.7 + 0.9, 6.9, 23.5, 0, 'E'); });
+        around(s, 4, Math.PI / 4, q => { for (const x of [-1, 1]) q.pipe([[x * 5.5, 3, 22.5], [x * 6.2, 6, 22], [x * 7, 8.4, 20], [x * 7, 9, 18]], 0.7, x > 0 ? PIPE : STEEL); });
+      },
+      leg(s) { s.box(-3.6, 0.6, 20, 3.6, 4, 27.4, 0.6, SLATE, ASH).box(-4.6, 0, 26.4, 4.6, 1.6, 32, 0.5, INK, GOLD).rod('y', 0, 1.4, 29.2, 1.7, 3.2, 8, ASH).rod('y', 0, 4.5, 29.2, 0.9, 0.8, 6, GOLD).rod('z', -2.2, 4.8, 19.5, 0.7, 8, 6, STEEL).rod('z', 2.2, 4.8, 19.5, 0.7, 8, 6, STEEL); },
+      legAt(g, u) { g.position.z = -3 - 5 * (1 - u); g.position.y = 1.2 * Math.sin(u * Math.PI); },
+      yaw(s, n) {
+        s.turn([[19.4, 9.2], [19.4, 10.6, SLATE], [18.4, 11, ASH], [0, 11, INK]], 14);
+        s.plate([[1, 11], [1, 28.4], [-13, 28.4], [-21, 23.6], [-22, 11]], -18.4, 18.4, 0.9, COAL, GOLD, SLATE);
+        const cheek = [[20.4, 11], [21.6, 13], [15.4, 22.6], [5, 28.4], [0, 28.4], [0, 11]];
+        const one = n === 1, i0 = one ? 5.7 : 4, i1 = one ? 7.6 : 6.2; for (const [a, b] of [[-18.4, -14.7], [-i1, -i0], [i0, i1], [14.7, 18.4]]) s.plate(cheek, a, b, 0.7, COAL, GOLD, SLATE);
+        const at = this.bores(n).map(q => q[0]); (one ? [-11.1, 0, 11.1] : [-10.4, 0, 10.4]).forEach(x => { const w = x ? (one ? 3.5 : 4.2) : i0; s.box(x - w, 10.9, 1, x + w, 11.3, 19, 0, INK); if (at.some(k => Math.abs(k - x) < 1)) return; s.plate([[19, 11.5], [20, 13], [14.2, 21.8], [4, 27.4], [1, 27.4], [1, 11.5]], x - w, x + w, 0.5, SLATE, ASH, COAL); s.bolts([[x - 2, 20.3, 14.4], [x + 2, 20.3, 14.4]], 'z', 0.6, 1.4, STEEL); });
+        for (const v of [-1, 1]) { const [a, b] = span(v, 18.2, 20.2); s.plate([[14, 12.4], [15, 14], [10, 21.6], [3, 25.4], [-11, 25.4], [-17.4, 21.6], [-18, 12.4]], a, b, 0.6, SLATE, GOLD, COAL);
+          const [c, d] = span(v, 20, 20.8); for (let i = 0; i < 4; i++) s.box(c, 14.4, -13 + i * 5.4, d, 20.4, -10.2 + i * 5.4, 0, i === 1 || i === 2 ? 'E' : INK);
+          s.pipe([[v * 20, 12.6, -16], [v * 21.4, 15, -18.4], [v * 19.6, 20, -20.4], [v * 15, 22.4, -21.6]], 0.8, PIPE);
+          s.box(...(p => [p[0], 22.6, -17.4, p[1], 27.4, -11.8])(span(v, 17.6, 23.4)), 0.7, INK, GOLD).rod('z', v * 20.8, 25, -12.2, 1.5, 1.2, 8, ASH, 'S'); }
+        s.box(-6.4, 28.2, -10.6, 6.4, 29.8, -1.4, 0.5, SLATE, ASH).rod('y', -3, 29.6, -6, 2.1, 0.9, 8, ASH, INK).box(1.4, 29.7, -9, 5, 30.1, -3, 0, 'E');
+        for (const x of [-13, 13]) s.box(x - 3, 28.3, -9, x + 3, 29, -2, 0.2, INK).bolts([[x - 2, 28.9, -8], [x + 2, 28.9, -8], [x - 2, 28.9, -3], [x + 2, 28.9, -3]], 'y', 0.45, 0.4, STEEL);
+        for (let i = 0; i < 5; i++) s.box(-9 + i * 4, 15, -22.9, -7 + i * 4, 21, -21.4, 0, i === 2 ? GOLD : INK);
+      },
+      pitch(s, n) { this.bores(n).forEach(q => { const r = q[2]; s.at(mv(q[0], 0, 0), k => k.box(-3.5, -4.4, -5.4, 3.5, 4.4, 5, 0.8, SLATE, ASH).box(-3.1, -3.4, 4.8, 3.1, 3.4, 8.4, 0.9, INK, ASH).ring('z', 0, 0, 8.3, r, Math.max(r * 1.2, 3.1), 1, 8, GOLD)); }); } },
+
+    { name: 'Open Breech', sub: 'artillery: shells only', only: 0, turnRate: 35, cool: 10, pivot: [21.6, 6], back: 5, len: [-8, 39], bores: row(7.4, 2.4), sink: 0, tuck: 19,
+      text: '<p><b>The artillery.</b> It fires shells only, reloads a third faster and reaches the full 128 blocks. It takes light armour only.</p>',
+      base(s) {
+        s.at(ry(Math.PI / 8), q => q.turn([[19, 0], [19, 1.6, INK], [18, 2.4, ASH], [17.4, 5.4, SLATE], [18.2, 6, GOLD], [18.2, 6.8, GOLD], [13, 6.8, INK], [13, 1.4, INK], [0, 1.4, INK]], 8));
+        around(s, 4, 0, (q, i) => { q.box(-5, 1.4, 15, 5, 5.6, 20.6, 0.5, INK, ASH); if (i === 2) q.rod('z', 0, 3.5, 20.4, 1.7, 0.7, 8, GOLD).rod('z', 0, 3.5, 20.8, 1, 0.6, 8, INK); else for (const x of [-1, 0, 1]) q.box(x * 2.8 - 1, 2.2, 20.4, x * 2.8 + 1, 4.8, 20.9, 0, 'E'); });
+        around(s, 4, Math.PI / 4, q => { for (const x of [-1, 1]) q.plate([[14, 0], [14, 6], [19, 7.4], [21, 5.4], [21, 0]], ...span(x, 2.7, 4.2), 0.4, SLATE, ASH, COAL); q.rod('x', -4.6, 4.6, 18.4, 1.2, 9.2, 8, STEEL, GOLD); });
+      },
+      hinge: [4.6, 18.4],
+      leg(s0) { s0.at(narrow, s => s.plate([[-1.4, -1.6], [-1.4, 1.8], [3, 2.4], [10.6, -0.4], [13.6, -2.6], [13.6, -4.6], [9.6, -4.6]], -2.3, 2.3, 0.5, COAL, GOLD, SLATE).box(-4, -4.6, 9.4, 4, -3.2, 14.6, 0.4, INK, ASH).plate([[12.2, -3.4], [14.8, -3], [15.4, -4.6], [12.6, -4.6]], -4.2, 4.2, 0.2, STEEL, ASH, STEEL).rod('z', 0, 3.1, -1, 0.8, 8.6, 6, STEEL).pipe([[1.6, 1.6, -1], [2.6, 2.2, 4], [2.4, 0, 9.6]], 0.45, PIPE)); },
+      legAt(g, u) { g.rotation.x = -1.95 * (1 - u); },
+      yaw(s) {
+        s.turn([[16.4, 6.8], [16.4, 8.2, SLATE], [15.6, 8.8, ASH], [12.6, 8.8, COAL], [12.6, 6.8, INK]], 14);
+        for (const v of [-1, 1]) { const [a, b] = span(v, 13.4, 17.4), [c, d] = span(v, 17.2, 18.4);
+          s.plate([[-9.6, 8.4], [-11, 12], [-0.4, 27.4], [3, 29.6], [9.4, 29.6], [12.4, 27], [15, 12], [14, 8.4]], a, b, 0.7, COAL, GOLD, SLATE).plate([[-6.6, 10], [-7, 12.4], [0, 22], [3.6, 16], [8.6, 16], [11, 21], [12, 12.4], [11.4, 10]], c, d, 0.3, SLATE, ASH, COAL);
+          s.rod('x', v > 0 ? 16.6 : -20.2, 21.6, 6, 5, 3.6, 8, ASH, SLATE).ring('x', v > 0 ? 18.8 : -20, 21.6, 6, 3.4, 5.4, 1.2, 12, GOLD).rod('x', v > 0 ? 20 : -20.9, 21.6, 6, 1.8, 0.9, 6, PALE);
+          for (let i = 0; i < 3; i++) s.box(...(p => [p[0], 10.6, -3.6 + i * 4.6, p[1], 13.6, -0.6 + i * 4.6])(span(v, 18.2, 18.8)), 0, 'E');
+          s.pipe([[v * 12, 8.8, -12], [v * 15, 11, -13.4], [v * 15.4, 17, -10], [v * 15.4, 23, -5]], 0.8, PIPE).pipe([[v * 11, 8.8, 13], [v * 15, 10.6, 15.4], [v * 15.4, 16, 12.6]], 0.7, STEEL); }
+        s.box(-11.4, 8.6, 11.4, 11.4, 11, 15.4, 0.6, INK, ASH).box(-9, 8.4, -23.8, 9, 10, -12.8, 0.5, SLATE, ASH);
+        for (const v of [-1, 1]) s.plate([[-23.6, 9.6], [-23.6, 15], [-21, 18.4], [-17, 18.4], [-14.6, 9.6]], ...span(v, 9.6, 11.6), 0.5, COAL, GOLD, SLATE);
+        s.rod('x', -11, 15.2, -19, 1.2, 22, 8, STEEL);
+      },
+      wheel: { at: [0, 15.2, -19], axis: 'x', make(s) { s.rod('x', -6.4, 0, 0, 2.6, 12.8, 8, INK).ring('x', -6.6, 0, 0, 1.8, 5, 1.2, 12, SLATE).ring('x', 5.4, 0, 0, 1.8, 5, 1.2, 12, SLATE); for (let i = 0; i < 6; i++) { const a = i * TAU / 6, y = Math.cos(a) * 3.5, z = Math.sin(a) * 3.5; if (own.cur) s.rod('x', -5.2, y, z, 1.3, 10.4, 8, 'E').ring('x', -0.7, y, z, 1.2, 1.9, 1.4, 8, INK); else s.rod('x', -5.2, y, z, 1.35, 7.4, 8, BRASS).rod('x', 2.2, y, z, 1.4, 2, 8, STEEL).rod('x', 4.2, y, z, 0.8, 1.1, 6, PALE); } } },
+      pitch(s, n) {
+        s.box(-12.8, -4.4, -5.4, 12.8, 4, 6.6, 0.8, SLATE, ASH).box(-12.2, -3.6, 6.4, 12.2, 3.2, 11, 0.7, COAL, GOLD).rod('x', -13.6, 0, 0, 3.2, 27.2, 8, STEEL);
+        for (const v of [-1, 1]) { s.rod('z', v * 3.7, 5.2, -4.4, 1.5, 14, 8, ASH, GOLD).rod('z', v * 3.7, 5.2, 9.5, 0.8, 8.4, 6, 0xB4B9BE).box(v * 11.2 - 1.3, 4, -3.6, v * 11.2 + 1.3, 6.6, 4.4, 0.4, INK, ASH).rod('z', v * 11.2, 5.3, 4.2, 0.9, 0.7, 8, INK, 'S'); s.pipe([[v * 9, 3.8, 5], [v * 9.4, 6.2, 2], [v * 7.6, 6.4, -2], [v * 6.6, 3.8, -5]], 0.6, PIPE); }
+        this.bores(n).forEach(q => s.ring('z', q[0], 0, 10.9, q[2] * 1.2, q[2] * 1.5, 1.2, 8, GOLD));
+      },
+      breech(s, r) { s.box(-r * 1.25, -r * 1.35, -12.4, r * 1.25, r * 1.35, -7.4, 0.6, INK, GOLD).box(-r * 0.7, -r * 0.7, -12.9, r * 0.7, r * 0.7, -12.2, 0, own.cur ? 'E' : STEEL).rod('y', 0, r * 1.2, -10, 0.8, 1.6, 6, PALE); } },
+
+    { name: 'Trident', sub: 'a beam: its barrels meet on one point', only: 1, turnRate: 35, cool: 5, pivot: [19.4, -1], len: [6, 46], sink: 3, tuck: 24, twist: true,
+      bores: n => n === 1 ? [[0, 0, 3.7]] : n === 2 ? [[-4.6, 0, 2.7], [4.6, 0, 2.7]] : [0, 1, 2].map(i => [Math.sin(i * TAU / 3) * 5, Math.cos(i * TAU / 3) * 5, 2.5]),
+      text: '<p><b>The beam.</b> It fires beams only. Its barrels meet on one block and mine it together, and it cools twice as fast. It takes light armour only.</p>',
+      base(s) {
+        s.at(ry(Math.PI / 8), q => q.turn([[22, 0], [22, 1.4, INK], [21, 2, ASH], [18.6, 2, COAL], [18.6, 3.2, GOLD], [0, 3.2, INK]], 8));
+        around(s, 4, 0, (q, i) => { q.box(-6, 0.8, 17, 6, 4.4, 22.4, 0.5, INK, ASH); if (i === 2) q.rod('z', 0, 2.6, 22.2, 1.5, 0.7, 8, GOLD).rod('z', 0, 2.6, 22.6, 0.9, 0.5, 8, INK); else q.box(-4.4, 1.6, 22.2, 4.4, 3.5, 22.8, 0, 'E'); });
+      },
+      leg(s0) { s0.at(slid(17.4).multiply(narrow).multiply(slid(-17.4)), s => s.plate([[17.4, 0], [17.4, 5.6], [22, 6.4], [30.6, 1.8], [31.2, 0]], -6.5, 6.5, 0.7, COAL, GOLD, SLATE).box(-4, 2.4, 25.2, 4, 4.2, 28, 0, INK).box(-3.2, 3, 25, 3.2, 4.9, 26.4, 0, 'E').bolts([[-5, 5.6, 21], [5, 5.6, 21]], 'y', 0.8, 1, STEEL)); },
+      legAt(g, u) { g.position.z = -6.5 * (1 - u); },
+      yaw(s) {
+        s.turn([[17.6, 3.2], [17.6, 4.4, SLATE], [16.8, 4.8, ASH], [0, 4.8, COAL]], 14);
+        for (const v of [-1, 1]) { const [a, b] = span(v, 13.6, 19);
+          s.plate([[-13, 4.4], [-14.4, 8], [-8.4, 18], [-6, 25.4], [-2, 28.4], [3, 27], [6.4, 19], [13.6, 8], [12.4, 4.4]], a, b, 0.8, COAL, GOLD, SLATE);
+          s.rod('x', v > 0 ? 18.6 : -21.4, 19.4, -1, 7.2, 2.8, 8, SLATE, INK).ring('x', v > 0 ? 20.6 : -21.8, 19.4, -1, 4.6, 6.4, 1.2, 12, GOLD).rod('x', v > 0 ? 21.2 : -22.2, 19.4, -1, 2.6, 1, 8, ASH, PALE);
+          for (let i = 0; i < 5; i++) { const t = -0.9 + i * 0.45; s.box(...(p => [p[0], 18.5 - Math.cos(t) * 8.4, -1.9 + Math.sin(t) * 8.4, p[1], 20.3 - Math.cos(t) * 8.4, -0.1 + Math.sin(t) * 8.4])(span(v, 19, 21)), 0, STEEL); }
+          s.box(...(p => [p[0], 6, -9, p[1], 9.4, 8])(span(v, 18.8, 20.4)), 0.4, INK, ASH); for (let i = 0; i < 4; i++) s.box(...(p => [p[0], 6.8, -7.6 + i * 3.8, p[1], 8.6, -5 + i * 3.8])(span(v, 20.3, 20.8)), 0, 'E');
+          s.pipe([[v * 11, 4.8, -13], [v * 14, 7, -15.6], [v * 16.4, 13, -13.6], [v * 16.4, 19, -9.6]], 0.9, PIPE).pipe([[v * 10, 4.8, 13], [v * 13.6, 6.4, 15.4], [v * 16.4, 11, 12.4]], 0.8, STEEL); }
+      },
+      wheel: { in: true, at: [0, 0, -11.4], axis: 'z', make(s) { s.at(AX.z, q => q.turn([[0, -2.4], [3, -2.4, ASH], [7, -1, SLATE], [8.4, 1.4, INK], [8.4, 3.6, COAL]], 12)); for (let i = 0; i < 6; i++) { const a = i * TAU / 6; if (i % 2) s.box(Math.cos(a) * 5.4 - 0.7, Math.sin(a) * 5.4 - 0.7, -2, Math.cos(a) * 5.4 + 0.7, Math.sin(a) * 5.4 + 0.7, 0, 0, GOLD); else s.rod('z', Math.cos(a) * 5.2, Math.sin(a) * 5.2, -2.2, 1.7, 2.4, 8, own.cur ? 'E' : BRASS, own.cur ? 'E' : PALE); } } },
+      pitch(s, n) {
+        s.at(AX.z, q => q.turn([[8.6, -7.8], [10.6, -7, ASH], [10.6, -5, COAL], [11, -4.8, GOLD], [11, -4, GOLD], [10.6, -3.8, SLATE], [10.6, 7, SLATE], [11.2, 7.2, GOLD], [11.2, 8.4, GOLD], [10.6, 8.6, COAL], [9.4, 14, COAL], [8.2, 15, ASH], [0, 15, INK]], 12));
+        for (let i = 0; i < 6; i++) s.at(new T.Matrix4().makeRotationZ(i * TAU / 6 + 0.26), q => q.box(-2.1, 9.6, -2.6, 2.1, 11.2, 5.8, 0.4, INK, ASH).box(-1.2, 11, -1.6, 1.2, 11.5, 4.8, 0, 'E'));
+        s.rod('x', -14, 0, 0, 4, 28, 8, STEEL);
+        this.bores(n).forEach(q => s.ring('z', q[0], q[1], 14.8, q[2], q[2] * 1.45, 1.4, 8, GOLD));
+      },
+      tie(s, n) { if (n === 1) return; if (n === 2) s.box(-8, -3.6, 28, 8, 3.6, 30.6, 0.6, SLATE, GOLD); else s.at(AX.z, q => q.turn([[0, 28], [8.6, 28, INK], [8.6, 28.6, GOLD], [8.6, 30.4, SLATE], [8.6, 31, GOLD], [0, 31, INK]], 12)); } }
+  ];
+
+  // the front shield: tiles on a dome, none where a barrel's shot goes through
+  function siegeFront(hex, bores) {
+    const g = new T.Group(), pane = new T.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.24, depthWrite: false, side: T.DoubleSide }), line = new T.LineBasicMaterial({ color: hex, transparent: true, opacity: 0.8, depthWrite: false });
+    const R = 4.2, geo = new T.CircleGeometry(R * 0.93, 6), edge = new T.EdgesGeometry(geo), D = 38;
+    for (let q = -6; q <= 6; q++) for (let k = -7; k <= 7; k++) { const x = R * 1.5 * q, y = R * 1.732 * (k + q / 2); if (Math.hypot(x, y) > 26) continue; const d = V(x, y, 35).normalize(), px = d.x * D, py = d.y * D; if (bores.some(b => Math.hypot(px - b[0], py - b[1]) < R * 0.93 + b[2] * 0.7)) continue;
+      const m = new T.Matrix4().compose(d.clone().multiplyScalar(D), new T.Quaternion().setFromUnitVectors(V(0, 0, 1), d), V(1, 1, 1)); [new T.Mesh(geo, pane), new T.LineSegments(edge, line)].forEach(a => { a.applyMatrix4(m); g.add(a); }); }
+    return { g, pane, line };
+  }
+
+  // ---- what the parts add to each machine
+  function PARTS(L, beam) {
+    const out = [], D = L.name[0] === 'D', O = L.name[0] === 'O', T3 = L.name[0] === 'T', grade = D ? own.armour : Math.min(1, own.armour), add = (yaw, pitch) => out.push({ yaw, pitch });
+    if (grade > 0) add(s => { for (const v of [-1, 1]) {
+      if (D) { const [a, b] = span(v, 20, 21.4); s.plate([[12.6, 12.6], [13.4, 14], [9, 20.4], [5.4, 22.6], [5.4, 12.6]], a, b, 0.4, SLATE, ASH, COAL).plate([[-14.8, 12.6], [-14.8, 22], [-16.6, 21], [-17.6, 12.6]], a, b, 0.4, SLATE, ASH, COAL); s.bolts([[v * 21.2, 15, 8], [v * 21.2, 18, 8]], 'x', 0.6, 0.5 * v, STEEL); }
+      if (O) { const [a, b] = span(v, 12.8, 19.4); s.plate([[14, 9], [16.6, 12], [13.6, 27.6], [12.2, 28.6], [14.6, 12.4], [13, 9.4]], a, b, 0.4, SLATE, GOLD, COAL); s.bolts([[v * 16, 15, 15.4], [v * 16, 22, 14]], 'z', 0.7, 0.9, STEEL); }
+      if (T3) { const [a, b] = span(v, 12.6, 20.6); s.plate([[12.4, 4.6], [16.4, 6.2], [16, 9], [9.4, 17.6], [7.6, 17], [13, 8.6]], a, b, 0.4, SLATE, GOLD, COAL); } } });
+    if (grade > 1) add(s => { for (const v of [-1, 1]) { const [a, b] = span(v, 21, 23.2); s.plate([[4.8, 12], [4.8, 23.6], [-13.8, 23.6], [-14.2, 12]], a, b, 0.8, COAL, GOLD, SLATE); for (const z of [-11, -4.6, 1.8]) for (const y of [14.6, 21]) s.rod('x', v > 0 ? 23 : -23.7, y, z, 0.8, 0.7, 6, PALE); }
+      s.plate([[4, 27.4], [6, 29.2], [3, 31.4], [-12.4, 31.4], [-15, 28.2], [-12, 28.2]], -9.4, 9.4, 0.7, COAL, GOLD, SLATE); s.plate([[19.8, 9.8], [22.6, 10.4], [23.2, 13], [21.2, 13.6], [20.2, 11.4]], -17.6, 17.6, 0.5, COAL, GOLD, SLATE); });
+    if (own.loader && !beam) add(s => { const y = D ? 11 : 8.8, x = D ? -6 : 12; if (D) { s.box(-7, 11, -24, 7, 23.4, -21, 0.7, INK, GOLD); for (let i = 0; i < 4; i++) s.rod('x', -5.4, 13.2 + i * 2.7, -22.9, 1.1, 8.4, 8, BRASS).rod('x', 3, 13.2 + i * 2.7, -22.9, 0.9, 2, 8, STEEL); }
+      else for (const v of [-1, 1]) { s.box(...(p => [p[0], 9, -18, p[1], 17.6, -10.4])(span(v, 12.4, 18.4)), 0.7, INK, GOLD); for (let i = 0; i < 3; i++) s.rod('z', v * 15.4, 11 + i * 2.6, -18.6, 1.1, 1.4, 8, BRASS); } });
+    if (own.loader && beam) add(s => { for (const v of [-1, 1]) { const x = v * (D ? 9 : 12.4), y = D ? 15 : 8.4, z = D ? -21.2 : -15; if (D) { s.rod('y', x, 12, z + 0.6, 2.6, 11, 8, SLATE, GOLD); for (let i = 0; i < 5; i++) s.ring('y', x, 13.4 + i * 2, z + 0.6, 2, 3.2, 0.7, 8, i === 2 ? 'E' : ASH); } else { s.rod('x', v > 0 ? 3.6 : -14.4, y, z, 2.7, 10.8, 8, SLATE, GOLD); for (let i = 0; i < 5; i++) s.ring('x', (v > 0 ? 4.6 : -13.4) + i * 2, y, z, 2, 3.3, 0.7, 8, i === 2 ? 'E' : ASH); } } });
+    if (own.drive) add(s => { const R = D ? 20.2 : O ? 17 : 17.4, y = D ? 9.3 : O ? 6.9 : 3.3; around(s, 28, 0, q => q.box(-0.9, y, R - 0.8, 0.9, y + 1.3, R + 0.9, 0, STEEL)); });
+    if (own.range) D ? add(s => s.rod('y', 9, 28.3, -12, 0.9, 2, 6, STEEL).box(6.4, 29.8, -13.6, 11.6, 31.8, -9.6, 0.4, INK, GOLD).rod('z', 9, 30.8, -9.9, 0.8, 0.9, 8, ASH, 'S')) : add(null, O ? s => s.box(-2.4, 5, 2.6, 2.4, 7.4, 7.6, 0.4, INK, GOLD).rod('z', 0, 6.3, 7.3, 0.95, 0.9, 8, ASH, 'S') : s => s.box(-2.8, 10.4, 8.8, 2.8, 12.4, 13.6, 0.4, INK, GOLD).rod('z', 0, 11.4, 13.3, 0.9, 0.8, 8, ASH, 'S'));
+    if (own.shield === 1) add(s => { for (const v of [-1, 1]) { const x = v * (D ? 15 : 15.4), y = D ? 28.3 : O ? 29 : 27, z = D ? -11 : O ? 6 : -1; s.rod('y', x, y, z, 1.6, 1.4, 8, INK, GOLD).rod('y', x, y + 1.3, z, 0.9, 1.3, 8, 'E'); } });
+    if (own.shield === 2) add(s => { for (const v of [-1, 1]) { const x = v * (D ? 17 : O ? 15.6 : 15.8), y = D ? 13 : O ? 24 : 10, z = D ? 19.4 : O ? 13 : 12.4; s.rod('z', x, y, z, 1.9, 2, 8, INK, GOLD).rod('z', x, y, z + 1.8, 1.1, 0.8, 8, 'E'); } });
+    return out;
+  }
+
+  const PUFF = new T.BoxGeometry(5, 5, 5);
+  function siege(L) {
+    const beam = own.cur = L.only === undefined ? own.beam : L.only; const col = beam ? ICE : EMBER, cell = new T.MeshBasicMaterial({ color: col, side: T.DoubleSide }), eye = new T.MeshBasicMaterial({ color: 0xFF8A3C, side: T.DoubleSide }), hot = new T.MeshLambertMaterial({ color: ASH, side: T.DoubleSide }), mats = { solid, E: cell, S: eye, H: hot };
+    const t = { L, beam, heat: 0, burning: false, root: new T.Group(), yaw: new T.Group(), pitch: new T.Group(), legs: [], slides: [], puffs: [], quads: 0, cell, hot, y: 0, p: 0, u: 1, since: 99, spin: 0, charge: 0, shapes: {}, base: new T.Color(col) };
+    const make = (name, to, f) => { const s = new Shape(); f(s); s.finish(); t.quads += s.quads; const m = meshOf(s, mats); to.add(m); (t.shapes[name] = t.shapes[name] || []).push({ s, m }); return m; };
+    t.root.add(t.yaw); t.yaw.add(t.pitch); t.pitch.position.set(0, L.pivot[0], L.pivot[1]);
+    make('base', t.root, s => L.base(s)); make('yaw', t.yaw, s => L.yaw(s, own.barrels)); make('pitch', t.pitch, s => L.pitch(s, own.barrels));
+    for (let i = 0; i < 4; i++) { const a = new T.Group(), g = new T.Group(); a.rotation.y = Math.PI / 4 + i * Math.PI / 2; t.root.add(a); if (L.hinge) { const h = new T.Group(); h.position.set(0, L.hinge[0], L.hinge[1]); a.add(h); h.add(g); } else a.add(g); make('leg', g, s => L.leg(s)); t.legs.push(g); }
+    PARTS(L, beam).forEach(p => { if (p.yaw) make('extra', t.yaw, p.yaw); if (p.pitch) make('extra', t.pitch, p.pitch); });
+    if (own.shield === 1) { t.dome = new T.Mesh(new T.IcosahedronGeometry(41, 2), new T.MeshBasicMaterial({ color: ICE, transparent: true, opacity: 0.08, depthWrite: false })); t.dome.position.y = 14; t.net = new T.Mesh(t.dome.geometry, new T.MeshBasicMaterial({ color: ICE, transparent: true, opacity: 0.13, wireframe: true, depthWrite: false })); t.dome.add(t.net); t.root.add(t.dome); }
+    if (own.shield === 2) { t.front = siegeFront(ICE, L.bores(own.barrels)); t.front.g.position.z = L.pivot[1] > 7 ? 8 : 12; t.pitch.add(t.front.g); }
+    const all = new T.Group(); t.pitch.add(all); if (L.tie) make('tie', all, s => L.tie(s, own.barrels)); t.all = all;
+    L.bores(own.barrels).forEach(q => { const g = new T.Group(); g.position.set(q[0], q[1], 0); all.add(g); make('barrel', g, s => { (own.cur ? beamBarrel : shellBarrel)(s, L.len[0], L.len[1], q[2]); if (L.breech) L.breech(s, q[2]); if (beam) for (let i = 0; i < own.lens; i++) s.ring('z', 0, 0, L.len[1] - 1.2 + i * 1.7, q[2] * 0.62, q[2] * (1.28 - i * 0.14), 1, 8, GOLD).ring('z', 0, 0, L.len[1] - 0.2 + i * 1.7, q[2] * 0.6, q[2] * (1.14 - i * 0.14), 0.7, 8, 'E'); });
+      const f = new T.Mesh(FLASH, new T.MeshBasicMaterial({ color: 0xFFC46A, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); f.position.z = L.len[1]; f.scale.setScalar(q[2] * 1.05); f.visible = false; g.add(f);
+      const b = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 8).rotateX(Math.PI / 2).translate(0, 0, 0.5), new T.MeshBasicMaterial({ color: 0xBFEEFF, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false })); b.position.z = L.len[1] - 6; b.visible = false; g.add(b); const halo = new T.Mesh(b.geometry, new T.MeshBasicMaterial({ color: 0x3FA9E0, transparent: true, opacity: 0.35, blending: T.AdditiveBlending, depthWrite: false })); halo.scale.set(2.3, 2.3, 1); b.add(halo); if (L.twist) b.quaternion.setFromUnitVectors(V(0, 0, 1), V(-q[0], -q[1], (own.meet || 400)).normalize());
+      t.slides.push({ g, f, b, r: q[2] }); });
+    if (L.wheel) { t.wheel = new T.Group(); t.wheel.position.set(...L.wheel.at); (L.wheel.in ? t.pitch : t.yaw).add(t.wheel); make('wheel', t.wheel, s => L.wheel.make(s)); }
+    for (let i = 0; i < 20; i++) { const m = new T.Mesh(PUFF, new T.MeshLambertMaterial({ color: i < 11 ? 0xB9B2A8 : 0x8C877F, transparent: true, depthWrite: false })); m.visible = false; t.root.add(m); t.puffs.push(m); }
+    t.beamLen = 130; stand(t, 0); return t;
+  }
+  const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  // straight back along the barrel in a twelfth of a second, then the rams push it home over more than one
+  const blow = s => s < 0.08 ? s / 0.08 : s < 1.5 ? Math.pow(1 - (s - 0.08) / 1.42, 2.2) : 0;
+  function stand(t, now) {
+    const L = t.L, legs = ease(t.u / 0.4), up = ease((t.u - 0.35) / 0.25), out = ease((t.u - 0.6) / 0.4), k = blow(t.since), back = t.beam ? 0 : L.back || 8;
+    t.legs.forEach(g => L.legAt(g, legs)); t.yaw.position.y = -L.sink * (1 - up); t.yaw.rotation.y = t.y; t.pitch.rotation.x = -t.p;
+    const rock = t.beam ? 0 : 0.9 * k; t.yaw.position.x = -Math.sin(t.y) * rock; t.yaw.position.z = -Math.cos(t.y) * rock;
+    const rest = -L.tuck * (1 - out); t.all.position.z = L.tie ? rest : 0;
+    t.slides.forEach(s => { s.g.position.z = (L.tie ? 0 : rest) - back * k; s.f.visible = !t.beam && t.since < 0.09; if (s.f.visible) s.f.rotation.z = t.since * 30;
+      s.b.visible = t.burning; if (t.burning) { const w = s.r * 0.3 * (1 + 0.12 * Math.sin(now * 47) + 0.08 * Math.sin(now * 31)); s.b.scale.set(w, w, t.beamLen); } s.g.position.z -= t.burning ? 0.5 + 0.15 * Math.sin(now * 60) : 0; });
+    t.hot.emissive.setHex(0xFF4A10).multiplyScalar(t.beam ? t.heat * t.heat * 0.9 : clamp(1 - t.since / 2.6, 0, 1) * 0.7);
+    if (t.net) { t.net.material.opacity = 0.11 + 0.05 * Math.sin(now * 2); } if (t.front) t.front.pane.opacity = 0.2 + 0.05 * Math.sin(now * 2.2);
+    if (t.wheel) t.wheel.rotation[L.wheel.axis] = t.spin;
+    t.puffs.forEach((m, i) => { const ring = i < 11, q = t.since / (ring ? 0.9 : 1.6), a = ring ? i / 11 * TAU : 0; m.visible = !t.beam && q < 1; if (!m.visible) return; m.material.opacity = 0.6 * (1 - q);
+      if (ring) { const d = 24 + 20 * Math.sqrt(q); m.position.set(Math.sin(a) * d, 2 + q * 5, Math.cos(a) * d); m.scale.setScalar(0.5 + q * 1.1); }
+      else { const d = L.len[1] + 4 + 22 * Math.sqrt(q) + (i - 11) * 1.6, h = Math.cos(t.p) * d + L.pivot[1], s = (hash(i, 3) - 0.5) * 16 * (0.3 + q); m.position.set(Math.sin(t.y) * h + Math.cos(t.y) * s, L.pivot[0] + Math.sin(t.p) * d + q * 9 + (hash(i, 8) - 0.5) * 8, Math.cos(t.y) * h - Math.sin(t.y) * s); m.scale.setScalar(0.7 + q * 1.7); } m.rotation.set(i, i * 2 + q, 0); });
+  }
+  // one turn of its work: folded, unfolds in ten seconds, tips, fires, reloads. The times are those of play.
+  const RELOAD = t => (t.L.only === 0 ? 0.67 : 1) * (own.loader ? 0.8 : 1) * (2 + own.barrels * 2), BURN = () => own.loader ? 15 : 10;
+  function work(t, dt, now, onFire) {
+    t.since += dt;
+    if (own.act === 'FOLDED') { t.u = Math.max(0, t.u - dt / 3); t.wait = 0; }
+    else { if (t.u < 1) { t.u = Math.min(1, t.u + dt / 10); t.wait = 0; } }
+    const ready = t.u >= 1, goal = ready ? t.goal === undefined ? (t.beam ? 0.06 : LIFT * 0.9) : t.goal : 0; t.p += clamp(goal - t.p, -0.35 * dt, 0.35 * dt);
+    const turn = ready ? (t.face || 0) : 0; t.y += clamp(turn - t.y, -0.5 * dt, 0.5 * dt);
+    if (ready && Math.abs(goal - t.p) < 0.002 && Math.abs(turn - t.y) < 0.002 && own.act === 'FIRE') { if (t.beam) { if (!t.rest) { t.burning = true; t.heat += dt / BURN(); if (t.heat > 0.985) t.rest = true; } } else { t.wait = (t.wait || 0) + dt; if (t.wait > RELOAD(t)) { t.wait = 0; t.since = 0; if (onFire) onFire(t); } } } else if (t.beam) t.rest = true;
+    if (t.rest || !ready) { t.burning = false; t.heat = Math.max(0, t.heat - dt / t.L.cool); if (t.heat <= 0) t.rest = false; }
+    const load = t.beam ? (t.burning ? dt * 1.2 : dt * 0.1) : t.since > 1.5 && t.since < 2.4 ? dt / 0.9 : 0; t.spin += load * (t.L.twist ? TAU / 3 : TAU / 6);
+    t.charge = !ready ? 0.1 : t.beam ? (t.burning ? 1 : 0.35 + 0.4 * (1 - t.heat)) : clamp((t.wait || 0) / RELOAD(t), 0, 1);
+    t.cell.color.copy(t.base).multiplyScalar((0.5 + 0.5 * t.charge) * (0.88 + 0.16 * Math.sin(now * 3))).lerp(new T.Color(0xFFFFFF), t.beam ? 0.45 * Math.pow(t.charge, 4) : 0.12 * t.charge);
+    stand(t, now);
+  }
+  // ---- the parts as items: name, weight, what it does, what it is made of, its picture, and when it is fitted
+  const bare = L => s => { L.base(s); L.yaw(s, 3); };
+  const ITEMS = [
+    ['Dreadnought Chassis', 'carries 140', '600 health, turns 20 degrees a second, takes heavy armour', '16 ingots, 16 Turret Plates', bare(SIEGE[0]), (L) => L === SIEGE[0]],
+    ['Artillery Chassis', 'carries 120', 'The Open Breech: 350 health, turns 35 degrees a second, reloads a third faster, 32 blocks further', '12 ingots, 8 Servo Motors', bare(SIEGE[1]), (L) => L === SIEGE[1]],
+    ['Beam Chassis', 'carries 125', 'The Trident: 350 health, turns 35 degrees a second, its beams meet, cools twice as fast', '12 ingots, 8 Emitters', bare(SIEGE[2]), (L) => L === SIEGE[2]],
+    ['Siege Barrel', 25, 'A shell every 4 seconds: 30 damage in the middle of a 5-block blast. Up to three', '8 ingots, 4 Turret Plates', s => shellBarrel(s, 0, 38, 3), (L, b) => !b],
+    ['Beam Barrel', 25, 'A held beam, 128 blocks: 10 damage a second and mining. Up to three', '8 ingots, 4 Emitters', s => { own.cur = 1; beamBarrel(s, 0, 38, 3); }, (L, b) => b],
+    ['Cutting Lens I', 10, 'The beam mines twice as fast', '4 ingots, 2 Emitters', s => cutter(s, 1), (L, b) => b && own.lens === 1],
+    ['Cutting Lens II', 10, 'Three times as fast', '4 ingots, 4 Emitters', s => cutter(s, 2), (L, b) => b && own.lens === 2],
+    ['Cutting Lens III', 10, 'Four times as fast', '4 ingots, 8 Emitters', s => cutter(s, 3), (L, b) => b && own.lens === 3],
+    ['Auto Loader', 15, 'Shells reload a fifth faster', '6 ingots, 4 Servo Motors', s => { s.box(-7, 0, -3, 7, 14, 3, 0.8, COAL, GOLD); for (let i = 0; i < 4; i++) s.rod('x', -5.4, 2.4 + i * 3.1, 3.4, 1.3, 8, 8, BRASS).rod('x', 2.6, 2.4 + i * 3.1, 3.4, 1, 2.6, 8, STEEL); }, (L, b) => !b && own.loader],
+    ['Coolant Jacket', 15, 'A beam burns half as long again before it is too hot', '6 ingots, 4 Field Coils', s => { s.rod('y', 0, 0, 0, 4, 16, 8, SLATE, GOLD); for (let i = 0; i < 6; i++) s.ring('y', 0, 1.6 + i * 2.3, 0, 3, 5.2, 1, 8, i === 3 ? 'E' : ASH); s.pipe([[4, 1, 2], [7, 3, 3], [7, 12, 3], [4, 14.6, 2]], 0.8, PIPE); }, (L, b) => b && own.loader],
+    ['Siege Drive', 12, 'Turns half again as fast', '6 ingots, 6 Servo Motors', s => { s.turn([[7, 0], [9, 0, COAL], [9, 3, SLATE], [7, 3, ASH], [7, 0, INK]], 14); around(s, 14, 0, q => q.box(-1, 0.6, 8.6, 1, 2.6, 10.6, 0, STEEL)); s.turn([[3, 0], [4.4, 0, GOLD], [4.4, 3.4, GOLD], [3, 3.4, GOLD]], 10); }, () => own.drive],
+    ['Rangefinder', 8, 'Shells fall closer together; by itself it sees 16 blocks further', '4 ingots, 4 Control Boards', s => s.box(-8, 0, -2.6, 8, 5, 2.6, 0.8, INK, GOLD).rod('z', -5.4, 2.5, 2.4, 1.8, 1.4, 8, ASH, 'S').rod('z', 5.4, 2.5, 2.4, 1.8, 1.4, 8, ASH, 'S').rod('y', 0, -4, 0, 1.4, 4.4, 8, STEEL), () => own.range],
+    ['Light Siege Armour', 18, '25 % off every hit', '8 ingots, 8 Turret Plates', s => s.plate([[0, 0], [2, 0], [4.4, 7], [2.6, 15], [0.6, 15], [2.2, 7]], -7, 7, 0.6, SLATE, ASH, COAL), L => own.armour === 1 || own.armour === 2 && L !== SIEGE[0]],
+    ['Heavy Siege Armour', 45, '45 % off every hit. Dreadnought only', '16 ingots, 16 Turret Plates', s => { s.plate([[0, 0], [3.4, 0], [6, 7], [3.8, 16], [0.4, 16], [2.2, 7]], -9, 9, 0.9, COAL, GOLD, SLATE); s.bolts([[-6, 3, 4], [6, 3, 4], [-6, 12, 4.2], [6, 12, 4.2]], 'z', 0.9, 1.3, PALE); }, L => own.armour === 2 && L === SIEGE[0]],
+    ['Full Siege Shield', 30, '200 health all round', '8 ingots, 8 Emitters', s => s.rod('y', 0, 0, 0, 5, 4, 8, INK, GOLD).rod('y', 0, 3.8, 0, 3.2, 6, 8, 'E').ring('y', 0, 5, 0, 3, 4.6, 1.2, 8, ASH).ring('y', 0, 8, 0, 3, 4, 1, 8, GOLD), () => own.shield === 1],
+    ['Siege Barrel Shield', 24, '400 health, in front only', '8 ingots, 6 Emitters', s => { for (const v of [-1, 1]) s.box(v * 6 - 2.4, 0, -2, v * 6 + 2.4, 12, 2, 0.7, INK, GOLD).box(v * 6 - 1.2, 2, 1.8, v * 6 + 1.2, 10, 2.6, 0, 'E'); s.box(-4, 4.6, -1, 4, 7.4, 1, 0.3, SLATE, ASH); }, () => own.shield === 2],
+    ['Siege Shell', '', 'Ammunition: one for each barrel a shot. Stacks to 16', 'two from 2 TNT, a Charged Magnatite ingot, 4 iron', s => s.rod('y', 0, 0, 0, 4, 1.4, 8, GOLD).rod('y', 0, 1.2, 0, 3.6, 10, 8, BRASS).ring('y', 0, 8.6, 0, 3.4, 4, 1, 8, INK).turn([[3.4, 11.2], [3.4, 13.6, COAL], [2.4, 17.2, SLATE], [1, 19.4, ASH], [0, 19.8, GOLD]], 8), null]
+  ];
+  function cutter(s, n) { s.at(AX.z, q => { for (let i = 0; i < n; i++) q.turn([[5.4 - i, i * 3], [8.6 - i * 1.4, i * 3, COAL], [8.6 - i * 1.4, 1.6 + i * 3, GOLD], [5.4 - i, 1.6 + i * 3, ASH], [5.4 - i, i * 3, INK]], 12); q.turn([[0, 0.4], [5.6, 0.4, 'E'], [5.6, 1, 'E'], [0, 1, 'E']], 10); }); for (let i = 0; i < 3; i++) s.at(new T.Matrix4().makeRotationZ(i * TAU / 3), q => q.box(-1, 7.6, -0.4, 1, 10, 2, 0.3, SLATE, GOLD)); }
+  const byName = n => ITEMS.find(i => i[0] === n), fitted = L => ITEMS.filter(i => i[5] && i[5](L, L.only === undefined ? own.beam : L.only));
+  function weigh(L) { let w = 0; fitted(L).forEach(i => { if (typeof i[1] === 'number') w += i[1] * (/Barrel$/.test(i[0]) ? own.barrels : 1); }); return [w, L === SIEGE[0] ? 140 : L === SIEGE[1] ? 120 : 125]; }
+  const PR = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), PS = new T.Scene(), PC = new T.OrthographicCamera(-10, 10, 10, -10, -400, 400); lights(PS, 1.1); PC.position.set(60, 52, 84); PC.lookAt(0, 0, 0); PC.updateMatrixWorld();
+  function picture(f, cellHex) { const s = new Shape(); f(s); s.finish(); const g = meshOf(s, { solid, E: new T.MeshBasicMaterial({ color: cellHex || ICE, side: T.DoubleSide }), S: lensMat, H: solid }); PS.add(g); const b = [1e9, -1e9, 1e9, -1e9]; s.q.forEach(q => q[0].forEach(v => { const w = v.clone().applyMatrix4(PC.matrixWorldInverse); b[0] = Math.min(b[0], w.x); b[1] = Math.max(b[1], w.x); b[2] = Math.min(b[2], w.y); b[3] = Math.max(b[3], w.y); })); const h = Math.max(b[1] - b[0], b[3] - b[2]) * 0.53, x = (b[0] + b[1]) / 2, y = (b[2] + b[3]) / 2; PC.left = x - h; PC.right = x + h; PC.bottom = y - h; PC.top = y + h; PC.updateProjectionMatrix(); PR.setSize(128, 128, false); PR.setClearColor(0, 0); PR.render(PS, PC); PS.remove(g); return PR.domElement.toDataURL(); }
+  const lensMat = new T.MeshBasicMaterial({ color: 0xFF8A3C, side: T.DoubleSide }), ART = {};
+  ITEMS.forEach(i => { ART[i[0]] = picture(i[4], i[0] === 'Dreadnought Chassis' || i[0] === 'Artillery Chassis' ? EMBER : ICE); });
+  document.getElementById('parts').innerHTML = '<tr><th></th><th>PART</th><th>WEIGHT</th><th>WHAT IT DOES</th><th>MADE FROM</th></tr>' + ITEMS.map(i => '<tr><td><img alt="" src="' + ART[i[0]] + '"></td><td><b>' + i[0] + '</b></td><td>' + i[1] + '</td><td>' + i[2] + '</td><td>' + i[3] + '</td></tr>').join('');
+
+  // ---- a player for scale: 1.8 blocks
+  function person(shirt, legs) { const g = new T.Group(), b = (w, h, d, x, y, z, c) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshLambertMaterial({ color: c })); m.position.set(x, y, z); g.add(m); }; b(8, 8, 8, 0, 28, 0, 0xB98A68); b(8.4, 3, 8.4, 0, 31, 0, 0x3A2A20); b(8, 12, 4, 0, 18, 0, shirt); b(4, 12, 4, -6, 18, 0, shirt); b(4, 12, 4, 6, 18, 0, shirt); b(3.9, 12, 4, -2, 6, 0, legs); b(3.9, 12, 4, 2, 6, 0, legs); g.scale.setScalar(0.9); return g; }
+  const stages = [], cards = document.getElementById('cards');
+  SIEGE.forEach((L, i) => { const c = document.createElement('article'); c.className = 'card'; c.innerHTML = '<div class="head"><h2>' + L.name + '</h2><small>' + L.sub + '</small></div><div class="stage"><div class="tag"></div></div><div class="text"><p class="w"></p>' + L.text + '</div>'; cards.appendChild(c);
+    const el = c.querySelector('.stage'), st = { el, L, yaw: 0.72, tilt: 0, scene: new T.Scene(), cam: new T.PerspectiveCamera(30, 1, 5, 2000), tag: c.querySelector('.tag'), w: c.querySelector('.w') }; lights(st.scene, 1);
+    const floor = slab(160, 160, 10, 10); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.1; st.scene.add(floor);
+    const man = person(0x3E5A4A, 0x2C3138); man.position.set(41, 0, -21); man.rotation.y = 0.5; st.scene.add(man); mount(el, st); stages.push(st); });
+  // ---- the siege: turret, wall, a house behind it. Sixteen units are a block; the field is far shorter than in play.
+  const room = { el: document.getElementById('room'), yaw: -1.78, tilt: 0, scene: new T.Scene(), cam: new T.PerspectiveCamera(30, 2, 5, 9000), look: 0 }; lights(room.scene, 1);
+  const WALLS = [['STONE', 1.5, (x, y) => { const e = y % 8 === 7 || (x + (y < 8 ? 0 : 8)) % 16 === 15; return rgb(128, 128, 126, e ? 0.68 : 0.9 + hash(x, y) * 0.16); }], ['IRON BLOCKS', 5, (x, y) => rgb(214, 214, 210, y % 5 === 4 || x === 0 ? 0.8 : 0.94 + hash(x, y) * 0.07)], ['OBSIDIAN', 50, (x, y) => rgb(46, 34, 66, 0.6 + hash(x, y) * 0.9)]].map(w => ({ name: w[0], hard: w[1], mat: new T.MeshLambertMaterial({ map: tex(w[2]) }) }));
+  const CRACKS = [0.06, 0.13, 0.22, 0.33, 0.45].map(k => { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.fillStyle = 'rgba(10,8,6,0.85)'; for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) if (hash(x * 3 + 1, y * 5 + 2) < k && (hash(x + 9, y >> 1) < 0.7 || k > 0.3)) g.fillRect(x, y, 1, 1); const t = new T.CanvasTexture(c); t.magFilter = T.NearestFilter; return new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }); });
+  const LENS = [4, 8, 12, 16], mineTime = (L, n) => WALLS[own.wall].hard * 1.5 / LENS[own.lens] / (L.twist ? n : 1);
+  const TZ = -215, WZ = 50, HZ = 150;
+  { const f = new T.Mesh(new T.PlaneGeometry(6000, 6000), new T.MeshLambertMaterial({ map: (() => { const t = BLOCKS.GRASS.clone(); t.needsUpdate = true; t.repeat.set(375, 375); return t; })() })); f.rotation.x = -Math.PI / 2; room.scene.add(f);
+    const cube = new T.BoxGeometry(16, 16, 16); room.wall = []; room.house = [];
+    for (let x = -6; x <= 6; x++) for (let y = 0; y < 6; y++) for (let z = 0; z < 3; z++) { const m = new T.Mesh(cube, WALLS[own.wall].mat); m.position.set(x * 16, y * 16 + 8, WZ + (z - 1) * 16); m.key = x + ',' + y + ',' + z; room.scene.add(m); room.wall.push(m); }
+    for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) for (let y = 0; y < 4; y++) if (y === 3 || Math.abs(x) === 2 || Math.abs(z) === 2) { if (x === 2 && z === 0 && y < 2) continue; const m = new T.Mesh(cube, GROUND.PLANKS); m.position.set(x * 16, y * 16 + 8, HZ + z * 16); room.scene.add(m); room.house.push(m); }
+    const a = person(0x5A4636, 0x2C3138); a.position.set(-46, 0, TZ - 16); room.scene.add(a); const d = person(0x35506B, 0x2C3138); d.position.set(-64, 0, 100); d.rotation.y = Math.PI; room.scene.add(d);
+    room.ap = turret(LOOKS[0], false, 2, 1, 0x6FD0F2); room.ap.root.position.set(-56, 96, WZ); room.ap.root.rotation.y = Math.PI; room.scene.add(room.ap.root);
+    room.mark = new T.Mesh(new T.RingGeometry(58, 62, 40), new T.MeshBasicMaterial({ color: 0xFFC46A, transparent: true, opacity: 0.9, side: T.DoubleSide, depthTest: false })); room.mark.rotation.x = -Math.PI / 2; room.mark.position.set(0, 65, HZ); room.crack = [0, 1, 2].map(() => { const m = new T.Mesh(new T.BoxGeometry(16.1, 16.1, 16.1), CRACKS[0]); m.visible = false; room.scene.add(m); return m; }); room.glow = [0, 1, 2].map(() => { const m = new T.Mesh(new T.IcosahedronGeometry(5, 1), new T.MeshBasicMaterial({ color: 0x9FE4FF, transparent: true, opacity: 0.8, blending: T.AdditiveBlending, depthWrite: false })); m.visible = false; room.scene.add(m); return m; }); room.scene.add(room.mark);
+    room.arc = new T.Line(new T.BufferGeometry(), new T.LineDashedMaterial({ color: 0xFFC46A, dashSize: 8, gapSize: 7, transparent: true, opacity: 0.8 })); room.scene.add(room.arc);
+    room.shells = [0, 1, 2].map(() => { const g = new T.Group(), b = new T.Mesh(new T.CylinderGeometry(2.6, 2.6, 9, 8).rotateX(Math.PI / 2), new T.MeshLambertMaterial({ color: BRASS })), n = new T.Mesh(new T.ConeGeometry(2.6, 5, 8).rotateX(Math.PI / 2).translate(0, 0, 7), new T.MeshLambertMaterial({ color: STEEL })), e = new T.Mesh(new T.SphereGeometry(2, 6, 4).translate(0, 0, -5), new T.MeshBasicMaterial({ color: 0xFF8A3C })); g.add(b, n, e); g.visible = false; room.scene.add(g); return g; });
+    room.boom = new T.Mesh(new T.IcosahedronGeometry(1, 1), new T.MeshBasicMaterial({ color: 0xFFC46A, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); room.boom.visible = false; room.scene.add(room.boom);
+    room.bits = Array.from({ length: 34 }, (_, i) => { const m = new T.Mesh(new T.BoxGeometry(4, 4, 4), i % 2 ? GROUND.PLANKS : new T.MeshLambertMaterial({ color: 0x5A5650 })); m.visible = false; room.scene.add(m); return m; }); mount(room.el, room); }
+  const spot = new T.Vector3();
+  // the arc leaves the muzzle at 45 degrees and comes down on the mark
+  function path() { const L = room.t.L, c = Math.cos(room.t.goal), s = Math.sin(room.t.goal), a = V(0, L.pivot[0] + s * L.len[1], TZ + L.pivot[1] + c * L.len[1]), b = V(0, 62, HZ), d = b.z - a.z, k = (Math.tan(room.t.goal) * d - (b.y - a.y)) / (d * d); return q => { const z = d * q; return V(0, a.y + Math.tan(room.t.goal) * z - k * z * z, a.z + z); }; }
+  function hit(at, reach, list) { room.hit = 0; room.at = at.clone(); room.reach = reach; list.forEach(m => { if (m.position.distanceTo(at) < reach) m.visible = false; }); }
+  function whole() { room.wall.concat(room.house).forEach(m => { m.visible = true; }); room.done = [0, 0, 0]; }
+  function fired() { whole(); room.fly = 0; }
+  // the beam mines the block it touches, front to back; a block it leaves is whole again
+  const AIM = 40;
+  function mine(dt) { const t = room.t, L = t.L, n = L.twist ? 1 : own.barrels, xs = L.twist ? [0] : L.bores(own.barrels).map(q => Math.round(q[0] / 16)); room.part = room.part || [0, 0, 0]; let near = 3;
+    for (let i = 0; i < 3; i++) { const c = room.crack[i], g = room.glow[i], live = t.beam && t.burning && i < n && room.done[i] < 3; c.visible = false; g.visible = false; if (!live) { room.part[i] = 0; continue; }
+      room.part[i] += dt / mineTime(L, own.barrels); const k = xs[i] + ',2,' + room.done[i], z = WZ + (room.done[i] - 1) * 16; near = Math.min(near, room.done[i]);
+      if (room.part[i] >= 1) { room.part[i] = 0; room.done[i]++; const b = room.wall.find(m => m.key === k); if (b) b.visible = false; room.hit = 0.15; room.at = V(xs[i] * 16, AIM, z - 6); room.reach = 3; continue; }
+      c.visible = true; c.material = CRACKS[Math.min(4, Math.floor(room.part[i] * 5))]; c.position.set(xs[i] * 16, 40, z); g.visible = true; g.position.set(xs[i] * 16, AIM, z - 9); g.scale.setScalar(0.8 + 0.25 * Math.sin(performance.now() / 30 + i)); }
+    if (t.beam) { const z0 = TZ + L.pivot[1] + L.len[1] - 6; t.slides.forEach((s, i) => { const d = L.twist ? room.done[0] : room.done[i]; s.far = (d > 2 ? HZ - 40 : WZ - 24 + d * 16) - z0; s.b.scale.z = s.far; });
+      if (!t.burning && room.was && room.done.slice(0, n).every(d => d > 2)) room.clear = true; if (t.burning && !room.was && room.clear) { whole(); room.clear = false; } room.was = t.burning; } }
+  function build() {
+    stages.forEach(st => { if (st.t) { st.scene.remove(st.t.root); } const u = st.t ? st.t.u : 1; st.t = siege(st.L); st.t.u = u; st.t.face = 0; st.scene.add(st.t.root); stand(st.t, 0); });
+    if (room.t) room.scene.remove(room.t.root); const was = room.t ? room.t.u : 1; own.meet = WZ - 24 - TZ - 45; room.t = siege(SIEGE[room.look]); own.meet = 0; room.t.u = was; room.t.root.position.z = TZ; room.t.goal = room.t.beam ? Math.atan2(AIM - room.t.L.pivot[0], WZ - 24 - TZ - room.t.L.pivot[1]) : LIFT; whole(); room.wall.forEach(m => { m.material = WALLS[own.wall].mat; }); room.scene.add(room.t.root); room.fly = -1; room.shells.forEach(s => { s.visible = false; }); room.wall.concat(room.house).forEach(m => { m.visible = true; });
+    const p = path(); room.arc.geometry.setFromPoints(Array.from({ length: 41 }, (_, i) => p(i / 40))); room.arc.computeLineDistances(); room.mark.visible = room.arc.visible = !room.t.beam; stages.forEach(st => { const w = weigh(st.L); st.w.innerHTML = 'Its parts weigh <b style="color:' + (w[0] > w[1] ? '#FF8A6E' : '#8CCB7E') + '">' + w[0] + ' of ' + w[1] + '</b>' + (w[0] > w[1] ? ': too heavy, the Turret Assembler refuses it' : ''); }); if (window.siegeGui) window.siegeGui();
+  }
+  function group(id, label, list, get, set) { const g = document.createElement('div'); g.className = 'group'; g.innerHTML = '<span>' + label + '</span>'; list.forEach(([n, v]) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { set(v); paint(); }; b.v = v; g.appendChild(b); }); document.getElementById(id).appendChild(g); g.paint = () => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.v === get()))); groups.push(g); }
+  const groups = [], paint = () => groups.forEach(g => g.paint());
+  const set = k => v => { own[k] = v; build(); }, get = k => () => own[k];
+  group('switches', 'BARRELS', [['ONE', 1], ['TWO', 2], ['THREE', 3]], get('barrels'), set('barrels'));
+  group('switches', 'DREADNOUGHT FIRES', [['SHELLS', 0], ['A BEAM', 1]], get('beam'), set('beam'));
+  group('switches', 'ARMOUR', [['NONE', 0], ['LIGHT', 1], ['HEAVY', 2]], get('armour'), set('armour'));
+  group('switches', 'SHIELD', [['NONE', 0], ['FULL', 1], ['BARREL', 2]], get('shield'), set('shield'));
+  group('switches', 'LOADER OR COOLER', [['OFF', 0], ['ON', 1]], get('loader'), set('loader'));
+  group('switches', 'CUTTING LENS', [['NONE', 0], ['I', 1], ['II', 2], ['III', 3]], get('lens'), set('lens'));
+  group('switches', 'DRIVE', [['OFF', 0], ['ON', 1]], get('drive'), set('drive'));
+  group('switches', 'RANGEFINDER', [['OFF', 0], ['ON', 1]], get('range'), set('range'));
+  group('switches', 'IT IS', [['FIRING', 'FIRE'], ['READY', 'READY'], ['FOLDED', 'FOLDED']], () => own.act, v => { own.act = v; });
+  group('roomkeys', 'TURRET', SIEGE.map((L, i) => [L.name.toUpperCase(), i]), () => room.look, v => { room.look = v; build(); });
+  group('roomkeys', 'WALL OF', WALLS.map((w, i) => [w.name, i]), get('wall'), set('wall'));
+  const again = document.createElement('button'); again.textContent = 'UNFOLD FROM THE START'; again.onclick = () => { own.act = 'FIRE'; stages.concat(room).forEach(s => { s.t.u = 0; s.t.p = 0; s.t.since = 99; }); paint(); }; document.getElementById('switches').appendChild(again);
+  function view(st, c, r, h) { const a = st.yaw, e = clamp(h + (st.tilt || 0), 0.03, 1.4); st.cam.position.set(c.x + Math.sin(a) * Math.cos(e) * r, c.y + Math.sin(e) * r, c.z + Math.cos(a) * Math.cos(e) * r); st.cam.lookAt(c); st.r.render(st.scene, st.cam); }
+  const WORDS = t => t.u < 1 ? (own.act === 'FOLDED' ? 'FOLDS UP' : 'UNFOLDS: ' + Math.ceil((1 - t.u) * 10) + ' S') : own.act === 'FIRE' ? (t.beam ? (t.burning ? 'BURNS' : 'COOLS') : t.charge < 1 && t.since > 1.5 ? 'RELOADS' : 'FIRES') : 'READY';
+  const MID = V(3, 22, 6), FIELD = V(0, 78, -25);
+  function tick(dt, now) {
+    stages.forEach(st => { work(st.t, dt, now); const w = own.act === 'FOLDED' && st.t.u <= 0 ? 'FOLDED' : WORDS(st.t); if (st.tag.textContent !== w) st.tag.textContent = w; if (st.on) view(st, MID, 210, 0.3); });
+    work(room.t, dt, now, fired); live(room.ap, dt, now, false); mine(dt); stand2(dt); if (window.siegeGuiTick) window.siegeGuiTick(dt, now);
+    if (room.on) view(room, FIELD, Math.max(560, 1000 / Math.max(0.6, room.cam.aspect)), 0.2);
+  }
+  function stand2(dt) {
+    if (room.fly >= 0) { room.fly += dt / 1.9; const p = path(), L = room.t.L.bores(own.barrels); room.shells.forEach((s, i) => { s.visible = i < L.length && room.fly < 1; if (!s.visible) return; const a = p(room.fly), b = p(Math.min(1.01, room.fly + 0.01)); s.position.copy(a); s.position.x += L[i][0]; s.position.y += L[i][1]; s.lookAt(b.x + L[i][0], b.y + L[i][1], b.z); }); if (room.fly >= 1) { room.fly = -1; hit(V(0, 62, HZ), 30 + own.barrels * 4, room.house); } }
+    if (room.hit !== undefined && room.hit < 1.4) { room.hit += dt; const q = room.hit / 1.4; room.boom.visible = q < 0.35; if (room.boom.visible) { room.boom.position.copy(room.at); room.boom.scale.setScalar(room.reach * (room.t.beam ? 0.5 : 1.3) * (0.5 + q * 2)); room.boom.material.color.setHex(room.t.beam ? 0x9FE4FF : 0xFFB04A); room.boom.material.opacity = 0.9 * (1 - q / 0.35); }
+      room.bits.forEach((m, i) => { m.visible = q < 1 && (!room.t.beam || i < 8); const a = i * 2.4, v = 30 + hash(i, 1) * 70, s = room.hit; m.position.set(room.at.x + Math.sin(a) * v * s, Math.max(2, room.at.y + (40 + hash(i, 2) * 70) * s - 130 * s * s), room.at.z + Math.cos(a) * v * s * (room.t.beam ? -Math.abs(Math.cos(a)) : 1)); m.rotation.set(s * 6 + i, s * 5, 0); }); }
+  }
+  // for checking: how deep each look's moving parts reach into what stands still, at every tip and through the unfolding
+  window.siegeCheck = function () { const out = {}; const keep = { n: own.barrels, b: own.beam, a: own.act };
+    for (const b of [0, 1]) for (const n of [1, 2, 3]) { own.beam = b; own.barrels = n; SIEGE.forEach(L => { if (L.only !== undefined && L.only !== b) return; const t = siege(L), worst = {}; let top = 0; t.since = 99;
+      const test = (mover, still, label) => { t.root.updateMatrixWorld(true); mover.forEach(a => still.forEach(c => { const m = new T.Matrix4().copy(c.m.matrixWorld).invert().multiply(a.m.matrixWorld); let k = 0; a.s.q.forEach(f => f[0].forEach(v => { const p = v.clone().applyMatrix4(m); if (c.s.hulls.some(h => h[1](h[0] ? p.clone().applyMatrix4(h[0]) : p))) k++; })); if (k > (worst[label] || 0)) worst[label] = k; })); };
+      const S = t.shapes; for (let d = -5; d <= 45; d += 5) { t.p = d * Math.PI / 180; stand(t, 0); test(S.barrel, S.yaw.concat(S.extra || []), 'barrel in house'); test(S.barrel, S.base, 'barrel in base'); test(S.pitch, S.base, 'cradle in base'); if (S.wheel) { test(S.barrel, L.wheel.in ? [] : S.wheel, 'barrel in wheel'); if (L.wheel.in) test(S.wheel, S.yaw.concat(S.base), 'chamber in house'); } }
+      t.p = 0; t.since = 0.08; stand(t, 0); test(S.barrel, S.yaw, 'recoil, level'); if (S.wheel && !L.wheel.in) test(S.barrel, S.wheel, 'recoil in wheel'); t.p = LIFT; stand(t, 0); test(S.barrel, S.yaw.concat(S.base), 'recoil, tipped');
+      t.p = 0; t.since = 99; stand(t, 0); t.root.updateMatrixWorld(true); const box = new T.Box3(); ['base', 'yaw', 'pitch', 'leg', 'wheel', 'extra'].forEach(k => (S[k] || []).forEach(a => a.s.q.forEach(f => f[0].forEach(v => box.expandByPoint(v.clone().applyMatrix4(a.m.matrixWorld)))))); out[L.name + ' ' + n + (b ? ' beam' : ' shell')] = { quads: t.quads, size: [box.max.x - box.min.x, box.max.y, box.max.z - box.min.z].map(v => +v.toFixed(1)).join(' x '), muzzle: L.pivot[1] + L.len[1], worst }; }); }
+    own.barrels = keep.n; own.beam = keep.b; return out; };
+  // does a shot pass through a tile of the front shield, and how long does each block take to mine
+  window.siegeShots = () => { const keep = [own.barrels, own.beam, own.shield], out = {}; own.shield = 2; for (const b of [0, 1]) for (const n of [1, 2, 3]) { own.beam = b; own.barrels = n; SIEGE.forEach(L => { if (L.only !== undefined && L.only !== b) return; const t = siege(L); t.p = 0; t.since = 99; stand(t, 0); t.root.updateMatrixWorld(true); const q = new T.Quaternion(); t.pitch.getWorldQuaternion(q); const d = V(0, 0, 1).applyQuaternion(q); let hit = 0; L.bores(n).forEach(w => { const r = w[2] * 0.62; for (let i = 0; i < 9; i++) { const a = i * TAU / 8, k = i === 8 ? 0 : r, o = t.pitch.localToWorld(V(w[0] + Math.cos(a) * k, w[1] + Math.sin(a) * k, 0)); const g = []; t.front.g.traverse(m => { if (m.isMesh) { m.material.side = T.DoubleSide; g.push(m); } }); if (new T.Raycaster(o, d, 0, 400).intersectObjects(g, false).length) hit++; } }); out[L.name + ' ' + n + (b ? ' beam' : ' shell')] = hit; }); } [own.barrels, own.beam, own.shield] = keep; return out; };
+  window.siegeMine = () => { const keep = { ...own }, out = {}, look = room.look; own.beam = 1; own.act = 'FIRE'; for (const l of [0, 2]) { room.look = l; own.barrels = l ? 3 : 1; for (let k = 0; k < 4; k++) for (let w = 0; w < 3; w++) { own.lens = k; own.wall = w; out[SIEGE[l].name + ' lens ' + k + ' ' + WALLS[w].name] = +mineTime(SIEGE[l], own.barrels).toFixed(2); } } Object.assign(own, keep); room.look = look; return out; };
+  window.siegeSet = (o, secs) => { Object.assign(own, o); build(); paint(); for (let i = 0; i < (secs || 0) * 30; i++) tick(1 / 30, i / 30); };
+  // ---- three screens, 340 x 186 in the game, drawn here at twice that
+  const box = { shells: [16, 16, 9, 0, 0, 0, 0, 0], power: 412000 }, show = new T.Scene(), showCam = new T.PerspectiveCamera(30, 1, 5, 2000); lights(show, 1);
+  { const f = slab(160, 160, 10, 10); f.rotation.x = -Math.PI / 2; f.position.y = -0.1; show.add(f); }
+  const GR = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), guis = [];
+  const DEF = [['A: Gun Deck', 'the turret large, its parts beside it'], ['B: Ready Rack', 'each barrel and what is queued behind it'], ['C: Range Card', 'the field from the side: what it can reach']];
+  DEF.forEach((d, i) => { const c = document.createElement('article'); c.className = 'card'; c.innerHTML = '<div class="head"><h2>' + d[0] + '</h2><small>' + d[1] + '</small></div><div class="pad"><div class="fit"><div class="gui"></div></div></div><div class="text"></div>'; document.getElementById('screens').appendChild(c); const g = c.querySelector('.gui'), fit = c.querySelector('.fit'); new ResizeObserver(() => { const k = Math.min(1, fit.clientWidth / 680); g.style.transform = 'scale(' + k + ')'; fit.style.height = 376 * k + 'px'; }).observe(fit); const o = { g, i, on: false }; new IntersectionObserver(e => { o.on = e[e.length - 1].isIntersecting; }).observe(fit); guis.push(o); });
+  const px = (x, y, w, h) => 'left:' + x + 'px;top:' + y + 'px;' + (w ? 'width:' + w + 'px;' : '') + (h ? 'height:' + h + 'px;' : ''), put = (x, y, t, c) => '<div class="' + (c || '') + '" style="' + px(x, y) + 'white-space:nowrap">' + t + '</div>';
+  const bar = (k, x, y, w, col) => '<div class="bar" style="' + px(x, y, w, 16) + '"><b data-k="' + k + '" style="background:' + col + '"></b></div>';
+  const slots = (x, y, n) => box.shells.slice(0, n).map((v, i) => '<button class="s" data-s="' + i + '" aria-label="Shell slot ' + (i + 1) + '" style="' + px(x + i * 38, y) + '">' + (v ? '<img alt="" src="' + ART['Siege Shell'] + '"><i>' + v + '</i>' : '') + '</button>').join('');
+  const keys = (x, y) => '<button class="k" style="' + px(x, y, 128) + '">TAKE CONTROL</button><button class="k" data-fold style="' + px(x + 136, y, 92) + '">' + (own.act === 'FOLDED' ? 'UNFOLD' : 'FOLD UP') + '</button>';
+  window.siegeGui = function () { const L = SIEGE[room.look]; if (show.t) show.remove(show.t.root); own.meet = 0; show.t = siege(L); show.add(show.t.root); const t = show.t, parts = fitted(L).filter(i => !/Chassis/.test(i[0]));
+    const row = (i, x, y) => '<div class="row" style="' + px(x, y) + '"><img alt="" src="' + ART[i[0]] + '">' + i[0] + (/Barrel$/.test(i[0]) ? ' x' + own.barrels : '') + '</div>';
+    guis[0].g.innerHTML = put(14, 9, L.name.toUpperCase(), 'h') + '<div data-w class="m r" style="right:14px;top:11px"></div><canvas class="pic" width="800" height="440" style="' + px(12, 36, 404, 224) + '"></canvas>' + put(432, 38, 'PARTS', 'm') + parts.map((q, i) => row(q, 430, 58 + i * 29)).join('') + (t.beam ? put(14, 274, 'IT FIRES ON POWER ALONE', 'm') + put(14, 300, 'MINES STONE IN ' + (2.25 / LENS[own.lens] / (L.twist ? own.barrels : 1)).toFixed(1) + ' S') : put(14, 268, 'SIEGE SHELLS', 'm') + slots(12, 288, 8)) + put(14, 334, 'POWER', 'm') + bar('p', 66, 334, 250, '#4F7E94') + put(432, 274, 'HEALTH', 'm') + bar('h', 494, 274, 168, '#5E8F54') + put(432, 297, t.beam ? 'HEAT' : 'RELOAD', 'm') + bar('c', 494, 297, 168, t.beam ? '#C4622D' : '#9A7434') + keys(432, 328);
+    const laneH = 66, n = own.barrels; guis[1].g.innerHTML = put(14, 9, L.name.toUpperCase(), 'h') + '<div data-w class="m r" style="right:14px;top:11px"></div>' + [0, 1, 2].map(i => { const y = 38 + i * (laneH + 6); if (i >= n) return '<div class="g" style="' + px(12, y, 430, laneH) + '"></div>' + put(150, y + 24, 'NO BARREL HERE', 'm'); let q = ''; if (t.beam) q = put(26, y + 10, 'HEAT', 'm') + bar('c', 78, y + 10, 200, '#C4622D') + put(26, y + 38, 'DRAWS 1,000 FE A TICK', 'm'); else for (let k = 0; k < 5; k++) q += '<img alt="" data-lane="' + i + '" data-at="' + k + '" src="' + ART['Siege Shell'] + '" style="' + px(20 + k * 46, y + 9, 46, 46) + 'transform:rotate(90deg)">'; return '<div class="g" style="' + px(12, y, 430, laneH) + '"></div>' + q + '<img alt="" src="' + ART[t.beam ? 'Beam Barrel' : 'Siege Barrel'] + '" style="' + px(330, y + 2, 62, 62) + '">' + (t.beam ? '' : bar('c', 268, y + 26, 56, '#9A7434')); }).join('') + '<canvas class="pic" width="432" height="420" style="' + px(454, 38, 212, 206) + '"></canvas>' + (t.beam ? put(14, 274, 'IT FIRES ON POWER ALONE', 'm') : put(14, 264, 'SIEGE SHELLS', 'm') + slots(12, 284, 8)) + put(14, 334, 'POWER', 'm') + bar('p', 66, 334, 250, '#4F7E94') + put(432, 270, 'HEALTH', 'm') + bar('h', 494, 270, 168, '#5E8F54') + keys(432, 328);
+    guis[2].g.innerHTML = put(14, 9, L.name.toUpperCase(), 'h') + '<div data-w class="m r" style="right:14px;top:11px"></div><canvas class="pic card2" width="1304" height="340" style="' + px(12, 36, 652, 172) + '"></canvas>' + '<canvas class="pic" width="300" height="236" style="' + px(12, 218, 150, 142) + '"></canvas>' + (t.beam ? put(176, 224, 'IT FIRES ON POWER ALONE', 'm') : slots(174, 220, 6)) + put(176, 270, 'POWER', 'm') + bar('p', 236, 270, 166, '#4F7E94') + put(176, 294, t.beam ? 'HEAT' : 'RELOAD', 'm') + bar('c', 236, 294, 166, t.beam ? '#C4622D' : '#9A7434') + put(176, 318, 'HEALTH', 'm') + bar('h', 236, 318, 166, '#5E8F54') + '<div data-far class="m" style="left:432px;top:224px;line-height:1.35"></div>' + keys(432, 328);
+    const words = ['<p><b>Shells or power on the left, parts on the right.</b> It is closest to the Turret Base\'s screen, so there is little to learn.</p>', '<p><b>You see what each barrel fires next.</b> Shells move up as they are loaded. It takes the most room for ammunition.</p>', '<p><b>Hover over the field to measure it.</b> It shows the height of the arc and how long a shell flies, and the 16 blocks it cannot reach by itself.</p>'];
+    guis.forEach((o, i) => { o.g.closest('.card').querySelector('.text').innerHTML = words[i]; o.g.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => { const k = +b.dataset.s; box.shells[k] = box.shells[k] >= 16 ? 0 : 16; window.siegeGui(); }; }); const f = o.g.querySelector('[data-fold]'); f.onclick = () => { own.act = own.act === 'FOLDED' ? 'FIRE' : 'FOLDED'; paint(); window.siegeGui(); }; });
+    const c = guis[2].g.querySelector('.card2'); c.onpointermove = e => { const b = c.getBoundingClientRect(); guis[2].at = clamp(((e.clientX - b.left) / b.width * 652 - 40) / 4.5, 0, 132); }; };
+  function rangeCard(c, t) { const g = c.getContext('2d'), L = t.L, max = t.beam ? 128 : L.only === 0 ? 128 : 96, at = Math.round(guis[2].at === undefined ? 74 : guis[2].at), X = d => 40 + d * 4.5, G = 140; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 652, 172); g.fillStyle = '#16191B'; g.fillRect(0, 0, 652, G); g.fillStyle = '#2A2F24'; g.fillRect(0, G, 652, 32); g.fillStyle = 'rgba(196,98,45,0.25)'; g.fillRect(X(0), G - 40, 16 * 4.5, 40); g.fillStyle = 'rgba(208,166,82,0.12)'; g.fillRect(X(16), G - 8, (max - 16) * 4.5, 8);
+    g.font = '17px VT323, monospace'; g.fillStyle = '#B0B2B4'; g.textAlign = 'center'; for (let d = 16; d <= 128; d += 16) { g.fillRect(X(d), G, 1, 5); g.fillText(d, X(d), G + 20); } g.fillStyle = '#FFB680'; g.fillText('TOO CLOSE', X(8) + 4, G - 46);
+    const ok = at <= max; g.strokeStyle = ok ? '#D0A652' : '#7A4038'; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); for (let q = 0; q <= 40; q++) { const d = at * q / 40, h = t.beam ? 0 : d * (1 - d / Math.max(1, at)); g.lineTo(X(d), G - 14 - h * 3.6 * (t.beam ? 0 : 1) + (t.beam ? q / 40 * 6 : 0)); } g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#4B4F53'; g.fillRect(26, G - 12, 26, 12); g.fillStyle = '#9A7434'; g.fillRect(26, G - 13, 26, 2); g.save(); g.translate(42, G - 12); g.rotate(t.beam ? 0 : -Math.PI / 4); g.fillStyle = '#6E7377'; g.fillRect(0, -3, 26, 5); g.restore(); g.strokeStyle = ok ? '#FFC46A' : '#FF8A6E'; g.beginPath(); g.ellipse(X(at), G - 2, t.beam ? 4 : 22, 5, 0, 0, TAU); g.stroke();
+    return !ok ? at + ' BLOCKS<br><span class="bad">OUT OF REACH</span><br>IT REACHES ' + max : t.beam ? at + ' BLOCKS<br>HITS AT ONCE<br>MINES STONE IN ' + (2.25 / LENS[own.lens] / (L.twist ? own.barrels : 1)).toFixed(1) + ' S' : at + ' BLOCKS<br>FLIES ' + (1 + at * 0.03).toFixed(1) + ' S<br>BLAST 5 BLOCKS WIDE EACH WAY<br>' + (at < 16 ? '<span class="bad">TOO CLOSE BY ITSELF</span>' : ''); }
+  let turnBy = 0.7;
+  window.siegeGuiTick = function (dt, now) { const t = show.t; if (!t) return; work(t, dt, now); turnBy += dt * 0.12; if (t.beam && t.burning) box.power = Math.max(60000, box.power - own.barrels * 1000 * 20 * dt); box.power = Math.min(500000, box.power + 2000 * 20 * dt);
+    guis.forEach(o => { if (!o.on) return; const c = o.g.querySelector('canvas.pic:not(.card2)'); GR.setSize(c.width, c.height, false); showCam.aspect = c.width / c.height; showCam.updateProjectionMatrix(); const R = o.i === 0 ? 150 : 190; showCam.position.set(Math.sin(turnBy) * R, 70, Math.cos(turnBy) * R); showCam.lookAt(0, 22, 0); GR.render(show, showCam); const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(GR.domElement, 0, 0);
+      const val = { p: box.power / 500000, h: 1, c: t.beam ? t.heat : t.charge }; o.g.querySelectorAll('[data-k]').forEach(b => { b.style.width = clamp(val[b.dataset.k], 0, 1) * 100 + '%'; }); o.g.querySelectorAll('[data-at]').forEach(m => { m.style.left = 20 + (+m.dataset.at) * 46 - 46 * (1 - clamp(t.charge * 1.5, 0, 1)) + 'px'; m.style.opacity = +m.dataset.at === 0 ? clamp(t.charge * 1.5 * 3 - 2, 0, 1) : 1; }); const w = o.g.querySelector('[data-w]'), s = own.act === 'FOLDED' && t.u <= 0 ? 'FOLDED' : WORDS(t); if (w.textContent !== s) w.textContent = s;
+      if (o.i === 2) { const h = rangeCard(o.g.querySelector('.card2'), t), f = o.g.querySelector('[data-far]'); if (f.last !== h) { f.innerHTML = h; f.last = h; } } }); };
+  build(); paint(); let before = performance.now();
+  function frame(ms) { const dt = Math.min(0.05, (ms - before) / 1000); before = ms; tick(still ? 0 : dt, still ? 1 : ms / 1000); requestAnimationFrame(frame); }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
