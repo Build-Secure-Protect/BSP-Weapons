@@ -50,7 +50,11 @@ public final class ModItems {
             {"turret_laser_barrel", "TURRET_BARREL"}, {"turret_focused_laser_barrel", "TURRET_BARREL"}, {"turret_scatter_laser_barrel", "TURRET_BARREL"},
             {"turret_autocannon_barrel", "TURRET_BARREL"}, {"turret_focused_autocannon_barrel", "TURRET_BARREL"}, {"turret_scatter_autocannon_barrel", "TURRET_BARREL"},
             {"turret_siege_bore", "BORE"}, {"turret_feed", "FEED"}, {"turret_drive", "DRIVE"}, {"turret_sensor", "SENSOR"},
-            {"light_turret_armour", "ARMOUR"}, {"heavy_turret_armour", "ARMOUR"}, {"turret_full_shield", "SHIELD"}, {"turret_barrel_shield", "SHIELD"}
+            {"light_turret_armour", "ARMOUR"}, {"heavy_turret_armour", "ARMOUR"}, {"turret_full_shield", "SHIELD"}, {"turret_barrel_shield", "SHIELD"},
+            // the Siege turret's (D907 to D918)
+            {"dreadnought_chassis", "CHASSIS"}, {"artillery_chassis", "CHASSIS"}, {"beam_chassis", "CHASSIS"}, {"siege_barrel", "TURRET_BARREL"}, {"beam_barrel", "TURRET_BARREL"},
+            {"cutting_lens_1", "LENS"}, {"cutting_lens_2", "LENS"}, {"cutting_lens_3", "LENS"}, {"auto_loader", "FEED"}, {"coolant_jacket", "COOLANT"}, {"siege_drive", "DRIVE"}, {"rangefinder", "SENSOR"},
+            {"light_siege_armour", "ARMOUR"}, {"heavy_siege_armour", "ARMOUR"}, {"full_siege_shield", "SHIELD"}, {"siege_barrel_shield", "SHIELD"}
     };
     public static final List<RegistryObject<PartItem>> PARTS;
     public static final RegistryObject<CoreItem> WEAPON_CORE = ITEMS.register("weapon_core", () -> new CoreItem(new Item.Properties().stacksTo(16)));
@@ -104,16 +108,31 @@ public final class ModItems {
     public static final RegistryObject<com.mrgregles.bsp_weapons.item.TurretItem> ANTI_PERSONNEL_TURRET = ITEMS.register("anti_personnel_turret",
             () -> new com.mrgregles.bsp_weapons.item.TurretItem(new net.minecraft.resources.ResourceLocation(BspWeapons.MODID, "anti_personnel_turret"), new Item.Properties()));
 
+    /** The Siege turret (D901 to D918): it places the whole machine, and whoever carries one walks slower. */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.item.SiegeTurretItem> SIEGE_TURRET = ITEMS.register("siege_turret",
+            () -> new com.mrgregles.bsp_weapons.item.SiegeTurretItem(new ResourceLocation(BspWeapons.MODID, "siege_turret"), new Item.Properties()));
+    /** Every kind of turret there is an item of. */
+    public static final List<RegistryObject<? extends com.mrgregles.bsp_weapons.item.TurretItem>> TURRETS = List.of(ANTI_PERSONNEL_TURRET, SIEGE_TURRET);
+    /** What a Siege Barrel fires, one a barrel a shot (D901). */
+    public static final RegistryObject<Item> SIEGE_SHELL = ITEMS.register("siege_shell", () -> new Item(new Item.Properties().stacksTo(16)) {
+        @Override
+        public void appendHoverText(net.minecraft.world.item.ItemStack stack, @javax.annotation.Nullable net.minecraft.world.level.Level level, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+            lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".siege_shell").withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+    });
+
     /** The item of a turret pattern, or null for one that has none. */
     @javax.annotation.Nullable
     public static com.mrgregles.bsp_weapons.item.TurretItem turret(net.minecraft.resources.ResourceLocation pattern) {
-        com.mrgregles.bsp_weapons.item.TurretItem item = ANTI_PERSONNEL_TURRET.get();
-        return item.pattern().equals(pattern) ? item : null;
+        for (RegistryObject<? extends com.mrgregles.bsp_weapons.item.TurretItem> t : TURRETS) if (t.get().pattern().equals(pattern)) return t.get();
+        return null;
     }
 
     /** Names the Anti-Personnel turret (D728): written at the Weapon Fabricator, never used up. */
     public static final RegistryObject<com.mrgregles.bsp_weapons.item.TurretEngramItem> ANTI_PERSONNEL_TURRET_ENGRAM = ITEMS.register("anti_personnel_turret_engram",
             () -> new com.mrgregles.bsp_weapons.item.TurretEngramItem(new ResourceLocation(BspWeapons.MODID, "anti_personnel_turret"), new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<com.mrgregles.bsp_weapons.item.TurretEngramItem> SIEGE_TURRET_ENGRAM = ITEMS.register("siege_turret_engram",
+            () -> new com.mrgregles.bsp_weapons.item.TurretEngramItem(new ResourceLocation(BspWeapons.MODID, "siege_turret"), new Item.Properties().stacksTo(1)));
     /** What a Blast Rocket is made of (D551, D555, D556): a casing from the crafting table, filled with Blast Powder at the Weapon Fabricator. */
     public static final RegistryObject<Item> ROCKET_CASING = ITEMS.register("rocket_casing", () -> new Item(new Item.Properties()) {
         @Override
@@ -275,10 +294,12 @@ public final class ModItems {
                     output.accept(ARC_GRENADE_ENGRAM.get());
                     output.accept(PLASMA_GRENADE_ENGRAM.get());
                     output.accept(ANTI_PERSONNEL_TURRET_ENGRAM.get());
+                    output.accept(SIEGE_TURRET_ENGRAM.get());
                     for (RegistryObject<CatalystItem> c : CATALYST_ITEMS) output.accept(c.get());
                     output.accept(ENERGY_ROUND.get());
                     output.accept(HEAVY_SLUG.get());
                     output.accept(TURRET_ROUND.get());
+                    output.accept(SIEGE_SHELL.get());
                     output.accept(ROCKET_CASING.get());
                     output.accept(BLAST_POWDER.get());
                     output.accept(BLAST_ROCKET.get());

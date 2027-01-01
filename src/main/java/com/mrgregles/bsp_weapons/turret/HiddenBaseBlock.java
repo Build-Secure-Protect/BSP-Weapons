@@ -243,7 +243,7 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
         if (!level.isUnobstructed(null, Shapes.create(whole))) return says("no_room", size());
         AABB round = whole.inflate(1);
         for (BlockPos at : BlockPos.betweenClosed((int) round.minX, (int) round.minY, (int) round.minZ, (int) round.maxX - 1, (int) round.maxY - 1, (int) round.maxZ - 1)) {
-            if (TurretBaseBlock.isBase(level.getBlockState(at))) return unknown(of(level, at), ctx.getPlayer()) ? says("not_here") : says("too_close");
+            if (TurretBaseBlock.holdsTurret(level.getBlockState(at))) return unknown(of(level, at), ctx.getPlayer()) ? says("not_here") : says("too_close");
         }
         if (level instanceof ServerLevel server && ctx.getPlayer() != null) {
             for (BlockPos at : BlockPos.betweenClosed(main, far)) if (!RegionGuard.blockPlaceAllowed(server, at, ctx.getPlayer())) return says("not_here");

@@ -9,6 +9,9 @@
   "turret": {
     "weight": 10
   },
+  "classes": [
+    "bsp_weapons:anti_personnel_turret"
+  ],
   "extra": {
     "item": "bsp_weapons:servo_motor",
     "count": 2

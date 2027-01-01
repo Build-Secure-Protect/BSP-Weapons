@@ -13,7 +13,7 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parent.parent / "src/main/resources/data/bsp_weapons/weapons"
 
 KINDS = ["BARREL", "CELL", "GRIP", "OPTIC"]
-TURRET_KINDS = ["CHASSIS", "TURRET_BARREL", "BORE", "FEED", "DRIVE", "SENSOR", "ARMOUR", "SHIELD"]  # D728: any metal the guns take, never a gem
+TURRET_KINDS = ["CHASSIS", "TURRET_BARREL", "BORE", "FEED", "DRIVE", "SENSOR", "ARMOUR", "SHIELD", "LENS", "COOLANT"]  # D728: any metal the guns take, never a gem
 METAL_KINDS = KINDS + ["STOCK", "WARHEAD"] + TURRET_KINDS  # D194: a stock is made of any metal a grip is, never a gem; D529: so is a warhead
 GEM_KINDS = ["OPTIC"]  # D35: gems for optics (and cores and chips, which are not material parts)
 
@@ -64,6 +64,8 @@ def band(n):
             "FEED": pct(fire_rate=FEED_RATE * p / 100),
             "DRIVE": pct(turn_rate=DRIVE_TURN * p / 100),
             "SENSOR": flat(range=round(SENSOR_RANGE * p / 100, 2)),
+            "LENS": pct(mining=p),
+            "COOLANT": pct(heat_cap=p * 0.5),
             "ANY": merge(flat(durability=BAND_DURABILITY[n]), flat(heat_cap=BAND_HEAT[n])),
         },
     }
@@ -262,12 +264,44 @@ PART_TYPES.update({
     "turret_full_shield": {"kind": "SHIELD", "modifiers": flat(shield=80), "cost": 4, "turret": {"weight": 20, "arc": 360}},  # D725
     "turret_barrel_shield": {"kind": "SHIELD", "modifiers": flat(shield=160), "cost": 4, "turret": {"weight": 16, "arc": 90}},
 })
+# ---- the Siege turret's parts (D907 to D918). "with" is the ammo of the barrels a part works with, "slows" how much each barrel past the first
+# stretches the time between shots, "held" a beam that burns on and spends its energy a tick. Every turret's part names its turret in "classes"
+for _t in PART_TYPES.values():
+    if "turret" in _t:
+        _t["classes"] = ["bsp_weapons:anti_personnel_turret"]
+SIEGE = {
+    "dreadnought_chassis": {"kind": "CHASSIS", "modifiers": flat(health=600, turn_rate=20), "cost": 16, "turret": {"carries": 140, "full_circle": True}},
+    "artillery_chassis": {"kind": "CHASSIS", "modifiers": merge(flat(health=350, turn_rate=35, range=32), pct(fire_rate=50)), "cost": 12, "turret": {"carries": 120, "full_circle": True}},
+    "beam_chassis": {"kind": "CHASSIS", "modifiers": merge(flat(health=350, turn_rate=35), pct(recharge=-50)), "cost": 12, "turret": {"carries": 125, "full_circle": True}},
+    "siege_barrel": {"kind": "TURRET_BARREL", "modifiers": flat(damage=30, fire_rate=0.25, range=96, blast_radius=5), "ammo": "rounds", "cost": 8,
+                     "turret": {"weight": 25, "rounds": 1, "slows": 0.5, "chassis": ["bsp_weapons:dreadnought_chassis", "bsp_weapons:artillery_chassis"]}},
+    # a beam hurts twice a second; it burns heat_cap seconds and cools in recharge
+    "beam_barrel": {"kind": "TURRET_BARREL", "modifiers": flat(damage=5, fire_rate=2, range=128, mining=4, heat_cap=10, recharge=10), "ammo": "energy", "cost": 8,
+                    "turret": {"weight": 25, "energy": 1000, "held": True, "chassis": ["bsp_weapons:dreadnought_chassis", "bsp_weapons:beam_chassis"]}},
+    **{f"cutting_lens_{n}": {"kind": "LENS", "modifiers": pct(mining=100 * n), "cost": 4, "turret": {"weight": 10, "with": "energy"}} for n in (1, 2, 3)},
+    "auto_loader": {"kind": "FEED", "modifiers": pct(fire_rate=25), "cost": 6, "turret": {"weight": 15, "with": "rounds"}},
+    "coolant_jacket": {"kind": "COOLANT", "modifiers": pct(heat_cap=50), "cost": 6, "turret": {"weight": 15, "with": "energy"}},
+    "siege_drive": {"kind": "DRIVE", "modifiers": pct(turn_rate=50), "cost": 6, "turret": {"weight": 12}},
+    "rangefinder": {"kind": "SENSOR", "modifiers": pct(spread=-40), "cost": 4, "turret": {"weight": 8}},
+    "light_siege_armour": {"kind": "ARMOUR", "modifiers": flat(armour=25), "cost": 8, "turret": {"weight": 18}},
+    "heavy_siege_armour": {"kind": "ARMOUR", "modifiers": flat(armour=45), "cost": 16, "turret": {"weight": 45, "chassis": ["bsp_weapons:dreadnought_chassis"]}},
+    "full_siege_shield": {"kind": "SHIELD", "modifiers": flat(shield=200), "cost": 8, "turret": {"weight": 30, "arc": 360}},
+    "siege_barrel_shield": {"kind": "SHIELD", "modifiers": flat(shield=400), "cost": 8, "turret": {"weight": 24, "arc": 90}},
+}
+for _t in SIEGE.values():
+    _t["classes"] = ["bsp_weapons:siege_turret"]
+PART_TYPES.update(SIEGE)
 # D822: what a turret's part takes besides its metal, in the Fabricator's second slot
 TURRET_EXTRAS = {
     "heavy_turret_chassis": ("servo_motor", 4), "light_turret_chassis": ("servo_motor", 2),
     **{f"turret_{sort}{gun}_barrel": (("emitter", 2) if gun == "laser" else ("servo_motor", 1)) for gun in TURRET_BARRELS for sort in TURRET_SORTS},
     "turret_siege_bore": ("turret_plate", 4), "turret_feed": ("servo_motor", 2), "turret_drive": ("servo_motor", 3), "turret_sensor": ("control_board", 2),
     "light_turret_armour": ("turret_plate", 4), "heavy_turret_armour": ("turret_plate", 8), "turret_full_shield": ("emitter", 4), "turret_barrel_shield": ("emitter", 3),
+    # D918
+    "dreadnought_chassis": ("turret_plate", 16), "artillery_chassis": ("servo_motor", 8), "beam_chassis": ("emitter", 8), "siege_barrel": ("turret_plate", 4), "beam_barrel": ("emitter", 4),
+    "cutting_lens_1": ("emitter", 2), "cutting_lens_2": ("emitter", 4), "cutting_lens_3": ("emitter", 8), "auto_loader": ("servo_motor", 4), "coolant_jacket": ("field_coil", 4),
+    "siege_drive": ("servo_motor", 6), "rangefinder": ("control_board", 4), "light_siege_armour": ("turret_plate", 8), "heavy_siege_armour": ("turret_plate", 16),
+    "full_siege_shield": ("emitter", 8), "siege_barrel_shield": ("emitter", 6),
 }
 for _part, (_component, _n) in TURRET_EXTRAS.items():
     PART_TYPES[_part]["extra"] = {"item": f"bsp_weapons:{_component}", "count": _n}
@@ -275,8 +309,10 @@ for _part, (_component, _n) in TURRET_EXTRAS.items():
 # may raise a shot's damage, the furthest it reaches, and what a Core of each tier multiplies its health and shield by (D727)
 TURRETS = {
     "anti_personnel_turret": {"base": {"SPREAD": 1.5}, "barrels": 2, "damage_cap": 4, "range_cap": 48, "toughness": [1, 1.5, 2.25, 3.4, 5]},
+    "siege_turret": {"base": {"SPREAD": 1.5}, "barrels": 3, "damage_cap": 4, "range_cap": 128, "toughness": [1, 1.5, 2.25, 3.4, 5]},
 }
-TURRET_SIGNATURES = {"anti_personnel_turret": {"tag": "forge:ingots/magnatite", "count": 6}}  # D736: the rifle's price
+TURRET_SIGNATURES = {"anti_personnel_turret": {"tag": "forge:ingots/magnatite", "count": 6},  # D736: the rifle's price
+                     "siege_turret": {"tag": "forge:ingots/magnatite", "count": 12}}
 # D100: the ingots or gems of the chosen material one part costs at the Weapon Fabricator
 PART_COST = {"BARREL": 3, "CELL": 2, "GRIP": 2, "OPTIC": 1, "STOCK": 2, "WARHEAD": 2}
 for _t in PART_TYPES.values():
@@ -528,6 +564,7 @@ def recipes():
     for name, (made, *needs) in COMPONENTS.items():  # D820: what the Component Factory makes, each found by its name
         out.append((f"component/{name}", {"type": "bsp_weapons:component", "ingredients": [need(i, n) for i, n in needs], "result": {"item": f"bsp_weapons:{name}", "count": made}}))
     out.append(("turret_round", fabricating("round", need("forge:ingots/iron", 1), {"item": "bsp_weapons:turret_round", "count": 16}, need("minecraft:gunpowder", 1))))  # D710, D736
+    out.append(("siege_shell", {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["ITI", " M ", "ITI"], "key": {"I": {"tag": "forge:ingots/iron"}, "T": {"item": "minecraft:tnt"}, "M": {"tag": "forge:ingots/charged_magnatite"}}, "result": {"item": "bsp_weapons:siege_shell", "count": 2}}))  # D918
     out.append(("energy_round", fabricating("round", need("forge:ingots/iron", 1), {"item": "bsp_weapons:energy_round", "count": 8}, need("forge:dusts/redstone", 1))))  # D104, D117
     # D460, D477: four Arc Grenades from four Charged Magnatite and four redstone, with the grenade's Engram in the catalyst slot, kept
     out.append(("arc_grenade", {**fabricating("grenade", need("forge:ingots/charged_magnatite", 4), {"item": "bsp_weapons:arc_grenade", "count": 4}, need("forge:dusts/redstone", 4)), "engram": "bsp_weapons:arc_grenade_engram"}))
@@ -633,7 +670,7 @@ def fixed_blocks():
     # nothing that moves blocks takes half a turret or half a machine along (Create, spatial storage and others ask this tag)
     tag = Path(__file__).resolve().parent.parent / "src/main/resources/data/forge/tags/blocks/relocation_not_supported.json"
     tag.parent.mkdir(parents=True, exist_ok=True)
-    tag.write_text(json.dumps({"replace": False, "values": [f"bsp_weapons:{b}" for b in ("turret_base", "turret_body", "turret_ai", "turret_assembler", "turret_assembler_part", "component_factory", "component_factory_part", "turret_hub", "turret_hub_part", "small_hidden_base", "large_hidden_base", "alarm_beacon", "fold_out_alarm")]}, indent=2) + "\n")
+    tag.write_text(json.dumps({"replace": False, "values": [f"bsp_weapons:{b}" for b in ("turret_base", "turret_body", "turret_ai", "turret_assembler", "turret_assembler_part", "component_factory", "component_factory_part", "turret_hub", "turret_hub_part", "small_hidden_base", "large_hidden_base", "alarm_beacon", "fold_out_alarm", "siege_turret")]}, indent=2) + "\n")
 
 
 def loot_modifiers():
@@ -721,7 +758,7 @@ def main():
     mineable = Path(__file__).resolve().parent.parent / "src/main/resources/data/minecraft/tags/blocks/mineable"
     mineable.mkdir(parents=True, exist_ok=True)
     (mineable / "pickaxe.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:range_target", "bsp_weapons:faraday_warden"] + [f"bsp_weapons:{b}" for b in (
-        "weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "turret_assembler", "turret_assembler_part", "component_factory", "component_factory_part", "turret_hub", "turret_hub_part", "turret_base", "turret_body", "turret_ai", "turret_cable", "small_hidden_base", "large_hidden_base", "alarm_beacon", "fold_out_alarm")]}, indent=2) + "\n")
+        "weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "turret_assembler", "turret_assembler_part", "component_factory", "component_factory_part", "turret_hub", "turret_hub_part", "turret_base", "turret_body", "turret_ai", "turret_cable", "small_hidden_base", "large_hidden_base", "alarm_beacon", "fold_out_alarm", "siege_turret")]}, indent=2) + "\n")
     print("loot_tables: 8 (+1 mining tag)")
     dt = OUT.parent / "damage_type"
     dt.mkdir(parents=True, exist_ok=True)

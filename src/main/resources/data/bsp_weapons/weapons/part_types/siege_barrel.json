@@ -1,0 +1,35 @@
+{
+  "kind": "TURRET_BARREL",
+  "modifiers": {
+    "DAMAGE": {
+      "flat": 30
+    },
+    "FIRE_RATE": {
+      "flat": 0.25
+    },
+    "RANGE": {
+      "flat": 96
+    },
+    "BLAST_RADIUS": {
+      "flat": 5
+    }
+  },
+  "ammo": "rounds",
+  "cost": 8,
+  "turret": {
+    "weight": 25,
+    "rounds": 1,
+    "slows": 0.5,
+    "chassis": [
+      "bsp_weapons:dreadnought_chassis",
+      "bsp_weapons:artillery_chassis"
+    ]
+  },
+  "classes": [
+    "bsp_weapons:siege_turret"
+  ],
+  "extra": {
+    "item": "bsp_weapons:turret_plate",
+    "count": 4
+  }
+}

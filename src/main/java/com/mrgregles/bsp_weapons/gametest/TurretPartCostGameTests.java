@@ -69,7 +69,12 @@ public class TurretPartCostGameTests {
         Map<String, Need> m = new HashMap<>();
         Object[][] rows = {{"heavy_turret_chassis", "servo_motor", 4}, {"light_turret_chassis", "servo_motor", 2}, {"turret_siege_bore", "turret_plate", 4}, {"turret_feed", "servo_motor", 2},
                 {"turret_drive", "servo_motor", 3}, {"turret_sensor", "control_board", 2}, {"light_turret_armour", "turret_plate", 4}, {"heavy_turret_armour", "turret_plate", 8},
-                {"turret_full_shield", "emitter", 4}, {"turret_barrel_shield", "emitter", 3}};
+                {"turret_full_shield", "emitter", 4}, {"turret_barrel_shield", "emitter", 3},
+                // the Siege turret's (D918)
+                {"dreadnought_chassis", "turret_plate", 16}, {"artillery_chassis", "servo_motor", 8}, {"beam_chassis", "emitter", 8}, {"siege_barrel", "turret_plate", 4}, {"beam_barrel", "emitter", 4},
+                {"cutting_lens_1", "emitter", 2}, {"cutting_lens_2", "emitter", 4}, {"cutting_lens_3", "emitter", 8}, {"auto_loader", "servo_motor", 4}, {"coolant_jacket", "field_coil", 4},
+                {"siege_drive", "servo_motor", 6}, {"rangefinder", "control_board", 4}, {"light_siege_armour", "turret_plate", 8}, {"heavy_siege_armour", "turret_plate", 16},
+                {"full_siege_shield", "emitter", 8}, {"siege_barrel_shield", "emitter", 6}};
         for (Object[] r : rows) m.put((String) r[0], new Need(id((String) r[1]), false, (Integer) r[2]));
         for (String sort : new String[]{"", "focused_", "scatter_"}) {
             m.put("turret_" + sort + "laser_barrel", new Need(id("emitter"), false, 2));
@@ -95,7 +100,7 @@ public class TurretPartCostGameTests {
             h.assertTrue(there != null && Objects.equals(there.extra(), want) && there.cost() == t.cost(), "and a client hears the same: " + there);
             if (want != null) turret++;
         }
-        h.assertTrue(turret == settled.size() && turret == 16, "all sixteen: " + turret);
+        h.assertTrue(turret == settled.size() && turret == 32, "sixteen for each turret: " + turret);
         h.succeed();
     }
 

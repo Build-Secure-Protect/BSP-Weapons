@@ -38,6 +38,8 @@ public class TurretAssemblerRenderer implements BlockEntityRenderer<TurretAssemb
     private static final int CELL = 0x9FC4D2, DARK = 0x1B2226, WORK = 0xE8B45C, SPARK = 0xFFD98A, TORCH = 0xFFF2D0, TORCH_OFF = 0x6A4A30, EYE_OFF = 0x2A211C;
     private static final float[] LAMPS = {3.4f, 2.1f, 2.8f, 1.5f};
     private static final int SPARKS = 14;
+    /** A Siege turret is shown at less than half its size, or it would not fit between the arms; and how high its house starts. */
+    private static final float SIEGE_SIZE = 0.42f, SIEGE_FOOT = 9;
 
     public TurretAssemblerRenderer(BlockEntityRendererProvider.Context context) {
     }
@@ -100,7 +102,8 @@ public class TurretAssemblerRenderer implements BlockEntityRenderer<TurretAssemb
             }
         }
         // the turret on the plate, small enough for the arms to go round it; the Mantis stands a little aside while they work
-        Matrix4f place = new Matrix4f().translate(0, RingBay.PLATE, 0).scale(RingBay.SIZE);
+        boolean siege = TurretLook.siege(plate);
+        Matrix4f place = new Matrix4f().translate(0, siege ? 5 - SIEGE_FOOT * SIEGE_SIZE : RingBay.PLATE, 0).scale(siege ? SIEGE_SIZE : RingBay.SIZE);
         double turn = working ? TurretLook.mantis(job) ? 0.6 : 0 : Math.sin(now * 0.6) * 0.32, spin = now * 0.5;
         if (plate != null) {
             ItemStack chassis = item(plate.part(PartKind.CHASSIS));

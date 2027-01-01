@@ -236,7 +236,8 @@ public final class TurretMeshes {
             brush.clean = wreck ? TurretBaseRenderer.SCORCHED : 1;
             Matrix4f low = new Matrix4f().translate(0, (float) (-16 * TurretLook.pivot(spec)), -2);
             all[0] = (shape, at) -> brush.draw(out, shape, new Matrix4f(low).mul(at));
-            TurretLook.compose(spec, 0.1, 0, 0, false, false, all[0]);
+            if (TurretLook.siege(spec)) TurretLook.folded(spec, (shape, at) -> brush.draw(out, shape, new Matrix4f().scale(0.5f).translate(0, -15, 0).mul(at)));
+            else TurretLook.compose(spec, 0.1, 0, 0, false, false, all[0]);
         };
         if (!onScreen && Shaders.inUse()) {
             faces.accept(buffers.getBuffer(RenderType.solid()), stack.last());

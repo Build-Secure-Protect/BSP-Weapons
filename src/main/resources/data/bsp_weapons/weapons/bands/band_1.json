@@ -86,6 +86,16 @@
         "flat": 0.0
       }
     },
+    "LENS": {
+      "MINING": {
+        "percent": 0
+      }
+    },
+    "COOLANT": {
+      "HEAT_CAP": {
+        "percent": 0.0
+      }
+    },
     "ANY": {
       "DURABILITY": {
         "flat": 0

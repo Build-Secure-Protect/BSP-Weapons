@@ -28,6 +28,7 @@ class Matrix4 { // row by row, the last row always 0 0 0 1
   makeRotationX(a) { const c = Math.cos(a), s = Math.sin(a); return this.set([1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0]); }
   makeRotationY(a) { const c = Math.cos(a), s = Math.sin(a); return this.set([c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0]); }
   makeRotationZ(a) { const c = Math.cos(a), s = Math.sin(a); return this.set([c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0]); }
+  makeScale(x, y, z) { return this.set([x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0]); }
   makeBasis(a, b, c) { return this.set([a.x, b.x, c.x, 0, a.y, b.y, c.y, 0, a.z, b.z, c.z, 0]); }
   makeTranslation(x, y, z) { return this.set([1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z]); }
   multiply(m) { const a = this.e, b = m.e, o = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) o.push(a[r * 4] * b[c] + a[r * 4 + 1] * b[4 + c] + a[r * 4 + 2] * b[8 + c] + (c === 3 ? a[r * 4 + 3] : 0)); return this.set(o); }
@@ -159,7 +160,7 @@ F.glass_1 = panes(-8.4); F.glass_2 = panes(8.4);
 put('factory.ring', s => hoopAt(s, 4.9, 0.3, 'E', 0, 0, 0, 12)); put('factory.arm', s => { s.rod('y', 0, -7, 0, 0.5, 7, 6, STEEL); tub(s, 0.9, 1, GOLD, 0, -6.6, 0); }); put('factory.tip', s => bx(s, 0.7, 0.9, 0.7, 'E', 0, -7.5, 0));
 for (let i = 0; i < 6; i++) put('factory.slat.' + i, s => { bx(s, 10.2, 3.3, 1, i % 2 ? SLATE : ASH, 8.4, 8.1 + i * 3.56, 5.8); bx(s, 10.2, 0.4, 1.1, INK, 8.4, 9.9 + i * 3.56, 5.8); if (i === 2) bx(s, 4, 1.2, 0.8, GOLD, 8.4, 17, 6.6); });
 
-const held = {}; for (const f of fs.readdirSync(path.join(ASSETS, 'models/item'))) if (/turret/.test(f) && !/assembler|engram|round|_base|_body|wrench|turret_ai|cable|turret_plate|turret_hub|^anti/.test(f)) { const e = JSON.parse(fs.readFileSync(path.join(ASSETS, 'models/item', f))).elements, size = i => Math.max(...e.map(x => x.to[i])) - Math.min(...e.map(x => x.from[i])); held[f.slice(0, -5)] = [size(1), Math.max(size(0), size(1), size(2))]; }
+const held = {}; for (const f of fs.readdirSync(path.join(ASSETS, 'models/item'))) if (/turret/.test(f) && !/assembler|engram|round|_base|_body|wrench|turret_ai|cable|turret_plate|turret_hub|^anti|^siege_/.test(f)) { const e = JSON.parse(fs.readFileSync(path.join(ASSETS, 'models/item', f))).elements, size = i => Math.max(...e.map(x => x.to[i])) - Math.min(...e.map(x => x.from[i])); held[f.slice(0, -5)] = [size(1), Math.max(size(0), size(1), size(2))]; }
 
 // ---- the fixed frame, and the whole machine at rest for its item
 const FRAME = quads(frame), parked = FRAME.slice(), move = (list, m, to) => list.forEach(q => { const p = [q[0]]; for (let i = 0; i < 4; i++) { const v = V(q[1 + i * 3] / 50, q[2 + i * 3] / 50, q[3 + i * 3] / 50).applyMatrix4(m); p.push(v.x * 50, v.y * 50, v.z * 50); } to.push(p); });
@@ -350,6 +351,63 @@ console.log('component_factory faces: ' + parts.join(', '));
   const inHand = rise([...frame, ...open, ...rise(all(fold.head), 0.2)], 16 - 5), names = new Set(), own = { mtl: 'alarm', ahead: 8, side: 8 }, said = [['alarm_beacon_body', body], ['alarm_beacon_item', [...all(beacon.root).filter(lies)]], ['fold_out_alarm_front', front], ['fold_out_alarm_item', inHand]].map(([n, l]) => { l.forEach(q => names.add(q[0] === CELL ? LIT : TEX[q[0]])); return n + ' ' + obj(n, l, own); });
   fs.writeFileSync(path.join(ASSETS, 'models/block/alarm.mtl'), '# BSP-Weapons, tools/gen_turret_models.js\n' + [...names].map(t => 'newmtl ' + t + '\nmap_Kd bsp_weapons:item/' + t + '\n').join('\n'));
   console.log('alarms: ' + said.join(', ') + '; moving: ' + Object.keys(shapes).filter(k => k.startsWith('alarm.')).map(k => k.slice(6) + ' ' + shapes[k].length).join(', '));
+}
+// ---- the Siege turret (D901 to D918), as tools/preview/siege_turret_refined.html has it: three machines, each with one, two or three barrels.
+// Its foot is the chunk's own; its legs, its gun and every part are drawn moving. Its parts' own items are written here too
+{
+  const page = fs.readFileSync(path.join(ROOT, 'tools/preview/siege_turret_refined.html'), 'utf8'), take = (from, to) => { const a = page.indexOf(from), b = page.indexOf(to, a); if (a < 0 || b < 0) throw new Error('the siege page has no ' + from); return page.slice(a, b); };
+  const own = {}, turned = Shape.prototype.turn, AX = { x: new Matrix4().makeRotationZ(-Math.PI / 2), y: new Matrix4(), z: new Matrix4().makeRotationX(Math.PI / 2) };
+  const { SIEGE, PARTS, ITEMS, shellBarrel, beamBarrel } = new Function('T', 'Shape', 'V', 'AX', 'clamp', 'set', 'INK', 'COAL', 'SLATE', 'ASH', 'STEEL', 'GOLD', 'PALE', 'PIPE', 'BRASS',
+    take('  const ICE = 0x6FD0F2', '  const PUFF = ') + take('  const bare = L => s => {', '  const byName = ') + ';set.own = own; return { SIEGE, PARTS, ITEMS, shellBarrel, beamBarrel };')(THREE, Shape, V, AX, KIT.clamp, { set own(o) { own.it = o; } }, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE, BRASS);
+  const o = own.it, face = q => { const v = i => V(q[1 + i * 3], q[2 + i * 3], q[3 + i * 3]); return (v(1).sub(v(0)).cross(v(2).sub(v(0))).length() + v(2).sub(v(0)).cross(v(3).sub(v(0))).length()) / 2 / 2500; };
+  const names = ['dreadnought', 'breech', 'trident'], said = [], feet = new Set(), keep = (n, f) => { const q = quads(f); if (q.length) shapes[n] = q; return q; }, far = (n, least) => { if (shapes[n]) shapes[n.replace('.', '.far.')] = shapes[n].filter(q => face(q) >= least); };
+  SIEGE.forEach((L, l) => {
+    const at = names[l] + '.'; if (L.name.toLowerCase().indexOf(['dread', 'open', 'trid'][l]) !== 0) throw new Error('the machines stand in another order');
+    keep(at + 'base', s => L.base(s)); keep(at + 'leg', s => L.leg(s)); far(at + 'leg', 7);
+    for (const n of [1, 2, 3]) {
+      keep(at + 'yaw.' + n, s => L.yaw(s, n)); keep(at + 'pitch.' + n, s => L.pitch(s, n)); if (L.tie) keep(at + 'tie.' + n, s => L.tie(s, n)); for (const k of ['yaw', 'pitch', 'tie']) far(at + k + '.' + n, 7);
+      for (const beam of [0, 1]) { if (L.only !== undefined && L.only !== beam) continue; o.cur = beam; const r = L.bores(n)[0][2], name = at + (beam ? 'beam.' : 'shell.') + n;
+        keep(name, s => { (beam ? beamBarrel : shellBarrel)(s, L.len[0], L.len[1], r); if (L.breech) L.breech(s, r); });
+        shapes[name.replace('.', '.far.')] = quads(s => s.rod('z', 0, 0, L.len[0], r * 1.3, (L.len[1] - L.len[0]) * 0.4, 6, SLATE).rod('z', 0, 0, L.len[0] + (L.len[1] - L.len[0]) * 0.4, r * 0.95, (L.len[1] - L.len[0]) * 0.6, 6, COAL)
+          .rod('z', 0, 0, L.len[1] - 7, r * 1.2, 1.2, 6, GOLD).rod('z', 0, 0, L.len[1] - 5, r * 1.35, 4.9, 6, beam ? PALE : ASH).rod('z', 0, 0, L.len[1] - 0.2, r * 0.8, 0.2, 6, beam ? GOLD : INK)); // its mouth, light enough to be told from the house behind it
+        if (beam) for (const g of [1, 2, 3]) keep(at + 'lens' + g + '.' + n, s => { for (let i = 0; i < g; i++) s.ring('z', 0, 0, L.len[1] - 1.2 + i * 1.7, r * 0.62, r * (1.28 - i * 0.14), 1, 8, GOLD).ring('z', 0, 0, L.len[1] - 0.2 + i * 1.7, r * 0.6, r * (1.14 - i * 0.14), 0.7, 8, 'E'); }); }
+      // the barrel shield's tiles on a dome, none where a barrel's shot goes through
+      const panes = [], lines = [], R = 4.2, D = 38, put4 = (list, q) => split(q, CELL, list), bores = L.bores(n), ahead = L.pivot[1] > 7 ? 8 : 12;
+      for (let q = -6; q <= 6; q++) for (let k = -7; k <= 7; k++) { const x = R * 1.5 * q, y = R * 1.732 * (k + q / 2); if (Math.hypot(x, y) > 26) continue; const d = V(x, y, 35).normalize(); if (bores.some(b => Math.hypot(d.x * D - b[0], d.y * D - b[1]) < R * 0.93 + b[2] * 0.7)) continue;
+        const c = d.clone().multiplyScalar(D), u = V(0, 0, 1).cross(d), s = u.length(), ax = s < 1e-9 ? V(1, 0, 0) : u.multiplyScalar(1 / s), co = d.z, turn = p => { const w = ax.clone().cross(p), e = ax.dot(p) * (1 - co); return p.clone().multiplyScalar(co).addScaledVector(w, s).addScaledVector(ax, e); };
+        const tile = Array.from({ length: 6 }, (_, i) => { const a = i * Math.PI / 3; return c.clone().add(turn(V(Math.cos(a) * R * 0.93, Math.sin(a) * R * 0.93, 0))).add(V(0, 0, ahead)); }), m = c.clone().add(V(0, 0, ahead)), inner = p => p.clone().add(m.clone().sub(p).multiplyScalar(0.07));
+        put4(panes, [tile[0], tile[1], tile[2], tile[3]]); put4(panes, [tile[0], tile[3], tile[4], tile[5]]); for (let i = 0; i < 6; i++) { const a = tile[i], b = tile[(i + 1) % 6]; put4(lines, [a, b, inner(b), inner(a)]); } }
+      shapes['front.' + at + n + '.pane'] = panes; shapes['front.' + at + n + '.line'] = lines;
+    }
+    for (const beam of L.only === undefined ? [0, 1] : [L.only]) { o.cur = beam; if (L.wheel) keep(at + 'wheel', s => L.wheel.make(s)); }
+    const part = (name, set, beam) => { Object.assign(o, { armour: 0, shield: 0, loader: 0, lens: 0, drive: 0, range: 0, cur: beam }, set); return PARTS(L, beam); };
+    const parts = { armour1: part('', { armour: 1 }, 0), drive: part('', { drive: 1 }, 0), range: part('', { range: 1 }, 0), full: part('', { shield: 1 }, 0), front: part('', { shield: 2 }, 0) };
+    if (l === 0) parts.armour2 = part('', { armour: 2 }, 0).slice(1); if (L.only !== 1) parts.loader = part('', { loader: 1 }, 0); if (L.only !== 0) parts.coolant = part('', { loader: 1 }, 1);
+    Object.entries(parts).forEach(([k, list]) => { const on = list.filter(p => p.yaw || p.pitch); if (on.length !== 1) throw new Error(names[l] + ': ' + k + ' is ' + on.length + ' pieces'); for (const g of ['yaw', 'pitch']) if (on[0][g]) keep(at + k + '.' + g, on[0][g]); });
+    for (let t = 0; t < 4; t++) { const list = []; move(shapes[at + 'base'], new Matrix4().makeRotationY(t * Math.PI / 2), list); list.forEach(q => feet.add(q[0] === CELL ? LIT : TEX[q[0]])); obj('siege_' + names[l] + '_' + t, list, { mtl: 'siege_turret', ahead: 8, side: 8 }); }
+    said.push(names[l] + ' ' + Object.keys(shapes).filter(k => k.startsWith(at)).map(k => k.slice(at.length) + ' ' + shapes[k].length).join(', '));
+    console.log('   sizes for TurretLook: ' + JSON.stringify({ n: names[l], pivot: L.pivot, len: L.len, sink: L.sink, tuck: L.tuck, back: L.back || 8, hinge: L.hinge, wheel: L.wheel && [L.wheel.at, L.wheel.in], bores: [1, 2, 3].map(L.bores) }));
+  });
+  fs.writeFileSync(path.join(ASSETS, 'models/block/siege_turret.mtl'), '# BSP-Weapons, tools/gen_turret_models.js\n' + [...feet].map(t => 'newmtl ' + t + '\nmap_Kd bsp_weapons:item/' + t + '\n').join('\n'));
+  // the parts' items and the shell's, each as large as its slot lets it be, seen as the page sees it; cells take the metal's glow and bare steel its colour
+  const IDS = ['dreadnought_chassis', 'artillery_chassis', 'beam_chassis', 'siege_barrel', 'beam_barrel', 'cutting_lens_1', 'cutting_lens_2', 'cutting_lens_3', 'auto_loader', 'coolant_jacket', 'siege_drive', 'rangefinder', 'light_siege_armour', 'heavy_siege_armour', 'full_siege_shield', 'siege_barrel_shield', 'siege_shell'];
+  if (ITEMS.length !== IDS.length) throw new Error('the page has ' + ITEMS.length + ' items'); const mats = new Set(), deg = Math.PI / 180, look = new Matrix4().makeRotationX(26.8 * deg).multiply(new Matrix4().makeRotationY(-35.5 * deg));
+  // where the page has no bare steel on a part, a small piece of it shows its metal
+  const INLAY = { siege_barrel: COAL, beam_barrel: ASH, cutting_lens_1: SLATE, cutting_lens_2: SLATE, cutting_lens_3: SLATE, coolant_jacket: PIPE, light_siege_armour: ASH, heavy_siege_armour: COAL, full_siege_shield: ASH, siege_barrel_shield: SLATE };
+  const count = IDS.map((id, i) => { o.cur = id === 'beam_barrel' || id === 'beam_chassis' ? 1 : 0;
+    const list = quads(s => ITEMS[i][4](s)), v = list.flatMap(q => [0, 1, 2, 3].map(k => V(q[1 + k * 3] / 50, q[2 + k * 3] / 50, q[3 + k * 3] / 50))), box = (pts, n) => [Math.min(...pts.map(p => p[n])), Math.max(...pts.map(p => p[n]))], seen = v.map(p => p.clone().applyMatrix4(look));
+    const [x, y] = ['x', 'y'].map(n => box(seen, n)), size = Math.max(x[1] - x[0], y[1] - y[0]), k = 15.2 / size, mid = V((x[0] + x[1]) / 2, (y[0] + y[1]) / 2, (box(seen, 'z')[0] + box(seen, 'z')[1]) / 2).applyMatrix4(look.clone().invert());
+    const scaled = list.map(q => [q[0], ...[0, 1, 2, 3].flatMap(j => [(q[1 + j * 3] / 50 - mid.x) * k * 50, (q[2 + j * 3] / 50 - mid.y) * k * 50 + 400, (q[3 + j * 3] / 50 - mid.z) * k * 50])]);
+    const shell = id === 'siege_shell', own = OF.get(INLAY[id] ?? STEEL), name = q => q[0] === CELL ? 'cell' : q[0] === own && !shell ? 'metal' : TEX[q[0]];
+    const renamed = scaled.map(q => q); const real = TEX.slice(); TEX[own] = shell ? real[own] : 'metal'; obj(id, renamed, { mtl: 'siege_items', ahead: 8, side: 8, lit: 'cell' }); TEX[own] = real[own]; list.forEach(q => mats.add(name(q)));
+    const s3 = s => [s, s, s], third = { rotation: [75, 45, 0], translation: [0, 2.5, 0], scale: s3(0.375) }, hand = { rotation: [8, 335, 0], translation: [0, 2, 0], scale: s3(0.5) };
+    fs.writeFileSync(path.join(ASSETS, 'models/item', id + '.json'), JSON.stringify({ loader: 'forge:obj', model: 'bsp_weapons:models/block/' + id + '.obj', render_type: 'minecraft:solid', automatic_culling: false, shade_quads: true, ambientocclusion: false, gui_light: 'side', textures: { particle: 'bsp_weapons:item/part_turret_coal' },
+      display: { gui: { rotation: [26.8, 324.5, 0], translation: [0, 0, 0], scale: s3(1) }, ground: { translation: [0, 3, 0], scale: s3(0.35) }, fixed: { rotation: [0, 180, 0], scale: s3(0.6) }, thirdperson_righthand: third, thirdperson_lefthand: third, firstperson_righthand: hand, firstperson_lefthand: hand } }, null, 2) + '\n');
+    held[id] = [0, 1, 2].map(n => box(scaled.flatMap(q => [0, 1, 2, 3].map(j => ({ v: q[1 + n + j * 3] / 50 }))), 'v')).map(b => b[1] - b[0]).reduce((a, w, n) => { if (n === 1) a[0] = Math.round(w * 100) / 100; else a[1] = Math.round(Math.max(a[1] || 0, w) * 100) / 100; return a; }, [0, 0]);
+    return id + ' ' + list.length; });
+  fs.writeFileSync(path.join(ASSETS, 'models/block/siege_items.mtl'), '# BSP-Weapons, tools/gen_turret_models.js\n' + [...mats].map(t => 'newmtl ' + t + '\nmap_Kd bsp_weapons:item/' + (t === 'cell' ? 'part_glow' : t === 'metal' ? 'part_metal' : t) + '\n' + (t === 'cell' ? 'forge_TintIndex 1\n' : t === 'metal' ? 'forge_TintIndex 0\n' : '')).join('\n'));
+  Shape.prototype.turn = turned;
+  console.log('siege turrets: ' + said.join('\n  ') + '\n  items: ' + count.join(', '));
 }
 fs.writeFileSync(path.join(ASSETS, 'turret_shapes.json'), JSON.stringify({ textures: TEX, scale: 50, heat: HEAT, held, places, shapes: Object.fromEntries(Object.entries(shapes).map(([k, q]) => [k, [].concat(...q)])) }) + '\n');
 module.exports = { shapes, FRAME };

@@ -13,7 +13,8 @@ import java.util.List;
 
 /**
  * Whether a build is a turret the server would make: a chassis and a barrel, at most the barrels its pattern takes and all of one
- * sort, a Siege Bore only on a single barrel, one of every other part, every type and metal known and allowed, and no more
+ * sort, a Siege Bore only on a single barrel, one of every other part, every type and metal known and allowed, each a part of
+ * this turret and of use to its barrels, and no more
  * weight than the chassis carries. Each problem is a plain sentence; an empty list means valid.
  */
 public final class TurretValidation {
@@ -35,14 +36,17 @@ public final class TurretValidation {
             return out;
         }
         if (spec.coreTier() < 1 || spec.coreTier() > WeaponsConfig.tiers()) out.add("Core tier " + spec.coreTier() + " does not exist (1 to " + WeaponsConfig.tiers() + ").");
-        PartSpec chassis = spec.part(PartKind.CHASSIS);
+        PartSpec chassis = spec.part(PartKind.CHASSIS), first = spec.part(PartKind.TURRET_BARREL);
+        PartType barrel = first == null ? null : WeaponData.partType(first.type());
         for (PartSpec part : spec.parts()) {
             PartType type = WeaponData.partType(part.type());
             if (!part.kind().turret()) { out.add(a(part.kind().id()) + " is a weapon's part, not a turret's."); continue; }
             if (type == null) { out.add("No part type '" + part.type() + "'."); continue; }
             if (type.kind() != part.kind()) out.add("'" + part.type() + "' does not go in the " + name(part.kind()) + " slot.");
+            if (!type.classes().isEmpty() && !type.classes().contains(spec.pattern())) { out.add(a(name(part.type())) + " is no part of a " + name(spec.pattern()) + "."); continue; }
             if (type.turret() == null) out.add("'" + part.type() + "' has no turret figures.");
             else if (chassis != null && part.kind() != PartKind.CHASSIS && !type.turret().fits(chassis.type())) out.add("'" + name(part.type()) + "' does not fit a " + name(chassis.type()) + ".");
+            else if (barrel != null && !type.turret().works(barrel)) out.add(a(name(part.type())) + (barrel.holdsEnergy() ? " does nothing for a beam." : " does nothing for shells."));
             WeaponMaterial material = WeaponData.material(part.material());
             if (material == null) out.add("No material '" + part.material() + "'.");
             else if (!material.allows(part.kind())) out.add(a(name(part.kind())) + " cannot be made of " + name(material.id()) + ".");

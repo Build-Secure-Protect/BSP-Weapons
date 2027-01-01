@@ -16,6 +16,8 @@
     "DRIVE",
     "SENSOR",
     "ARMOUR",
-    "SHIELD"
+    "SHIELD",
+    "LENS",
+    "COOLANT"
   ]
 }

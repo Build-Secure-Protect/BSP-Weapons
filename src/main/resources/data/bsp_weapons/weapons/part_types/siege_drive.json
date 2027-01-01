@@ -1,0 +1,19 @@
+{
+  "kind": "DRIVE",
+  "modifiers": {
+    "TURN_RATE": {
+      "percent": 50
+    }
+  },
+  "cost": 6,
+  "turret": {
+    "weight": 12
+  },
+  "classes": [
+    "bsp_weapons:siege_turret"
+  ],
+  "extra": {
+    "item": "bsp_weapons:servo_motor",
+    "count": 6
+  }
+}

@@ -84,7 +84,7 @@ def main():
     for key in ("heat", "overheated", "reloading", "no_charge", "no_rounds", "disrupted"):
         needed.add(f"hud.{MOD}.{key}")
     # the fabricator's refusals are built as "fabricate." + MODID + "." + key from cannot("key"); part kinds as part_kind.<id>
-    turret = "\n".join(p.read_text() for p in sorted((SRC / "turret").glob("*.java")) if not p.name.startswith(("TurretHub", "HiddenBase")))
+    turret = "\n".join(p.read_text() for p in sorted((SRC / "turret").glob("*.java")) if not p.name.startswith(("TurretHub", "HiddenBase", "SiegeTurretBlock.")))
     others = "\n".join(p.read_text() for p in SRC.rglob("*.java") if p.parent.name != "turret")
     needed |= {f"fabricate.{MOD}.{k}" for k in re.findall(r'(?<!TurretAssembly\.)\bcannot\("([a-z_]+)"', others)}
     # the Turret Assembler's refusals are built the same way in turret/TurretAssembly, and its screen's words as words("tail")
@@ -96,7 +96,9 @@ def main():
     needed |= {f"gui.{MOD}.turret_assembler.slot.{k}" for k in re.findall(r'"([a-z]+)"', re.search(r"SLOT_NAMES = \{(.*?)\}", screen).group(1))}
     needed |= {f"hud.{MOD}.gunner.{k}" for k in ("overheated", "no_rounds", "no_power", "too_far", "end_of_turn", "undrawn", "let_go", "at_hub", "volley", "volley_empty")}
     # the base's refusals are says("key"), and its screen's words are named in words(...) or chosen on the lines of `say`
-    needed |= {f"message.{MOD}.turret_base.{k}" for k in re.findall(r'(?<!TurretHubBlock\.)\bsays\("([a-z_]+)"', turret)}
+    needed |= {f"message.{MOD}.turret_base.{k}" for k in re.findall(r'(?<!TurretHubBlock\.)(?<!SiegeTurretBlock\.)\bsays\("([a-z_]+)"', turret)}
+    siege = (SRC / "turret/SiegeTurretBlock.java").read_text(), (SRC / "turret/SiegeTurretBlockEntity.java").read_text()
+    needed |= {f"message.{MOD}.siege_turret.{k}" for k in re.findall(r'(?<!TurretBaseBlock\.)\bsays\("([a-z_]+)"', siege[0]) + re.findall(r'SiegeTurretBlock\.says\("([a-z_]+)"', siege[1])}
     base = (SRC / "client/TurretBaseScreen.java").read_text()
     needed |= {f"gui.{MOD}.turret_base.{k}" for k in ["title"] + re.findall(r'words\("([a-z_]+)"', base) + re.findall(r'"([a-z_]+)"', re.search(r"String say = (.*?);", base, re.S).group(1))}
     needed |= {f"gui.{MOD}.turret_base.faces.{d}" for d in ("north", "south", "east", "west", "up", "down")}

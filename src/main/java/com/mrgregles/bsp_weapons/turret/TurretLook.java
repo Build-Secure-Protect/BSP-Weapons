@@ -43,13 +43,20 @@ public final class TurretLook {
         return chassis != null && chassis.type().getPath().startsWith("light");
     }
 
+    /** Whether a build is a Siege turret: a machine of its own size, which {@link SiegeLook} has the shapes of. */
+    public static boolean siege(@Nullable TurretSpec spec) {
+        return spec != null && spec.pattern().getPath().equals("siege_turret");
+    }
+
     /** How high the gun's pivot stands above the foot of the base, in blocks. */
     public static double pivot(@Nullable TurretSpec spec) {
+        if (siege(spec)) return SiegeLook.pivot(spec);
         return (mantis(spec) ? MANTIS : YOKE).pivot / 16.0;
     }
 
     /** Where its gunner looks from, in its gun's frame. */
     static Vector3f eye(@Nullable TurretSpec spec) {
+        if (siege(spec)) return new Vector3f(0, 12, -4);
         return of(spec).eye;
     }
 
@@ -60,6 +67,7 @@ public final class TurretLook {
 
     /** How far from the pivot a barrel ends, in blocks. */
     public static double reach(@Nullable TurretSpec spec) {
+        if (siege(spec)) return SiegeLook.reach(spec);
         return of(spec).reach / 16.0;
     }
 
@@ -82,6 +90,7 @@ public final class TurretLook {
 
     /** The frame of its gun: up is positive. */
     public static Matrix4f pitch(TurretSpec spec, double turn, double up) {
+        if (siege(spec)) return SiegeLook.pitch(spec, turn, up);
         return yaw(turn).translate(0, of(spec).pivot, 0).rotateX((float) -up);
     }
 
@@ -100,7 +109,8 @@ public final class TurretLook {
 
     /** The same, its belt moved on by a share of one link. */
     public static void compose(TurretSpec spec, double turn, double up, double spin, double kick, double belt, boolean far, boolean base, Out out) {
-        if (base) out.piece(of(spec).name + (far ? "far.base" : "base"), new Matrix4f());
+        if (base && siege(spec)) SiegeLook.foot(spec, 1, out);
+        else if (base) out.piece(of(spec).name + (far ? "far.base" : "base"), new Matrix4f());
         for (Group g : Group.values()) {
             Matrix4f at = frame(spec, g, turn, up, spin, kick);
             pieces(spec, g, up, belt, far, (shape, in) -> out.piece(shape, new Matrix4f(at).mul(in)));
@@ -114,19 +124,53 @@ public final class TurretLook {
 
     /** The foot a build stands on, for a screen: in the world that is the base's own block. */
     public static void foot(TurretSpec spec, boolean far, Out out) {
-        if (spec.part(PartKind.CHASSIS) != null) out.piece(of(spec).name + (far ? "far.base" : "base"), new Matrix4f());
+        if (siege(spec)) SiegeLook.foot(spec, 1, out);
+        else if (spec.part(PartKind.CHASSIS) != null) out.piece(of(spec).name + (far ? "far.base" : "base"), new Matrix4f());
     }
 
     /** Whether a build has anything in its hinge: a belt, or the Mantis's rams. */
     public static boolean bends(TurretSpec spec) {
-        return spec.part(PartKind.FEED) != null || of(spec).rams.length > 0;
+        return !siege(spec) && (spec.part(PartKind.FEED) != null || of(spec).rams.length > 0);
     }
 
     /** How far, in pixels, a kick of 1 throws a muzzle back: the gun and the barrels in it. */
     public static final double THROW = 3.05;
 
+    /** The same for this build. */
+    public static double thrown(TurretSpec spec) {
+        return siege(spec) ? SiegeLook.thrown(spec) : THROW;
+    }
+
+    /** How a Siege turret stands on its way from folded (0) to standing (1): how far its legs are out, how far its house is down and its barrels are drawn in, in pixels, and how far those have run out. */
+    public record Unfolded(double legs, double down, double tuck, double out) {
+    }
+
+    public static Unfolded unfolded(TurretSpec spec, double share) {
+        return new Unfolded(TurretSweep.ease(share / 0.4), SiegeLook.sink(spec) * (1 - TurretSweep.ease((share - 0.35) / 0.25)), SiegeLook.tuck(spec), TurretSweep.ease((share - 0.6) / 0.4));
+    }
+
+    /** How far a Siege turret's shield is from its middle, and how far before the gun's pivot the middle of one its barrels wear is, in pixels. */
+    public static double shell(TurretSpec spec) {
+        return front(spec.part(PartKind.SHIELD)) ? SiegeLook.FRONT : SiegeLook.ROUND;
+    }
+
+    public static double dome(TurretSpec spec) {
+        return SiegeLook.dome(spec);
+    }
+
+    /** A Siege turret's four legs, so far out. */
+    public static void legs(TurretSpec spec, double out, boolean far, Out to) {
+        SiegeLook.legs(spec, out, far, to);
+    }
+
+    /** A Siege turret folded up with its foot, as it is carried. */
+    public static void folded(TurretSpec spec, Out out) {
+        SiegeLook.folded(spec, out);
+    }
+
     /** Where a group stands now. */
     public static Matrix4f frame(TurretSpec spec, Group group, double turn, double up, double spin, double kick) {
+        if (siege(spec)) return SiegeLook.frame(spec, group, turn, up, spin, kick);
         if (group == Group.YAW || group == Group.HINGE) return yaw(turn);
         Matrix4f gun = pitch(spec, turn, up).translate(0, 0, (float) (-0.45 * kick));
         return group == Group.DRUM ? gun.rotateZ((float) spin) : group == Group.GUNS ? gun.translate(0, 0, (float) (-2.6 * kick)) : gun;
@@ -135,6 +179,10 @@ public final class TurretLook {
     /** The shapes of one group, each where it stands in the group's own frame. Only the hinge's go by {@code up} and by {@code belt}, the share of one link the belt has moved on. */
     public static void pieces(TurretSpec spec, Group group, double up, double belt, boolean far, Out out) {
         if (spec.part(PartKind.CHASSIS) == null) return;
+        if (siege(spec)) {
+            SiegeLook.pieces(spec, group, far, out);
+            return;
+        }
         Design d = of(spec);
         String at = far ? d.name + "far." : d.name;
         PartSpec armour = spec.part(PartKind.ARMOUR), shield = spec.part(PartKind.SHIELD);
@@ -198,6 +246,7 @@ public final class TurretLook {
 
     /** Where each barrel's shots leave it, with the barrel along z. */
     public static List<Matrix4f> muzzles(TurretSpec spec, double turn, double up, double kick) {
+        if (siege(spec)) return SiegeLook.muzzles(spec, turn, up, kick);
         Design d = of(spec);
         int guns = spec.part(PartKind.BORE) != null ? 1 : Math.min(2, spec.all(PartKind.TURRET_BARREL).size());
         List<Matrix4f> at = new java.util.ArrayList<>();
@@ -214,6 +263,10 @@ public final class TurretLook {
     public static void shield(TurretSpec spec, double turn, double up, Out out) {
         PartSpec shield = spec.part(PartKind.CHASSIS) == null ? null : spec.part(PartKind.SHIELD);
         if (shield == null) return;
+        if (siege(spec)) {
+            SiegeLook.shield(spec, shield, turn, up, out);
+            return;
+        }
         boolean front = front(shield);
         Matrix4f at = front ? pitch(spec, turn, up) : new Matrix4f();
         out.piece(front ? "front.pane" : "shell.pane", at);
@@ -228,6 +281,7 @@ public final class TurretLook {
 
     /** Where on the turret the part of a {@link TurretAssembly} slot sits: the far end of the screen's line to it. */
     public static Vector3f anchor(TurretSpec spec, int slot, double turn) {
+        if (siege(spec)) return SiegeLook.anchor(spec, slot, turn);
         boolean m = mantis(spec);
         Matrix4f y = yaw(turn), q = pitch(spec, turn, 0);
         Design d = of(spec);

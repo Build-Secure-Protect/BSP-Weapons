@@ -25,6 +25,9 @@
     "weight": 15,
     "energy": 250
   },
+  "classes": [
+    "bsp_weapons:anti_personnel_turret"
+  ],
   "extra": {
     "item": "bsp_weapons:emitter",
     "count": 2

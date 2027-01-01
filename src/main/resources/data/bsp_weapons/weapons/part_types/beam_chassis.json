@@ -1,0 +1,26 @@
+{
+  "kind": "CHASSIS",
+  "modifiers": {
+    "HEALTH": {
+      "flat": 350
+    },
+    "TURN_RATE": {
+      "flat": 35
+    },
+    "RECHARGE": {
+      "percent": -50
+    }
+  },
+  "cost": 12,
+  "turret": {
+    "carries": 125,
+    "full_circle": true
+  },
+  "classes": [
+    "bsp_weapons:siege_turret"
+  ],
+  "extra": {
+    "item": "bsp_weapons:emitter",
+    "count": 8
+  }
+}

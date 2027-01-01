@@ -1,0 +1,19 @@
+{
+  "kind": "SENSOR",
+  "modifiers": {
+    "SPREAD": {
+      "percent": -40
+    }
+  },
+  "cost": 4,
+  "turret": {
+    "weight": 8
+  },
+  "classes": [
+    "bsp_weapons:siege_turret"
+  ],
+  "extra": {
+    "item": "bsp_weapons:control_board",
+    "count": 4
+  }
+}

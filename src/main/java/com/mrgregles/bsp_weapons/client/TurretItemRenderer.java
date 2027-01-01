@@ -28,6 +28,7 @@ public final class TurretItemRenderer extends BlockEntityWithoutLevelRenderer {
     private static final float WHEEL_Y = 14.5f / 16, WHEEL_Z = 8f / 16;
     /** What a turret with no build in it is drawn as. */
     private static final TurretSpec PLAIN = new TurretSpec(id("anti_personnel_turret"), 1, List.of(plain(PartKind.CHASSIS, "heavy_turret_chassis"), plain(PartKind.TURRET_BARREL, "turret_laser_barrel")));
+    private static final TurretSpec SIEGE = new TurretSpec(id("siege_turret"), 1, List.of(plain(PartKind.CHASSIS, "dreadnought_chassis"), plain(PartKind.TURRET_BARREL, "siege_barrel")));
     private static TurretItemRenderer instance;
 
     private static ResourceLocation id(String path) {
@@ -60,8 +61,8 @@ public final class TurretItemRenderer extends BlockEntityWithoutLevelRenderer {
             return;
         }
         TurretBaseRenderer.Shown shown = TurretBaseRenderer.Shown.of(stack);
-        TurretSpec spec = shown.spec() == null ? PLAIN : shown.spec();
-        TurretMeshes.Build build = shown.spec() == null ? TurretMeshes.Build.of(PLAIN, 0xB8B8B8) : shown.build();
+        TurretSpec bare = stack.is(com.mrgregles.bsp_weapons.registry.ModItems.SIEGE_TURRET.get()) ? SIEGE : PLAIN, spec = shown.spec() == null ? bare : shown.spec();
+        TurretMeshes.Build build = shown.spec() == null ? TurretMeshes.Build.of(bare, 0xB8B8B8) : shown.build();
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
         pose.scale(1 / 16f, 1 / 16f, 1 / 16f);

@@ -548,6 +548,24 @@ public class TurretAssemblerGameTests {
                 used.add(shape);
             });
         }
+        String[] with = {null, "cutting_lens_1", "cutting_lens_2", "cutting_lens_3", "auto_loader", "coolant_jacket", "siege_drive", "rangefinder", "light_siege_armour", "heavy_siege_armour", "full_siege_shield", "siege_barrel_shield"};
+        for (String[] m : new String[][]{{"dreadnought_chassis", "siege_barrel"}, {"dreadnought_chassis", "beam_barrel"}, {"artillery_chassis", "siege_barrel"}, {"beam_chassis", "beam_barrel"}}) for (int guns = 0; guns < 4; guns++) for (String kind : with) {
+            List<PartSpec> parts = new ArrayList<>(List.of(PartItem.specOf(part(m[0]))));
+            for (int i = 0; i < guns; i++) parts.add(PartItem.specOf(part(m[1])));
+            if (kind != null) parts.add(PartItem.specOf(part(kind)));
+            TurretSpec spec = new TurretSpec(id("siege_turret"), 1, parts);
+            TurretLook.Out to = (shape, at) -> {
+                h.assertTrue(shapes.contains(shape), "there is a shape " + shape);
+                h.assertTrue(at.isFinite(), shape + " has a place");
+                used.add(shape);
+            };
+            for (boolean far : new boolean[]{false, true}) {
+                TurretLook.compose(spec, 0.4, 0.2, 1, far, true, to);
+                for (double out : new double[]{0, 0.5, 1}) TurretLook.legs(spec, out, far, to);
+            }
+            TurretLook.folded(spec, to);
+            if (guns > 0) TurretLook.shield(spec, 0, 0, to);
+        }
         for (String size : new String[]{"small", "large"}) for (String part : new String[]{"rim", "rim.bare", "well", "far", "far.plate", "lamp", "door", "door.bare", "plate", "arm.0", "arm.1", "cut.rim", "cut.rim.bare", "cut.well", "cut.lamp"}) { // what HiddenBaseRenderer draws
             h.assertTrue(shapes.contains("hidden." + size + "." + part), "there is a shape hidden." + size + "." + part);
             used.add("hidden." + size + "." + part);

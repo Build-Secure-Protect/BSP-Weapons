@@ -23,12 +23,14 @@ import java.util.List;
 /**
  * The Turret Assembler's rules (D742 to D749), on an inventory and nothing else, so GameTests run them without a player.
  * Slots: 0 the Engram, 1 the Core, 2 the chassis, 3 the barrel, 4 a second barrel or the Siege Bore, then the Feed, the Drive,
- * the Sensor, the armour and the shield, and 10 the finished turret.
+ * the Sensor, the armour and the shield, 10 the finished turret, and for a Siege turret alone 11 a third barrel and 12 a Cutting Lens.
  */
 public final class TurretAssembly {
-    public static final int ENGRAM = 0, CORE = 1, CHASSIS = 2, BARREL = 3, SECOND = 4, FEED = 5, DRIVE = 6, SENSOR = 7, ARMOUR = 8, SHIELD = 9, OUTPUT = 10, SLOTS = 11;
+    public static final int ENGRAM = 0, CORE = 1, CHASSIS = 2, BARREL = 3, SECOND = 4, FEED = 5, DRIVE = 6, SENSOR = 7, ARMOUR = 8, SHIELD = 9, OUTPUT = 10, THIRD = 11, LENS = 12, SLOTS = 13;
     /** The slots that hold parts, in the order the arms fit them. */
-    public static final int[] PART_SLOTS = {CHASSIS, BARREL, SECOND, FEED, DRIVE, SENSOR, ARMOUR, SHIELD};
+    public static final int[] PART_SLOTS = {CHASSIS, BARREL, SECOND, THIRD, LENS, FEED, DRIVE, SENSOR, ARMOUR, SHIELD};
+    /** The slots a turret's barrels go in, the first one first. */
+    static final int[] BARRELS = {BARREL, SECOND, THIRD};
     public static final int OP_BUILD = 0, OP_TAKE_APART = 1;
 
     private TurretAssembly() {
@@ -36,7 +38,18 @@ public final class TurretAssembly {
 
     /** Whether a slot is one a part goes in. */
     public static boolean partSlot(int slot) {
-        return slot >= CHASSIS && slot <= SHIELD;
+        return slot >= CHASSIS && slot <= SHIELD || siege(slot);
+    }
+
+    /** Whether a slot is one only a turret of three barrels has. */
+    public static boolean siege(int slot) {
+        return slot == THIRD || slot == LENS;
+    }
+
+    /** Whether the slots of a turret of three barrels are there to use: its Engram names one. */
+    public static boolean siege(IItemHandler inv) {
+        TurretPattern named = inv.getStackInSlot(ENGRAM).getItem() instanceof TurretEngramItem e ? WeaponData.turret(e.turret()) : null;
+        return named != null && named.barrels() > 2;
     }
 
     /** Whether a part of this kind goes in this slot. */
@@ -45,7 +58,9 @@ public final class TurretAssembly {
             case CHASSIS -> kind == PartKind.CHASSIS;
             case BARREL -> kind == PartKind.TURRET_BARREL;
             case SECOND -> kind == PartKind.TURRET_BARREL || kind == PartKind.BORE;
-            case FEED -> kind == PartKind.FEED;
+            case THIRD -> kind == PartKind.TURRET_BARREL;
+            case LENS -> kind == PartKind.LENS;
+            case FEED -> kind == PartKind.FEED || kind == PartKind.COOLANT;
             case DRIVE -> kind == PartKind.DRIVE;
             case SENSOR -> kind == PartKind.SENSOR;
             case ARMOUR -> kind == PartKind.ARMOUR;
@@ -141,14 +156,15 @@ public final class TurretAssembly {
     /** Puts a turret's Core and parts back in their slots, each part with its own roll, and the turret's damage with its chassis, as a weapon's wear goes with its parts. */
     public static void giveBack(IItemHandlerModifiable inv, TurretSpec spec, int wear) {
         inv.setStackInSlot(CORE, ModItems.WEAPON_CORE.get().of(spec.coreTier()));
-        boolean barrel = false;
+        boolean[] filled = new boolean[SLOTS];
         for (PartSpec p : spec.parts()) {
             PartItem item = ModItems.part(p.type());
             if (item == null) continue;
             int slot = -1;
-            for (int s : PART_SLOTS) if (takes(s, p.kind()) && !(s == BARREL && barrel) && slot < 0) slot = s;
-            if (p.kind() == PartKind.TURRET_BARREL) barrel = true;
-            if (slot >= 0) inv.setStackInSlot(slot, item.of(p.material(), p.rarity(), p.kind() == PartKind.CHASSIS ? wear : 0));
+            for (int s : PART_SLOTS) if (slot < 0 && takes(s, p.kind()) && !filled[s]) slot = s;
+            if (slot < 0) continue;
+            filled[slot] = true;
+            inv.setStackInSlot(slot, item.of(p.material(), p.rarity(), p.kind() == PartKind.CHASSIS ? wear : 0));
         }
     }
 

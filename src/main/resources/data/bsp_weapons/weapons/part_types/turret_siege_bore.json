@@ -13,6 +13,9 @@
     "weight": 15,
     "uses": 2
   },
+  "classes": [
+    "bsp_weapons:anti_personnel_turret"
+  ],
   "extra": {
     "item": "bsp_weapons:turret_plate",
     "count": 4

@@ -2168,3 +2168,16 @@ To try in a client:
 - [ ] Listen to each siren, alone and with two alarms at once.
 - [ ] Two players on different sides by a disguised Fold-out Alarm: what each sees of it, shut and out.
 - [ ] Shoot a Range Target with a shader pack on: each hit leaves a gold mark that fades.
+
+## 2027-01-01: the Siege Turret built, carried, placed and unfolded (WP-21a, unreleased)
+
+Headless: 793 required GameTests in all, twenty-two of them for this. Each of the three Siege Turrets takes its own parts alone and no more than its chassis carries; its figures, its parts' costs and the shells' recipe are as written. The Turret Assembler builds one with three barrels and a lens and takes it apart again, and keeps what an older save of it held. One fits a slot, and its carrier is slowed once, however many they carry. It is set down whole on a floor with solid ground under its middle, never where a block, a player or another turret's base stands in the way, where a region forbids it, or from a forged item. It takes ten seconds to stand, can be hurt meanwhile, and has its shield only after. The Turret Wrench folds it in three seconds and hands it over with its shells; it stands up again if it is hit, or the one who asked walks away or leaves. An EMP stops it. Nobody else can mine or blow up a working one; a wreck can be mined, or mended and taken up by its owner's side ten seconds after the last hit. Pipes and cables reach its store through any of its blocks, and it takes Siege Shells only. Its armour, its full shield and its front shield, open before each barrel, count as written. All of it is saved. Water and pistons do not move it.
+
+Seen in a client, from pictures, in a scratch copy of the mod, without a shader pack: the three turrets folded, half out and standing, from the front, the side and behind, with both shields, and from 40 blocks; one in hand; the parts, the shell and the turrets in the inventory; the Turret Assembler's screen with three barrels and a lens, and the machine at work.
+
+To try in a client:
+- [ ] Build each of the three in the Turret Assembler, and take one apart.
+- [ ] Carry one: walking is slower. Set it down and watch it unfold; fold it with the Turret Wrench, and walk off halfway once.
+- [ ] Shoot one that is unfolding, and one with its front shield up from the front and from behind.
+- [ ] Two players on different sides: the other can neither mine it nor fold it while it works.
+- [ ] A pipe of Siege Shells and a power cable at a corner of it.

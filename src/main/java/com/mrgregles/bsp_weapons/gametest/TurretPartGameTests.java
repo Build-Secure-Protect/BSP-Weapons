@@ -116,7 +116,7 @@ public class TurretPartGameTests {
             h.assertTrue(u.fullCircle() == (t.kind() == PartKind.DRIVE), "only a Drive opens the full circle: " + row[0]);
             h.assertTrue(u.chassis().equals(row[0].equals("heavy_turret_armour") ? Set.of(id(YOKE)) : Set.of()), "only the heavy armour is for one chassis alone (D719), a shield fits both (D722): " + row[0]);
         }
-        h.assertTrue(WeaponData.partTypes().values().stream().filter(t -> t.kind().turret()).count() == list.length, "and a turret has no other part");
+        h.assertTrue(WeaponData.partTypes().values().stream().filter(t -> t.kind().turret() && t.classes().contains(id("anti_personnel_turret"))).count() == list.length, "and the small turret has no other part");
         for (WeaponMaterial m : WeaponData.materials().values()) for (PartKind kind : PartKind.values())
             if (kind.turret()) h.assertTrue(m.allows(kind) == m.allows(PartKind.BARREL), "a turret's " + kind + " is made of what a gun's barrel is, and no gem: " + m.id());
         h.succeed();
@@ -405,6 +405,29 @@ public class TurretPartGameTests {
         h.succeed();
     }
 
+    /** A mesh's faces, those of its metal and those of its cells. */
+    private static int[] mesh(GameTestHelper h, String model) {
+        String at = "/assets/" + BspWeapons.MODID + "/" + model.substring(model.indexOf(':') + 1);
+        try (var in = TurretPartGameTests.class.getResourceAsStream(at); var with = TurretPartGameTests.class.getResourceAsStream(at.substring(0, at.lastIndexOf('/')) + "/siege_items.mtl")) {
+            h.assertTrue(in != null && with != null, model + " is there, and its materials");
+            String known = new String(with.readAllBytes(), StandardCharsets.UTF_8), now = "";
+            int[] n = new int[3];
+            for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) {
+                if (line.startsWith("usemtl ")) {
+                    now = line.substring(7).trim();
+                    h.assertTrue(known.contains("newmtl " + now + "\n"), model + " draws no face without its material: " + now);
+                }
+                if (!line.startsWith("f ")) continue;
+                n[0]++;
+                if (now.equals("metal")) n[1]++;
+                if (now.equals("cell")) n[2]++;
+            }
+            return n;
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static JsonObject model(GameTestHelper h, String item) {
         try (var in = TurretPartGameTests.class.getResourceAsStream("/assets/" + BspWeapons.MODID + "/models/item/" + item + ".json")) {
             h.assertTrue(in != null, item + " has its model");
@@ -418,18 +441,20 @@ public class TurretPartGameTests {
     public void every_turret_item_is_drawn_in_its_own_shape_with_the_metal_as_an_inlay(GameTestHelper h) {
         Set<String> parts = new TreeSet<>();
         for (PartType t : WeaponData.partTypes().values()) if (t.kind().turret()) parts.add(t.id().getPath());
-        h.assertTrue(parts.size() == 16, "sixteen turret parts: " + parts);
+        h.assertTrue(parts.size() == 32, "sixteen parts of the small turret and sixteen of the Siege turret: " + parts);
         Set<String> items = new TreeSet<>(parts), glowing = new TreeSet<>();
-        items.addAll(List.of("turret_round", "anti_personnel_turret_engram"));
+        items.addAll(List.of("turret_round", "anti_personnel_turret_engram", "siege_shell", "siege_turret_engram"));
         Map<String, String> shapes = new HashMap<>();
         for (String item : items) {
             JsonObject model = model(h, item), textures = model.getAsJsonObject("textures");
+            boolean mesh = model.has("loader"); // a Siege turret's parts are meshes, and their materials say what takes which colour
+            int[] of = mesh ? mesh(h, model.get("model").getAsString()) : null;
             for (var texture : textures.entrySet()) {
                 String name = texture.getValue().getAsString();
                 h.assertTrue(name.startsWith("bsp_weapons:item/") && TurretPartGameTests.class.getResource("/assets/" + BspWeapons.MODID + "/textures/item/" + name.substring(17) + ".png") != null, item + "'s texture is there: " + name);
             }
-            int faces = 0, inlay = 0, cells = 0;
-            for (JsonElement e : model.getAsJsonArray("elements")) for (var face : e.getAsJsonObject().getAsJsonObject("faces").entrySet()) {
+            int faces = mesh ? of[0] : 0, inlay = mesh ? of[1] : 0, cells = mesh ? of[2] : 0;
+            if (!mesh) for (JsonElement e : model.getAsJsonArray("elements")) for (var face : e.getAsJsonObject().getAsJsonObject("faces").entrySet()) {
                 JsonObject f = face.getValue().getAsJsonObject();
                 h.assertTrue(textures.has(f.get("texture").getAsString().substring(1)), item + " draws no face without its texture: " + f);
                 int tint = f.has("tintindex") ? f.get("tintindex").getAsInt() : -1;
@@ -438,11 +463,11 @@ public class TurretPartGameTests {
                 if (tint == 0) inlay++;
                 if (tint == 1) cells++;
             }
-            h.assertTrue(faces > 0 && faces <= 900, item + " draws few enough faces for a full chest of them: " + faces);
+            h.assertTrue(faces > 0 && faces <= (mesh ? 1200 : 900), item + " draws few enough faces for a full chest of them: " + faces);
             boolean part = parts.contains(item);
-            h.assertTrue(part ? inlay > 0 && inlay * 5 < faces : inlay == 0 && cells == 0, item + (part ? " shows its metal, and only as an inlay: " : " is made of no metal of the player's: ") + inlay + " of " + faces);
+            h.assertTrue(part ? inlay > 0 && inlay * (mesh ? 2 : 5) < faces : inlay == 0 && cells == 0, item + (part ? " shows its metal, and only as an inlay: " : " is made of no metal of the player's: ") + inlay + " of " + faces);
             if (cells > 0) glowing.add(item);
-            String same = shapes.put(model.get("elements").toString(), item);
+            String same = shapes.put(model.get(mesh ? "model" : "elements").toString(), item);
             h.assertTrue(same == null, item + " does not look like " + same);
         }
         h.assertTrue(glowing.containsAll(List.of("turret_laser_barrel", "turret_focused_laser_barrel", "turret_scatter_laser_barrel", "turret_full_shield", "turret_barrel_shield", "heavy_turret_chassis", "light_turret_chassis")), "the lasers, shields and chassis have cells that glow: " + glowing);

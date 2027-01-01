@@ -107,7 +107,7 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
 
     /**
      * The turret where it stands, or {@code sunk} blocks lower on a lift. {@code ready} is 1 for one that works; below that it goes over to
-     * how it is stowed: ahead and level, its shield folded away, or with {@code drawn} its barrels up and drawn in by so many pixels.
+     * how it is stowed: ahead and level, its shield folded away, or with {@code drawn} its barrels drawn in by so many pixels, and up unless it is a Siege turret.
      */
     static void turret(TurretBaseBlockEntity be, float partial, PoseStack stack, MultiBufferSource buffers, int lit, double sunk, double ready, double drawn) {
         Shown shown = be.turret().isEmpty() ? null : Shown.of(be.turret());
@@ -134,8 +134,8 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
         boolean mine = GunnerClient.manning(be.getBlockPos()), heavy = spec.part(PartKind.BORE) != null;
         TurretAim.Pose pose = live && !mine ? be.gun().drawn(now) : be.gun().shown();
         if (!live) pose = new TurretAim.Pose(pose.turn(), DROOP);
-        if (ready < 1) pose = new TurretAim.Pose(0, drawn > 0 ? Math.PI / 2 : 0).lerp(pose, ready);
-        double turn = pose.turn(), up = pose.up(), since = be.gun().sinceFired(), kick = kick(heavy ? since / 1.9 : since) * (heavy ? 1.45 : 1) + drawn / TurretLook.THROW * (1 - ready);
+        if (ready < 1) pose = new TurretAim.Pose(0, drawn > 0 && !TurretLook.siege(spec) ? Math.PI / 2 : 0).lerp(pose, ready);
+        double turn = pose.turn(), up = pose.up(), since = be.gun().sinceFired(), kick = kick(heavy ? since / 1.9 : since) * (heavy ? 1.45 : 1) + drawn / TurretLook.thrown(spec) * (1 - ready);
         TurretMeshes.Paint paint = new TurretMeshes.Paint(live ? TurretAssemblerRenderer.mix(DARK, shown.glow, 0.8f + 0.2f * Mth.sin(now * 2.2f)) : DARK, live ? TurretShapes.EYE : EYE_OFF,
                 wreck ? 0 : (float) be.gun().heat(), wreck ? SCORCHED : 1);
         TurretMeshes.Stance stance = new TurretMeshes.Stance(turn, up, live ? now * 0.5 : 0, kick, since < LINK ? TurretSweep.ease(since / LINK) : 0);
@@ -172,11 +172,12 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
             return;
         }
         // from the world's directions into the turret's own frame, and for a barrel shield into the gun's
-        boolean front = TurretLook.front(spec.part(PartKind.SHIELD));
+        boolean front = TurretLook.front(spec.part(PartKind.SHIELD)), siege = TurretLook.siege(spec);
         Matrix4f turned = new Matrix4f(be.mount().frame());
         if (front) turned.mul(TurretLook.pitch(spec, turn, up));
-        org.joml.Vector3f on = turned.invert().transformDirection(be.health().met().toVector3f()).normalize(front ? 18.5f : 17.5f);
-        if (!front) on.add(0, 11.5f, 0);
+        org.joml.Vector3f on = turned.invert().transformDirection(be.health().met().toVector3f()).normalize((float) (siege ? TurretLook.shell(spec) : front ? 18.5 : 17.5));
+        if (siege && front) on.add(0, 0, (float) TurretLook.dome(spec));
+        if (!front) on.add(0, siege ? 14 : 11.5f, 0);
         TurretAssemblerRenderer.shield(brush, out, spec, turn, up, now, new Matrix4f(), strength, on, met, breaking ? broke : 60);
     }
 }

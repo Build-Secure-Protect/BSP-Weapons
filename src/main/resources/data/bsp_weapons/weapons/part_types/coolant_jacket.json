@@ -1,0 +1,20 @@
+{
+  "kind": "COOLANT",
+  "modifiers": {
+    "HEAT_CAP": {
+      "percent": 50
+    }
+  },
+  "cost": 6,
+  "turret": {
+    "weight": 15,
+    "with": "energy"
+  },
+  "classes": [
+    "bsp_weapons:siege_turret"
+  ],
+  "extra": {
+    "item": "bsp_weapons:field_coil",
+    "count": 4
+  }
+}

@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static com.mrgregles.bsp_weapons.turret.TurretAssembly.BARREL;
+import static com.mrgregles.bsp_weapons.turret.TurretAssembly.BARRELS;
 import static com.mrgregles.bsp_weapons.turret.TurretAssembly.PART_SLOTS;
 import static com.mrgregles.bsp_weapons.turret.TurretAssembly.SECOND;
 import static com.mrgregles.bsp_weapons.turret.TurretAssembly.SLOTS;
@@ -35,9 +36,11 @@ public final class TurretFitting {
             boolean bore = to[SECOND] != null && to[SECOND].kind() == PartKind.BORE;
             slot = BARREL;
             if (to[BARREL] != null && to[BARREL].type().equals(part.type())) {
-                if (to[SECOND] == null) slot = SECOND;
-                else if (!bore) return refuse("Two barrels at most. Take one off to change it.");
-            } else if (to[SECOND] != null && !bore && !to[SECOND].type().equals(part.type())) to[SECOND] = null;
+                int free = -1;
+                for (int i = pattern.barrels() - 1; i > 0; i--) if (i < BARRELS.length && to[BARRELS[i]] == null) free = BARRELS[i];
+                if (free >= 0) slot = free;
+                else if (!bore) return refuse((pattern.barrels() > 2 ? "Three" : "Two") + " barrels at most. Take one off to change it.");
+            } else for (int s : BARRELS) if (s != BARREL && to[s] != null && to[s].kind() == PartKind.TURRET_BARREL && !to[s].type().equals(part.type())) to[s] = null;
         } else for (int s : PART_SLOTS) if (slot < 0 && TurretAssembly.takes(s, part.kind())) slot = s;
         if (slot < 0) return refuse("That is no part of a turret.");
         to[slot] = part;

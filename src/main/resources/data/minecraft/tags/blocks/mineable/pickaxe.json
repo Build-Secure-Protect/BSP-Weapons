@@ -22,6 +22,7 @@
     "bsp_weapons:small_hidden_base",
     "bsp_weapons:large_hidden_base",
     "bsp_weapons:alarm_beacon",
-    "bsp_weapons:fold_out_alarm"
+    "bsp_weapons:fold_out_alarm",
+    "bsp_weapons:siege_turret"
   ]
 }

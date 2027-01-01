@@ -34,6 +34,7 @@ public final class StatBars {
             case TURN_RATE -> 360;
             case ARMOUR -> 100;
             case SHIELD -> 1000;
+            case MINING -> 32;
         };
     }
 

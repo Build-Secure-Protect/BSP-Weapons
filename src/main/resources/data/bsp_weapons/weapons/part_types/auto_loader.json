@@ -1,0 +1,20 @@
+{
+  "kind": "FEED",
+  "modifiers": {
+    "FIRE_RATE": {
+      "percent": 25
+    }
+  },
+  "cost": 6,
+  "turret": {
+    "weight": 15,
+    "with": "rounds"
+  },
+  "classes": [
+    "bsp_weapons:siege_turret"
+  ],
+  "extra": {
+    "item": "bsp_weapons:servo_motor",
+    "count": 4
+  }
+}

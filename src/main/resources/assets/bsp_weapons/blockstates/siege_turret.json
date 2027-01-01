@@ -1,0 +1,132 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "part": "0",
+        "look": "dreadnought",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/siege_dreadnought_0"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "look": "dreadnought",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/siege_dreadnought_1"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "look": "dreadnought",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/siege_dreadnought_2"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "look": "dreadnought",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/siege_dreadnought_3"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "look": "breech",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/siege_breech_0"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "look": "breech",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/siege_breech_1"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "look": "breech",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/siege_breech_2"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "look": "breech",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/siege_breech_3"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "look": "trident",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/siege_trident_0"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "look": "trident",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/siege_trident_1"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "look": "trident",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/siege_trident_2"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "look": "trident",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/siege_trident_3"
+      }
+    },
+    {
+      "when": {
+        "part": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17"
+      },
+      "apply": {
+        "model": "bsp_weapons:block/siege_turret_space"
+      }
+    }
+  ]
+}

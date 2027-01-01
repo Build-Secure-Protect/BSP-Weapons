@@ -35,7 +35,7 @@ import java.util.function.Supplier;
  * chip ingredients and engram signatures feed the fabricator's needs line (protocol 3); a class's heat a shot, whether it is
  * automatic and its muzzles tell the client how the weapon is held and fired (protocol 4); what its slug goes through, its
  * early shot, shove, kick, whether it may be sprinted with, its kind of damage and its stock's rounds, and what a part adds to
- * what a slug goes through (protocol 7); the turrets, and what a turret's part weighs, carries and spends (protocol 16).
+ * what a slug goes through (protocol 7); the turrets, and what a turret's part weighs, carries and spends (protocol 16); what a Siege turret's part works with (protocol 31).
  */
 public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, Map<Integer, BandDefaults> bands, Map<ResourceLocation, PartType> partTypes,
                                Map<ResourceLocation, Pattern> patterns, Map<ResourceLocation, Catalyst> catalysts, Map<ResourceLocation, Augment> augments,
@@ -90,6 +90,9 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
                 buf.writeVarInt(u.pellets());
                 buf.writeVarInt(u.chassis().size());
                 for (ResourceLocation c : u.chassis()) buf.writeResourceLocation(c);
+                buf.writeUtf(u.with(), 16);
+                buf.writeDouble(u.slows());
+                buf.writeBoolean(u.held());
             }
             buf.writeBoolean(t.extra() != null);
             if (t.extra() != null) t.extra().write(buf);
@@ -337,7 +340,11 @@ public record WeaponDataPacket(Map<ResourceLocation, WeaponMaterial> materials, 
         Set<ResourceLocation> chassis = new HashSet<>();
         int n = Math.min(256, buf.readVarInt());
         for (int i = 0; i < n; i++) chassis.add(buf.readResourceLocation());
-        return new TurretTraits(weight, carries, chassis, energy, rounds, uses, arc, circle, pellets);
+        String with = buf.readUtf(16);
+        double slows = buf.readDouble();
+        boolean held = buf.readBoolean();
+        if (!with.equals(PartType.ENERGY) && !with.equals(PartType.ROUNDS)) with = "";
+        return new TurretTraits(weight, carries, chassis, energy, rounds, uses, arc, circle, pellets, with, slows >= 0 && slows <= TurretTraits.MAX_SLOWS ? slows : 0, held);
     }
 
     private static int upTo(FriendlyByteBuf buf, int most) {

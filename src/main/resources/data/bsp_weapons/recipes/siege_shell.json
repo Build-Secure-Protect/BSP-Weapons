@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ITI",
+    " M ",
+    "ITI"
+  ],
+  "key": {
+    "I": {
+      "tag": "forge:ingots/iron"
+    },
+    "T": {
+      "item": "minecraft:tnt"
+    },
+    "M": {
+      "tag": "forge:ingots/charged_magnatite"
+    }
+  },
+  "result": {
+    "item": "bsp_weapons:siege_shell",
+    "count": 2
+  }
+}

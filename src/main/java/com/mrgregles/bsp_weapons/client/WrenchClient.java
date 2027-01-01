@@ -130,7 +130,7 @@ public final class WrenchClient {
         if (mode == TurretWrenchItem.Mode.TURN) return new Job(words("turn"), false);
         if (mode == TurretWrenchItem.Mode.PICK_UP) {
             if (turret.isEmpty()) return new Job(words("take_base"), false);
-            return wait > 0 && base.standing() ? new Job(words("wait", wait), true) : new Job(words("take_turret"), false);
+            return wait > 0 && base.standing() ? new Job(words("wait", wait), true) : new Job(words(base instanceof com.mrgregles.bsp_weapons.turret.SiegeTurretBlockEntity && base.standing() ? "fold" : "take_turret"), false);
         }
         if (turret.isEmpty()) return new Job(words("no_turret"), true);
         if (TurretItem.hurtOf(turret) <= 0) return new Job(words("whole"), false);

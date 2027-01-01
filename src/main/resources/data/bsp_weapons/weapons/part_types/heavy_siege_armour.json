@@ -1,0 +1,22 @@
+{
+  "kind": "ARMOUR",
+  "modifiers": {
+    "ARMOUR": {
+      "flat": 45
+    }
+  },
+  "cost": 16,
+  "turret": {
+    "weight": 45,
+    "chassis": [
+      "bsp_weapons:dreadnought_chassis"
+    ]
+  },
+  "classes": [
+    "bsp_weapons:siege_turret"
+  ],
+  "extra": {
+    "item": "bsp_weapons:turret_plate",
+    "count": 16
+  }
+}

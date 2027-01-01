@@ -51,9 +51,10 @@ public class TurretItem extends Item {
     /** The plainest turret there is, a Tier I Core with a chassis and a barrel in iron: for a page that shows the item, which with no build is no turret. */
     public ItemStack plain() {
         ResourceLocation iron = new ResourceLocation(BspWeapons.MODID, "iron");
+        boolean siege = pattern.getPath().equals("siege_turret");
         return of(new TurretSpec(pattern, 1, List.of(
-                new PartSpec(PartKind.CHASSIS, new ResourceLocation(BspWeapons.MODID, "heavy_turret_chassis"), iron, Rarity.NORMAL),
-                new PartSpec(PartKind.TURRET_BARREL, new ResourceLocation(BspWeapons.MODID, "turret_laser_barrel"), iron, Rarity.NORMAL))));
+                new PartSpec(PartKind.CHASSIS, new ResourceLocation(BspWeapons.MODID, siege ? "dreadnought_chassis" : "heavy_turret_chassis"), iron, Rarity.NORMAL),
+                new PartSpec(PartKind.TURRET_BARREL, new ResourceLocation(BspWeapons.MODID, siege ? "siege_barrel" : "turret_laser_barrel"), iron, Rarity.NORMAL))));
     }
 
     /** The build a stack holds, or null for a stack that is no turret or has none. */
@@ -119,6 +120,10 @@ public class TurretItem extends Item {
         else lines.add(line(at + "health", number(whole)));
         if (s.get(Stat.SHIELD) > 0) lines.add(line(at + "shield", number(s.get(Stat.SHIELD))));
         if (s.get(Stat.ARMOUR) > 0) lines.add(line(at + "armour", number(s.get(Stat.ARMOUR))));
+        if (com.mrgregles.bsp_weapons.turret.TurretLook.siege(spec)) {
+            lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".siege_turret_size").withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("tooltip." + BspWeapons.MODID + ".siege_turret_slow").withStyle(ChatFormatting.GRAY));
+        }
     }
 
     private static Component line(String key, String value) {

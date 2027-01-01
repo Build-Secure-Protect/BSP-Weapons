@@ -35,6 +35,8 @@ public final class WeaponsConfig {
     public static final ForgeConfigSpec.IntValue TURRET_BASE_CAPACITY, TURRET_BASE_MAX_RECEIVE, TURRET_IDLE_CHARGE, TURRET_HEAT_TICKS, TURRET_COOL_TICKS, TURRET_LOCK_TICKS, TURRET_LINK_RANGE, TURRETS_PER_TOTEM, TURRET_UNSEEN_RANGE, TURRET_FIGHT_TICKS, TURRET_SHIELD_WAIT, TURRET_SHIELD_FILL, TURRET_SHIELD_CHARGE;
     public static final ForgeConfigSpec.DoubleValue TURRET_REPAIR_SHARE, TURRET_OVERHEAT_SHARE, TURRET_OTHER_SHOT;
     public static final ForgeConfigSpec.DoubleValue TURRET_HAND_RATE;
+    public static final ForgeConfigSpec.IntValue SIEGE_CAPACITY, SIEGE_MAX_RECEIVE, SIEGE_UNFOLD_TICKS, SIEGE_FOLD_TICKS;
+    public static final ForgeConfigSpec.DoubleValue SIEGE_WALK;
 
     public static final ForgeConfigSpec.IntValue DUMMY_QUIET_SECONDS, DUMMIES_PER_CHUNK;
     public static final ForgeConfigSpec.BooleanValue ENGRAM_LOOT;
@@ -106,7 +108,7 @@ public final class WeaponsConfig {
         b.push("turretAssembler");
         TURRET_ASSEMBLER_CAPACITY = b.comment("Forge Energy the Turret Assembler stores.").defineInRange("turretAssemblerCapacity", 20000, 1, 100000000);
         TURRET_ASSEMBLER_MAX_RECEIVE = b.comment("Forge Energy the Turret Assembler takes a tick from a cable or charger.").defineInRange("turretAssemblerMaxReceive", 1000, 1, 100000000);
-        TURRET_CHARGE_PER_PART = b.comment("Forge Energy a build draws for each part as it starts; taking a turret apart draws none. A turret has up to eight parts, so eight times this must fit in the store.").defineInRange("turretChargePerPart", 1000, 0, 100000000);
+        TURRET_CHARGE_PER_PART = b.comment("Forge Energy a build draws for each part as it starts; taking a turret apart draws none. A turret has up to ten parts, so ten times this must fit in the store.").defineInRange("turretChargePerPart", 1000, 0, 100000000);
         TURRET_TICKS_PER_PART = b.comment("Ticks the Turret Assembler's arms work on each part of a turret, building it or taking it apart.").defineInRange("turretTicksPerPart", 32, 1, 1200);
         b.pop();
         b.push("componentFactory");
@@ -137,6 +139,13 @@ public final class WeaponsConfig {
         TURRET_SHIELD_WAIT = b.comment("Ticks without a hit before a turret's shield starts to fill again.").defineInRange("turretShieldWait", 160, 0, 72000);
         TURRET_SHIELD_FILL = b.comment("Ticks an empty shield takes to fill.").defineInRange("turretShieldFill", 200, 10, 72000);
         TURRET_SHIELD_CHARGE = b.comment("Forge Energy each point of a shield draws from the base as it fills.").defineInRange("turretShieldCharge", 50, 0, 1000000);
+        b.pop();
+        b.push("siegeTurret");
+        SIEGE_CAPACITY = b.comment("Forge Energy a Siege turret stores.").defineInRange("siegeCapacity", 500000, 1, 100000000);
+        SIEGE_MAX_RECEIVE = b.comment("Forge Energy a Siege turret takes a tick from cables and chargers.").defineInRange("siegeMaxReceive", 5000, 1, 100000000);
+        SIEGE_UNFOLD_TICKS = b.comment("Ticks a Siege turret takes to unfold once it is set down.").defineInRange("siegeUnfoldTicks", 200, 1, 72000);
+        SIEGE_FOLD_TICKS = b.comment("Ticks a Siege turret takes to fold up before it can be carried off.").defineInRange("siegeFoldTicks", 60, 1, 72000);
+        SIEGE_WALK = b.comment("The share of walking speed kept by whoever carries a Siege turret.").defineInRange("siegeWalk", 0.7, 0.1, 1.0);
         b.pop();
         b.push("turretHub");
         HUB_CAPACITY = b.comment("Forge Energy a Turret Controller Hub stores. It pays for a second at a time, which must fit.").defineInRange("hubCapacity", 50000, 1, 100000000);

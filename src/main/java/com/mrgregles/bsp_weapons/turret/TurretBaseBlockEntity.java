@@ -62,7 +62,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     private final ItemStackHandler rounds = new ItemStackHandler(RACK) {
         @Override
         public boolean isItemValid(int slot, @NotNull ItemStack stack) {
-            return stack.is(ModItems.TURRET_ROUND.get()) && !BspCore.isKit(stack);
+            return loads(stack) && !BspCore.isKit(stack);
         }
 
         @Override
@@ -102,8 +102,8 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
             return rounds.isItemValid(slot, stack);
         }
     };
-    private final MachineEnergy energy = new MachineEnergy(WeaponsConfig.TURRET_BASE_CAPACITY.get(), WeaponsConfig.TURRET_BASE_MAX_RECEIVE.get());
-    private LazyOptional<MachineEnergy> energyCap = LazyOptional.of(() -> energy);
+    private final MachineEnergy energy;
+    private LazyOptional<MachineEnergy> energyCap = LazyOptional.of(this::energy);
     private LazyOptional<IItemHandler> itemCap = LazyOptional.of(() -> piped);
     private ItemStack turret = ItemStack.EMPTY;
     /** Whoever placed it; null for one no player placed, which anyone may use. */
@@ -127,8 +127,34 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
 
     /** For a base of another make, which holds and works its turret like this one. */
     protected TurretBaseBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        this(type, pos, state, WeaponsConfig.TURRET_BASE_CAPACITY.get(), WeaponsConfig.TURRET_BASE_MAX_RECEIVE.get());
+    }
+
+    /** The same with a store of its own size. */
+    protected TurretBaseBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state, int capacity, int receives) {
         super(type, pos, state);
+        energy = new MachineEnergy(capacity, receives);
         energy.onChange(this::energyChanged);
+    }
+
+    /** Whether this is what its turret fires. */
+    boolean loads(ItemStack stack) {
+        return stack.is(ModItems.TURRET_ROUND.get());
+    }
+
+    /** Whether a turret of this build belongs on it: a Siege turret stands on no base but its own. */
+    boolean takes(TurretSpec spec) {
+        return !TurretLook.siege(spec);
+    }
+
+    /** Whether an AI block, a cable or a Hub can be joined to it. */
+    boolean joins() {
+        return true;
+    }
+
+    /** Whether the turret's shield can fill as it stands. */
+    boolean shields() {
+        return true;
     }
 
     public ItemStackHandler rounds() {
@@ -387,6 +413,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         if (BspCore.isKit(held)) return TurretBaseBlock.says("kit");
         TurretSpec spec = TurretItem.specOf(held);
         if (spec == null || !TurretValidation.isValid(spec)) return TurretBaseBlock.says("no_build");
+        if (!takes(spec)) return TurretBaseBlock.says("too_big");
         // one shot down is not made good by a fresh one while the fight goes on; its wreck may stand here again
         return TurretItem.hurtOf(held) < 1 && !player.isCreative() && health.fight() > 0 ? inFight() : null;
     }
@@ -445,6 +472,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         BlockState state = level.getBlockState(pos);
         return state.is(ModBlocks.TURRET_BASE.get()) && level.getBlockEntity(pos) instanceof TurretBaseBlockEntity be ? be
                 : state.getBlock() instanceof HiddenBaseBlock ? HiddenBaseBlock.of(level, pos)
+                : state.getBlock() instanceof SiegeTurretBlock ? SiegeTurretBlock.of(level, pos)
                 : state.is(ModBlocks.TURRET_BODY.get()) ? TurretBodyBlock.base(level, pos, state) : null;
     }
 
@@ -470,7 +498,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     private Player tapBy;
 
     /** The wrench is raised first (D791): it is heard, with a few sparks, as it lands. One that has no more ticks to wait in is heard at once. */
-    private void tap(ServerLevel server, Player by) {
+    void tap(ServerLevel server, Player by) {
         tapBy = by;
         if (isRemoved() || stopped()) land(server);
         else tapAt = server.getGameTime() + TurretWrenchItem.LANDS;
@@ -598,7 +626,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     /** One look a second, each base in its own tick: a standing turret draws its idle charge (D710). An empty base draws none. */
     public void serverTick() {
         if (level instanceof ServerLevel server) {
-            mind.tick(server);
+            if (joins()) mind.tick(server);
             health.tick(server);
             if (!gun.idle()) gun.tick(server);
             if (tapAt != 0 && server.getGameTime() >= tapAt) land(server);

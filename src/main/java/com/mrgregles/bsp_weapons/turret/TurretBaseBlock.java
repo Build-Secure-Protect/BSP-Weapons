@@ -108,13 +108,18 @@ public class TurretBaseBlock extends DirectionalBlock implements EntityBlock, Gu
         BlockPos before = pos.relative(facing);
         if (level.isOutsideBuildHeight(before) || !level.getWorldBorder().isWithinBounds(before) || !level.getBlockState(before).canBeReplaced()) return says("no_room");
         for (BlockPos at : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
-            if (at.equals(pos) || !isBase(level.getBlockState(at))) continue;
+            if (at.equals(pos) || !holdsTurret(level.getBlockState(at))) continue;
             return player != null && HiddenBaseBlock.unknown(TurretBaseBlockEntity.of(level, at), player) ? says("not_here") : says("too_close");
         }
         return null;
     }
 
-    /** Whether this is a base of any kind; no two may touch. */
+    /** Whether this is a base of any kind, or a Siege turret, which is its own; no two may touch. */
+    static boolean holdsTurret(BlockState state) {
+        return isBase(state) || state.getBlock() instanceof SiegeTurretBlock;
+    }
+
+    /** Whether this is a base of any kind that an AI block, a cable or a Hub is joined to. */
     static boolean isBase(BlockState state) {
         return state.is(ModBlocks.TURRET_BASE.get()) || state.getBlock() instanceof HiddenBaseBlock;
     }

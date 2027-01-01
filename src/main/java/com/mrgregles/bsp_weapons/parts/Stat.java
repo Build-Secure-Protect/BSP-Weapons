@@ -14,7 +14,9 @@ public enum Stat {
     /** A launcher's (D522, D539): the blocks its blast reaches, set by the weapon's roll and changed by its parts. */
     BLAST_RADIUS(false),
     /** A turret's own (D719, D725): the health of the turret, the degrees a second it turns, the percentage its armour takes off a hit, its shield's health. */
-    HEALTH(false), TURN_RATE(false), ARMOUR(false), SHIELD(false);
+    HEALTH(false), TURN_RATE(false), ARMOUR(false), SHIELD(false),
+    /** How fast a Siege turret's beam mines, on the scale of a tool's speed (D912). */
+    MINING(false);
 
     /** Whether only a turret has this figure. */
     public boolean turret() {

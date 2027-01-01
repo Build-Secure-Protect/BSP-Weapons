@@ -1,0 +1,20 @@
+{
+  "kind": "SHIELD",
+  "modifiers": {
+    "SHIELD": {
+      "flat": 200
+    }
+  },
+  "cost": 8,
+  "turret": {
+    "weight": 30,
+    "arc": 360
+  },
+  "classes": [
+    "bsp_weapons:siege_turret"
+  ],
+  "extra": {
+    "item": "bsp_weapons:emitter",
+    "count": 8
+  }
+}

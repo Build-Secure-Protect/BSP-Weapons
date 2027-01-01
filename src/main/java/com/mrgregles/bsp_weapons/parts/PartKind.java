@@ -11,7 +11,9 @@ public enum PartKind {
     /** A launcher's warhead (D529): in the Optic's place, so it shares the Optic's slot in the Weapon Assembler. */
     WARHEAD,
     /** A turret's parts (D711, D712, D724): none fits a weapon. A second barrel is a second TURRET_BARREL; the Siege Bore, a BORE, takes its place. */
-    CHASSIS, TURRET_BARREL, BORE, FEED, DRIVE, SENSOR, ARMOUR, SHIELD;
+    CHASSIS, TURRET_BARREL, BORE, FEED, DRIVE, SENSOR, ARMOUR, SHIELD,
+    /** A Siege turret's Cutting Lens (D912) and Coolant Jacket, for its beam. */
+    LENS, COOLANT;
 
     /** Whether this is a turret's part and not a weapon's. */
     public boolean turret() {

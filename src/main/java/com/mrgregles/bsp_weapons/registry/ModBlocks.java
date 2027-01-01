@@ -94,6 +94,12 @@ public final class ModBlocks {
             () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity::new, TURRET_BASE.get()).build(null));
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.TurretBodyBlock.Body>> TURRET_BODY_ENTITY = BLOCK_ENTITIES.register("turret_body",
             () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.TurretBodyBlock.Body::new, TURRET_BODY.get()).build(null));
+    /** A Siege turret (WP-21): eighteen spaces of one block, set down and taken up by its own item. */
+    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.SiegeTurretBlock> SIEGE_TURRET = BLOCKS.register("siege_turret", () -> new com.mrgregles.bsp_weapons.turret.SiegeTurretBlock(machine().noLootTable().forceSolidOn()));
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.SiegeTurretBlockEntity>> SIEGE_TURRET_ENTITY = BLOCK_ENTITIES.register("siege_turret",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.SiegeTurretBlockEntity::new, SIEGE_TURRET.get()).build(null));
+    public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.SiegeTurretBlock.Cell>> SIEGE_TURRET_CELL = BLOCK_ENTITIES.register("siege_turret_cell",
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.SiegeTurretBlock.Cell::new, SIEGE_TURRET.get()).build(null));
     /** The hidden turret bases (WP-20): whole blocks to light, sound and foot, so that nothing gives them away; each space is the same block. */
     private static BlockBehaviour.Properties hidden() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5f, 6.0f).sound(SoundType.METAL).requiresCorrectToolForDrops()

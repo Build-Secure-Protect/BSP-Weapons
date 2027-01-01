@@ -12,6 +12,9 @@
   "turret": {
     "weight": 6
   },
+  "classes": [
+    "bsp_weapons:anti_personnel_turret"
+  ],
   "extra": {
     "item": "bsp_weapons:control_board",
     "count": 2

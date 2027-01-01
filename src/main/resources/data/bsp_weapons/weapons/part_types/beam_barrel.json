@@ -1,0 +1,41 @@
+{
+  "kind": "TURRET_BARREL",
+  "modifiers": {
+    "DAMAGE": {
+      "flat": 5
+    },
+    "FIRE_RATE": {
+      "flat": 2
+    },
+    "RANGE": {
+      "flat": 128
+    },
+    "MINING": {
+      "flat": 4
+    },
+    "HEAT_CAP": {
+      "flat": 10
+    },
+    "RECHARGE": {
+      "flat": 10
+    }
+  },
+  "ammo": "energy",
+  "cost": 8,
+  "turret": {
+    "weight": 25,
+    "energy": 1000,
+    "held": true,
+    "chassis": [
+      "bsp_weapons:dreadnought_chassis",
+      "bsp_weapons:beam_chassis"
+    ]
+  },
+  "classes": [
+    "bsp_weapons:siege_turret"
+  ],
+  "extra": {
+    "item": "bsp_weapons:emitter",
+    "count": 4
+  }
+}

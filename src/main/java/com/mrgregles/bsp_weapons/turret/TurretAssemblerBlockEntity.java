@@ -53,7 +53,7 @@ public class TurretAssemblerBlockEntity extends BlockEntity implements MenuProvi
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return (slot == TurretAssembly.ENGRAM || !working()) && TurretAssembly.fits(slot, stack);
+            return (slot == TurretAssembly.ENGRAM || !working()) && (!TurretAssembly.siege(slot) || TurretAssembly.siege(this)) && TurretAssembly.fits(slot, stack);
         }
 
         @Override
@@ -246,7 +246,11 @@ public class TurretAssemblerBlockEntity extends BlockEntity implements MenuProvi
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        if (tag.contains("Items")) items.deserializeNBT(tag.getCompound("Items"));
+        if (tag.contains("Items")) {
+            CompoundTag held = tag.getCompound("Items").copy();
+            held.remove("Size"); // one saved before there was a Siege turret has two slots fewer
+            items.deserializeNBT(held);
+        }
         if (tag.contains("Energy")) energy.set(tag.getInt("Energy"));
         job = tag.contains("Job") ? TurretSpec.fromTag(tag.getCompound("Job")) : null;
         apart = tag.getBoolean("Apart");

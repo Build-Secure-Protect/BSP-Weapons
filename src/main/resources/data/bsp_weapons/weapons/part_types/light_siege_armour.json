@@ -1,0 +1,19 @@
+{
+  "kind": "ARMOUR",
+  "modifiers": {
+    "ARMOUR": {
+      "flat": 25
+    }
+  },
+  "cost": 8,
+  "turret": {
+    "weight": 18
+  },
+  "classes": [
+    "bsp_weapons:siege_turret"
+  ],
+  "extra": {
+    "item": "bsp_weapons:turret_plate",
+    "count": 8
+  }
+}

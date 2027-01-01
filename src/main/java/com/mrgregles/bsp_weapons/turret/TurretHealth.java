@@ -4,6 +4,7 @@ import com.mrgregles.bsp_weapons.WeaponsConfig;
 import com.mrgregles.bsp_weapons.item.TurretItem;
 import com.mrgregles.bsp_weapons.network.TurretHealthPacket;
 import com.mrgregles.bsp_weapons.parts.PartKind;
+import com.mrgregles.bsp_weapons.parts.PartSpec;
 import com.mrgregles.bsp_weapons.registry.ModSounds;
 import com.mrgregles.bsp_weapons.parts.Stat;
 import net.minecraft.core.BlockPos;
@@ -81,7 +82,7 @@ public final class TurretHealth {
         settle();
         hitAt = now();
         TurretSpec spec = TurretItem.specOf(base.turret());
-        Vec3 pivot = TurretAim.pivot(base.stand(), base.mount(), spec), on = crossing(at.subtract(pivot), way);
+        Vec3 on = crossing(at.subtract(middle(spec)), way, TurretLook.siege(spec) ? (s.shieldArc() < 360 ? SiegeLook.FRONT : SiegeLook.ROUND) / 16 : SHELL);
         int told = TurretHealthPacket.HURT;
         double open = base.open();
         base.struck();
@@ -132,10 +133,22 @@ public final class TurretHealth {
         base.setChanged();
     }
 
-    /** Where a line that ends at {@code at} going {@code way} came in through the shell round the pivot, as a direction from it; one that began inside it counts from where it was last outside. */
+    /** What the shell of its shield lies about: the gun's pivot, or for a Siege turret the middle of the machine, or a place before the gun for the shield its barrels wear. */
+    private Vec3 middle(TurretSpec spec) {
+        if (!TurretLook.siege(spec)) return TurretAim.pivot(base.stand(), base.mount(), spec);
+        PartSpec worn = spec.part(PartKind.SHIELD);
+        return worn != null && TurretLook.front(worn) ? TurretAim.place(base.stand(), base.mount(), spec, base.gun().pose(), 0, 0, SiegeLook.dome(spec)) : base.stand().add(0, SiegeLook.MIDDLE / 16 - 0.5, 0);
+    }
+
+    /** As below, through the shell of a small turret. */
     static Vec3 crossing(Vec3 at, Vec3 way) {
+        return crossing(at, way, SHELL);
+    }
+
+    /** Where a line that ends at {@code at} going {@code way} came in through the shell round the pivot, as a direction from it; one that began inside it counts from where it was last outside. */
+    static Vec3 crossing(Vec3 at, Vec3 way, double radius) {
         Vec3 w = way.lengthSqr() < 1e-12 ? at.scale(-1).normalize() : way.normalize();
-        double b = at.dot(w), c = at.lengthSqr() - SHELL * SHELL, d = b * b - c;
+        double b = at.dot(w), c = at.lengthSqr() - radius * radius, d = b * b - c;
         Vec3 on = d < 0 ? at.subtract(w.scale(b)) : at.add(w.scale(-b - Math.sqrt(d)));
         return on.lengthSqr() < 1e-12 ? w.scale(-1) : on.normalize();
     }
@@ -148,12 +161,14 @@ public final class TurretHealth {
         TurretAim.Pose pose = base.gun().pose();
         Vec3 ahead = TurretAim.way(mount, pose);
         double z = on.dot(ahead);
-        if (z < COVERS) return false;
-        if (wide) return true;
         TurretSpec spec = TurretItem.specOf(base.turret());
+        boolean siege = TurretLook.siege(spec);
+        if (!siege && z < COVERS) return false;
+        if (!siege && wide) return true;
         Vec3 at = base.stand();
         Vec3 o = TurretAim.place(at, mount, spec, pose, 0, 0, 0);
         Vec3 right = TurretAim.place(at, mount, spec, pose, 1, 0, 0).subtract(o).normalize(), up = TurretAim.place(at, mount, spec, pose, 0, 1, 0).subtract(o).normalize();
+        if (siege) return SiegeLook.tile(spec, on.dot(right), on.dot(up), z, wide);
         double x = Math.abs(on.dot(right) / z * TILE_AT), y = Math.abs(on.dot(up) / z * TILE_AT), in = TILE * Math.sqrt(3) / 2;
         return y > in || x * Math.sqrt(3) / 2 + y / 2 > in;
     }
@@ -169,7 +184,7 @@ public final class TurretHealth {
     }
 
     void tick(ServerLevel level) {
-        if ((level.getGameTime() + base.getBlockPos().hashCode()) % STEP != 0 || calm() < WeaponsConfig.TURRET_SHIELD_WAIT.get() || !base.standing()) return;
+        if ((level.getGameTime() + base.getBlockPos().hashCode()) % STEP != 0 || calm() < WeaponsConfig.TURRET_SHIELD_WAIT.get() || !base.standing() || !base.shields()) return;
         TurretSheet s = base.mind().sheet();
         double whole = s == null ? 0 : s.get(Stat.SHIELD);
         if (shield >= whole) {

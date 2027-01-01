@@ -1,0 +1,29 @@
+{
+  "kind": "CHASSIS",
+  "modifiers": {
+    "HEALTH": {
+      "flat": 350
+    },
+    "TURN_RATE": {
+      "flat": 35
+    },
+    "RANGE": {
+      "flat": 32
+    },
+    "FIRE_RATE": {
+      "percent": 50
+    }
+  },
+  "cost": 12,
+  "turret": {
+    "carries": 120,
+    "full_circle": true
+  },
+  "classes": [
+    "bsp_weapons:siege_turret"
+  ],
+  "extra": {
+    "item": "bsp_weapons:servo_motor",
+    "count": 8
+  }
+}

@@ -1,0 +1,38 @@
+# BSP-Weapons, tools/gen_turret_models.js
+newmtl part_turret_ink
+map_Kd bsp_weapons:item/part_turret_ink
+
+newmtl part_turret_ash
+map_Kd bsp_weapons:item/part_turret_ash
+
+newmtl part_turret_coal
+map_Kd bsp_weapons:item/part_turret_coal
+
+newmtl part_turret_slate
+map_Kd bsp_weapons:item/part_turret_slate
+
+newmtl part_turret_gold
+map_Kd bsp_weapons:item/part_turret_gold
+
+newmtl cell
+map_Kd bsp_weapons:item/part_glow
+forge_TintIndex 1
+
+newmtl metal
+map_Kd bsp_weapons:item/part_metal
+forge_TintIndex 0
+
+newmtl part_turret_pipe
+map_Kd bsp_weapons:item/part_turret_pipe
+
+newmtl part_ember
+map_Kd bsp_weapons:item/part_ember
+
+newmtl part_turret_pale
+map_Kd bsp_weapons:item/part_turret_pale
+
+newmtl part_turret_void
+map_Kd bsp_weapons:item/part_turret_void
+
+newmtl part_turret_brass
+map_Kd bsp_weapons:item/part_turret_brass

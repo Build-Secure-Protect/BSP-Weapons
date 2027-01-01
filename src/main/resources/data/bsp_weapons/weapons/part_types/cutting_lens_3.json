@@ -1,0 +1,20 @@
+{
+  "kind": "LENS",
+  "modifiers": {
+    "MINING": {
+      "percent": 300
+    }
+  },
+  "cost": 4,
+  "turret": {
+    "weight": 10,
+    "with": "energy"
+  },
+  "classes": [
+    "bsp_weapons:siege_turret"
+  ],
+  "extra": {
+    "item": "bsp_weapons:emitter",
+    "count": 8
+  }
+}

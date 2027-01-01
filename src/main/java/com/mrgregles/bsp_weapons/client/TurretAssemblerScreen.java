@@ -68,8 +68,10 @@ public class TurretAssemblerScreen extends AbstractContainerScreen<TurretAssembl
     private static final int VIEW_X = 34, VIEW_Y = 17, VIEW_W = 172, VIEW_H = 118, CARD_X = 241, CARD_W = 93, LOAD_Y = 137, LOAD_H = 12, SAY_Y = 151, FRAME = TurretAssemblerMenu.FRAME,
             POWER_Y = 4, POWER_H = 9, TAB_Y = 162, TAB_H = 14, TAB_1 = 175, TAB_2 = 254, TAB_W = 76, KEY_Y = 216, KEY_H = 17, OUT_X = 298, OUT_W = 33,
             TILE = 20, TILES_X = 6, TILES_Y = 162, ACROSS = 8, METAL_X = 21, METAL_Y = 205, METAL_PITCH = 22, METAL_SIZE = 18, METALS = 6;
-    private static final float SCALE = 3.42f;
-    private static final String[] SLOT_NAMES = {"engram", "core", "chassis", "barrel", "second", "feed", "drive", "sensor", "armour", "shield", "out"};
+    private static final float SCALE = 3.42f, SIEGE_SCALE = 1.66f;
+    /** How far right of the window's middle a Siege turret stands, clear of the two slots at its left. */
+    private static final int ASIDE = 12;
+    private static final String[] SLOT_NAMES = {"engram", "core", "chassis", "barrel", "second", "feed", "drive", "sensor", "armour", "shield", "out", "third", "lens"};
     /** What a player last planned here and the metal they looked at, kept while they stay in the world. */
     private static final PartSpec[] PLAN = new PartSpec[TurretAssembly.SLOTS];
     private static int planCore, metalAt;
@@ -147,8 +149,6 @@ public class TurretAssemblerScreen extends AbstractContainerScreen<TurretAssembl
         tabEvery = Text.cut(font, words("every_part"), TAB_W - 6);
         takeLabel = Text.cut(font, words("take_apart"), TAB_W - 6);
         buildLabel = Text.cut(font, words("build"), TAB_W - 6);
-        tiles.clear();
-        for (var p : ModItems.PARTS) if (p.get().kind().turret() && tiles.size() < tileIcons.length) tiles.add(p.get());
         dirty = true;
     }
 
@@ -172,6 +172,11 @@ public class TurretAssemblerScreen extends AbstractContainerScreen<TurretAssembl
 
     private boolean real(int slot) {
         return !items.getStackInSlot(slot).isEmpty();
+    }
+
+    /** Whether a slot is there for this turret. */
+    private boolean there(int slot) {
+        return !TurretAssembly.siege(slot) || menu.siege() || PLAN[slot] != null;
     }
 
     /** What is in each slot, a planned part where there is no real one. */
@@ -276,7 +281,11 @@ public class TurretAssemblerScreen extends AbstractContainerScreen<TurretAssembl
         bigColour = w == null ? TEXT : colour(s.damagePerSecond(), w.damagePerSecond(), false);
         rows.clear();
         row("hit", one(s.volley()), s.volley(), w == null ? null : w.volley(), false);
-        row("shots", one(s.get(Stat.FIRE_RATE)), s.get(Stat.FIRE_RATE), w == null ? null : w.get(Stat.FIRE_RATE), false);
+        boolean siege = pattern != null && pattern.barrels() > 2; // a Siege turret's shells are seconds apart, and its beam mines
+        if (siege && s.get(Stat.MINING) > 0) row("mining", one(s.get(Stat.MINING) * s.barrels()), s.get(Stat.MINING) * s.barrels(), w == null ? null : w.get(Stat.MINING) * w.barrels(), false);
+        else if (siege)
+            row("reload", s.barrels() == 0 ? "-" : words("seconds", one(every(s))).getString(), every(s), w == null ? null : every(w), true);
+        else row("shots", one(s.get(Stat.FIRE_RATE)), s.get(Stat.FIRE_RATE), w == null ? null : w.get(Stat.FIRE_RATE), false);
         row("reach", words("blocks", one(s.get(Stat.RANGE))).getString(), s.get(Stat.RANGE), w == null ? null : w.get(Stat.RANGE), false);
         row("health", String.valueOf(Math.round(s.get(Stat.HEALTH))), s.get(Stat.HEALTH), w == null ? null : w.get(Stat.HEALTH), false);
         row(s.shieldArc() > 0 && s.shieldArc() < 360 ? "shield_front" : "shield", String.valueOf(Math.round(s.get(Stat.SHIELD))), s.get(Stat.SHIELD), w == null ? null : w.get(Stat.SHIELD), false);
@@ -284,7 +293,7 @@ public class TurretAssemblerScreen extends AbstractContainerScreen<TurretAssembl
         row(s.fullCircle() ? "turns_round" : "turns_front", words("degrees", Math.round(s.get(Stat.TURN_RATE))).getString(), s.get(Stat.TURN_RATE), w == null ? null : w.get(Stat.TURN_RATE), false);
         boolean rounds = s.rounds() > 0;
         boolean same = w != null && (w.rounds() > 0) == rounds; // energy and rounds are not measured against each other
-        row("uses", s.barrels() == 0 ? "-" : rounds ? words(s.rounds() == 1 ? "round" : "rounds", s.rounds()).getString() : words("fe", grouped(s.energy())).getString(),
+        row(siege && !rounds && s.barrels() > 0 ? "uses_tick" : "uses", s.barrels() == 0 ? "-" : rounds ? words(s.rounds() == 1 ? siege ? "shell" : "round" : siege ? "shells" : "rounds", s.rounds()).getString() : words("fe", grouped(s.energy())).getString(),
                 rounds ? s.rounds() : s.energy(), same ? (double) (rounds ? w.rounds() : w.energy()) : null, true);
         // the load: a share of the bar for every part that weighs something
         load.clear();
@@ -301,6 +310,11 @@ public class TurretAssemblerScreen extends AbstractContainerScreen<TurretAssembl
         }
     }
 
+    /** The seconds between two shots. */
+    private static double every(TurretSheet s) {
+        return s.get(Stat.FIRE_RATE) > 0 ? 1 / s.get(Stat.FIRE_RATE) : 0;
+    }
+
     private void row(String key, String value, double now, @Nullable Double was, boolean lowerIsBetter) {
         rows.add(new Row(Text.cut(font, words("row." + key), 100), value, was == null ? TEXT : colour(now, was, lowerIsBetter)));
     }
@@ -309,8 +323,13 @@ public class TurretAssemblerScreen extends AbstractContainerScreen<TurretAssembl
         return Math.abs(now - was) < 0.05 ? TEXT : now > was != lowerIsBetter ? GOOD : BAD;
     }
 
-    /** The EVERY PART tray: each of the sixteen in the chosen metal, and which of them the player has. */
+    /** The EVERY PART tray: each of this turret's sixteen in the chosen metal, and which of them the player has. */
     private void every() {
+        tiles.clear();
+        for (var p : ModItems.PARTS) {
+            PartType type = p.get().kind().turret() ? WeaponData.partType(p.get().typeId()) : null;
+            if (type != null && pattern != null && (type.classes().isEmpty() || type.classes().contains(pattern.id())) && tiles.size() < tileIcons.length) tiles.add(p.get());
+        }
         metals.clear();
         metals.addAll(Plan.materialsFor(PartKind.CHASSIS));
         metalAt = Mth.clamp(metalAt, 0, Math.max(0, metals.size() - 1));
@@ -405,21 +424,23 @@ public class TurretAssemblerScreen extends AbstractContainerScreen<TurretAssembl
         tell(words(from < 0 ? "planned" : "fitted", words("core_of", CoreItem.roman(tier))).getString(), MUTED);
     }
 
-    /** Takes a part off; a second barrel left on its own moves over to the first one's place. */
+    /** Takes a part off; the last barrel moves over to its place, so none is left on its own. */
     private void takeOff(int slot) {
         PartSpec part = parts()[slot];
         if (part == null || !off(slot)) return;
-        if (slot == TurretAssembly.BARREL) {
-            PartSpec second = parts()[TurretAssembly.SECOND];
-            if (second != null && second.kind() == PartKind.TURRET_BARREL) {
-                if (real(TurretAssembly.SECOND)) {
-                    click(TurretAssembly.SECOND, 0, ClickType.PICKUP);
-                    click(TurretAssembly.BARREL, 0, ClickType.PICKUP);
-                } else {
-                    PLAN[TurretAssembly.BARREL] = second;
-                    PLAN[TurretAssembly.SECOND] = null;
-                }
-            }
+        int last = -1;
+        boolean after = false;
+        for (int s : new int[]{TurretAssembly.BARREL, TurretAssembly.SECOND, TurretAssembly.THIRD}) {
+            PartSpec p = after ? parts()[s] : null;
+            if (p != null && p.kind() == PartKind.TURRET_BARREL) last = s;
+            after |= s == slot;
+        }
+        if (last >= 0 && real(last)) {
+            click(last, 0, ClickType.PICKUP);
+            click(slot, 0, ClickType.PICKUP);
+        } else if (last >= 0) {
+            PLAN[slot] = PLAN[last];
+            PLAN[last] = null;
         }
         tell(words("taken_off", name(part)).getString(), MUTED);
     }
@@ -459,7 +480,7 @@ public class TurretAssemblerScreen extends AbstractContainerScreen<TurretAssembl
     }
 
     private int machineSlotAt(double mouseX, double mouseY) {
-        for (int s = 0; s < TurretAssembly.OUTPUT; s++) if (over(mouseX, mouseY, TurretAssemblerMenu.SLOT_XY[s][0], TurretAssemblerMenu.SLOT_XY[s][1], FRAME, FRAME)) return s;
+        for (int s = 0; s < TurretAssembly.SLOTS; s++) if (s != TurretAssembly.OUTPUT && there(s) && over(mouseX, mouseY, TurretAssemblerMenu.SLOT_XY[s][0], TurretAssemblerMenu.SLOT_XY[s][1], FRAME, FRAME)) return s;
         return over(mouseX, mouseY, OUT_X, TurretAssemblerMenu.SLOT_XY[TurretAssembly.OUTPUT][1], OUT_W, FRAME) ? TurretAssembly.OUTPUT : -1;
     }
 
@@ -652,6 +673,7 @@ public class TurretAssemblerScreen extends AbstractContainerScreen<TurretAssembl
         // the slots
         boolean hold = working();
         for (int s = 0; s < TurretAssembly.SLOTS; s++) {
+            if (!there(s)) continue;
             boolean out = s == TurretAssembly.OUTPUT;
             int sx = x + (out ? OUT_X : TurretAssemblerMenu.SLOT_XY[s][0]), sy = y + TurretAssemblerMenu.SLOT_XY[s][1], w = out ? OUT_W : FRAME;
             boolean hit = machineSlotAt(mouseX, mouseY) == s, tries = tried != null && TurretAssembly.partSlot(s) && !java.util.Objects.equals(tried[s], own[s]);
@@ -699,17 +721,18 @@ public class TurretAssemblerScreen extends AbstractContainerScreen<TurretAssembl
         if (spec == null) return;
         float round = 0.55f + Mth.sin(clock * 0.35f) * 0.22f + turn, high = 0.3f + tilt;
         double sway = Math.sin(clock * 0.5) * 0.12;
-        float cx = vx + VIEW_W / 2f, cy = vy + VIEW_H / 2f;
+        boolean siege = TurretLook.siege(spec);
+        float scale = siege ? SIEGE_SCALE : SCALE, middle = siege ? -14 : -11, cx = vx + VIEW_W / 2f + (pattern != null && pattern.barrels() > 2 ? ASIDE : 0), cy = vy + VIEW_H / 2f;
         PoseStack pose = g.pose();
         g.flush();
         g.enableScissor(vx + 1, vy + 1, vx + VIEW_W - 1, vy + VIEW_H - 1);
         pose.pushPose();
         pose.translate(cx, cy, 150);
         pose.mulPoseMatrix(new Matrix4f().scaling(1, -1, 1)); // the screen's y runs down, a model's up: as the game does for an item in a slot
-        pose.scale(SCALE, SCALE, SCALE);
+        pose.scale(scale, scale, scale);
         pose.mulPose(Axis.XP.rotation(high));
         pose.mulPose(Axis.YP.rotation(-round));
-        pose.translate(0, -11, 0);
+        pose.translate(0, middle, 0);
         Lighting.setupFor3DItems();
         TurretShapes.Brush brush = new TurretShapes.Brush(pose.last(), LightTexture.FULL_BRIGHT, false);
         ItemStack chassis = TurretAssemblerRenderer.item(spec.part(PartKind.CHASSIS));
@@ -728,15 +751,15 @@ public class TurretAssemblerScreen extends AbstractContainerScreen<TurretAssembl
         // the lines, over the turret
         if (chassis.isEmpty() || working()) return;
         PartSpec[] fitted = tried != null ? tried : own;
-        Matrix4f to = new Matrix4f().translate(cx, cy, 0).scale(SCALE, -SCALE, 1).rotateX(high).rotateY(-round).translate(0, -11, 0);
+        Matrix4f to = new Matrix4f().translate(cx, cy, 0).scale(scale, -scale, 1).rotateX(high).rotateY(-round).translate(0, middle, 0);
         pose.pushPose();
         pose.translate(0, 0, 260);
         for (int s : TurretAssembly.PART_SLOTS) {
             if (fitted[s] == null) continue;
             Vector3f end = to.transformPosition(TurretLook.anchor(spec, s, sway));
             int[] at = TurretAssemblerMenu.SLOT_XY[s];
-            boolean left = at[0] < VIEW_X;
-            float sy = y + at[1] + FRAME / 2f, turnX = left ? vx + 6 : vx + VIEW_W - 6;
+            boolean left = at[0] < VIEW_X + VIEW_W / 2;
+            float sy = y + at[1] + FRAME / 2f + (siege && left ? at[0] < VIEW_X ? -5 : 5 : 0), turnX = left ? Math.max(vx, x + at[0] + FRAME) + 6 : vx + VIEW_W - 6;
             line(g, left ? x + at[0] + FRAME : x + at[0], sy, turnX, sy);
             line(g, turnX, sy, end.x, end.y);
             g.fill(Math.round(end.x) - 1, Math.round(end.y) - 1, Math.round(end.x) + 2, Math.round(end.y) + 2, GOLD);

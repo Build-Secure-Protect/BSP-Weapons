@@ -1712,6 +1712,17 @@ def turret_engram(v):
                 v.fill(3 + x, 4, 3 + z, 3 + x, 4, 3 + z, GLYPH if c == "#" else PALE)
 
 
+def siege_engram(v):
+    """D915, the Turret Glyph with three barrels on a wider base."""
+    v.fill(0, 0, 0, 15, 2, 19, COAL).cut(0, 0, 0, 1, 2, 1).fill(2, 2, 2, 13, 2, 16, SLATE).fill(3, 3, 3, 12, 3, 12, INK).fill(3, 2, 14, 12, 2, 14, EDGE)
+    for x in (2, 6, 10):
+        v.fill(x, 0, 19, x + 2, 2, 20, EDGE).fill(x, 2, 17, x + 2, 2, 18, EDGE)
+    for z, row in enumerate(("##..##..##", "##..##..##", "##..##..##", "##..##..##", ".########.", "###oooo###", "##########", "oooooooooo")):
+        for x, c in enumerate(row):
+            if c != ".":
+                v.fill(3 + x, 4, 3 + z, 3 + x, 4, 3 + z, GLYPH if c == "#" else PALE)
+
+
 # ---- the turret components (D818: Loose Pieces, tools/preview/turret_components_concepts.html) and the Component Factory's two upgrades
 # (tools/preview/component_factory_refined.html), voxel for voxel -------------------------------------------------------------------
 def rounded(x):  # as the page rounds: a half goes up
@@ -1899,7 +1910,7 @@ TURRET_ITEMS = {
     "turret_drive": (turret_drive, TURRET_UP), "turret_sensor": (turret_sensor, TURRET_UP),
     "light_turret_armour": (lambda v: turret_plate(v, False), TURRET_FACE), "heavy_turret_armour": (lambda v: turret_plate(v, True), TURRET_FACE),
     "turret_full_shield": (turret_full_shield, TURRET_UP), "turret_barrel_shield": (turret_barrel_shield, TURRET_FACE),
-    "turret_round": (turret_round, (26, 306)), "anti_personnel_turret_engram": (turret_engram, (52, 24)),
+    "turret_round": (turret_round, (26, 306)), "anti_personnel_turret_engram": (turret_engram, (52, 24)), "siege_turret_engram": (siege_engram, (52, 24)),
     "turret_plate": (component_plate, (28, 325)), "servo_gear": (component_gear, (14, 328)), "field_coil": (component_coil, (28, 325)), "logic_wafer": (component_wafer, (48, 336)),
     "servo_motor": (component_motor, (24, 312)), "control_board": (component_board, (48, 336)), "emitter": (component_emitter, (28, 325)),
     "second_line": (factory_second_line, (22, 328)), "speed_upgrade": (factory_speed, (22, 328)),

@@ -1,0 +1,15 @@
+{
+  "base": {
+    "SPREAD": 1.5
+  },
+  "barrels": 3,
+  "damage_cap": 4,
+  "range_cap": 128,
+  "toughness": [
+    1,
+    1.5,
+    2.25,
+    3.4,
+    5
+  ]
+}

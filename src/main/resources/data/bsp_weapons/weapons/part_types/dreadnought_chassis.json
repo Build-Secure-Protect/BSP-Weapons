@@ -1,0 +1,23 @@
+{
+  "kind": "CHASSIS",
+  "modifiers": {
+    "HEALTH": {
+      "flat": 600
+    },
+    "TURN_RATE": {
+      "flat": 20
+    }
+  },
+  "cost": 16,
+  "turret": {
+    "carries": 140,
+    "full_circle": true
+  },
+  "classes": [
+    "bsp_weapons:siege_turret"
+  ],
+  "extra": {
+    "item": "bsp_weapons:turret_plate",
+    "count": 16
+  }
+}

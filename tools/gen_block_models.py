@@ -349,7 +349,12 @@ def turret_assembler(models, states, item_models, turns):
         "gui": head([24, -80, 0], 0.53), "ground": head([0, 0, 0], 0.4, 3), "fixed": head([0, 100, 0], 0.55),
         "thirdperson_righthand": head([75, 180, 0], 0.4, 3, 1), "thirdperson_lefthand": head([75, 180, 0], 0.4, 3, 1),
         "firstperson_righthand": head([0, 170, 0], 0.45, 3), "firstperson_lefthand": head([0, 190, 0], 0.45, 3)}}, indent=2) + "\n")
-    print("turret_assembler: blockstates 2; item models 2")
+    # a Siege turret (D915): folded, with its foot, drawn by the same code
+    (item_models / "siege_turret.json").write_text(json.dumps({"parent": "builtin/entity", "gui_light": "side", "textures": {"particle": "bsp_weapons:item/part_turret_slate"}, "display": {
+        "gui": head([26, -52, 0], 0.5), "ground": head([0, 0, 0], 0.5, 4), "fixed": head([0, 100, 0], 0.55),
+        "thirdperson_righthand": head([75, 180, 0], 0.42, 3, 1), "thirdperson_lefthand": head([75, 180, 0], 0.42, 3, 1),
+        "firstperson_righthand": head([0, 160, 0], 0.24, 3), "firstperson_lefthand": head([0, 200, 0], 0.24, 3)}}, indent=2) + "\n")
+    print("turret_assembler: blockstates 2; item models 3")
 
 
 def component_factory(models, states, item_models, turns):
@@ -700,6 +705,21 @@ def hidden_bases(models, states, item_models):
     print("hidden bases: blockstates 2, pictures 6; item models 2")
 
 
+def siege_turret(models, states):
+    """A Siege turret's foot (D915), one of three by its chassis: OBJs of tools/gen_turret_models.js, one for each way it faces. Its other spaces draw nothing."""
+    nothing = "bsp_weapons:block/siege_turret_space"
+    (models / "siege_turret_space.json").write_text(json.dumps({"textures": {"particle": "bsp_weapons:item/part_turret_coal"}, "elements": []}, indent=2) + "\n")
+    multipart = []
+    for look in ("dreadnought", "breech", "trident"):
+        for t, facing in enumerate(("south", "east", "north", "west")):
+            (models / f"siege_{look}_{t}.json").write_text(json.dumps({"loader": "forge:obj", "model": f"bsp_weapons:models/block/siege_{look}_{t}.obj", "render_type": "minecraft:solid", "automatic_culling": False,
+                "shade_quads": True, "ambientocclusion": False, "textures": {"particle": "bsp_weapons:item/part_turret_coal"}}, indent=2) + "\n")
+            multipart.append({"when": {"part": "0", "look": look, "facing": facing}, "apply": {"model": f"bsp_weapons:block/siege_{look}_{t}"}})
+    multipart.append({"when": {"part": "|".join(str(p) for p in range(1, 18))}, "apply": {"model": nothing}})
+    (states / "siege_turret.json").write_text(json.dumps({"multipart": multipart}, indent=2) + "\n")
+    print("siege turret: blockstate 1, models 13")
+
+
 def light_texture(name, rows_of, frames, ticks):
     """A strip of 16 x 16 pictures one under another, each row one colour: rows_of(frame) gives the sixteen."""
     d = ASSETS / "textures/block"
@@ -912,6 +932,7 @@ def main():
     turret_base(models, states, item_models)
     turret_ai(models, states, item_models)
     hidden_bases(models, states, item_models)
+    siege_turret(models, states)
     alarms(models, states, item_models)
     e = enhancer()
     data, ne = block_model(e, False)

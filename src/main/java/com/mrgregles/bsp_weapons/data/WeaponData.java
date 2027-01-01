@@ -162,7 +162,8 @@ public final class WeaponData {
         if (!part.has("turret")) return null;
         JsonObject t = part.getAsJsonObject("turret");
         return new TurretTraits(whole(t, "weight", 0), whole(t, "carries", 0), ids(t, "chassis"), whole(t, "energy", 0), whole(t, "rounds", 0), whole(t, "uses", 1), whole(t, "arc", 0),
-                t.has("full_circle") && t.get("full_circle").getAsBoolean(), whole(t, "pellets", 1));
+                t.has("full_circle") && t.get("full_circle").getAsBoolean(), whole(t, "pellets", 1),
+                t.has("with") ? t.get("with").getAsString() : "", t.has("slows") ? Modifiers.finite(t.get("slows").getAsDouble(), "slows") : 0, t.has("held") && t.get("held").getAsBoolean());
     }
 
     private static int whole(JsonObject o, String key, int unsaid) {

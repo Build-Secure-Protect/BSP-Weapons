@@ -181,8 +181,8 @@ public class PartItem extends Item {
     private static void turretLines(com.mrgregles.bsp_weapons.parts.PartType type, List<Component> lines) {
         com.mrgregles.bsp_weapons.turret.TurretTraits t = type.turret();
         String at = "tooltip." + BspWeapons.MODID;
-        if (t.energy() > 0) lines.add(Component.translatable(at + ".turret_energy", t.energy()).withStyle(ChatFormatting.GRAY));
-        if (t.rounds() > 0) lines.add(Component.translatable(at + ".turret_rounds", t.rounds()).withStyle(ChatFormatting.GRAY));
+        if (t.energy() > 0) lines.add(Component.translatable(at + (t.held() ? ".turret_energy_tick" : ".turret_energy"), t.energy()).withStyle(ChatFormatting.GRAY));
+        if (t.rounds() > 0) lines.add(Component.translatable(at + (type.id().getPath().equals("siege_barrel") ? ".turret_shells" : ".turret_rounds"), t.rounds()).withStyle(ChatFormatting.GRAY));
         if (t.uses() > 1) lines.add(Component.translatable(at + ".turret_uses", t.uses()).withStyle(ChatFormatting.GRAY));
         if (type.kind() == PartKind.BORE) lines.add(Component.translatable(at + ".turret_bore").withStyle(ChatFormatting.GRAY));
         if (t.fullCircle()) lines.add(Component.translatable(at + ".turret_full_circle").withStyle(ChatFormatting.GRAY));

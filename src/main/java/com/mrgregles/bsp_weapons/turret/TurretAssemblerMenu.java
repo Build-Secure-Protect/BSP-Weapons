@@ -16,8 +16,8 @@ import net.minecraftforge.items.SlotItemHandler;
 
 /** The Turret Assembler's container, laid out as the Exploded View (D743): a slot round the turret for every part, the Engram, the Core and OUT below right, the player's inventory below left. 340 x 240. */
 public class TurretAssemblerMenu extends AbstractContainerMenu {
-    /** The slots' frames by {@link TurretAssembly} number: engram, core, chassis, barrel, second, feed, drive, sensor, armour, shield, out. Each frame is 23 wide with the item in its middle. */
-    public static final int[][] SLOT_XY = {{175, 181}, {207, 181}, {211, 107}, {6, 47}, {6, 77}, {6, 107}, {211, 77}, {6, 17}, {211, 17}, {211, 47}, {303, 181}};
+    /** The slots' frames by {@link TurretAssembly} number: engram, core, chassis, barrel, second, feed, drive, sensor, armour, shield, out; a Siege turret's third barrel and lens. Each frame is 23 wide with the item in its middle. */
+    public static final int[][] SLOT_XY = {{175, 181}, {207, 181}, {211, 107}, {6, 47}, {6, 77}, {6, 107}, {211, 77}, {6, 17}, {211, 17}, {211, 47}, {303, 181}, {36, 77}, {36, 107}};
     public static final int FRAME = 23, INVENTORY_X = 6, INVENTORY_Y = 162, HOTBAR_Y = 218;
     private final TurretAssemblerBlockEntity blockEntity;
     private final BlockPos pos;
@@ -43,6 +43,11 @@ public class TurretAssemblerMenu extends AbstractContainerMenu {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return items.isItemValid(slot, stack);
+                }
+
+                @Override
+                public boolean isActive() {
+                    return !TurretAssembly.siege(slot) || siege();
                 }
 
                 @Override
@@ -117,6 +122,12 @@ public class TurretAssemblerMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player player) {
         return stillValid(access, player, ModBlocks.TURRET_ASSEMBLER.get());
+    }
+
+    /** Whether the two slots of a Siege turret are shown: its Engram is in, or something was left in them. */
+    public boolean siege() {
+        ItemStackHandler items = blockEntity.items();
+        return TurretAssembly.siege(items) || !items.getStackInSlot(TurretAssembly.THIRD).isEmpty() || !items.getStackInSlot(TurretAssembly.LENS).isEmpty();
     }
 
     /** Out of the machine into the pack; from the pack into the first empty slot that takes it, a second barrel into the second slot. */

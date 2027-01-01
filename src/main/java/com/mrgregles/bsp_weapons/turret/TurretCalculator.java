@@ -20,7 +20,7 @@ import java.util.List;
  */
 public final class TurretCalculator {
     /** The parts after the barrels, in the order they act: the chassis brings the health the armour's metal adds to. */
-    private static final PartKind[] ORDER = {PartKind.BORE, PartKind.CHASSIS, PartKind.ARMOUR, PartKind.SHIELD, PartKind.FEED, PartKind.DRIVE, PartKind.SENSOR};
+    private static final PartKind[] ORDER = {PartKind.BORE, PartKind.LENS, PartKind.CHASSIS, PartKind.ARMOUR, PartKind.SHIELD, PartKind.FEED, PartKind.COOLANT, PartKind.DRIVE, PartKind.SENSOR};
     /** The most of a hit armour can take, in per cent, whatever a datapack says. */
     public static final double MOST_ARMOUR = 80;
 
@@ -48,6 +48,8 @@ public final class TurretCalculator {
         sheet.set(Stat.DAMAGE, sheet.get(Stat.DAMAGE) * tier);
         sheet.set(Stat.HEALTH, sheet.get(Stat.HEALTH) * tough);
         sheet.set(Stat.SHIELD, sheet.get(Stat.SHIELD) * tough);
+        TurretTraits first = barrels.isEmpty() ? null : traits(barrels.get(0));
+        if (first != null && sheet.has(Stat.FIRE_RATE)) sheet.set(Stat.FIRE_RATE, sheet.get(Stat.FIRE_RATE) / (1 + first.slows() * (barrels.size() - 1)));
         for (Stat s : Stat.values()) if (sheet.has(s) && !(sheet.get(s) >= 0)) sheet.set(s, 0);
         if (pattern != null) {
             sheet.set(Stat.DAMAGE, Math.min(sheet.get(Stat.DAMAGE), Math.max(0, plain.get(Stat.DAMAGE)) * pattern.damageCap()));
