@@ -116,6 +116,9 @@ public final class ModSounds {
     }
 
     /** From the server, at a living thing's eyes: it and every player near it hear it. */
+    // the two alarms: four sirens, and the Fold-out Alarm coming out and going in
+    public static final RegistryObject<SoundEvent> ALARM_WAIL = sound("alarm_wail"), ALARM_KLAXON = sound("alarm_klaxon"), ALARM_TWO_TONE = sound("alarm_two_tone"), ALARM_BELL = sound("alarm_bell"), ALARM_OPEN = sound("alarm_open"), ALARM_RISE = sound("alarm_rise"), ALARM_SHUT = sound("alarm_shut");
+
     public static void play(net.minecraft.world.entity.LivingEntity at, RegistryObject<SoundEvent> sound) {
         if (!at.level().isClientSide) at.level().playSound(null, at.getX(), at.getEyeY(), at.getZ(), sound.get(), at.getSoundSource(), 1, 1);
     }

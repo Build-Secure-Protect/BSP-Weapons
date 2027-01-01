@@ -36,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
@@ -91,6 +92,18 @@ public class AlarmBlockEntity extends BlockEntity implements Disguised, Disguisi
     /** Whether redstone is at its back, and whether that began while it gave its own signal, and so may be that. */
     private boolean fed, own;
     private long gave = Long.MIN_VALUE;
+    /** Which siren it sounds, by its number. */
+    private int siren;
+
+    /** What a client's ears are told of each tick in which it moves or sounds. */
+    @FunctionalInterface
+    public interface Steps {
+        void at(AlarmBlockEntity alarm, double from, double to);
+    }
+
+    public static Steps STEPS = (alarm, from, to) -> { };
+    /** On a client: how far out it is, less than none before its first tick, and how its lamp turns. */
+    private double out = -1, outWas = -1, angle = 0.6, angleWas = 0.6, speed;
 
     public AlarmBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.ALARM_ENTITY.get(), pos, state);
@@ -305,7 +318,56 @@ public class AlarmBlockEntity extends BlockEntity implements Disguised, Disguisi
     @Override
     public Direction gap() {
         BlockState state = getBlockState();
-        return state.getBlock() instanceof FoldOutAlarmBlock && state.getValue(FoldOutAlarmBlock.OUT) ? state.getValue(AlarmBlock.FACING) : null;
+        return state.getBlock() instanceof FoldOutAlarmBlock && (state.getValue(FoldOutAlarmBlock.OUT) || out > 0) ? state.getValue(AlarmBlock.FACING) : null;
+    }
+
+    // ---- its siren, and how it moves on a client
+
+    public Siren siren() {
+        return Siren.of(siren);
+    }
+
+    /** Which of the sirens it sounds, told to everyone near. */
+    public void siren(Siren to) {
+        if (siren() == to) return;
+        siren = to.ordinal();
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+    }
+
+    /** On a client, each tick: as its state says, a step further out or in, and its lamp a step round. Without power or under an EMP it stops as it is. */
+    public void clientTick() {
+        BlockState state = getBlockState();
+        AlarmBlock.Light light = state.getValue(AlarmBlock.LIGHT);
+        boolean folds = state.getBlock() instanceof FoldOutAlarmBlock, open = !folds || state.getValue(FoldOutAlarmBlock.OUT);
+        if (out < 0) out = open ? 1 : 0; // come upon as it stands
+        outWas = out;
+        if (light != AlarmBlock.Light.OFF) out = AlarmMotion.step(out, open);
+        angleWas = angle;
+        speed = light == AlarmBlock.Light.OFF ? 0 : AlarmMotion.speed(speed, light, out);
+        angle += speed / 20;
+        if (angle > 2 * Math.PI) {
+            angle -= 2 * Math.PI;
+            angleWas -= 2 * Math.PI;
+        }
+        if (outWas > 0 && out <= 0) disguise.redraw(); // its front is the wall's again
+        if (folds && outWas != out || light == AlarmBlock.Light.SOUND) STEPS.at(this, outWas, out);
+    }
+
+    /** How far out it is at this moment on a client, 0 to 1. */
+    public double out(float partial) {
+        return out < 0 ? getBlockState().getValue(FoldOutAlarmBlock.OUT) ? 1 : 0 : outWas + (out - outWas) * partial;
+    }
+
+    public double angle(float partial) {
+        return angleWas + (angle - angleWas) * partial;
+    }
+
+    /** With its beams, which go round. */
+    @Override
+    public AABB getRenderBoundingBox() {
+        BlockState state = getBlockState();
+        return new AABB(worldPosition).inflate(state.hasProperty(AlarmBlock.LIGHT) && state.getValue(AlarmBlock.LIGHT).tripped() ? 4.5 : 1);
     }
 
     @Override
@@ -325,17 +387,19 @@ public class AlarmBlockEntity extends BlockEntity implements Disguised, Disguisi
     public CompoundTag getUpdateTag() {
         CompoundTag tag = new CompoundTag();
         disguise.save(tag);
+        if (siren != 0) tag.putInt("Siren", siren);
         return tag;
     }
 
     @Override
     public void handleUpdateTag(CompoundTag tag) {
+        siren = tag.getInt("Siren");
         disguise.load(tag);
     }
 
     @Override
     public void onDataPacket(net.minecraft.network.Connection net, ClientboundBlockEntityDataPacket packet) {
-        disguise.load(packet.getTag() == null ? new CompoundTag() : packet.getTag());
+        handleUpdateTag(packet.getTag() == null ? new CompoundTag() : packet.getTag());
     }
 
     @Nullable
@@ -366,6 +430,7 @@ public class AlarmBlockEntity extends BlockEntity implements Disguised, Disguisi
         tag.putBoolean("On", on);
         tag.putInt("Trouble", trouble);
         tag.putInt("Silence", silence);
+        tag.putInt("Siren", siren);
         tag.putBoolean("Fed", fed);
         tag.putBoolean("OwnSignal", own);
         disguise.save(tag);
@@ -381,6 +446,7 @@ public class AlarmBlockEntity extends BlockEntity implements Disguised, Disguisi
         on = tag.getBoolean("On");
         trouble = Math.max(0, Math.min(stays(), tag.getInt("Trouble")));
         silence = Math.max(0, Math.min(WeaponsConfig.ALARM_SILENCE.get() * 20, tag.getInt("Silence")));
+        siren = tag.getInt("Siren");
         fed = tag.getBoolean("Fed");
         own = tag.getBoolean("OwnSignal");
         disguise.load(tag);

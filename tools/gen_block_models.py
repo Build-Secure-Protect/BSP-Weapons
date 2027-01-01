@@ -721,36 +721,40 @@ def dim(colour, k):
 
 
 def alarms(models, states, item_models):
-    """The two alarms, plain for the present: their proper shapes are still to come. Each stands on a floor; the state turns it."""
-    lamps = {"off": UNLIT, "watch": dim(BLUE, .5), "sound": ORANGE, "silent": AMBER}
-    for name, colour in lamps.items():
-        light_texture(f"alarm_{name}", lambda f, colour=colour: [colour] * 16, 1, 1)
+    """The two alarms (D891, D895). Their shapes are OBJs of tools/gen_turret_models.js; what moves is drawn by client/AlarmRenderer. The
+    Fold-out Alarm's sides and back are pictures made here: they are seen only where nothing is beside it. Each stands on a floor; the state turns it."""
     write = lambda name, data: (models / f"{name}.json").write_text(json.dumps(data, indent=2) + "\n")
     turned = {"up": {}, "down": {"x": 180}, "north": {"x": 90}, "south": {"x": 90, "y": 180}, "west": {"x": 90, "y": 270}, "east": {"x": 90, "y": 90}}
-    foot = [(13, 2, 13, INK, 0, 1, 0), (11.4, .6, 11.4, TGOLD, 0, 2.3, 0), (10, 1.6, 10, COAL, 0, 3.4, 0), (9, 1.4, 9, INK, 0, 13.6, 0), (6, .7, 6, TGOLD, 0, 14.65, 0)]
-    foot += [(.9, 8.8, .9, STEEL, a * 3.9, 8.6, b * 3.9) for a in (-1, 1) for b in (-1, 1)]
-    lamp = lambda up: [(5.6, 8.6, 5.6, "light", 0, up + 8.55, 0, 6, 2)]
-    display = lambda size: {"gui": {"rotation": [30, 225, 0], "scale": [size] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.3] * 3}, "fixed": {"scale": [.6] * 3},
-        "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}, "firstperson_lefthand": {"rotation": [0, 225, 0], "scale": [.4] * 3}}
-    plate = [(16, 16, 16, INK, 0, 8, 0), (13, .02, 13, TGOLD, 0, 16, 0), (12.4, .04, 12.4, COAL, 0, 16, 0)]
+    lamps = ("off", "watch", "sound", "silent")
+    slate, coal, ink, gold, steel = 0x3A3F45, 0x24272B, 0x121416, 0xB08A3E, 0x7C848B
 
-    def whole(boxes):  # its outer faces are left out against a block beside it, as a full block's are
-        out = boxed(boxes)
-        for face in out[0]["faces"]:
-            out[0]["faces"][face]["cullface"] = face
-        return out
+    def picture(name, colour):
+        (ASSETS / f"textures/block/{name}.png").write_bytes(png(32, 32, [[v for x in range(32) for c, k in [colour(x, y)] for v in (min(255, int((c >> 16 & 255) * k)), min(255, int((c >> 8 & 255) * k)), min(255, int((c & 255) * k)), 255)] for y in range(32)]))
 
-    for name in lamps:
-        write(f"alarm_beacon_{name}", boxed_model(boxed(foot) + boxed(lamp(0)), f"bsp_weapons:block/alarm_{name}"))
-        write(f"fold_out_alarm_{name}", boxed_model(whole(plate) + boxed([(5, 7, 5, "light", 0, 19.5, 0, 6, 2), (6.4, 1.2, 6.4, INK, 0, 23.6, 0)]), f"bsp_weapons:block/alarm_{name}"))
-        write(f"fold_out_alarm_{name}_worn", {"loader": "bsp_weapons:disguised", "plain": f"bsp_weapons:block/fold_out_alarm_{name}", "textures": {"particle": "bsp_weapons:item/part_turret_coal"}})
-    write("fold_out_alarm_shut", boxed_model(whole(plate)))
-    write("fold_out_alarm_shut_worn", {"loader": "bsp_weapons:disguised", "plain": "bsp_weapons:block/fold_out_alarm_shut", "textures": {"particle": "bsp_weapons:item/part_turret_coal"}})
-    (states / "alarm_beacon.json").write_text(json.dumps({"variants": {f"facing={d},light={n}": {"model": f"bsp_weapons:block/alarm_beacon_{n}", **t} for d, t in turned.items() for n in lamps}}, indent=2) + "\n")
-    (states / "fold_out_alarm.json").write_text(json.dumps({"variants": {f"facing={d},light={n},out={o}": {"model": f"bsp_weapons:block/fold_out_alarm_{n if o == 'true' else 'shut'}_worn", **t}
-        for d, t in turned.items() for n in lamps for o in ("false", "true")}}, indent=2) + "\n")
-    (item_models / "alarm_beacon.json").write_text(json.dumps({"parent": "bsp_weapons:block/alarm_beacon_watch", "display": display(.75)}, indent=2) + "\n")
-    (item_models / "fold_out_alarm.json").write_text(json.dumps({"parent": "bsp_weapons:block/fold_out_alarm_shut", "display": display(.625)}, indent=2) + "\n")
+    def flank(x, y):  # a plate held by four bolts, three slots in it, gold along its foot
+        if y >= 30:
+            return gold, 1.1 if y == 30 else .7
+        if min(abs(x - 6), abs(x - 25)) < 1 and min(abs(y - 7), abs(y - 24)) < 1:
+            return steel, 1.0
+        if 5 <= x < 27 and 5 <= y < 27:
+            return (ink, 1.0) if 10 <= x < 22 and y in (11, 12, 15, 16, 19, 20) else (coal, 1.4 if y == 5 or x == 5 else .8 if y == 26 or x == 26 else 1.1)
+        return slate, .7 if x in (0, 31) or y == 0 else 1.0
+
+    picture("fold_out_alarm_side", flank)
+    picture("fold_out_alarm_back", lambda x, y: (coal, .8 if min(x, y, 31 - x, 31 - y) < 2 else 1.1) if min(x, y, 31 - x, 31 - y) != 4 else (gold, .8))
+    shape = lambda file: {"loader": "forge:obj", "model": f"bsp_weapons:models/block/{file}.obj", "render_type": "minecraft:solid", "automatic_culling": False, "shade_quads": True, "ambientocclusion": False,
+        "textures": {"particle": "bsp_weapons:item/part_turret_coal"}}
+    write("alarm_beacon", shape("alarm_beacon_body"))
+    case = {"render_type": "minecraft:solid", "ambientocclusion": False, "textures": {"side": "bsp_weapons:block/fold_out_alarm_side", "back": "bsp_weapons:block/fold_out_alarm_back", "particle": "bsp_weapons:item/part_turret_coal"},
+        "elements": [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": {d: {"uv": [0, 0, 16, 16], "texture": "#back" if d == "down" else "#side", "cullface": d} for d in ("down", "north", "south", "west", "east")}}]}
+    write("fold_out_alarm_shut", {"loader": "forge:composite", "ambientocclusion": False, "textures": {"particle": "bsp_weapons:item/part_turret_coal"}, "children": {"case": case, "front": shape("fold_out_alarm_front")}})
+    write("fold_out_alarm", {"loader": "bsp_weapons:disguised", "plain": "bsp_weapons:block/fold_out_alarm_shut", "textures": {"particle": "bsp_weapons:item/part_turret_coal"}})
+    (states / "alarm_beacon.json").write_text(json.dumps({"variants": {f"facing={d},light={n}": {"model": "bsp_weapons:block/alarm_beacon", **t} for d, t in turned.items() for n in lamps}}, indent=2) + "\n")
+    (states / "fold_out_alarm.json").write_text(json.dumps({"variants": {f"facing={d},light={n},out={o}": {"model": "bsp_weapons:block/fold_out_alarm", **t} for d, t in turned.items() for n in lamps for o in ("false", "true")}}, indent=2) + "\n")
+    for name, size, up in (("alarm_beacon", .8, 0), ("fold_out_alarm", .72, -.5)):
+        (item_models / f"{name}.json").write_text(json.dumps({**shape(f"{name}_item"), "gui_light": "side", "display": {
+            "gui": {"rotation": [30, 225, 0], "translation": [0, up, 0], "scale": [size] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.3] * 3}, "fixed": {"scale": [.6] * 3},
+            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, 1, 0], "scale": [.28] * 3}, "firstperson_lefthand": {"rotation": [0, 225, 0], "translation": [0, 1, 0], "scale": [.28] * 3}}}, indent=2) + "\n")
     print("alarms: blockstates 2; item models 2")
 
 

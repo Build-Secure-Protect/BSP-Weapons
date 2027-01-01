@@ -1,210 +1,210 @@
 {
   "variants": {
     "facing=up,light=off,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn"
+      "model": "bsp_weapons:block/fold_out_alarm"
     },
     "facing=up,light=off,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_off_worn"
+      "model": "bsp_weapons:block/fold_out_alarm"
     },
     "facing=up,light=watch,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn"
+      "model": "bsp_weapons:block/fold_out_alarm"
     },
     "facing=up,light=watch,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_watch_worn"
+      "model": "bsp_weapons:block/fold_out_alarm"
     },
     "facing=up,light=sound,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn"
+      "model": "bsp_weapons:block/fold_out_alarm"
     },
     "facing=up,light=sound,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_sound_worn"
+      "model": "bsp_weapons:block/fold_out_alarm"
     },
     "facing=up,light=silent,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn"
+      "model": "bsp_weapons:block/fold_out_alarm"
     },
     "facing=up,light=silent,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_silent_worn"
+      "model": "bsp_weapons:block/fold_out_alarm"
     },
     "facing=down,light=off,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 180
     },
     "facing=down,light=off,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_off_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 180
     },
     "facing=down,light=watch,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 180
     },
     "facing=down,light=watch,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_watch_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 180
     },
     "facing=down,light=sound,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 180
     },
     "facing=down,light=sound,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_sound_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 180
     },
     "facing=down,light=silent,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 180
     },
     "facing=down,light=silent,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_silent_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 180
     },
     "facing=north,light=off,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90
     },
     "facing=north,light=off,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_off_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90
     },
     "facing=north,light=watch,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90
     },
     "facing=north,light=watch,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_watch_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90
     },
     "facing=north,light=sound,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90
     },
     "facing=north,light=sound,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_sound_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90
     },
     "facing=north,light=silent,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90
     },
     "facing=north,light=silent,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_silent_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90
     },
     "facing=south,light=off,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 180
     },
     "facing=south,light=off,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_off_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 180
     },
     "facing=south,light=watch,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 180
     },
     "facing=south,light=watch,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_watch_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 180
     },
     "facing=south,light=sound,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 180
     },
     "facing=south,light=sound,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_sound_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 180
     },
     "facing=south,light=silent,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 180
     },
     "facing=south,light=silent,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_silent_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 180
     },
     "facing=west,light=off,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 270
     },
     "facing=west,light=off,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_off_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 270
     },
     "facing=west,light=watch,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 270
     },
     "facing=west,light=watch,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_watch_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 270
     },
     "facing=west,light=sound,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 270
     },
     "facing=west,light=sound,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_sound_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 270
     },
     "facing=west,light=silent,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 270
     },
     "facing=west,light=silent,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_silent_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 270
     },
     "facing=east,light=off,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 90
     },
     "facing=east,light=off,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_off_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 90
     },
     "facing=east,light=watch,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 90
     },
     "facing=east,light=watch,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_watch_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 90
     },
     "facing=east,light=sound,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 90
     },
     "facing=east,light=sound,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_sound_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 90
     },
     "facing=east,light=silent,out=false": {
-      "model": "bsp_weapons:block/fold_out_alarm_shut_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 90
     },
     "facing=east,light=silent,out=true": {
-      "model": "bsp_weapons:block/fold_out_alarm_silent_worn",
+      "model": "bsp_weapons:block/fold_out_alarm",
       "x": 90,
       "y": 90
     }

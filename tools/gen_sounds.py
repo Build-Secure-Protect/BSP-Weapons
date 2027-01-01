@@ -80,6 +80,14 @@ SOUNDS = {
     "hidden_lock": ("minecraft:block.anvil.land", 0.28, 0.6, "Lift locks"),
     "hidden_land": ("minecraft:block.iron_door.close", 1.0, 0.5, "Doors slam shut"),
     "hidden_fit": ("minecraft:item.armor.equip_iron", 0.8, 0.8, "Upgrade clicks"),
+    # the two alarms (D885, D893): the four sirens, which client/AlarmSirens keeps going or strikes in time, heard within 32 blocks; the Fold-out Alarm's plates and lamp
+    "alarm_wail": (["minecraft:mob/guardian/attack_loop"], 1.0, 1.0, "Alarm wails", 32),
+    "alarm_klaxon": (["minecraft:note/didgeridoo"], 1.0, 1.0, "Alarm blares", 32),
+    "alarm_two_tone": (["minecraft:note/bit"], 1.0, 1.0, "Alarm sounds high and low", 32),
+    "alarm_bell": (["minecraft:note/bell"], 1.0, 0.6, "Alarm bell rings", 32),
+    "alarm_open": ("minecraft:block.iron_trapdoor.open", 0.9, 0.7, "Alarm unfolds"),
+    "alarm_rise": ("minecraft:block.piston.extend", 0.4, 1.1, "Alarm lamp rises"),
+    "alarm_shut": ("minecraft:block.iron_trapdoor.close", 0.9, 0.65, "Alarm folds away"),
     "turret_wrench": ("minecraft:block.anvil.land", 0.22, 1.9, "Turret Wrench taps"),
 }
 

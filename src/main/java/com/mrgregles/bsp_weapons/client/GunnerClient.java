@@ -101,6 +101,7 @@ public final class GunnerClient {
             TurretNoise.tick();
             HiddenBaseNoise.tick();
             HubHum.onTick();
+            AlarmSirens.tick();
         });
         bus.addListener(EventPriority.LOWEST, GunnerClient::still);
         bus.addListener(EventPriority.HIGHEST, (InputEvent.InteractionKeyMappingTriggered e) -> {

@@ -66,8 +66,8 @@ final class DisguisedModel implements IUnbakedGeometry<DisguisedModel> {
 
         @Override
         public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data, @Nullable RenderType type) {
-            // what belongs to no face of it lies on its front, and is not there while the front is disguised
-            if (side == null && state != null && worn(data, state.getValue(AlarmBlock.FACING)) != null) return List.of();
+            // what belongs to no face of it is its front, and is not there while the front is disguised, or open and drawn moving
+            if (side == null && state != null && (data.get(Disguise.GAP) != null || worn(data, state.getValue(AlarmBlock.FACING)) != null)) return List.of();
             BlockState as = side == null ? null : worn(data, side);
             if (as != null) return HiddenBaseModel.Baked.worn(as, side, rand, type);
             return type == null || super.getRenderTypes(state, rand, ModelData.EMPTY).contains(type) ? super.getQuads(state, side, rand, ModelData.EMPTY, type) : List.of();

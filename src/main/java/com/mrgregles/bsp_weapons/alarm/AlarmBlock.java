@@ -165,6 +165,7 @@ public class AlarmBlock extends DirectionalBlock implements EntityBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide || type != ModBlocks.ALARM_ENTITY.get() ? null : (lvl, pos, st, be) -> ((AlarmBlockEntity) be).serverTick();
+        if (type != ModBlocks.ALARM_ENTITY.get()) return null;
+        return level.isClientSide ? (lvl, pos, st, be) -> ((AlarmBlockEntity) be).clientTick() : (lvl, pos, st, be) -> ((AlarmBlockEntity) be).serverTick();
     }
 }

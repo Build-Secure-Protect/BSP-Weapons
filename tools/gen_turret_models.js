@@ -28,6 +28,7 @@ class Matrix4 { // row by row, the last row always 0 0 0 1
   makeRotationX(a) { const c = Math.cos(a), s = Math.sin(a); return this.set([1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0]); }
   makeRotationY(a) { const c = Math.cos(a), s = Math.sin(a); return this.set([c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0]); }
   makeRotationZ(a) { const c = Math.cos(a), s = Math.sin(a); return this.set([c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0]); }
+  makeBasis(a, b, c) { return this.set([a.x, b.x, c.x, 0, a.y, b.y, c.y, 0, a.z, b.z, c.z, 0]); }
   makeTranslation(x, y, z) { return this.set([1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z]); }
   multiply(m) { const a = this.e, b = m.e, o = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) o.push(a[r * 4] * b[c] + a[r * 4 + 1] * b[4 + c] + a[r * 4 + 2] * b[8 + c] + (c === 3 ? a[r * 4 + 3] : 0)); return this.set(o); }
   invert() { const e = this.e, t = [e[3], e[7], e[11]], r = [e[0], e[4], e[8], e[1], e[5], e[9], e[2], e[6], e[10]]; const o = []; for (let i = 0; i < 3; i++) o.push(r[i * 3], r[i * 3 + 1], r[i * 3 + 2], -(r[i * 3] * t[0] + r[i * 3 + 1] * t[1] + r[i * 3 + 2] * t[2])); return this.set(o); } // turns and moves only
@@ -308,6 +309,42 @@ console.log('component_factory faces: ' + parts.join(', '));
     return name + ' ' + obj(name + '_hidden_base_item', list, { mtl: 'hidden_base_item', ahead: 8, side: 8 }); });
   fs.writeFileSync(path.join(ASSETS, 'models/block/hidden_base_item.mtl'), '# BSP-Weapons, tools/gen_turret_models.js\n' + [...mtl].map(t => 'newmtl ' + t + '\nmap_Kd bsp_weapons:item/' + t + '\n').join('\n'));
   console.log('hidden bases, the faces of their items: ' + said.join(', '));
+}
+// ---- the two alarms (D891, D895), as tools/preview/alarm_block_refined.html has them. The Beacon's body and the Fold-out Alarm's shut front
+// are the chunk's own; the lamp, the plates and the well are drawn moving. y 0 is the surface each is set on or in
+{
+  const page = fs.readFileSync(path.join(ROOT, 'tools/preview/alarm_block_refined.html'), 'utf8'), take = (from, to) => { const a = page.indexOf(from), b = page.indexOf(to, a); if (a < 0 || b < 0) throw new Error('the alarm page has no ' + from); return page.slice(a, b); };
+  const vec = () => ({ x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }); } });
+  class Node { constructor(list) { this.list = list || []; this.kids = []; this.position = vec(); this.rotation = vec(); this.scale = vec(); this.material = {}; } add(...k) { this.kids.push(...k); return this; } }
+  const T = new Proxy({ Vector3, Matrix4, Group: Node, Mesh: Node }, { get: (t, k) => k in t ? t[k] : blank });
+  const ALARMS = new Function('T', 'V', 'AX', 'clamp', 'own', 'lit', 'dead', 'loud', 'TAU', 'EMBER', 'ICE', 'INK', 'COAL', 'SLATE', 'ASH', 'STEEL', 'GOLD', 'PALE', 'PIPE', 'BRASS',
+    take('  const spun = ', '  // an open flared horn') + take('  function foot(', '  const ALARMS = [') + take('  const ALARMS = [', '  function alarm(i) {').replaceAll('0xA9ADB0', 'PALE') + ';return ALARMS;')(T, V, KIT.AX, KIT.clamp, { state: 'QUIET' }, () => false, () => false, () => false, Math.PI * 2, 0, 0, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE, BRASS);
+  const [beacon, fold] = ALARMS.map(A => { const a = { root: new Node(), beams: [], make: (f, to) => to.add(new Node(quads(f))) }; A.build(a); return a; });
+  const all = (n, out = []) => { out.push(...n.list); n.kids.forEach(k => all(k, out)); return out; }, side = (q, f) => [0, 1, 2, 3].every(i => f(q[1 + i * 3] / 50, q[2 + i * 3] / 50, q[3 + i * 3] / 50));
+  const way = q => { const v = i => V(q[1 + i * 3], q[2 + i * 3], q[3 + i * 3]); return v(1).sub(v(0)).cross(v(2).sub(v(0))).normalize(); };
+  const shift = (list, m) => list.map(q => [q[0], ...[0, 1, 2, 3].flatMap(i => { const v = V(q[1 + i * 3], q[2 + i * 3], q[3 + i * 3]).applyMatrix4(m); return [v.x, v.y, v.z].map(Math.round); })]), rise = (list, y) => shift(list, new Matrix4().makeTranslation(0, y * 50, 0));
+  const dull = q => q[0] === OF.get(GOLD) ? [OF.get(COAL), ...q.slice(1)] : q, upward = q => way(q).y > 0.99;
+  const lies = q => !side(q, (x, y) => y <= 0.03); // what lies on the surface is never seen
+  shapes['alarm.beacon.turner'] = all(beacon.turner);
+  const body = beacon.root.kids[0].list.filter(lies);
+  if (fold.root.kids.length !== 7 || fold.petals.length !== 4) throw new Error('the Fold-out Alarm is built otherwise than it was');
+  const frame = fold.root.kids[0].list, petal = fold.petals[0].kids[0].list, outer = q => [x => x >= 7.85, x => x <= -7.85].some(f => side(q, f) || side(q, (x, y, z) => f(z))) || side(q, (x, y) => y <= -14.7);
+  const rim = frame.filter(q => side(q, (x, y) => y > -0.6)), top = q => q[0] === OF.get(SLATE) && upward(q);
+  const inward = q => { const n = way(q), c = [1, 3].map(k => [0, 1, 2, 3].reduce((t, i) => t + q[k + i * 3], 0) / 200); return Math.abs(n.y) > 0.5 || Math.max(Math.abs(c[0]), Math.abs(c[1])) < 6.39 || n.x * c[0] + n.z * c[1] < 0; };
+  shapes['alarm.fold.rim'] = rim; shapes['alarm.fold.rim.worn'] = rim.filter(q => !top(q)).map(dull);
+  shapes['alarm.fold.well'] = frame.filter(q => !side(q, (x, y) => y > -0.6) && !outer(q) && inward(q));
+  shapes['alarm.fold.petal'] = petal; shapes['alarm.fold.petal.worn'] = petal.filter(q => !(q[0] === OF.get(SLATE) && upward(q) && side(q, (x, y) => y > 0.3))).map(dull);
+  // the glass round each lamp, in one colour and only its outside
+  [['alarm.beacon.glass', 4.3, 4.1, 5.75, 12.65], ['alarm.fold.glass', 3.4, 3.2, 3.35, 8.45]].forEach(([n, r0, r1, y0, y1]) => { shapes[n] = quads(s => s.turn([[r0, y0, 'E'], [r1, y1, 'E']], 14)).filter(q => Math.abs(way(q).y) < 0.5); });
+  shapes['alarm.fold.head'] = fold.head.kids[0].list; shapes['alarm.fold.turner'] = all(fold.turner); shapes['alarm.fold.ram'] = all(fold.ram);
+  // shut: the rim, the four plates as they lie, and dark under the gaps between them
+  const lying = [0, 1, 2, 3].flatMap(i => shift(petal.filter(q => way(q).y > 0.2 && side(q, (x, y) => y > 0)), new Matrix4().makeRotationY(i * Math.PI / 2).multiply(new Matrix4().makeTranslation(0, -0.35 * 50, 6.2 * 50))));
+  const front = rise([...rim.filter(q => way(q).y > 0.2), ...lying, ...quads(s => s.box(-6.4, -1, -6.4, 6.4, -0.8, 6.4, 0, INK)).filter(upward)], 16);
+  // in hand the Fold-out Alarm is out, as the page's picture has it
+  const th = 1.75, open = fold.petals.flatMap((p, i) => shift(petal, new Matrix4().makeRotationY(i * Math.PI / 2).multiply(new Matrix4().makeTranslation(0, -0.35 * 50, 6.2 * 50)).multiply(new Matrix4().makeRotationX(th))));
+  const inHand = rise([...frame, ...open, ...rise(all(fold.head), 0.2)], 16 - 5), names = new Set(), own = { mtl: 'alarm', ahead: 8, side: 8 }, said = [['alarm_beacon_body', body], ['alarm_beacon_item', [...all(beacon.root).filter(lies)]], ['fold_out_alarm_front', front], ['fold_out_alarm_item', inHand]].map(([n, l]) => { l.forEach(q => names.add(q[0] === CELL ? LIT : TEX[q[0]])); return n + ' ' + obj(n, l, own); });
+  fs.writeFileSync(path.join(ASSETS, 'models/block/alarm.mtl'), '# BSP-Weapons, tools/gen_turret_models.js\n' + [...names].map(t => 'newmtl ' + t + '\nmap_Kd bsp_weapons:item/' + t + '\n').join('\n'));
+  console.log('alarms: ' + said.join(', ') + '; moving: ' + Object.keys(shapes).filter(k => k.startsWith('alarm.')).map(k => k.slice(6) + ' ' + shapes[k].length).join(', '));
 }
 fs.writeFileSync(path.join(ASSETS, 'turret_shapes.json'), JSON.stringify({ textures: TEX, scale: 50, heat: HEAT, held, places, shapes: Object.fromEntries(Object.entries(shapes).map(([k, q]) => [k, [].concat(...q)])) }) + '\n');
 module.exports = { shapes, FRAME };

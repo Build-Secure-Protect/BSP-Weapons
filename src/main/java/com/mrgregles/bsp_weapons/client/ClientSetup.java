@@ -68,6 +68,7 @@ public final class ClientSetup {
             e.registerBlockEntityRenderer(ModBlocks.COMPONENT_FACTORY_ENTITY.get(), ComponentFactoryRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.TURRET_BASE_ENTITY.get(), TurretBaseRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.HIDDEN_BASE_ENTITY.get(), HiddenBaseRenderer::new);
+            e.registerBlockEntityRenderer(ModBlocks.ALARM_ENTITY.get(), AlarmRenderer::new);
             e.registerBlockEntityRenderer(ModBlocks.TURRET_HUB_ENTITY.get(), TurretHubRenderer::new);
         });
         modBus.addListener((EntityRenderersEvent.AddLayers e) -> {

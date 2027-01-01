@@ -552,7 +552,8 @@ public class TurretAssemblerGameTests {
             h.assertTrue(shapes.contains("hidden." + size + "." + part), "there is a shape hidden." + size + "." + part);
             used.add("hidden." + size + "." + part);
         }
-        for (String s : new String[]{"hidden.fit.deploy", "hidden.fit.detect"}) {
+        for (String s : new String[]{"hidden.fit.deploy", "hidden.fit.detect", "alarm.beacon.turner", "alarm.beacon.glass", "alarm.fold.rim", "alarm.fold.rim.worn", "alarm.fold.well", "alarm.fold.petal", "alarm.fold.petal.worn",
+                "alarm.fold.head", "alarm.fold.turner", "alarm.fold.glass", "alarm.fold.ram"}) { // and AlarmRenderer
             h.assertTrue(shapes.contains(s), "there is a shape " + s);
             used.add(s);
         }

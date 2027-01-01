@@ -5,6 +5,8 @@ import com.mrgregles.bsp_weapons.WeaponsConfig;
 import com.mrgregles.bsp_weapons.alarm.AlarmBlock;
 import com.mrgregles.bsp_weapons.alarm.AlarmBlock.Light;
 import com.mrgregles.bsp_weapons.alarm.AlarmBlockEntity;
+import com.mrgregles.bsp_weapons.alarm.Siren;
+import com.mrgregles.bsp_weapons.alarm.AlarmMotion;
 import com.mrgregles.bsp_weapons.alarm.FoldOutAlarmBlock;
 import com.mrgregles.bsp_weapons.machine.EmpStops;
 import com.mrgregles.bsp_weapons.network.HiddenSideAskPacket;
@@ -583,5 +585,116 @@ public class AlarmGameTests {
             }
             h.succeed();
         });
+    }
+
+    // ---- how it moves and sounds
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void its_plates_fall_open_and_then_its_lamp_climbs_in_two_pulls(GameTestHelper h) {
+        h.assertTrue(AlarmMotion.plates(0) == 0 && AlarmMotion.lamp(0) == AlarmMotion.LOW, "shut, all lies as it does");
+        h.assertTrue(Math.abs(AlarmMotion.plates(1) - AlarmMotion.SWING) < 1e-6 && Math.abs(AlarmMotion.lamp(1) - AlarmMotion.LOW - AlarmMotion.CLIMB) < 1e-6, "out, all has come");
+        double up = AlarmMotion.LOW;
+        for (int i = 0; i <= 1000; i++) {
+            double out = i / 1000.0, now = AlarmMotion.lamp(out), swung = AlarmMotion.plates(out);
+            h.assertTrue(now >= up, "the lamp never goes back as it comes out, at " + out);
+            h.assertTrue(swung <= AlarmMotion.SWING + 1e-9, "no plate goes through its stop, at " + out);
+            h.assertTrue(now == AlarmMotion.LOW || swung > AlarmMotion.SWING * 0.9, "the lamp climbs only once the plates are out of its way, at " + out);
+            up = now;
+        }
+        double out = 0;
+        int ticks = 0;
+        for (; out < 1; ticks++) out = AlarmMotion.step(out, true);
+        h.assertTrue(ticks == 18 || ticks == 19, "out in nine tenths of a second: " + ticks);
+        for (ticks = 0; out > 0; ticks++) out = AlarmMotion.step(out, false);
+        h.assertTrue(ticks == 28 || ticks == 29, "in in a second and four tenths: " + ticks);
+        double speed = 0;
+        for (int i = 0; i < 40; i++) speed = AlarmMotion.speed(speed, Light.SOUND, 1);
+        h.assertTrue(speed == AlarmMotion.QUICK, "it turns quickly as it sounds");
+        for (int i = 0; i < 40; i++) speed = AlarmMotion.speed(speed, Light.SILENT, 1);
+        h.assertTrue(speed == AlarmMotion.SLOW, "slowly while it is silenced");
+        h.assertTrue(AlarmMotion.speed(0, Light.SOUND, 0.5) == 0, "and not before it is out");
+        for (int i = 0; i < 40; i++) speed = AlarmMotion.speed(speed, Light.WATCH, 1);
+        h.assertTrue(speed == 0, "quiet, it stands");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    public void a_client_has_it_come_out_step_by_step_and_stand_without_power(GameTestHelper h) {
+        ServerPlayer p = owner(h);
+        AlarmBlockEntity be = fold(h, AT, p); // its own clock on a client goes by its state alone, so it is wound here by hand
+        BlockState shut = be.getBlockState().setValue(AlarmBlock.LIGHT, Light.WATCH).setValue(FoldOutAlarmBlock.OUT, false), out = shut.setValue(AlarmBlock.LIGHT, Light.SOUND).setValue(FoldOutAlarmBlock.OUT, true);
+        AlarmBlockEntity seen = new AlarmBlockEntity(be.getBlockPos(), shut);
+        seen.clientTick();
+        h.assertTrue(seen.out(1) == 0 && seen.gap() == null, "come upon shut, it is shut");
+        seen.setBlockState(out);
+        h.assertTrue(seen.gap() == Direction.UP && seen.out(1) == 0, "set off, its front is left to what moves, which starts from shut");
+        for (int i = 0; i < 9; i++) seen.clientTick();
+        double half = seen.out(1);
+        h.assertTrue(half > 0.4 && half < 0.6 && seen.out(0) < half, "half a time later it is half out: " + half);
+        seen.setBlockState(out.setValue(AlarmBlock.LIGHT, Light.OFF));
+        for (int i = 0; i < 9; i++) seen.clientTick();
+        h.assertTrue(seen.out(0) == half && seen.out(1) == half && seen.angle(0) == seen.angle(1), "without power it stands as it is");
+        seen.setBlockState(out);
+        for (int i = 0; i < 40; i++) seen.clientTick();
+        h.assertTrue(seen.out(1) == 1 && seen.angle(1) > seen.angle(0), "then comes all the way, and turns");
+        seen.setBlockState(out.setValue(AlarmBlock.LIGHT, Light.OFF));
+        seen.clientTick();
+        h.assertTrue(seen.angle(1) == seen.angle(0), "its lamp stops with its power");
+        seen.setBlockState(shut);
+        for (int i = 0; i < 9; i++) seen.clientTick();
+        h.assertTrue(seen.gap() == Direction.UP && seen.out(1) > 0, "going in, its front is not the wall's yet");
+        for (int i = 0; i < 30; i++) seen.clientTick();
+        h.assertTrue(seen.gap() == null && seen.out(1) == 0, "in, it is");
+        AlarmBlockEntity late = new AlarmBlockEntity(be.getBlockPos(), out);
+        late.clientTick();
+        h.assertTrue(late.out(0) == 1 && late.out(1) == 1, "one come upon while it is out does not come out again");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void each_siren_keeps_its_time_and_is_heard_within_thirty_two_blocks(GameTestHelper h) {
+        int[] struck = new int[4];
+        float low = 9, high = 0, was = Siren.WAIL.pitch(-1);
+        for (long t = 0; t < 1320; t++) {
+            for (Siren s : Siren.values()) {
+                if (s.strikes(t)) struck[s.ordinal()]++;
+                h.assertTrue(s.pitch(t) >= 0.5f && s.pitch(t) <= 2, "the game plays no pitch beyond these: " + s + " " + s.pitch(t));
+            }
+            float now = Siren.WAIL.pitch(t);
+            h.assertTrue(Math.abs(now - was) < 0.05f, "the Wail glides: " + was + " to " + now);
+            was = now;
+            low = Math.min(low, now);
+            high = Math.max(high, now);
+        }
+        h.assertTrue(high / low > 1.8f && Siren.WAIL.held() && struck[0] == 0, "it climbs near an octave, and is one sound: " + low + " to " + high);
+        h.assertTrue(struck[1] == 120 && struck[2] == 132 && struck[3] == 220, "the others are struck in time: " + java.util.Arrays.toString(struck));
+        h.assertTrue(Siren.TWO_TONE.pitch(0) > Siren.TWO_TONE.pitch(10) && Siren.TWO_TONE.pitch(0) == Siren.TWO_TONE.pitch(20), "high, low, high");
+        try (var in = AlarmGameTests.class.getResourceAsStream("/assets/bsp_weapons/sounds.json")) {
+            var all = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            for (Siren s : Siren.values()) {
+                var sound = all.getAsJsonObject(s.sound.getId().getPath()).getAsJsonArray("sounds").get(0).getAsJsonObject();
+                h.assertTrue(sound.get("attenuation_distance").getAsDouble() == Siren.HEARD, s + " fades to nothing by 32 blocks");
+            }
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void which_siren_it_sounds_is_kept_and_told(GameTestHelper h) {
+        AlarmBlockEntity be = beacon(h, AT, owner(h));
+        h.assertTrue(be.siren() == Siren.WAIL && be.getUpdateTag().isEmpty(), "it wails unless told otherwise");
+        be.siren(Siren.BELL);
+        AlarmBlockEntity again = new AlarmBlockEntity(be.getBlockPos(), be.getBlockState()), seen = new AlarmBlockEntity(be.getBlockPos(), be.getBlockState());
+        again.load(be.saveWithoutMetadata());
+        seen.handleUpdateTag(be.getUpdateTag());
+        h.assertTrue(again.siren() == Siren.BELL, "it is saved");
+        h.assertTrue(seen.siren() == Siren.BELL, "and told to who is near");
+        CompoundTag odd = new CompoundTag();
+        odd.putInt("Siren", -7);
+        seen.handleUpdateTag(odd);
+        h.assertTrue(seen.siren() == Siren.of(-7), "a number that is none of them is one of them all the same");
+        h.succeed();
     }
 }

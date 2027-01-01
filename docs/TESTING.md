@@ -2131,3 +2131,14 @@ To try in a client:
 - [ ] Disguise a Fold-out Alarm in a wall; a player of another side finds only the wall, by its name, its sound and with a block in hand.
 - [ ] Set an alarm off by a lever behind the wall it is on, and silence it with a click.
 - [ ] Set off an Arc Grenade by one that sounds: it goes dark, and comes back.
+
+## 2026-12-31: the alarms' looks, motion and sirens (WP-22b, unreleased)
+
+Headless: 762 required GameTests in all, four of them for this. The Fold-out Alarm's lamp climbs only once its plates are out of the way, never goes back as it comes out, and no plate goes through its stop; it is out in nine tenths of a second and in in one and four tenths. The lamp turns quickly while it sounds, slowly while it is silenced, not before it is out, and stands when it is quiet. A client that comes upon one that is out finds it out; without power it stands half out, and goes on after; its front is the wall's again only once it is all the way in. Each siren keeps its time, stays within the pitches the game plays, and is made to fade out by 32 blocks. Which siren an alarm sounds is saved and told to who is near. Every shape the game draws of them is there.
+
+Seen in a client, from pictures, in a scratch copy of the mod: the Beacon on the ground, on a wall and under a ceiling, quiet and sounding; the Fold-out Alarm shut, half out and out, plain and disguised as grass and as stone bricks, and its seam from two blocks; the beams with and without the Bliss shader pack; the Fold-out Alarm in hand. The game was told to play each siren in its time. Nobody has listened to them yet.
+
+To try in a client:
+- [ ] Listen to an alarm's Wail near by and from 30 blocks, and to two alarms at once.
+- [ ] Watch a Fold-out Alarm come out of a wall and go back in, plain and disguised.
+- [ ] Set off an Arc Grenade by one that is half out: it stops there, and goes on after.

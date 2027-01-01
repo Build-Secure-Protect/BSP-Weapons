@@ -58,7 +58,7 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
     private static final float HAIR = 0.4f, SHADED = 0.5f;
 
     /** A piece of the disguise on the doors' side: where it lies, how its texture lies on it, its colour, and whose space it is. */
-    private record Piece(float x0, float x1, float z0, float z1, float u, float ux, float uz, float v, float vx, float vz, int colour, BlockPos front) {
+    record Piece(float x0, float x1, float z0, float z1, float u, float ux, float uz, float v, float vx, float vz, int colour, BlockPos front) {
     }
 
     /** {@code lights}: how each piece is lit, asked again every few ticks and not for every patch of every frame. */
@@ -247,7 +247,7 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
         return skin;
     }
 
-    private static Piece piece(BakedQuad q, Matrix4f back, Vec3 off, int colour, BlockPos front) {
+    static Piece piece(BakedQuad q, Matrix4f back, Vec3 off, int colour, BlockPos front) {
         int[] d = q.getVertices();
         int step = d.length / 4;
         float[] x = new float[4], z = new float[4], u = new float[4], v = new float[4];

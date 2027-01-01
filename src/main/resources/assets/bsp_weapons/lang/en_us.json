@@ -1029,5 +1029,12 @@
   "subtitles.bsp_weapons.hidden_lock": "Lift locks",
   "subtitles.bsp_weapons.hidden_land": "Doors slam shut",
   "subtitles.bsp_weapons.hidden_fit": "Upgrade clicks",
+  "subtitles.bsp_weapons.alarm_wail": "Alarm wails",
+  "subtitles.bsp_weapons.alarm_klaxon": "Alarm blares",
+  "subtitles.bsp_weapons.alarm_two_tone": "Alarm sounds high and low",
+  "subtitles.bsp_weapons.alarm_bell": "Alarm bell rings",
+  "subtitles.bsp_weapons.alarm_open": "Alarm unfolds",
+  "subtitles.bsp_weapons.alarm_rise": "Alarm lamp rises",
+  "subtitles.bsp_weapons.alarm_shut": "Alarm folds away",
   "subtitles.bsp_weapons.turret_wrench": "Turret Wrench taps"
 }

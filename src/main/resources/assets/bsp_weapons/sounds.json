@@ -621,6 +621,83 @@
       }
     ]
   },
+  "alarm_wail": {
+    "subtitle": "subtitles.bsp_weapons.alarm_wail",
+    "sounds": [
+      {
+        "name": "minecraft:mob/guardian/attack_loop",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "alarm_klaxon": {
+    "subtitle": "subtitles.bsp_weapons.alarm_klaxon",
+    "sounds": [
+      {
+        "name": "minecraft:note/didgeridoo",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "alarm_two_tone": {
+    "subtitle": "subtitles.bsp_weapons.alarm_two_tone",
+    "sounds": [
+      {
+        "name": "minecraft:note/bit",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "alarm_bell": {
+    "subtitle": "subtitles.bsp_weapons.alarm_bell",
+    "sounds": [
+      {
+        "name": "minecraft:note/bell",
+        "volume": 1.0,
+        "pitch": 0.6,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "alarm_open": {
+    "subtitle": "subtitles.bsp_weapons.alarm_open",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_trapdoor.open",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "alarm_rise": {
+    "subtitle": "subtitles.bsp_weapons.alarm_rise",
+    "sounds": [
+      {
+        "name": "minecraft:block.piston.extend",
+        "type": "event",
+        "volume": 0.4,
+        "pitch": 1.1
+      }
+    ]
+  },
+  "alarm_shut": {
+    "subtitle": "subtitles.bsp_weapons.alarm_shut",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_trapdoor.close",
+        "type": "event",
+        "volume": 0.9,
+        "pitch": 0.65
+      }
+    ]
+  },
   "turret_wrench": {
     "subtitle": "subtitles.bsp_weapons.turret_wrench",
     "sounds": [
