@@ -2142,3 +2142,15 @@ To try in a client:
 - [ ] Listen to an alarm's Wail near by and from 30 blocks, and to two alarms at once.
 - [ ] Watch a Fold-out Alarm come out of a wall and go back in, plain and disguised.
 - [ ] Set off an Arc Grenade by one that is half out: it stops there, and goes on after.
+
+## 2027-01-01: the alarms' screen (WP-22c, unreleased)
+
+Headless: 768 required GameTests in all, six of them for this. An alarm's screen opens for its owner's side alone, from within eight blocks, and a disguised one tells a stranger nothing of it. A click silences one that sounds; sneaking opens its screen and silences nothing. Orders are taken only from a player who has that very screen open: each siren, silencing and being heard again, a test, the disguise coming off, an upgrade from the inventory and back, once; an order there is none of, or that does not fit how the alarm stands, does nothing. A test sounds for three seconds with its signal, no longer for a second click, and not at all without power. The screen says which turret set it off and how, or that it was redstone, and that a block before it keeps it shut; it shows eight turrets, those that set it off first, and how many more there are. What it shows arrives as it was sent.
+
+Seen in a client, from pictures, in a scratch copy of the mod: the screen of both alarms on the ground, on a wall and under a ceiling, quiet, sounding, without power, disguised, with five turrets joined and one of them hit. A made-up mouse picked a siren, set the volume, took a disguise off, ran a test and fitted an upgrade, and the server did each.
+
+To try in a client:
+- [ ] Pick each siren and listen; set the volume to silent, half and full while an alarm sounds.
+- [ ] Two players by one alarm, one with the volume turned down: the other hears it as before.
+- [ ] Silence an alarm from its screen and watch the time run down.
+- [ ] Join an alarm to a Hub by a Wireless Upgrade in both, and see the Hub's turrets in its screen.

@@ -11,6 +11,9 @@ public final class WeaponsClientConfig {
     /** How many turrets are drawn in full, the nearest first, and within how many blocks (D794): the rest show their outer shape alone. */
     public static final ForgeConfigSpec.IntValue TURRETS_IN_FULL, TURRET_DETAIL;
 
+    /** How loud this player hears alarms, in tenths (D892): a bar on an alarm's screen. */
+    public static final ForgeConfigSpec.IntValue ALARM_VOLUME;
+
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
         b.push("motion");
@@ -20,6 +23,9 @@ public final class WeaponsClientConfig {
         b.push("turrets");
         TURRETS_IN_FULL = b.comment("How many turrets are drawn in full detail at once, the nearest first. The rest show their outer shape alone.").defineInRange("inFull", 16, 0, 256);
         TURRET_DETAIL = b.comment("Within how many blocks a turret may be drawn in full detail.").defineInRange("detailBlocks", 24, 4, 64);
+        b.pop();
+        b.push("alarms");
+        ALARM_VOLUME = b.comment("How loud you hear the sirens of alarms, in tenths: 0 is silent, 10 is full. The bar on an alarm's screen sets it too.").defineInRange("volume", 10, 0, 10);
         b.pop();
         SPEC = b.build();
     }

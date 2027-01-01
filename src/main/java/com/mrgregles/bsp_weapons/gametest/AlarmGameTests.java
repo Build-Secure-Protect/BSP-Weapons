@@ -27,6 +27,10 @@ import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import com.mrgregles.bsp_weapons.alarm.AlarmMenu;
+import com.mrgregles.bsp_weapons.alarm.AlarmView;
+import com.mrgregles.bsp_weapons.network.AlarmActionPacket;
+import com.mrgregles.bsp_weapons.network.AlarmViewPacket;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -295,8 +299,9 @@ public class AlarmGameTests {
                 hub.energy().set(0);
             }).thenIdle(SEEN).thenExecute(() -> {
                 h.assertTrue(air.turrets().isEmpty(), "a Hub without power joins it to nothing");
-                click(h, p, air, ItemStack.EMPTY, true);
-                h.assertTrue(!air.wireless() && p.getInventory().contains(TurretHubGameTests.one(TurretHubGameTests.wireless())), "sneaking with an empty hand takes the upgrade out");
+                open(h, p, air);
+                order(p, AlarmBlockEntity.UPGRADE);
+                h.assertTrue(!air.wireless() && p.getInventory().contains(TurretHubGameTests.one(TurretHubGameTests.wireless())), "its screen takes the upgrade out");
                 TurretHubGameTests.clear(h);
             }).thenSucceed();
         });
@@ -403,9 +408,16 @@ public class AlarmGameTests {
                 h.assertTrue(light(be) == Light.SILENT, "it stays silenced");
                 int left = be.saveWithoutMetadata().getInt("Silence"), all = WeaponsConfig.ALARM_SILENCE.get() * 20;
                 h.assertTrue(all == 6000 && left <= all - 40 && left > all - 60, "for five minutes: " + left);
-                click(h, p, be);
-                h.assertTrue(light(be) == Light.SOUND, "a second click has it heard again");
-                click(h, p, be);
+                AlarmMenu m = open(h, p, be);
+                h.assertTrue(light(be) == Light.SILENT, "a second click opens its screen and changes nothing");
+                h.assertTrue(m.view().silenced() > 295 && m.view().silenced() <= 300, "which counts the time: " + m.view().silenced());
+                order(p, AlarmBlockEntity.HEAR);
+                h.assertTrue(light(be) == Light.SOUND && gives(be, Direction.EAST) == 15, "there it is heard again, with its signal");
+                p.containerMenu = p.inventoryMenu;
+                open(h, p, be);
+                h.assertTrue(light(be) == Light.SOUND, "sneaking opens the screen of one that sounds, and silences nothing");
+                order(p, AlarmBlockEntity.SILENCE);
+                h.assertTrue(light(be) == Light.SILENT, "and silenced");
                 change(be, tag -> tag.putInt("Silence", 10));
             }).thenIdle(20).thenExecute(() -> h.assertTrue(light(be) == Light.SOUND, "when its time is over it is heard again")).thenSucceed();
         });
@@ -695,6 +707,199 @@ public class AlarmGameTests {
         odd.putInt("Siren", -7);
         seen.handleUpdateTag(odd);
         h.assertTrue(seen.siren() == Siren.of(-7), "a number that is none of them is one of them all the same");
+        h.succeed();
+    }
+
+    // ---- its screen
+
+    /** Its owner's side opens its screen with an empty hand, sneaking if it sounds. */
+    private static AlarmMenu open(GameTestHelper h, ServerPlayer p, AlarmBlockEntity be) {
+        near(p, be);
+        click(h, p, be, ItemStack.EMPTY, true);
+        h.assertTrue(p.containerMenu instanceof AlarmMenu m && m.alarm() == be, "its screen opens");
+        return (AlarmMenu) p.containerMenu;
+    }
+
+    private static void near(ServerPlayer p, AlarmBlockEntity be) {
+        p.moveTo(be.getBlockPos().getX() + 0.5, be.getBlockPos().getY(), be.getBlockPos().getZ() + 3.5);
+    }
+
+    private static Component order(ServerPlayer p, int order) {
+        return new AlarmActionPacket(p.containerMenu.containerId, order).apply(p);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    public void its_screen_opens_for_its_own_side_alone(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            ServerPlayer p = owner(h), other = TurretAiGameTests.player(h, 3, 2, 12);
+            AlarmBlockEntity be = beacon(h, AT, p), worn = fold(h, new BlockPos(6, 2, 9), p);
+            worn.disguise().set(Direction.UP, Blocks.STONE.defaultBlockState());
+            click(h, other, be);
+            h.assertTrue(!(other.containerMenu instanceof AlarmMenu), "not for another side");
+            h.assertTrue(click(h, other, worn) == InteractionResult.PASS && !(other.containerMenu instanceof AlarmMenu), "nor does a disguised one say there is one");
+            near(p, be);
+            near(other, be);
+            click(h, p, be);
+            h.assertTrue(p.containerMenu instanceof AlarmMenu m && m.alarm() == be && m.pos().equals(be.getBlockPos()), "a click of its owner opens it while it is quiet");
+            AlarmMenu mine = (AlarmMenu) p.containerMenu;
+            h.assertTrue(mine.stillValid(p) && !mine.stillValid(other), "and holds for its owner alone");
+            p.moveTo(be.getBlockPos().getX() + 9, p.getY(), p.getZ());
+            h.assertTrue(!mine.stillValid(p), "and only from near");
+            click(h, p, worn);
+            h.assertTrue(p.containerMenu instanceof AlarmMenu m && m.alarm() == worn, "a disguised one opens it for its owner");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    public void its_screen_gives_the_orders_and_only_from_there(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            ServerPlayer p = owner(h), foe = TurretAiGameTests.player(h, 3, 2, 12);
+            AlarmBlockEntity be = fold(h, AT, p);
+            for (Direction d : Direction.values()) be.disguise().set(d, Blocks.STONE.defaultBlockState());
+            h.startSequence().thenIdle(SEEN).thenExecute(() -> {
+                order(p, AlarmBlockEntity.SIREN + 1);
+                h.assertTrue(be.siren() == Siren.WAIL, "no order without its screen");
+                near(foe, be);
+                foe.containerMenu = new AlarmMenu(7, be, foe);
+                for (int o : new int[]{AlarmBlockEntity.SIREN + 1, AlarmBlockEntity.TEST, AlarmBlockEntity.BARE}) order(foe, o);
+                h.assertTrue(be.siren() == Siren.WAIL && light(be) == Light.WATCH && be.disguise().whole() != null, "none from another side");
+                open(h, p, be);
+                new AlarmActionPacket(p.containerMenu.containerId + 1, AlarmBlockEntity.SIREN + 1).apply(p);
+                h.assertTrue(be.siren() == Siren.WAIL, "none for a screen that is closed already");
+                for (Siren s : Siren.values()) {
+                    order(p, AlarmBlockEntity.SIREN + s.ordinal());
+                    h.assertTrue(be.siren() == s, "it takes the siren that is picked: " + s);
+                }
+                for (int o : new int[]{-1, 5, 7, AlarmBlockEntity.SIREN + 4, 127}) h.assertTrue(order(p, o) == null && be.siren() == Siren.BELL, "an order there is none of does nothing: " + o);
+                h.assertTrue(order(p, AlarmBlockEntity.SILENCE) == null && be.saveWithoutMetadata().getInt("Silence") == 0, "a quiet one cannot be silenced beforehand");
+                p.moveTo(p.getX(), p.getY(), p.getZ() + 9);
+                order(p, AlarmBlockEntity.BARE);
+                h.assertTrue(be.disguise().whole() != null, "none from too far off");
+                near(p, be);
+                order(p, AlarmBlockEntity.BARE);
+                h.assertTrue(be.disguise().whole() == null && be.disguise().face(Direction.UP) == null, "its look comes off");
+                p.getInventory().clearContent();
+                h.assertTrue(order(p, AlarmBlockEntity.UPGRADE) != null && !be.wireless(), "no upgrade from nowhere");
+                p.getInventory().setItem(20, TurretHubGameTests.one(TurretHubGameTests.wireless()));
+                order(p, AlarmBlockEntity.UPGRADE);
+                h.assertTrue(be.wireless() && p.getInventory().getItem(20).isEmpty(), "one from the pack goes in");
+                order(p, AlarmBlockEntity.UPGRADE);
+                h.assertTrue(!be.wireless() && p.getInventory().countItem(TurretHubGameTests.wireless()) == 1, "and comes out, once");
+            }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 300)
+    public void a_test_sounds_for_three_seconds_with_its_signal(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            ServerPlayer p = owner(h);
+            AlarmBlockEntity be = fold(h, AT, p);
+            h.startSequence().thenIdle(SEEN).thenExecute(() -> {
+                open(h, p, be);
+                order(p, AlarmBlockEntity.TEST);
+                h.assertTrue(light(be) == Light.SOUND && out(be) && gives(be, Direction.EAST) == 15, "it sounds, folds out and gives its signal");
+                h.assertTrue(be.view().cause() == AlarmView.Cause.TEST, "and says that it is a test");
+            }).thenIdle(50).thenExecute(() -> {
+                h.assertTrue(light(be) == Light.SOUND, "it sounds on");
+                order(p, AlarmBlockEntity.TEST);
+            }).thenIdle(25).thenExecute(() -> {
+                h.assertTrue(light(be) == Light.WATCH && gives(be, Direction.EAST) == 0, "for three seconds, and a second click makes it no longer");
+                be.energy().set(0);
+            }).thenIdle(12).thenExecute(() -> {
+                order(p, AlarmBlockEntity.TEST);
+                h.assertTrue(light(be) == Light.OFF && be.saveWithoutMetadata().getInt("Trouble") == 0, "without power there is none");
+            }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 500)
+    public void its_screen_tells_what_set_it_off(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            ServerPlayer p = owner(h);
+            TurretBaseBlockEntity gate = turret(h, BASE, p), roof = turret(h, new BlockPos(6, 2, 7), p);
+            gate.name("GATE");
+            AlarmBlockEntity be = fold(h, AT, p);
+            cable(h, 5, 8, 5);
+            TurretHubGameTests.cable(h, new BlockPos(6, 2, 6));
+            List<AlarmView> told = new ArrayList<>();
+            var was = AlarmViewPacket.SENT;
+            h.startSequence().thenIdle(SEEN).thenExecute(() -> {
+                AlarmView v = open(h, p, be).view();
+                h.assertTrue(v.rows().size() == 2 && v.more() == 0 && v.rows().stream().noneMatch(AlarmView.Row::hot), "both turrets, and neither of them trouble");
+                h.assertTrue(v.cause() == AlarmView.Cause.NONE && v.works() && !v.stopped() && !v.wireless() && !v.covered() && v.silenced() == 0 && v.capacity() == be.energy().getMaxEnergyStored(), "all quiet: " + v);
+                h.assertTrue(v.rows().stream().anyMatch(r -> r.name().equals("GATE") && ItemStack.isSameItemSameTags(r.turret(), gate.turret())), "by name, and as it was built");
+                AlarmViewPacket.SENT = (to, packet) -> {
+                    if (to == p && packet.window() == p.containerMenu.containerId) told.add(packet.view());
+                    was.accept(to, packet);
+                };
+                knock(h, gate);
+            }).thenIdle(12).thenExecute(() -> {
+                p.containerMenu.broadcastChanges();
+                for (int i = 0; i < 6; i++) p.containerMenu.broadcastChanges();
+                AlarmViewPacket.SENT = was;
+                h.assertTrue(!told.isEmpty(), "whoever has it open is told");
+                AlarmView v = told.get(told.size() - 1);
+                h.assertTrue(v.cause() == AlarmView.Cause.HIT && v.by().equals("GATE"), "GATE was hit: " + v.cause() + " " + v.by());
+                for (AlarmView.Row r : v.rows()) h.assertTrue(r.hot() == r.name().equals("GATE"), "its line alone is hot");
+            }).thenIdle(STAYS + 80).thenExecute(() -> {
+                AlarmView v = be.view();
+                h.assertTrue(v.cause() == AlarmView.Cause.NONE && v.by().isEmpty() && v.rows().stream().noneMatch(AlarmView.Row::hot), "when it stops nothing is hot");
+                h.setBlock(AT.above(), Blocks.STONE);
+                h.setBlock(AT.below(), Blocks.REDSTONE_BLOCK);
+            }).thenIdle(12).thenExecute(() -> {
+                AlarmView v = be.view();
+                h.assertTrue(v.cause() == AlarmView.Cause.REDSTONE && v.redstone() && v.by().isEmpty() && v.rows().stream().noneMatch(AlarmView.Row::hot), "redstone did it: " + v);
+                h.assertTrue(v.covered(), "and a block before it keeps it shut");
+            }).thenSucceed();
+        });
+    }
+
+    private static int most;
+
+    @BeforeBatch(batch = BATCH + "_ten")
+    public static void ten(ServerLevel level) {
+        most = WeaponsConfig.ALARM_TURRETS.get();
+        WeaponsConfig.ALARM_TURRETS.set(10);
+    }
+
+    @AfterBatch(batch = BATCH + "_ten")
+    public static void eight(ServerLevel level) {
+        WeaponsConfig.ALARM_TURRETS.set(most);
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH + "_ten", timeoutTicks = 300)
+    public void its_screen_shows_eight_and_those_that_set_it_off_first(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            ServerPlayer p = owner(h);
+            List<TurretBaseBlockEntity> all = new ArrayList<>();
+            for (int i = 0; i < 10; i++) all.add(turret(h, new BlockPos(3 + i / 2, 2, i % 2 == 0 ? 4 : 6), p));
+            AlarmBlockEntity be = beacon(h, AT, p);
+            cable(h, 3, 8, 5);
+            h.startSequence().thenIdle(SEEN).thenExecute(() -> {
+                List<TurretBaseBlockEntity> joined = be.turrets();
+                h.assertTrue(joined.size() == 10, "ten are joined: " + joined.size());
+                TurretBaseBlockEntity last = joined.get(9);
+                last.name("LAST");
+                h.assertTrue(be.view().rows().size() == AlarmView.ROWS && be.view().more() == 2, "eight are shown, and how many more there are");
+                knock(h, last);
+            }).thenIdle(8).thenExecute(() -> h.assertTrue(be.view().rows().get(0).name().equals("LAST") && be.view().rows().get(0).hot(), "the one that was hit is shown, first")).thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void what_its_screen_shows_arrives_as_it_was_sent(GameTestHelper h) {
+        ItemStack t = TurretAiGameTests.mantis();
+        for (int i = 0; i < 32; i++) {
+            AlarmView v = new AlarmView(List.of(new AlarmView.Row(t, "GATE", true), new AlarmView.Row(t, "", false)), 3, AlarmView.Cause.values()[i % 6], "GATE", (i & 1) != 0, (i & 2) != 0, (i & 4) != 0, (i & 8) != 0, (i & 16) != 0, 9876, 10000, 272);
+            net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            new AlarmViewPacket(5, v).encode(buf);
+            AlarmViewPacket back = AlarmViewPacket.decode(buf);
+            h.assertTrue(buf.readableBytes() == 0 && back.window() == 5, "all of it is read");
+            AlarmView b = back.view();
+            h.assertTrue(ItemStack.matches(b.rows().get(0).turret(), t) && b.rows().get(0).hot() && b.rows().get(0).name().equals("GATE") && !b.rows().get(1).hot() && b.rows().size() == 2, "its turrets");
+            h.assertTrue(new AlarmView(v.rows(), b.more(), b.cause(), b.by(), b.redstone(), b.works(), b.stopped(), b.covered(), b.wireless(), b.charge(), b.capacity(), b.silenced()).equals(v), "and the rest: " + b);
+        }
         h.succeed();
     }
 }

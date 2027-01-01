@@ -112,6 +112,9 @@ public final class ModBlocks {
     public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.HiddenBaseMenu>> HIDDEN_BASE_MENU = MENUS.register("hidden_base",
             () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.turret.HiddenBaseMenu(windowId, inventory, data.readBlockPos(), data.readByte())));
 
+    public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.alarm.AlarmMenu>> ALARM_MENU = MENUS.register("alarm",
+            () -> IForgeMenuType.create(com.mrgregles.bsp_weapons.alarm.AlarmMenu::new));
+
     /** The two alarms (D891): one on a surface, one level with it that folds out. */
     public static final RegistryObject<com.mrgregles.bsp_weapons.alarm.AlarmBlock> ALARM_BEACON = BLOCKS.register("alarm_beacon", () -> new com.mrgregles.bsp_weapons.alarm.AlarmBlock(machine().forceSolidOn()
             .lightLevel(s -> s.getValue(com.mrgregles.bsp_weapons.alarm.AlarmBlock.LIGHT).tripped() ? 12 : s.getValue(com.mrgregles.bsp_weapons.alarm.AlarmBlock.LIGHT) == com.mrgregles.bsp_weapons.alarm.AlarmBlock.Light.OFF ? 0 : 4)));

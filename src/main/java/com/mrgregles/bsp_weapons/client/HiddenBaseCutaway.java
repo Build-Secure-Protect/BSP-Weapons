@@ -43,7 +43,7 @@ final class HiddenBaseCutaway {
     private static final int BESIDE = 4, BEHIND = 2;
 
     /** A face of a block beside the base. */
-    private record Face(BakedQuad quad, BlockPos at, float r, float g, float b) {
+    record Face(BakedQuad quad, BlockPos at, float r, float g, float b) {
     }
 
     private final HiddenBaseMenu menu;
@@ -138,12 +138,10 @@ final class HiddenBaseCutaway {
         HiddenBaseBlockEntity be = menu.base();
         Level level = be.getLevel();
         if (level == null || !(be.getBlockState().getBlock() instanceof HiddenBaseBlock)) return;
-        Minecraft mc = Minecraft.getInstance();
         Matrix4f frame = HiddenBaseRenderer.frame(be.getBlockState());
         Vec3 floor = be.along(0);
         int n = be.size();
         List<Face> found = new ArrayList<>();
-        RandomSource rand = RandomSource.create();
         Direction out = way(frame, 0, 1, 0), near = way(frame, 0, 0, 1);
         for (int i = -BESIDE; i < n + BESIDE; i++) for (int j = -1; j < n; j++) for (int k = -BEHIND; k < n; k++) {
             if (i >= 0 && i < n && j >= 0 && k >= 0) continue; // the base itself
@@ -153,17 +151,25 @@ final class HiddenBaseCutaway {
             BlockPos at = BlockPos.containing(floor.x + in.x, floor.y + in.y, floor.z + in.z);
             BlockState state = level.getBlockState(at);
             if (state.getRenderShape() != RenderShape.MODEL || !state.isCollisionShapeFullBlock(level, at)) continue;
-            BakedModel model = mc.getBlockRenderer().getBlockModel(state);
-            ModelData kept = level.getModelDataManager() == null ? null : level.getModelDataManager().getAt(at), data = model.getModelData(level, at, state, kept == null ? ModelData.EMPTY : kept);
-            for (Direction side : new Direction[]{top ? out : null, front ? near : null}) {
-                if (side == null) continue;
-                rand.setSeed(state.getSeed(at));
-                for (BakedQuad q : model.getQuads(state, side, rand, data, null)) add(found, mc, level, state, at, q);
-                rand.setSeed(state.getSeed(at));
-                for (BakedQuad q : model.getQuads(state, null, rand, data, null)) if (q.getDirection() == side) add(found, mc, level, state, at, q);
-            }
+            faces(found, level, state, at, top ? out : null, front ? near : null);
         }
         earth = found;
+    }
+
+    /** A block's faces that look these ways, as it is drawn in the world. */
+    static void faces(List<Face> to, Level level, BlockState state, BlockPos at, Direction... sides) {
+        if (state.getRenderShape() != RenderShape.MODEL) return;
+        Minecraft mc = Minecraft.getInstance();
+        BakedModel model = mc.getBlockRenderer().getBlockModel(state);
+        ModelData kept = level.getModelDataManager() == null ? null : level.getModelDataManager().getAt(at), data = model.getModelData(level, at, state, kept == null ? ModelData.EMPTY : kept);
+        RandomSource rand = RandomSource.create();
+        for (Direction side : sides) {
+            if (side == null) continue;
+            rand.setSeed(state.getSeed(at));
+            for (BakedQuad q : model.getQuads(state, side, rand, data, null)) add(to, mc, level, state, at, q);
+            rand.setSeed(state.getSeed(at));
+            for (BakedQuad q : model.getQuads(state, null, rand, data, null)) if (q.getDirection() == side) add(to, mc, level, state, at, q);
+        }
     }
 
     private static Direction way(Matrix4f frame, float x, float y, float z) {

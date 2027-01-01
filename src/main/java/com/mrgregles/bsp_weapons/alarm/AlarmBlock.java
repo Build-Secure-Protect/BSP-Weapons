@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -134,8 +135,10 @@ public class AlarmBlock extends DirectionalBlock implements EntityBlock {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (!(level.getBlockEntity(pos) instanceof AlarmBlockEntity be)) return InteractionResult.CONSUME;
         ItemStack held = player.getItemInHand(hand);
-        player.displayClientMessage(!be.mayUse(player) ? says("not_yours", be.ownerName()) : held.is(ModItems.WIRELESS_UPGRADE.get()) ? be.fit(held)
-                : player.isSecondaryUseActive() && held.isEmpty() ? be.takeOut(player) : be.press(), true);
+        Component says = !be.mayUse(player) ? says("not_yours", be.ownerName()) : held.is(ModItems.WIRELESS_UPGRADE.get()) ? be.fit(held)
+                : player.isSecondaryUseActive() ? null : be.run(AlarmBlockEntity.SILENCE, player); // one that does not sound has nothing to silence
+        if (says != null) player.displayClientMessage(says, true);
+        else if (player instanceof ServerPlayer to) be.open(to);
         return InteractionResult.CONSUME;
     }
 

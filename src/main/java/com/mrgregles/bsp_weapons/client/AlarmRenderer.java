@@ -92,8 +92,7 @@ public class AlarmRenderer implements BlockEntityRenderer<AlarmBlockEntity> {
         int lit = LevelRenderer.getLightColor(level, folds ? before : be.getBlockPos());
         if (shut) seam(level, stack, buffers.getBuffer(RenderType.cutoutMipped()), frame, skin(be, state, facing, frame), lit);
         else {
-            float beat = 0.75f + 0.25f * Mth.sin((level.getGameTime() % 72000 + partial) / 20 * (light.tripped() ? 9 : 2.4f));
-            int cell = light == AlarmBlock.Light.OFF ? DEAD : TurretAssemblerRenderer.mix(0, light.tripped() ? HOT : ICE, beat);
+            int cell = cell(level, light, partial);
             Draw draw = drawer(stack, buffers, frame, lit);
             Matrix4f head = new Matrix4f();
             if (folds) {
@@ -105,6 +104,47 @@ public class AlarmRenderer implements BlockEntityRenderer<AlarmBlockEntity> {
             lamp(stack, buffers, draw, head, folds, light, cell, (float) be.angle(partial), !folds || be.out(partial) > 0.75);
         }
         stack.popPose();
+    }
+
+    /** The same in its screen, where no mesh waits for the end of the frame and no shader pack has a say. What the block's own model shows is drawn already. */
+    static void picture(AlarmBlockEntity be, BlockState state, Level level, PoseStack stack, MultiBufferSource.BufferSource buffers, float partial) {
+        Direction facing = state.getValue(AlarmBlock.FACING);
+        AlarmBlock.Light light = state.getValue(AlarmBlock.LIGHT);
+        boolean folds = state.getBlock() instanceof FoldOutAlarmBlock;
+        if (folds && be.gap() == null) return;
+        Matrix4f frame = turned(facing), head = new Matrix4f();
+        stack.pushPose();
+        stack.translate(0.5, 0.5, 0.5);
+        stack.last().pose().mul(frame);
+        stack.last().normal().mul(new Matrix3f(frame));
+        stack.scale(1 / 16f, 1 / 16f, 1 / 16f);
+        stack.translate(0, folds ? 8 : -8, 0);
+        int cell = cell(level, light, partial);
+        Draw draw = (shape, at, glow) -> TurretMeshes.onScreen(stack, shape, at, glow);
+        if (folds) {
+            boolean worn = be.disguise().face(facing) != null;
+            double out = be.out(partial);
+            if (worn) {
+                cover(level, stack, buffers.getBuffer(RenderType.cutoutMipped()), frame, skin(be, state, facing, frame), LightTexture.FULL_BRIGHT, out);
+                buffers.endBatch();
+            }
+            fold(draw, worn, out, cell, true);
+            head.translate(0, (float) AlarmMotion.lamp(out), 0);
+        }
+        String of = folds ? "alarm.fold." : "alarm.beacon.";
+        Matrix4f turner = new Matrix4f(head).rotateY((float) be.angle(partial));
+        draw.at(of + "turner", turner, cell);
+        boolean lit = light.tripped();
+        new TurretShapes.Brush(stack.last(), LightTexture.FULL_BRIGHT, false).haze(buffers.getBuffer(net.minecraft.client.renderer.Sheets.translucentCullBlockSheet()), of + "glass", head,
+                light == AlarmBlock.Light.OFF ? DULL : lit ? EMBER : PANE, lit ? 0.3f : 0.16f);
+        if (lit && (!folds || be.out(partial) > 0.75)) beams(plain(buffers.getBuffer(GlowType.GLOW)), new Matrix4f(stack.last().pose()).mul(turner).translate(0, folds ? 5.9f : 9.2f, 0), light == AlarmBlock.Light.SOUND ? 0.5f : 0.24f);
+        buffers.endBatch();
+        stack.popPose();
+    }
+
+    private static int cell(Level level, AlarmBlock.Light light, float partial) {
+        float beat = 0.75f + 0.25f * Mth.sin((level.getGameTime() % 72000 + partial) / 20 * (light.tripped() ? 9 : 2.4f));
+        return light == AlarmBlock.Light.OFF ? DEAD : TurretAssemblerRenderer.mix(0, light.tripped() ? HOT : ICE, beat);
     }
 
     /** As the block's own model is turned for the side it faces. */

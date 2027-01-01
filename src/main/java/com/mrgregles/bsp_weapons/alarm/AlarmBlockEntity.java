@@ -29,8 +29,10 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.Containers;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -43,6 +45,7 @@ import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.items.ItemHandlerHelper;
+import net.minecraftforge.network.NetworkHooks;
 import net.minecraftforge.items.ItemStackHandler;
 
 /**
@@ -92,6 +95,11 @@ public class AlarmBlockEntity extends BlockEntity implements Disguised, Disguisi
     /** Whether redstone is at its back, and whether that began while it gave its own signal, and so may be that. */
     private boolean fed, own;
     private long gave = Long.MIN_VALUE;
+    /** What set it off last, and the turret that did, for its screen. */
+    private AlarmView.Cause cause = AlarmView.Cause.NONE;
+    private String by = "";
+    @Nullable
+    private BlockPos causedBy;
     /** Which siren it sounds, by its number. */
     private int siren;
 
@@ -155,7 +163,6 @@ public class AlarmBlockEntity extends BlockEntity implements Disguised, Disguisi
 
     Component takeOut(Player player) {
         ItemStack out = upgrade.extractItem(0, 1, false);
-        if (out.isEmpty()) return AlarmBlock.says("nothing_in");
         Component name = out.getHoverName();
         ItemHandlerHelper.giveItemToPlayer(player, out);
         return AlarmBlock.says("took", name);
@@ -216,9 +223,18 @@ public class AlarmBlockEntity extends BlockEntity implements Disguised, Disguisi
         hubs = all;
     }
 
-    /** Whether a turret has found someone, or was hit since the last look, or is a hidden one that opens for someone it senses. */
+    /** What of a turret sets it off: it has found someone, was hit since the last look, or is a hidden one that opens for someone it senses. */
+    private static AlarmView.Cause why(TurretBaseBlockEntity base) {
+        return base.mind().target() != null ? AlarmView.Cause.SEES : base.health().calm() <= EVERY ? AlarmView.Cause.HIT : base.roused() ? AlarmView.Cause.OPENS : AlarmView.Cause.NONE;
+    }
+
     private boolean troubled() {
-        for (TurretBaseBlockEntity base : turrets()) if (base.mind().target() != null || base.health().calm() <= EVERY || base.roused()) return true;
+        for (TurretBaseBlockEntity base : turrets()) {
+            AlarmView.Cause now = why(base);
+            if (now == AlarmView.Cause.NONE) continue;
+            blame(now, base);
+            return true;
+        }
         return false;
     }
 
@@ -237,6 +253,7 @@ public class AlarmBlockEntity extends BlockEntity implements Disguised, Disguisi
         fed = level.hasSignal(worldPosition.relative(back), back);
         own = fed && echo && (own || !was);
         if (!fed || own) return;
+        if (!was || trouble <= 0) blame(AlarmView.Cause.REDSTONE, null);
         trouble = stays();
         if (!was) show();
     }
@@ -263,21 +280,79 @@ public class AlarmBlockEntity extends BlockEntity implements Disguised, Disguisi
         show();
     }
 
-    /** A click of its owner's side: it silences it while it sounds, has it heard again while it is silenced, and else says what it is doing. */
-    Component press() {
-        if (!works()) return AlarmBlock.says(stopped() ? "stopped" : "no_power");
-        if (silence > 0) {
-            silence = 0;
-            show();
-            return AlarmBlock.says("heard");
+    // ---- its screen
+
+    /** The orders its screen gives, and the first of four that choose its siren. */
+    public static final int SILENCE = 0, HEAR = 1, TEST = 2, BARE = 3, UPGRADE = 4, SIREN = 8;
+    /** How long a test lasts, in ticks: long enough to hear it and to see what its signal switches. */
+    private static final int TRIED = 60;
+
+    /** Carries out an order of its owner's side, which whoever calls has seen to: what there is to say of it, or null. One that does not fit how the alarm stands does nothing. */
+    @Nullable
+    public Component run(int order, Player player) {
+        if (player.containerMenu instanceof AlarmMenu menu) menu.ordered();
+        switch (order) {
+            case SILENCE -> {
+                if (!works() || trouble <= 0 || silence > 0) return null;
+                silence = WeaponsConfig.ALARM_SILENCE.get() * 20;
+                show();
+                return AlarmBlock.says("silenced", WeaponsConfig.ALARM_SILENCE.get());
+            }
+            case HEAR -> {
+                if (silence <= 0) return null;
+                silence = 0;
+                show();
+                return AlarmBlock.says("heard");
+            }
+            case TEST -> {
+                if (!works() || trouble > 0 || silence > 0) return null;
+                trouble = TRIED;
+                blame(AlarmView.Cause.TEST, null);
+                show();
+            }
+            case BARE -> disguise.bare();
+            case UPGRADE -> {
+                if (wireless()) return takeOut(player);
+                for (ItemStack held : player.getInventory().items) if (upgrade.isItemValid(0, held)) return fit(held);
+                return AlarmBlock.says("none_held", ModItems.WIRELESS_UPGRADE.get().getDescription());
+            }
+            default -> {
+                if (order >= SIREN && order < SIREN + Siren.values().length) siren(Siren.of(order - SIREN));
+            }
         }
-        if (trouble > 0) {
-            silence = WeaponsConfig.ALARM_SILENCE.get() * 20;
-            show();
-            return AlarmBlock.says("silenced", WeaponsConfig.ALARM_SILENCE.get());
+        return null;
+    }
+
+    public void open(ServerPlayer player) {
+        NetworkHooks.openScreen(player, new SimpleMenuProvider((window, inventory, who) -> new AlarmMenu(window, this, player), getBlockState().getBlock().getName()), buf -> {
+            buf.writeBlockPos(worldPosition);
+            view().write(buf);
+        });
+    }
+
+    /** What its screen shows; those that set it off come first where there are more than it has room for. */
+    public AlarmView view() {
+        List<AlarmView.Row> rows = new ArrayList<>();
+        List<TurretBaseBlockEntity> all = turrets();
+        boolean off = trouble > 0;
+        int more = Math.max(0, all.size() - AlarmView.ROWS);
+        if (more > 0) {
+            all = new ArrayList<>(all);
+            all.sort(java.util.Comparator.comparing(b -> !(off && hot(b))));
         }
-        int n = turrets().size();
-        return n == 0 ? AlarmBlock.says("alone") : AlarmBlock.says("watches", n);
+        for (TurretBaseBlockEntity base : all.subList(0, Math.min(AlarmView.ROWS, all.size()))) rows.add(new AlarmView.Row(base.turret().copy(), base.name(), off && hot(base)));
+        return new AlarmView(rows, more, off ? cause : AlarmView.Cause.NONE, off ? by : "", off && fed && !own, works(), stopped(),
+                getBlockState().getBlock() instanceof FoldOutAlarmBlock && level instanceof ServerLevel server && covered(server), wireless(), energy.getEnergyStored(), energy.getMaxEnergyStored(), (silence + 19) / 20);
+    }
+
+    private boolean hot(TurretBaseBlockEntity base) {
+        return base.getBlockPos().equals(causedBy) || why(base) != AlarmView.Cause.NONE;
+    }
+
+    private void blame(AlarmView.Cause what, @Nullable TurretBaseBlockEntity who) {
+        cause = what;
+        by = who == null ? "" : who.name();
+        causedBy = who == null ? null : who.getBlockPos();
     }
 
     /** Whether something before it keeps it from folding out. */
