@@ -557,6 +557,10 @@ public class TurretAssemblerGameTests {
             h.assertTrue(shapes.contains(s), "there is a shape " + s);
             used.add(s);
         }
+        for (String s : new String[]{"beacon.turner", "fold.rim", "fold.rim.worn", "fold.well", "fold.petal", "fold.petal.worn", "fold.head", "fold.turner"}) { // what stands for them from further off under a shader pack
+            h.assertTrue(shapes.contains("alarm." + s + ".plain"), "there is a plainer shape for alarm." + s);
+            used.add("alarm." + s + ".plain");
+        }
         for (String s : shapes) h.assertTrue(used.contains(s) || s.startsWith("arm.") || s.startsWith("factory.") || s.startsWith("hub.") || s.equals("door") || s.equals("cube"), "no shape is left unused: " + s);
         // a turret aimed at a point has its barrels along the line to it
         TurretSpec yoke = new TurretSpec(id("anti_personnel_turret"), 1, List.of(PartItem.specOf(part("heavy_turret_chassis")), PartItem.specOf(part("turret_laser_barrel"))));

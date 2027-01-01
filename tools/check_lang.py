@@ -122,7 +122,7 @@ def main():
     needed |= {f"tooltip.{MOD}.turret.{k}" for k in re.findall(r'at \+ "([a-z_]+)"', (SRC / "item/TurretItem.java").read_text())}
     needed |= {f"item.{MOD}.anti_personnel_turret", f"jei.{MOD}.info.turret_assembler"}
     # the turret's base, AI block, cable and wrench: their pages, and the two lines ModItems.told builds from the block's name
-    needed |= {f"jei.{MOD}.info.{t}" for t in ("turret_base", "turret_ai", "turret_wrench", "turret_hub", "component_factory")}
+    needed |= {f"jei.{MOD}.info.{t}" for t in ("turret_base", "turret_ai", "turret_wrench", "turret_hub", "hidden_base", "alarm", "component_factory")}
     needed |= {f"tooltip.{MOD}.{t}.{tail}" for t in ("turret_base", "turret_ai", "turret_cable") for tail in ("use", "place")}
     # the two alarms: their names, their two lines and what they say("key")
     needed |= {f"{t}.{MOD}.{b}{tail}" for b in ("alarm_beacon", "fold_out_alarm") for t, tail in (("block", ""), ("tooltip", ".use"), ("tooltip", ".place"))}

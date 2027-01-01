@@ -19,6 +19,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -59,6 +60,7 @@ public class HiddenBaseScreen extends AbstractContainerScreen<HiddenBaseMenu> {
     /** What the server says over the hotbar lies under this screen, so the screen says it itself. */
     static void onSaid(ClientChatReceivedEvent.System event) {
         if (!event.isOverlay() || !(Minecraft.getInstance().screen instanceof HiddenBaseScreen)) return;
+        if (!(event.getMessage().getContents() instanceof TranslatableContents t) || !t.getKey().startsWith("message." + BspWeapons.MODID + ".")) return; // another mod's word has no place in its line
         said = event.getMessage();
         saidAt = net.minecraft.Util.getMillis();
     }

@@ -60,22 +60,10 @@ public class RangeTargetRenderer implements BlockEntityRenderer<RangeTargetBlock
         Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         if (eye.distanceToSqr(Vec3.atCenterOf(target.getBlockPos())) > TestDummyEntity.SEEN_FROM * TestDummyEntity.SEEN_FROM) return;
         marks(target, partial, pose, buffers);
-        float bottom = 1.55f, top = bottom + PLATE_H * UNIT;
+        final float bottom = 1.55f, top = bottom + PLATE_H * UNIT;
         // the light from the lens: four faint sides widening up to the plate
-        VertexConsumer glow = buffers.getBuffer(RenderType.lightning());
-        Matrix4f m = pose.last().pose();
-        float half = 0.45f;
-        float[][] rim = {{0.5f - half, 0.5f - half}, {0.5f + half, 0.5f - half}, {0.5f + half, 0.5f + half}, {0.5f - half, 0.5f + half}};
-        for (int i = 0; i < 4; i++) {
-            float[] a = rim[i], b = rim[(i + 1) % 4];
-            for (int side = 0; side < 2; side++) { // seen from inside and out
-                float[] p = side == 0 ? a : b, q = side == 0 ? b : a;
-                glow.vertex(m, 0.5f, 1.07f, 0.5f).color(0.1f, 0.83f, 0.69f, 0.22f).endVertex();
-                glow.vertex(m, 0.5f, 1.07f, 0.5f).color(0.1f, 0.83f, 0.69f, 0.22f).endVertex();
-                glow.vertex(m, p[0], bottom, p[1]).color(0.1f, 0.83f, 0.69f, 0.02f).endVertex();
-                glow.vertex(m, q[0], bottom, q[1]).color(0.1f, 0.83f, 0.69f, 0.02f).endVertex();
-            }
-        }
+        Matrix4f here = new Matrix4f(pose.last().pose());
+        LateLight.draw(buffers, RenderType.lightning(), glow -> lens(glow, here, bottom));
         Wording w = wording(target);
         pose.pushPose();
         pose.translate(0.5, top, 0.5);
@@ -96,27 +84,42 @@ public class RangeTargetRenderer implements BlockEntityRenderer<RangeTargetBlock
         pose.popPose();
     }
 
+    private static void lens(VertexConsumer glow, Matrix4f m, float bottom) {
+        float half = 0.45f;
+        float[][] rim = {{0.5f - half, 0.5f - half}, {0.5f + half, 0.5f - half}, {0.5f + half, 0.5f + half}, {0.5f - half, 0.5f + half}};
+        for (int i = 0; i < 4; i++) {
+            float[] a = rim[i], b = rim[(i + 1) % 4];
+            for (int side = 0; side < 2; side++) { // seen from inside and out
+                float[] p = side == 0 ? a : b, q = side == 0 ? b : a;
+                glow.vertex(m, 0.5f, 1.07f, 0.5f).color(0.1f, 0.83f, 0.69f, 0.22f).endVertex();
+                glow.vertex(m, 0.5f, 1.07f, 0.5f).color(0.1f, 0.83f, 0.69f, 0.22f).endVertex();
+                glow.vertex(m, p[0], bottom, p[1]).color(0.1f, 0.83f, 0.69f, 0.02f).endVertex();
+                glow.vertex(m, q[0], bottom, q[1]).color(0.1f, 0.83f, 0.69f, 0.02f).endVertex();
+            }
+        }
+    }
+
     /** A spot of light where each hit struck, fading over two seconds (D296): a small square lying on the face, a hair off it. */
     private void marks(RangeTargetBlockEntity target, float partial, PoseStack pose, MultiBufferSource buffers) {
         if (target.marks().isEmpty()) return;
         float now = target.getLevel().getGameTime() + partial;
-        VertexConsumer out = null;
         for (RangeTargetBlockEntity.Mark mark : target.marks()) {
             float age = (now - mark.at()) / RangeTargetBlockEntity.MARK_TICKS;
             if (age < 0 || age >= 1) continue;
-            if (out == null) out = buffers.getBuffer(RenderType.lightning());
             pose.pushPose();
             pose.translate(mark.x(), mark.y(), mark.z());
             pose.mulPose(mark.face().getRotation()); // turns "up" to the face's outward side
-            Matrix4f m = pose.last().pose();
+            Matrix4f m = new Matrix4f(pose.last().pose());
             float s = 0.07f + 0.05f * age, lift = 0.012f, a = 0.9f * (1 - age);
-            for (int side = 0; side < 2; side++) {
-                float x0 = side == 0 ? -s : s, x1 = -x0;
-                out.vertex(m, x0, lift, -s).color(1f, 0.85f, 0.3f, a).endVertex();
-                out.vertex(m, x0, lift, s).color(1f, 0.85f, 0.3f, a).endVertex();
-                out.vertex(m, x1, lift, s).color(1f, 0.85f, 0.3f, a).endVertex();
-                out.vertex(m, x1, lift, -s).color(1f, 0.85f, 0.3f, a).endVertex();
-            }
+            LateLight.draw(buffers, RenderType.lightning(), out -> {
+                for (int side = 0; side < 2; side++) {
+                    float x0 = side == 0 ? -s : s, x1 = -x0;
+                    out.vertex(m, x0, lift, -s).color(1f, 0.85f, 0.3f, a).endVertex();
+                    out.vertex(m, x0, lift, s).color(1f, 0.85f, 0.3f, a).endVertex();
+                    out.vertex(m, x1, lift, s).color(1f, 0.85f, 0.3f, a).endVertex();
+                    out.vertex(m, x1, lift, -s).color(1f, 0.85f, 0.3f, a).endVertex();
+                }
+            });
             pose.popPose();
         }
     }

@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import org.joml.Matrix4f;
 
 /**
  * A thrown Plasma Grenade (D683 to D687): the Cell Flask with its lever sprung open, its plasma turning faster and faster over the
@@ -25,6 +26,8 @@ public class PlasmaGrenadeRenderer extends GrenadeRenderer<PlasmaGrenadeEntity> 
         PlasmaLook.Look look = PlasmaLook.thrown(seconds, near);
         PlasmaFlask.draw(g.getItem(), look, PlasmaLook.turned(seconds, true), PlasmaLook.lever(seconds), pose, buffers.getBuffer(Sheets.cutoutBlockSheet()), buffers.getBuffer(Sheets.translucentCullBlockSheet()),
                 light, OverlayTexture.NO_OVERLAY);
-        if (look != PlasmaLook.Look.DARK) box(buffers.getBuffer(GlowType.GLOW), pose.last().pose(), 0.1f, 0.05f, 0.13f, 0.84f, 0.89f, 0.87f, BLUE.r(), BLUE.g(), BLUE.b(), look == PlasmaLook.Look.WHITE ? 0.35f : 0.22f);
+        if (look == PlasmaLook.Look.DARK) return;
+        Matrix4f m = new Matrix4f(pose.last().pose());
+        LateLight.draw(buffers, GlowType.GLOW, v -> box(v, m, 0.1f, 0.05f, 0.13f, 0.84f, 0.89f, 0.87f, BLUE.r(), BLUE.g(), BLUE.b(), look == PlasmaLook.Look.WHITE ? 0.35f : 0.22f));
     }
 }

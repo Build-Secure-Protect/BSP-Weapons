@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
@@ -34,7 +35,8 @@ public class ArcGrenadeRenderer extends GrenadeRenderer<ArcGrenadeEntity> {
         if (lit) { // the glow round it
             Vector3f c = GrenadeItemRenderer.ballCentre();
             float h = 0.42f;
-            box(buffers.getBuffer(GlowType.GLOW), pose.last().pose(), c.x - h, c.y - h, c.z - h, c.x + h, c.y + h, c.z + h, TEAL.r(), TEAL.g(), TEAL.b(), 0.22f);
+            Matrix4f m = new Matrix4f(pose.last().pose());
+            LateLight.draw(buffers, GlowType.GLOW, v -> box(v, m, c.x - h, c.y - h, c.z - h, c.x + h, c.y + h, c.z + h, TEAL.r(), TEAL.g(), TEAL.b(), 0.22f));
         }
     }
 }

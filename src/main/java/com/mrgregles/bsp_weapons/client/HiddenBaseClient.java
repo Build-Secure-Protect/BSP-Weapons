@@ -52,7 +52,7 @@ public final class HiddenBaseClient {
         com.mrgregles.bsp_weapons.alarm.AlarmBlockEntity.STEPS = AlarmSirens::ticked;
         HiddenSidePacket.SHOWN = p -> ANSWERS.put(p.main().immutable(), new Answer(p.ours(), now, now));
         MinecraftForge.EVENT_BUS.addListener(HiddenBaseClient::onTick);
-        MinecraftForge.EVENT_BUS.addListener(AlarmRenderer::later);
+        MinecraftForge.EVENT_BUS.addListener(LateLight::stage);
         MinecraftForge.EVENT_BUS.addListener(HiddenBaseClient::onDebug);
         MinecraftForge.EVENT_BUS.addListener(HiddenBaseScreen::onSaid);
         MinecraftForge.EVENT_BUS.addListener(AlarmScreen::onSaid);

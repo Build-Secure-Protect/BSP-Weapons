@@ -32,6 +32,8 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
 
 /**
  * The Alarm Beacon (D883 to D898): it stands on a floor, a wall or a ceiling and goes off when a turret joined to it finds, senses
@@ -170,5 +172,12 @@ public class AlarmBlock extends DirectionalBlock implements EntityBlock {
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         if (type != ModBlocks.ALARM_ENTITY.get()) return null;
         return level.isClientSide ? (lvl, pos, st, be) -> ((AlarmBlockEntity) be).clientTick() : (lvl, pos, st, be) -> ((AlarmBlockEntity) be).serverTick();
+    }
+
+    /** As the block's own model is turned for the side it faces: "up" to that side. */
+    public static Matrix4f turned(Direction facing) {
+        float x = facing == Direction.UP ? 0 : facing == Direction.DOWN ? 180 : 90;
+        float y = facing == Direction.SOUTH ? 180 : facing == Direction.WEST ? 270 : facing == Direction.EAST ? 90 : 0;
+        return new Matrix4f().rotateYXZ(-y * Mth.DEG_TO_RAD, -x * Mth.DEG_TO_RAD, 0);
     }
 }

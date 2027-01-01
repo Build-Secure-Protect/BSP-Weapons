@@ -144,7 +144,8 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
             TurretSmoke.over(be);
             if (since < FLASH) {
                 Matrix4f at = new Matrix4f(stack.last().pose());
-                TurretMeshes.after(buffers, to -> flash(at, to.getBuffer(GlowType.GLOW), spec, turn, up, kick, heavy, mine, shown.glow));
+                if (LateLight.waits()) LateLight.draw(buffers, GlowType.GLOW, to -> flash(at, to, spec, turn, up, kick, heavy, mine, shown.glow));
+                else TurretMeshes.after(buffers, to -> flash(at, to.getBuffer(GlowType.GLOW), spec, turn, up, kick, heavy, mine, shown.glow));
             }
             if (near && ready >= 1 && spec.part(PartKind.SHIELD) != null) shield(be, stack, buffers, lit, spec, shown, turn, up, now, mine);
         }

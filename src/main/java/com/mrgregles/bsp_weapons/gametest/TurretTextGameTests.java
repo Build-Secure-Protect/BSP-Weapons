@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.WeaponsConfig;
+import com.mrgregles.bsp_weapons.alarm.Siren;
 import com.mrgregles.bsp_weapons.item.TurretItem;
 import com.mrgregles.bsp_weapons.registry.ModItems;
 import com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity;
@@ -94,6 +95,9 @@ public class TurretTextGameTests {
         says(h, page(h, lang, "hidden_base"), "2 x 2 x 2", "Light Chassis", "3 x 3 x 3", rounds + " Turret Rounds", String.format(Locale.ROOT, "%,d FE", WeaponsConfig.TURRET_BASE_CAPACITY.getDefault()),
                 "within " + HiddenBaseBlockEntity.senses(0) + " blocks", "shuts five seconds after", "opens in five seconds, one less for each Deployment Upgrade, " + numbers[HiddenBaseBlockEntity.MOST_QUICKER] + " at most",
                 "Each Detection Upgrade, " + numbers[HiddenBaseBlockEntity.MOST_FURTHER] + " at most, has it sense " + HiddenBaseBlockEntity.FURTHER + " blocks further", "half its damage", "Turret AI Block", "Turret Cable");
+        h.assertTrue(WeaponsConfig.ALARM_STAYS.getDefault() == 10 && WeaponsConfig.ALARM_SILENCE.getDefault() == 300 && WeaponsConfig.ALARM_TURRETS.getDefault() == 8 && Siren.values().length == 4, "ten seconds, five minutes, eight turrets, four sirens");
+        says(h, page(h, lang, "alarm"), "ten seconds after", "up to " + WeaponsConfig.ALARM_CABLE_REACH.getDefault() + " blocks away", "nearest eight turrets", "within " + Math.round(Siren.HEARD) + " blocks", "for five minutes", "one of four sirens",
+                String.format(Locale.ROOT, "%,d FE", WeaponsConfig.ALARM_CAPACITY.getDefault()), WeaponsConfig.ALARM_CHARGE.getDefault() + " FE a tick, or " + WeaponsConfig.ALARM_SOUND_CHARGE.getDefault() + " while", "Wireless Upgrade", "Turret Cable", "every side but its back", "Anyone can mine it");
         h.succeed();
     }
 

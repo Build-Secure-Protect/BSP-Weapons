@@ -111,6 +111,9 @@ public class AlarmBlockEntity extends BlockEntity implements Disguised, Disguisi
 
     public static Steps STEPS = (alarm, from, to) -> { };
     /** On a client: how far out it is, less than none before its first tick, and how its lamp turns. */
+    /** How high the lamp burns over the block's middle, in blocks: before a Fold-out Alarm's surface, and under the Beacon's glass. */
+    private static final double LAMP_OUT = (8 + AlarmMotion.LOW + AlarmMotion.CLIMB + 5.9) / 16, LAMP_UNDER_GLASS = (9.2 - 8) / 16;
+    private final AlarmBeams beams = new AlarmBeams();
     private double out = -1, outWas = -1, angle = 0.6, angleWas = 0.6, speed;
 
     public AlarmBlockEntity(BlockPos pos, BlockState state) {
@@ -425,6 +428,9 @@ public class AlarmBlockEntity extends BlockEntity implements Disguised, Disguisi
             angle -= 2 * Math.PI;
             angleWas -= 2 * Math.PI;
         }
+        if (!light.tripped()) beams.forget();
+        else if (level != null && level.hasNearbyAlivePlayer(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), 72))
+            beams.look(level, worldPosition, AlarmBlock.turned(state.getValue(AlarmBlock.FACING)), folds ? LAMP_OUT : LAMP_UNDER_GLASS);
         if (outWas > 0 && out <= 0) disguise.redraw(); // its front is the wall's again
         if (folds && outWas != out || light == AlarmBlock.Light.SOUND) STEPS.at(this, outWas, out);
     }
@@ -432,6 +438,11 @@ public class AlarmBlockEntity extends BlockEntity implements Disguised, Disguisi
     /** How far out it is at this moment on a client, 0 to 1. */
     public double out(float partial) {
         return out < 0 ? getBlockState().getValue(FoldOutAlarmBlock.OUT) ? 1 : 0 : outWas + (out - outWas) * partial;
+    }
+
+    /** How far its light gets before a block stops it. */
+    public AlarmBeams beams() {
+        return beams;
     }
 
     public double angle(float partial) {
@@ -442,7 +453,7 @@ public class AlarmBlockEntity extends BlockEntity implements Disguised, Disguisi
     @Override
     public AABB getRenderBoundingBox() {
         BlockState state = getBlockState();
-        return new AABB(worldPosition).inflate(state.hasProperty(AlarmBlock.LIGHT) && state.getValue(AlarmBlock.LIGHT).tripped() ? 4.5 : 1);
+        return state.getBlock() instanceof AlarmBlock ? beams.with(worldPosition, state.getValue(AlarmBlock.FACING), state.getBlock() instanceof FoldOutAlarmBlock) : new AABB(worldPosition);
     }
 
     @Override
@@ -504,6 +515,11 @@ public class AlarmBlockEntity extends BlockEntity implements Disguised, Disguisi
         tag.putInt("Energy", energy.getEnergyStored());
         tag.putBoolean("On", on);
         tag.putInt("Trouble", trouble);
+        if (trouble > 0 && cause != AlarmView.Cause.NONE) { // its screen still says why after a restart
+            tag.putInt("Cause", cause.ordinal());
+            tag.putString("By", by);
+            if (causedBy != null) tag.putLong("CausedBy", causedBy.asLong());
+        }
         tag.putInt("Silence", silence);
         tag.putInt("Siren", siren);
         tag.putBoolean("Fed", fed);
@@ -520,6 +536,10 @@ public class AlarmBlockEntity extends BlockEntity implements Disguised, Disguisi
         energy.set(tag.getInt("Energy"));
         on = tag.getBoolean("On");
         trouble = Math.max(0, Math.min(stays(), tag.getInt("Trouble")));
+        int why = tag.getInt("Cause");
+        cause = trouble > 0 && why > 0 && why < AlarmView.Cause.values().length ? AlarmView.Cause.values()[why] : AlarmView.Cause.NONE;
+        by = cause == AlarmView.Cause.NONE ? "" : tag.getString("By");
+        causedBy = cause != AlarmView.Cause.NONE && tag.contains("CausedBy") ? BlockPos.of(tag.getLong("CausedBy")) : null;
         silence = Math.max(0, Math.min(WeaponsConfig.ALARM_SILENCE.get() * 20, tag.getInt("Silence")));
         siren = tag.getInt("Siren");
         fed = tag.getBoolean("Fed");

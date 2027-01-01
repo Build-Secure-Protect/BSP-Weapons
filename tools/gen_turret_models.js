@@ -337,6 +337,11 @@ console.log('component_factory faces: ' + parts.join(', '));
   // the glass round each lamp, in one colour and only its outside
   [['alarm.beacon.glass', 4.3, 4.1, 5.75, 12.65], ['alarm.fold.glass', 3.4, 3.2, 3.35, 8.45]].forEach(([n, r0, r1, y0, y1]) => { shapes[n] = quads(s => s.turn([[r0, y0, 'E'], [r1, y1, 'E']], 14)).filter(q => Math.abs(way(q).y) < 0.5); });
   shapes['alarm.fold.head'] = fold.head.kids[0].list; shapes['alarm.fold.turner'] = all(fold.turner); shapes['alarm.fold.ram'] = all(fold.ram);
+  // what stands for each from further off under a shader pack, where every corner is sent anew each frame: its largest faces, and the well as a bare pit
+  const area = q => { const v = i => V(q[1 + i * 3], q[2 + i * 3], q[3 + i * 3]); return (v(1).sub(v(0)).cross(v(2).sub(v(0))).length() + v(2).sub(v(0)).cross(v(3).sub(v(0))).length()) / 2 / 2500; };
+  Object.entries({ 'beacon.turner': 2.2, 'fold.rim': 5, 'fold.rim.worn': 5, 'fold.well': 100, 'fold.petal': 2.5, 'fold.petal.worn': 2.5, 'fold.turner': 2 }).forEach(([k, least]) => { shapes['alarm.' + k + '.plain'] = shapes['alarm.' + k].filter(q => area(q) >= least); });
+  shapes['alarm.fold.head.plain'] = shapes['alarm.fold.head'].filter(q => area(q) >= 3 || side(q, (x, y) => y > 8.9)); // the cap over the lamp is all small faces
+  if (shapes['alarm.fold.well.plain'].length !== 5) throw new Error('the bare pit has not its four walls and its floor');
   // shut: the rim, the four plates as they lie, and dark under the gaps between them
   const lying = [0, 1, 2, 3].flatMap(i => shift(petal.filter(q => way(q).y > 0.2 && side(q, (x, y) => y > 0)), new Matrix4().makeRotationY(i * Math.PI / 2).multiply(new Matrix4().makeTranslation(0, -0.35 * 50, 6.2 * 50))));
   const front = rise([...rim.filter(q => way(q).y > 0.2), ...lying, ...quads(s => s.box(-6.4, -1, -6.4, 6.4, -0.8, 6.4, 0, INK)).filter(upward)], 16);

@@ -2154,3 +2154,17 @@ To try in a client:
 - [ ] Two players by one alarm, one with the volume turned down: the other hears it as before.
 - [ ] Silence an alarm from its screen and watch the time run down.
 - [ ] Join an alarm to a Hub by a Wireless Upgrade in both, and see the Hub's turrets in its screen.
+
+## 2027-01-01: the alarms' page and audit (WP-22d, unreleased)
+
+Headless: 771 required GameTests in all, three of them for this. An alarm that was set off still says why on its screen after it was saved and loaded, and a quiet one says nothing of it. Water and lava take no alarm's place. An alarm's light stops at a wall, whichever of the six sides the alarm faces, goes through glass, and goes on again when the wall is gone. The alarms' page in JEI says the figures the game goes by.
+
+Seen in a client, from pictures, in a scratch copy of the mod, without a shader pack and with Bliss: live Arc and Plasma Grenades with their rings, a turret's muzzle flash, the Range Target's light and an Alarm Beacon's beams are faint in both, where the pack drew the grenades, the flash and the target's light solid or black. The start of the alarms' page in JEI, which scrolls.
+
+Frame rate with 64 alarms (half Beacons, half disguised Fold-out Alarms) in view, on a Mac on battery, two readings each: without a shader pack 696 and 693 with no alarms, 680 and 689 quiet, 453 and 456 all sounding, 905 and 914 all sounding behind a wall; with Bliss 143 and 145 with no alarms, 117 and 116 all sounding. Quiet and behind a wall with Bliss were read in another run, whose empty ground gave 103 and 110: 97 and 100 quiet, 137 behind a wall. The wall figures are with Entity Culling, which a wall close before the view also helps by hiding the ground. With a shader pack an alarm more than eight blocks away is drawn from fewer faces. The server's tick did not measurably change.
+
+To try in a client:
+- [ ] The alarms' page in JEI, from both alarms.
+- [ ] Listen to each siren, alone and with two alarms at once.
+- [ ] Two players on different sides by a disguised Fold-out Alarm: what each sees of it, shut and out.
+- [ ] Shoot a Range Target with a shader pack on: each hit leaves a gold mark that fades.

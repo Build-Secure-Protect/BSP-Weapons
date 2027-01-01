@@ -60,7 +60,11 @@ public abstract class GrenadeRenderer<T extends ThrownGrenade> extends EntityRen
         pose.popPose();
         if (near && g.landed()) { // on the ground under it, whether it lies there or is between bounces
             double y = Mth.lerp(partial, g.yOld, g.getY()), ground = groundBelow(g, y);
-            if (!Double.isNaN(ground)) ring(buffers.getBuffer(GlowType.GLOW), pose.last().pose(), (float) g.reach(), (float) (ground - y + 0.03), ring);
+            if (!Double.isNaN(ground)) {
+                Matrix4f m = new Matrix4f(pose.last().pose());
+                float r = (float) g.reach(), at = (float) (ground - y + 0.03);
+                LateLight.draw(buffers, GlowType.GLOW, v -> ring(v, m, r, at, ring));
+            }
         }
         super.render(g, yaw, partial, pose, buffers, light);
     }

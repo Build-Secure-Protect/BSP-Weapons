@@ -2,6 +2,7 @@ package com.mrgregles.bsp_weapons.gametest;
 
 import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.WeaponsConfig;
+import com.mrgregles.bsp_weapons.alarm.AlarmBeams;
 import com.mrgregles.bsp_weapons.alarm.AlarmBlock;
 import com.mrgregles.bsp_weapons.alarm.AlarmBlock.Light;
 import com.mrgregles.bsp_weapons.alarm.AlarmBlockEntity;
@@ -45,6 +46,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RepeaterBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -852,6 +854,84 @@ public class AlarmGameTests {
                 h.assertTrue(v.cause() == AlarmView.Cause.REDSTONE && v.redstone() && v.by().isEmpty() && v.rows().stream().noneMatch(AlarmView.Row::hot), "redstone did it: " + v);
                 h.assertTrue(v.covered(), "and a block before it keeps it shut");
             }).thenSucceed();
+        });
+    }
+
+    /** Its light stops at the first block that lets none by, whichever side it faces, and what is drawn of it reaches no further. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    public void its_light_stops_at_a_wall(GameTestHelper h) {
+        BlockPos at = h.absolutePos(new BlockPos(7, 4, 7));
+        ServerLevel level = h.getLevel();
+        for (Direction facing : Direction.values()) {
+            org.joml.Vector3f up = AlarmBlock.turned(facing).transformDirection(new org.joml.Vector3f(0, 1, 0));
+            h.assertTrue(up.distance(facing.step()) < 1e-4, facing + " is the side it faces: " + up);
+            org.joml.Vector3f v = AlarmBlock.turned(facing).transformDirection(new org.joml.Vector3f(1, 0, 0));
+            Direction way = Direction.getNearest(v.x, v.y, v.z);
+            BlockPos wall = at.relative(way, 2);
+            AlarmBeams beams = new AlarmBeams();
+            level.setBlock(at, Blocks.STONE.defaultBlockState(), 2);
+            for (Block block : new Block[]{Blocks.GLASS, Blocks.STONE}) {
+                level.setBlock(wall, block.defaultBlockState(), 2);
+                beams.forget();
+                beams.look(level, at, AlarmBlock.turned(facing), 0);
+                boolean stone = block == Blocks.STONE;
+                h.assertTrue(Math.abs(beams.far(0) - (stone ? 1.5 : AlarmBeams.REACH)) < 0.01, facing + ", " + block + ": " + beams.far(0));
+                h.assertTrue(Math.abs(beams.far(Math.PI) - AlarmBeams.REACH) < 0.01, facing + ": nothing on its other side: " + beams.far(Math.PI));
+            }
+            level.setBlock(wall, Blocks.AIR.defaultBlockState(), 2);
+            for (int i = 0; i < 8; i++) beams.look(level, at, AlarmBlock.turned(facing), 0);
+            h.assertTrue(Math.abs(beams.far(0) - AlarmBeams.REACH) < 0.01, facing + ": the wall is gone within eight ticks: " + beams.far(0));
+            for (Direction side : Direction.values()) if (side.getAxis() != facing.getAxis()) level.setBlock(at.relative(side), Blocks.STONE.defaultBlockState(), 2);
+            beams.forget();
+            beams.look(level, at, AlarmBlock.turned(facing), 0);
+            AABB drawn = beams.with(at, facing, false);
+            h.assertTrue(new AABB(at).inflate(0.8).contains(drawn.minX, drawn.minY, drawn.minZ) && drawn.maxX <= at.getX() + 1.8 && drawn.maxY <= at.getY() + 1.8 && drawn.maxZ <= at.getZ() + 1.8, facing + ": walled in, little more than its block is drawn: " + drawn);
+            beams.forget();
+            h.assertTrue(beams.with(at, facing, false).equals(new AABB(at)), "dark, its block alone");
+            for (Direction side : Direction.values()) level.setBlock(at.relative(side), Blocks.AIR.defaultBlockState(), 2);
+        }
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    public void its_screen_still_says_why_after_it_was_saved_and_loaded(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            ServerPlayer p = owner(h);
+            TurretBaseBlockEntity base = turret(h, BASE, p);
+            base.name("GATE");
+            AlarmBlockEntity be = beacon(h, AT, p);
+            cable(h, 5, 8, 5);
+            h.startSequence().thenIdle(SEEN).thenExecute(() -> knock(h, base)).thenIdle(20).thenExecute(() -> {
+                h.assertTrue(be.view().cause() == AlarmView.Cause.HIT && be.view().by().equals("GATE"), "hit: " + be.view());
+                change(be, tag -> { });
+            }).thenIdle(8).thenExecute(() -> {
+                AlarmView v = be.view();
+                h.assertTrue(light(be) == Light.SOUND && v.cause() == AlarmView.Cause.HIT && v.by().equals("GATE") && v.rows().get(0).hot(), "it sounds on and its screen says why: " + v);
+                change(be, tag -> tag.putInt("Cause", 99));
+                h.assertTrue(be.view().cause() == AlarmView.Cause.NONE, "what is no cause is none");
+                change(be, tag -> tag.putInt("Trouble", 0));
+                h.assertTrue(!be.saveWithoutMetadata().contains("Cause") && be.view().cause() == AlarmView.Cause.NONE, "a quiet one has none");
+            }).thenSucceed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    public void water_and_lava_do_not_wash_it_away(GameTestHelper h) {
+        TurretAiGameTests.run(h, () -> {
+            ServerPlayer p = owner(h);
+            AlarmBlockEntity[] all = {beacon(h, AT, p), fold(h, AT.north(4), p)};
+            for (AlarmBlockEntity be : all) {
+                BlockState state = be.getBlockState();
+                h.assertTrue(!state.canBeReplaced(Fluids.WATER) && !state.canBeReplaced(Fluids.LAVA), "no liquid takes its place: " + state);
+                h.getLevel().setBlockAndUpdate(be.getBlockPos().east(), Blocks.WATER.defaultBlockState());
+            }
+            h.startSequence().thenIdle(40).thenExecute(() -> {
+                for (AlarmBlockEntity be : all) {
+                    h.assertTrue(!be.isRemoved() && h.getLevel().getBlockState(be.getBlockPos()).getBlock() instanceof AlarmBlock, "it stands in a stream");
+                    h.getLevel().setBlockAndUpdate(be.getBlockPos().east(), Blocks.AIR.defaultBlockState());
+                }
+            }).thenIdle(30).thenSucceed();
         });
     }
 
