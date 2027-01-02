@@ -123,7 +123,7 @@ public final class TurretHubReach {
                 } else if (hubs != null && TurretHubBlock.meets(there, d)) {
                     BlockPos main = there.is(ModBlocks.TURRET_HUB.get()) ? at : TurretHubPartBlock.main(level, at, there);
                     if (main != null) hubs.add(main.immutable());
-                } else if (TurretBaseBlock.isBase(there) && TurretLink.joins(there, d)) {
+                } else if ((TurretBaseBlock.isBase(there) || there.getBlock() instanceof SiegeTurretBlock) && TurretLink.joins(there, d)) {
                     TurretBaseBlockEntity base = TurretBaseBlockEntity.of(level, at);
                     if (base != null) found.put(base.getBlockPos(), Way.CABLE); // not marked as seen: another cable may meet it on a side that counts
                 }

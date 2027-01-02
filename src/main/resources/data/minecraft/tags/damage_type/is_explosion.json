@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "bsp_weapons:blast",
-    "bsp_weapons:plasma"
+    "bsp_weapons:plasma",
+    "bsp_weapons:siege"
   ]
 }

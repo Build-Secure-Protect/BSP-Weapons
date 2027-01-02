@@ -1,10 +1,13 @@
 package com.mrgregles.bsp_weapons.weapon;
 
+import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.WeaponsConfig;
 import com.mrgregles.bsp_weapons.registry.ModEntities;
 import com.mrgregles.bsp_weapons.turret.ShellPath;
+import com.mrgregles.bsp_weapons.turret.TurretFire;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -22,6 +25,8 @@ public class SiegeShellEntity extends RocketEntity {
     /** How near a block's middle a shell must burst to have struck that spot, in blocks. */
     public static final double SPOT = 1.45;
 
+    private TurretFire fire = TurretFire.PLAIN;
+
     public SiegeShellEntity(EntityType<? extends SiegeShellEntity> type, Level level) {
         super(type, level);
     }
@@ -32,6 +37,28 @@ public class SiegeShellEntity extends RocketEntity {
         letGo();
     }
 
+    /** One a turret fires by itself. */
+    public SiegeShellEntity(Level level, double damage, double blockDamage, double radius) {
+        super(ModEntities.SIEGE_SHELL.get(), level, damage, 1000, 0xFFD08A, radius);
+        blockDamage(blockDamage);
+        letGo();
+    }
+
+    public void fire(TurretFire fire) {
+        this.fire = fire;
+    }
+
+    @Override
+    protected Blast.Result goOff(ServerLevel level, Vec3 at) {
+        return Blast.detonate(level, at, radius(), this, shooter(), damage(), blockDamage(), Damage.SIEGE, fire);
+    }
+
+    /** What the death line calls it: its turret's owner. */
+    @Override
+    public Component getName() {
+        return !fire.alone() ? super.getName() : fire.name().isEmpty() ? Component.translatable("entity." + BspWeapons.MODID + ".turret_shot.nobody") : Component.literal(fire.name());
+    }
+
     @Override
     public void tick() {
         if (level().isClientSide && course() == null) fly(getDeltaMovement());
@@ -40,10 +67,10 @@ public class SiegeShellEntity extends RocketEntity {
         if (!isRemoved() && way != null) course(ShellPath.fall(way));
     }
 
-    /** The shells of one gunner fly side by side and do not meet each other. */
+    /** The shells of one gunner fly side by side and do not meet each other; one a turret fires by itself goes past whoever it spares. */
     @Override
     protected boolean canHitEntity(Entity target) {
-        return !(target instanceof SiegeShellEntity other && other.getOwner() == getOwner()) && super.canHitEntity(target);
+        return !(target instanceof SiegeShellEntity other && other.getOwner() == getOwner()) && !fire.passes().test(target) && super.canHitEntity(target);
     }
 
     @Override

@@ -168,9 +168,10 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
         return there == state.setValue(block.part(), 0) && level.getBlockEntity(main) instanceof HiddenBaseBlockEntity be ? be : null;
     }
 
-    /** Every space of the base whose main space is at {@code main}; for any other block, that block alone. */
+    /** Every space of the base or the Siege turret whose main space is at {@code main}; for any other block, that block alone. */
     static List<BlockPos> spaces(BlockGetter level, BlockPos main) {
         BlockState state = level.getBlockState(main);
+        if (state.getBlock() instanceof SiegeTurretBlock) return SiegeTurretBlock.cells(main);
         if (!(state.getBlock() instanceof HiddenBaseBlock block)) return List.of(main);
         List<BlockPos> all = new ArrayList<>();
         for (int i = 0; i < block.cells(); i++) all.add(block.cell(main, state.getValue(FACING), i));

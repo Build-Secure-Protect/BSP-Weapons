@@ -161,6 +161,7 @@ public final class ClientSetup {
             MenuScreens.register(ModBlocks.COMPONENT_FACTORY_MENU.get(), ComponentFactoryScreen::new);
             MenuScreens.register(ModBlocks.TURRET_BASE_MENU.get(), TurretBaseScreen::new);
             MenuScreens.register(ModBlocks.HIDDEN_BASE_MENU.get(), HiddenBaseScreen::new);
+            MenuScreens.register(ModBlocks.SIEGE_TURRET_MENU.get(), SiegeTurretScreen::new);
             MenuScreens.register(ModBlocks.ALARM_MENU.get(), AlarmScreen::new);
             MenuScreens.register(ModBlocks.TURRET_AI_MENU.get(), TurretAiScreen::new);
             MenuScreens.register(ModBlocks.TURRET_HUB_MENU.get(), TurretHubScreen::new);

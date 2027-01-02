@@ -68,7 +68,7 @@ public final class GunnerClient {
 
     @Nullable
     private static BlockPos at;
-    private static int rounds, charge, ticks;
+    private static int rounds, charge, ticks, mined;
     /** Whether the trigger was last told to be down, and whether the click that took the controls has been let go. */
     private static boolean pulled, ready;
     private static double fov = 70;
@@ -179,6 +179,7 @@ public final class GunnerClient {
         at = p.pos();
         rounds = p.rounds();
         charge = p.charge();
+        mined = p.mined();
     }
 
     private static void heard(net.minecraftforge.registries.RegistryObject<net.minecraft.sounds.SoundEvent> sound) {
@@ -321,11 +322,15 @@ public final class GunnerClient {
         // where the barrels point, seen from where the gunner looks
         Camera camera = mc.gameRenderer.getMainCamera();
         Vec3 eye = camera.getPosition(), look = player.getViewVector(partial);
-        Vec3 pivot = TurretAim.pivot(base.stand(), mount, spec), under = TurretAim.sighted(player.level(), eye, look, sight, at, mount, player), mark = TurretAim.sighted(player.level(), pivot, TurretAim.way(mount, pose), sight, at, mount, player);
+        Vec3 pivot = TurretAim.pivot(base.stand(), mount, spec, pose), under = TurretAim.sighted(player.level(), eye, look, sight, at, mount, player), mark = TurretAim.sighted(player.level(), pivot, TurretAim.way(mount, pose), sight, at, mount, player);
         TurretAim.Pose asked = lobs ? TurretAim.towards(mount, look, true, pose) : pose;
         boolean on = lobs ? TurretAim.way(mount, pose).dot(TurretAim.way(mount, ShellPath.held(asked))) > 0.99985 : TurretAim.way(mount, pose).dot(under.subtract(pivot).normalize()) > 0.99985, far = lobs ? lands == null : mark.distanceTo(pivot) > sheet.get(Stat.RANGE);
         double[] p = project(camera, mark.subtract(eye), width, height);
         if (!lobs) fan.box(cx - 1, cy - 1, 2, 2, TEXT);
+        if (beams && mined > 0) { // how far through the block it is: the game shows its cracks only from close by
+            fan.arc(-90, 270, 10, 13, DARK);
+            fan.arc(-90, -90 + 3.6 * mined, 10.75, 12.25, GOLD);
+        }
         if (lobs) landing(fan, camera, partial, sheet.get(Stat.BLAST_RADIUS), on ? GOLD : SOFT, width, height);
         else if (p != null) corners(fan, Mth.clamp(p[0], 14, width - 14), Mth.clamp(p[1], 14, height - 14), on ? 5 : 8, far ? FAR : GOLD);
         // in a volley: a mark for each turret that fires along, gold as soon as its barrels are on the point
@@ -392,8 +397,14 @@ public final class GunnerClient {
         TurretBaseBlockEntity base = at(where);
         if (base == null) return OFF;
         if (base.gun().locked()) return LOCKED;
-        Vec3 way = to.subtract(TurretAim.pivot(base.stand(), base.mount(), TurretItem.specOf(base.turret())));
-        return TurretAim.way(base.mount(), base.gun().shown()).dot(way.normalize()) > 0.99985 ? GOLD : OFF;
+        TurretSpec spec = TurretItem.specOf(base.turret());
+        TurretAim.Pose pose = base.gun().shown();
+        if (TurretLook.lobs(spec)) { // a shell goes there in an arc
+            TurretSheet of = base.sheet();
+            ShellPath.Lay lay = of == null ? null : ShellPath.onto(base.stand(), base.mount(), spec, ShellPath.speed(of.get(Stat.RANGE)), to, pose);
+            return lay != null && TurretAim.way(base.mount(), pose).dot(TurretAim.way(base.mount(), lay.pose())) > 0.99985 ? GOLD : OFF;
+        }
+        return TurretAim.way(base.mount(), pose).dot(to.subtract(TurretAim.pivot(base.stand(), base.mount(), spec, pose)).normalize()) > 0.99985 ? GOLD : OFF;
     }
 
     private static void middle(GuiGraphics g, Component text, double x, double y, int colour) {

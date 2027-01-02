@@ -623,8 +623,8 @@ public class TurretHubBlockEntity extends BlockEntity implements MenuProvider, C
                 continue;
             }
             Vec3 way = TurretAim.way(base.mount(), base.gun().pose());
-            boolean rounds = TurretLook.firesRounds(spec);
-            double left = base.health().left(), supply = rounds ? base.roundsLeft() / (TurretBaseBlockEntity.RACK * 64.0) : (double) base.energy().getEnergyStored() / Math.max(1, base.energy().getMaxEnergyStored());
+            boolean rounds = TurretLook.firesRounds(spec) || TurretLook.lobs(spec);
+            double left = base.health().left(), supply = rounds ? base.roundsLeft() / (double) TurretLook.racks(spec) : (double) base.energy().getEnergyStored() / Math.max(1, base.energy().getMaxEnergyStored());
             var foe = base.mind().target();
             all.add(new TurretHubShow.Mark(t.base(), (int) Math.round(Math.atan2(-way.x, way.z) / (2 * Math.PI) * 256) & 255, left <= 0 ? 0 : Math.max(1, (int) Math.round(Math.min(1, left) * 100)),
                     (int) Math.round(Math.max(0, Math.min(1, supply)) * 100), rounds, false, foe == null ? null : foe.blockPosition()));

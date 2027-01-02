@@ -2207,3 +2207,17 @@ To try in a client:
 - [ ] Mine something more than 32 blocks off: it breaks as fast, though the game shows no cracks at that distance.
 - [ ] Two players: one fires, the other watches from the side, then steps into the beam.
 - [ ] Listen to it, from beside it and from where it ends.
+
+## 2027-01-02: the Siege Turret by itself, at a Hub, and its screen (WP-21d, unreleased)
+
+Headless: 849 required GameTests in all, twenty-two of them for this. An AI block runs a Siege Turret from under a corner of it, before a turret on a cable, and from beside it not at all without cable; cable joins it on its sides, five blocks at most, and not on its top. By itself it lobs a shell a barrel at a raider, and its blast spares its owner beside them and every block; the hit is nobody's, and the death line names its owner. Its beam burns a raider past its owner, mines nothing, overheats and costs it health. It shoots nobody nearer than 16 blocks, sees 64, and 80 with a Rangefinder. Where players may not fight it shoots none of them and its blast harms none. It takes one of a totem's places, and without one shoots no thief. Its barrels are laid so that a shell comes down on its mark, and their line goes through the mark whichever way it is turned, for all three chassis; a wall over the straight line is seen. At a Hub it holds its fire, is fired from afar and then breaks blocks, and in a volley its shells come down where a laser points; its reload holds up no turret of another kind. Its screen opens for its own side while sneaking or with a stone in hand, and for no raider, and closes when its viewer is too far off; TAKE CONTROL, FOLD UP and UNFOLD do as they say; shells go in by shift-click; the reload and the mining are told as they stand. Twenty-one of these rules were each taken out once and a test seen to fail.
+
+Seen in a client, from pictures, in a scratch copy of the mod, without a shader pack: the Gun Deck of a Dreadnought with a shield, of one that unfolds, of a Trident and of an Open Breech; the ring round the crosshair while a beam mines obsidian; the Hub's screen with all three; a Dreadnought and a Trident firing at husks by themselves. No button was pressed with a mouse there.
+
+To try in a client:
+- [ ] Press TAKE CONTROL, FOLD UP and UNFOLD on the Gun Deck, and turn its picture with the mouse.
+- [ ] Fire from a Hub, change between a Siege Turret and a laser with the wheel, and fire both in a volley.
+- [ ] Mine something more than 32 blocks off and watch the ring round the crosshair.
+- [ ] An Alarm joined to it, and its AI block's screen.
+- [ ] Two players on different sides: one walks up to it, the other is its owner and stands between.
+- [ ] All of it with a shader pack.

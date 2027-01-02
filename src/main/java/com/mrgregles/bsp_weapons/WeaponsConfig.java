@@ -35,7 +35,7 @@ public final class WeaponsConfig {
     public static final ForgeConfigSpec.IntValue TURRET_BASE_CAPACITY, TURRET_BASE_MAX_RECEIVE, TURRET_IDLE_CHARGE, TURRET_HEAT_TICKS, TURRET_COOL_TICKS, TURRET_LOCK_TICKS, TURRET_LINK_RANGE, TURRETS_PER_TOTEM, TURRET_UNSEEN_RANGE, TURRET_FIGHT_TICKS, TURRET_SHIELD_WAIT, TURRET_SHIELD_FILL, TURRET_SHIELD_CHARGE;
     public static final ForgeConfigSpec.DoubleValue TURRET_REPAIR_SHARE, TURRET_OVERHEAT_SHARE, TURRET_OTHER_SHOT;
     public static final ForgeConfigSpec.DoubleValue TURRET_HAND_RATE;
-    public static final ForgeConfigSpec.IntValue SIEGE_CAPACITY, SIEGE_MAX_RECEIVE, SIEGE_UNFOLD_TICKS, SIEGE_FOLD_TICKS, SIEGE_SHELLS, SIEGE_SHELL_SECONDS;
+    public static final ForgeConfigSpec.IntValue SIEGE_SIGHT, SIEGE_SIGHT_MORE, SIEGE_NEAREST, SIEGE_CAPACITY, SIEGE_MAX_RECEIVE, SIEGE_UNFOLD_TICKS, SIEGE_FOLD_TICKS, SIEGE_SHELLS, SIEGE_SHELL_SECONDS;
     public static final ForgeConfigSpec.DoubleValue SIEGE_WALK;
 
     public static final ForgeConfigSpec.IntValue DUMMY_QUIET_SECONDS, DUMMIES_PER_CHUNK;
@@ -141,6 +141,9 @@ public final class WeaponsConfig {
         TURRET_SHIELD_CHARGE = b.comment("Forge Energy each point of a shield draws from the base as it fills.").defineInRange("turretShieldCharge", 50, 0, 1000000);
         b.pop();
         b.push("siegeTurret");
+        SIEGE_SIGHT = b.comment("Blocks within which a Siege turret finds someone to shoot by itself.").defineInRange("siegeSight", 64, 1, 128);
+        SIEGE_SIGHT_MORE = b.comment("Blocks a Rangefinder adds to that.").defineInRange("siegeSightRangefinder", 16, 0, 128);
+        SIEGE_NEAREST = b.comment("A Siege turret shoots by itself at nobody nearer than this many blocks.").defineInRange("siegeNearest", 16, 0, 128);
         SIEGE_CAPACITY = b.comment("Forge Energy a Siege turret stores.").defineInRange("siegeCapacity", 500000, 1, 100000000);
         SIEGE_MAX_RECEIVE = b.comment("Forge Energy a Siege turret takes a tick from cables and chargers.").defineInRange("siegeMaxReceive", 5000, 1, 100000000);
         SIEGE_UNFOLD_TICKS = b.comment("Ticks a Siege turret takes to unfold once it is set down.").defineInRange("siegeUnfoldTicks", 200, 1, 72000);

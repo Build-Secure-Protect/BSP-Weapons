@@ -1,7 +1,9 @@
 package com.mrgregles.bsp_weapons.turret;
 
+import com.mrgregles.bsp_weapons.WeaponsConfig;
 import com.mrgregles.bsp_weapons.compat.RegionGuard;
 import com.mrgregles.bsp_weapons.item.TurretItem;
+import com.mrgregles.bsp_weapons.parts.PartKind;
 import com.mrgregles.bsp_weapons.machine.EmpStops;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -21,6 +23,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 
 /**
  * What makes a turret work by itself, on its base (WP-18h): the AI block it is joined to, and whom that block's orders have it
@@ -158,11 +161,26 @@ public final class TurretMind {
         return true;
     }
 
+    /** How far it looks for someone to shoot, in blocks; 0 without a turret. */
+    public double sight() {
+        return sheet() == null ? 0 : field().range();
+    }
+
+    private boolean siege() {
+        return TurretLook.siege(TurretItem.specOf(base.turret()));
+    }
+
     private FieldOfFire field() {
         TurretSheet s = sheet();
         TurretMount mount = base.mount();
         if (field == null || !field.mount().equals(mount)) field = FieldOfFire.of(base.getBlockPos(), base.stand(), mount, TurretItem.specOf(base.turret()), s);
+        if (siege()) field = field.within(WeaponsConfig.SIEGE_SIGHT.get() + (TurretItem.specOf(base.turret()).part(PartKind.SENSOR) == null ? 0 : WeaponsConfig.SIEGE_SIGHT_MORE.get()));
         return field;
+    }
+
+    /** A Siege turret shoots by itself at nobody nearer than this (D903). */
+    private static double nearest() {
+        return WeaponsConfig.SIEGE_NEAREST.get();
     }
 
     /** What costs little to ask: alive, here, in reach, not hidden from it, and one its orders have it shoot. */
@@ -170,7 +188,7 @@ public final class TurretMind {
         FieldOfFire field = field();
         Vec3 way = middle(who).subtract(field.eye());
         TurretAiBlockEntity ai = ai();
-        return ai != null && who.isAlive() && !who.isRemoved() && who.level() == level && who.isAttackable() && way.lengthSqr() <= field.range() * field.range()
+        return ai != null && who.isAlive() && !who.isRemoved() && who.level() == level && who.isAttackable() && way.lengthSqr() <= field.range() * field.range() && !(siege() && way.lengthSqr() < nearest() * nearest())
                 && !(who instanceof Player p && TurretSight.hidden(p, way.length())) && ai.orders().shoots(level.getServer(), who, base.owner(), ai.owner());
     }
 
@@ -179,6 +197,7 @@ public final class TurretMind {
         FieldOfFire field = field();
         high = !field.hits(level, middle(who));
         if (high && !field.hits(level, who.getEyePosition())) return false;
+        if (siege() && !base.gun().gets(level, high ? who.getEyePosition() : middle(who))) return false;
         return !(who instanceof Player p) || mayFight(level, base.getBlockPos(), p, base.owner()) && TotemWatch.allows(level, base.getBlockPos(), p);
     }
 
@@ -230,10 +249,18 @@ public final class TurretMind {
     /** Where to point to hit the target as it goes on moving, or null with none. */
     @Nullable
     Vec3 mark(double speed) {
+        Vec3 eye = field().eye();
+        return mark(at -> eye.distanceTo(at) / Math.max(0.1, speed), true);
+    }
+
+    /** The same by how many ticks its shot takes to a point. {@code rises}: whether it is led up and down too, which one that jumps is not over a long flight. */
+    @Nullable
+    Vec3 mark(ToDoubleFunction<Vec3> ticks, boolean rises) {
         if (target == null) return null;
-        Vec3 at = high ? target.getEyePosition() : middle(target), eye = field().eye(), on = going.lengthSqr() > FASTEST * FASTEST ? going.normalize().scale(FASTEST) : going;
+        Vec3 at = high ? target.getEyePosition() : middle(target), on = going.lengthSqr() > FASTEST * FASTEST ? going.normalize().scale(FASTEST) : going;
+        if (!rises) on = new Vec3(on.x, 0, on.z);
         Vec3 to = at;
-        for (int i = 0; i < 2; i++) to = at.add(on.scale(eye.distanceTo(to) / Math.max(0.1, speed)));
+        for (int i = 0; i < 2; i++) to = at.add(on.scale(ticks.applyAsDouble(to)));
         return to;
     }
 

@@ -56,6 +56,7 @@ public final class HiddenBaseClient {
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOW, SiegeBeamLight::stage); // over the turrets, which are drawn in the same stage
         MinecraftForge.EVENT_BUS.addListener(HiddenBaseClient::onDebug);
         MinecraftForge.EVENT_BUS.addListener(HiddenBaseScreen::onSaid);
+        MinecraftForge.EVENT_BUS.addListener(SiegeTurretScreen::onSaid);
         MinecraftForge.EVENT_BUS.addListener(AlarmScreen::onSaid);
         MinecraftForge.EVENT_BUS.addListener((LevelEvent.Unload e) -> { if (e.getLevel().isClientSide()) ANSWERS.clear(); });
     }

@@ -1,5 +1,6 @@
 package com.mrgregles.bsp_weapons.turret;
 
+import com.mrgregles.bsp_weapons.item.TurretItem;
 import com.mrgregles.bsp_weapons.BspWeapons;
 import java.util.HashMap;
 import java.util.List;
@@ -28,6 +29,8 @@ public final class Gunners {
     private static final Map<UUID, TurretBaseBlockEntity> AT = new HashMap<>();
     /** The last shot of each who fires from a Hub: which turret's, and until when that turret's next one would have to wait. */
     private static final Map<UUID, Shot> SHOTS = new HashMap<>();
+    /** The same for shells, whose reload takes far longer: it holds up no other kind of turret. */
+    private static final Map<UUID, Shot> SHELLS = new HashMap<>();
 
     /** When each of them last gave an order at a Hub. */
     private static final Map<UUID, Long> ORDERS = new HashMap<>();
@@ -113,13 +116,17 @@ public final class Gunners {
 
     /** One who goes from turret to turret fires no faster than with one: the next waits out the last one's shot. */
     static boolean rested(ServerPlayer player, TurretBaseBlockEntity base) {
-        Shot last = SHOTS.get(player.getUUID());
+        Shot last = kind(base).get(player.getUUID());
         long now = player.level().getGameTime();
         return last == null || last.base.equals(base.getBlockPos()) || now >= last.until || last.until - now > 1200;
     }
 
+    private static Map<UUID, Shot> kind(TurretBaseBlockEntity base) {
+        return TurretLook.lobs(TurretItem.specOf(base.turret())) ? SHELLS : SHOTS;
+    }
+
     static void fired(ServerPlayer player, TurretBaseBlockEntity base, double wait) {
-        SHOTS.put(player.getUUID(), new Shot(base.getBlockPos(), player.level().getGameTime() + (long) Math.ceil(wait)));
+        kind(base).put(player.getUUID(), new Shot(base.getBlockPos(), player.level().getGameTime() + (long) Math.ceil(wait)));
     }
 
     /** A turret far off may be on ground that has stopped, and then never finds out by itself that its gunner has gone. */
@@ -158,6 +165,7 @@ public final class Gunners {
     public static void onLeave(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) letGo(player);
         SHOTS.remove(event.getEntity().getUUID());
+        SHELLS.remove(event.getEntity().getUUID());
         ORDERS.remove(event.getEntity().getUUID());
     }
 
@@ -165,6 +173,7 @@ public final class Gunners {
     public static void onStopped(ServerStoppedEvent event) {
         AT.clear();
         SHOTS.clear();
+        SHELLS.clear();
         ORDERS.clear();
     }
 }

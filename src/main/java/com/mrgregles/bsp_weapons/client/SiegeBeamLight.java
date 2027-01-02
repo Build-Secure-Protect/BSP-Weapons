@@ -65,7 +65,7 @@ final class SiegeBeamLight {
         Minecraft mc = Minecraft.getInstance();
         Level level = be.getLevel();
         if (level == null) return;
-        List<SiegeBeam.Ray> rays = SiegeBeam.rays(level, be, spec, sheet.get(Stat.RANGE), pose, mine ? mc.player : null);
+        List<SiegeBeam.Ray> rays = SiegeBeam.rays(level, be, spec, sheet.get(Stat.RANGE), pose, mine ? mc.player : null, be.gun().beamed() == 0 ? e -> false : e -> e.getId() + 1 != be.gun().beamed());
         Vec3 corner = Vec3.atLowerCornerOf(be.getBlockPos()), eye = mc.gameRenderer.getMainCamera().getPosition();
         Matrix4f at = new Matrix4f(stack.last().pose());
         double t = System.nanoTime() / 1e9 % 3600, wide = 1 + 0.12 * Math.sin(t * 47) + 0.08 * Math.sin(t * 31);

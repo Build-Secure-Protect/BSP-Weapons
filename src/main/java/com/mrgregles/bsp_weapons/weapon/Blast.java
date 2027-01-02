@@ -106,6 +106,12 @@ public final class Blast {
     /** The same, its hits dealt as this kind of damage. */
     public static Result detonate(ServerLevel level, Vec3 at, double radius, @Nullable Entity rocket, @Nullable LivingEntity shooter, double damage, double blockDamage,
                                   net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> type) {
+        return detonate(level, at, radius, rocket, shooter, damage, blockDamage, type, com.mrgregles.bsp_weapons.turret.TurretFire.PLAIN);
+    }
+
+    /** The same, set off by a turret's shell: {@code fire} says whom it spares, and whether the turret fired it by itself. */
+    public static Result detonate(ServerLevel level, Vec3 at, double radius, @Nullable Entity rocket, @Nullable LivingEntity shooter, double damage, double blockDamage,
+                                  net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> type, com.mrgregles.bsp_weapons.turret.TurretFire fire) {
         if (!(radius > 0) || Double.isNaN(damage) || Double.isNaN(blockDamage)) return Result.none(false);
         double r = Math.min(com.mrgregles.bsp_weapons.parts.Pattern.Blast.MAX_RADIUS, radius);
         // it breaks blocks, and every mod is told so, though the game's own explosion code never runs for it
@@ -144,29 +150,33 @@ public final class Blast {
         level.gameEvent(rocket, GameEvent.EXPLODE, at); // heard as an explosion is, by sculk and wardens
         java.util.Set<BlockPos> left = new java.util.HashSet<>(reached);
         for (BlockPos t : targets) if (left.contains(t)) read(level, t, at, r, rocket, shooter, damage, blockDamage); // one a mod took out reads nothing
-        if (shooter != null) com.mrgregles.bsp_weapons.turret.TurretHits.blast(level, at, r, damage + blockDamage, shooter);
-        List<LivingEntity> hurt = hurt(level, at, r, near, rocket, shooter, damage, type);
+        // another's turret is hurt by it as by any weapon; one that fires by itself does so in its owner's name
+        Entity by = !fire.alone() ? shooter : fire.whose() == null ? null : level.getPlayerByUUID(fire.whose());
+        if (by != null) com.mrgregles.bsp_weapons.turret.TurretHits.blast(level, at, r, damage + blockDamage, by);
+        List<LivingEntity> hurt = hurt(level, at, r, near, rocket, shooter, damage, type, fire);
         List<BlockPos> broken = new ArrayList<>(), damaged = new ArrayList<>();
         blocks(level, at, r, List.copyOf(reached), explosion, shooter, blockDamage, broken, damaged);
         return new Result(hurt, broken, damaged, false);
     }
 
     private static List<LivingEntity> hurt(ServerLevel level, Vec3 at, double r, List<Entity> near, @Nullable Entity rocket, @Nullable LivingEntity shooter, double damage,
-                                           net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> type) {
+                                           net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> type, com.mrgregles.bsp_weapons.turret.TurretFire fire) {
+        boolean alone = fire.alone();
         List<LivingEntity> hurt = new ArrayList<>();
         List<LivingEntity> living = new ArrayList<>();
         for (Entity e : near) if (e instanceof LivingEntity l && l.isAlive()) living.add(l);
         // players first, then the nearest: the most it hurts never runs out on creatures before it reaches a player
         living.sort(Comparator.<LivingEntity>comparingInt(e -> e instanceof Player ? 0 : 1).thenComparingDouble(e -> EmpBurst.distance(at, e)));
-        DamageSource source = Damage.blast(level, type, rocket, shooter);
+        DamageSource source = alone ? Damage.aloneBlast(level, type, rocket) : Damage.blast(level, type, rocket, shooter);
         int tried = 0;
         for (LivingEntity target : living) {
             if (hurt.size() >= MAX_TARGETS || ++tried > MAX_TARGETS * 4) break;
-            if (target instanceof Player && target != shooter && (!(shooter instanceof Player attacker)
+            if (target != shooter && fire.spares().test(target)) continue;
+            if (!alone && target instanceof Player && target != shooter && (!(shooter instanceof Player attacker)
                     || !RegionGuard.pvpAllowed(level, attacker.blockPosition(), target.blockPosition(), attacker))) continue;
-            if (shooter == null && !(target instanceof net.minecraft.world.entity.monster.Enemy)) continue; // nobody behind it: hostile creatures only, nothing anyone protects
+            if (!alone && shooter == null && !(target instanceof net.minecraft.world.entity.monster.Enemy)) continue; // nobody behind it: hostile creatures only, nothing anyone protects
             // an armour stand is broken by any explosion, asked of nobody: it is broken only where its shooter may break blocks
-            if (target instanceof net.minecraft.world.entity.decoration.ArmorStand && !BlockDamage.allowed(level, target.blockPosition(), shooter)) continue;
+            if (target instanceof net.minecraft.world.entity.decoration.ArmorStand && (alone || !BlockDamage.allowed(level, target.blockPosition(), shooter))) continue;
             double d = EmpBurst.distance(at, target);
             double amount = damage * share(d, r) * (target == shooter ? SHOOTER_SHARE : 1);
             if (!(amount > 0)) continue;

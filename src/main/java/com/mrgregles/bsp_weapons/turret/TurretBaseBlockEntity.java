@@ -147,11 +147,6 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
         return !TurretLook.siege(spec);
     }
 
-    /** Whether an AI block, a cable or a Hub can be joined to it. */
-    boolean joins() {
-        return true;
-    }
-
     /** Whether the turret's shield can fill as it stands. */
     boolean shields() {
         return true;
@@ -626,7 +621,7 @@ public class TurretBaseBlockEntity extends BlockEntity implements MenuProvider, 
     /** One look a second, each base in its own tick: a standing turret draws its idle charge (D710). An empty base draws none. */
     public void serverTick() {
         if (level instanceof ServerLevel server) {
-            if (joins()) mind.tick(server);
+            mind.tick(server);
             health.tick(server);
             if (!gun.idle()) gun.tick(server);
             if (tapAt != 0 && server.getGameTime() >= tapAt) land(server);

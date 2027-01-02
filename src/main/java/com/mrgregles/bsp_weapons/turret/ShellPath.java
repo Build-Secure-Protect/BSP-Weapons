@@ -6,7 +6,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
+import org.joml.Vector3f;
+
 import javax.annotation.Nullable;
+import java.util.List;
 
 /**
  * How a Siege Shell flies (D902): thrown by its barrel, it falls a little faster each tick and nothing else slows it. Its speed is
@@ -24,6 +27,13 @@ public final class ShellPath {
     /** Where a shell comes down and how many ticks it takes. */
     public record Landing(Vec3 at, int ticks) {
     }
+
+    /** How a turret's barrels must lie for a shell to come down on a point, and how many ticks it flies. */
+    public record Lay(TurretAim.Pose pose, double ticks) {
+    }
+
+    /** How near to its mark a shell must come, in blocks. */
+    private static final double NEAR = 1.5;
 
     private ShellPath() {
     }
@@ -46,6 +56,48 @@ public final class ShellPath {
     /** As near to {@code pose} as the barrels of a Siege turret come. */
     public static TurretAim.Pose held(TurretAim.Pose pose) {
         return new TurretAim.Pose(pose.turn(), Mth.clamp(pose.up(), LOWEST, HIGHEST));
+    }
+
+    /** A Siege turret's middle mouth, in this pose. */
+    public static Vec3 mouth(Vec3 stand, TurretMount mount, TurretSpec spec, TurretAim.Pose pose) {
+        List<Vector3f> all = TurretLook.mouths(spec);
+        float y = 0, z = 0;
+        for (Vector3f m : all) {
+            y += m.y / all.size();
+            z += m.z / all.size();
+        }
+        return TurretAim.place(stand, mount, spec, pose, 0, y, z);
+    }
+
+    /** The lower of the two ways to lob a shell onto {@code mark}, or null when it lies out of reach of these barrels. */
+    @Nullable
+    public static Lay onto(Vec3 stand, TurretMount mount, TurretSpec spec, double speed, Vec3 mark, TurretAim.Pose now) {
+        double turn = TurretAim.towards(mount, mark.subtract(stand), true, now).turn(), up = 0, flat = 0, v = speed * speed;
+        for (int i = 0; i < 5; i++) { // its mouth moves as its barrels tip
+            Vec3 way = mark.subtract(mouth(stand, mount, spec, new TurretAim.Pose(turn, up)));
+            flat = Math.sqrt(way.x * way.x + way.z * way.z);
+            double under = v * v - GRAVITY * (GRAVITY * flat * flat + 2 * way.y * v);
+            if (flat < 1 || under < 0) return null;
+            up = Math.atan((v - Math.sqrt(under)) / (GRAVITY * flat));
+        }
+        return up < LOWEST || up > HIGHEST ? null : new Lay(new TurretAim.Pose(turn, up), flat / (speed * Math.cos(up)));
+    }
+
+    /** Whether a shell thrown from {@code from} along {@code way} comes to {@code mark} before it meets a block. */
+    public static boolean comes(Level level, Vec3 from, Vec3 way, double speed, Vec3 mark, BlockPos base) {
+        Vec3 go = thrown(way, speed);
+        for (int i = 0; i < LONGEST; i++) {
+            Vec3 to = from.add(go);
+            if (to.y < level.getMinBuildHeight() || !level.isLoaded(BlockPos.containing(to))) return false;
+            BlockHitResult hit = FieldOfFire.first(level, from, to, base, base);
+            Vec3 end = hit == null ? to : hit.getLocation(), line = end.subtract(from);
+            double along = line.lengthSqr() < 1e-9 ? 0 : Mth.clamp(mark.subtract(from).dot(line) / line.lengthSqr(), 0, 1);
+            if (from.add(line.scale(along)).distanceToSqr(mark) <= NEAR * NEAR) return true;
+            if (hit != null) return false;
+            from = to;
+            go = fall(go);
+        }
+        return false;
     }
 
     /** Where a shell that leaves {@code from} by {@code way} meets a block, or null when it leaves the ground that is loaded first. {@code base} is the turret's own, looked through. */

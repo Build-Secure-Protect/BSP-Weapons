@@ -118,6 +118,9 @@ public final class ModBlocks {
     public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.HiddenBaseMenu>> HIDDEN_BASE_MENU = MENUS.register("hidden_base",
             () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.turret.HiddenBaseMenu(windowId, inventory, data.readBlockPos(), data.readByte())));
 
+    public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.SiegeTurretMenu>> SIEGE_TURRET_MENU = MENUS.register("siege_turret",
+            () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.turret.SiegeTurretMenu(windowId, inventory, data.readBlockPos())));
+
     public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.alarm.AlarmMenu>> ALARM_MENU = MENUS.register("alarm",
             () -> IForgeMenuType.create(com.mrgregles.bsp_weapons.alarm.AlarmMenu::new));
 

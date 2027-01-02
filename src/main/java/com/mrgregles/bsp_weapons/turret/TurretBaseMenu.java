@@ -33,11 +33,20 @@ public class TurretBaseMenu extends AbstractContainerMenu {
 
     /** {@code more}: how many further numbers {@link #tell} has for the client. */
     protected TurretBaseMenu(MenuType<?> type, int windowId, Inventory inventory, TurretBaseBlockEntity be, int more) {
+        this(type, windowId, inventory, be, more, RACK_X, RACK_Y);
+    }
+
+    protected TurretBaseMenu(MenuType<?> type, int windowId, Inventory inventory, TurretBaseBlockEntity be, int more, int rackX, int rackY) {
         super(type, windowId);
         this.blockEntity = be;
         this.pos = be.getBlockPos();
         this.access = be.getLevel() == null ? ContainerLevelAccess.NULL : ContainerLevelAccess.create(be.getLevel(), pos);
-        for (int i = 0; i < TurretBaseBlockEntity.RACK; i++) addSlot(new SlotItemHandler(be.rounds(), i, RACK_X + 1 + i * RACK_STEP, RACK_Y + 1) {
+        for (int i = 0; i < TurretBaseBlockEntity.RACK; i++) addSlot(new SlotItemHandler(be.rounds(), i, rackX + 1 + i * RACK_STEP, rackY + 1) {
+            @Override
+            public boolean isActive() {
+                return racked() || hasItem();
+            }
+
             /** A shift-click changes a stack in place and tells only the slot: the base is told here, so that it is saved. */
             @Override
             public void setChanged() {
@@ -68,6 +77,11 @@ public class TurretBaseMenu extends AbstractContainerMenu {
             }
         } : new SimpleContainerData(5 + more);
         addDataSlots(data);
+    }
+
+    /** Whether its rack is shown: a turret that fires on power alone has no use for one. */
+    protected boolean racked() {
+        return true;
     }
 
     protected int tell(int i) {

@@ -49,7 +49,7 @@ public class TurretHubScreen extends AbstractContainerScreen<TurretHubMenu> {
     private static final int PLACES = 8, LINE_X = 6, LINE_Y = 21, STEP = 41, CELL_W = 40, CELL_H = 108, STAGE_H = 88, INFO_X = 7, INFO_Y = 135, INFO_W = 155, ACTS_X = 172, ACTS_Y = 135, ACTS_W = 162, KEY_H = 17,
             HUB_Y = 200, HUM_Y = 198, FOOT_Y = 217, DARK_H = 175;
     /** GUI pixels to a sixteenth of a block, how far the row is looked down upon, and how far each turret is turned to show its side. */
-    private static final float SCALE = 1.16f, DOWN = 0.19f, ASIDE = 0.5f;
+    private static final float SCALE = 1.16f, SIEGE_SCALE = 0.62f, DOWN = 0.19f, ASIDE = 0.5f;
     private static final int TAKE = 0, HOLD = 1, TRAYS = 2, COPY = 3, MARK = 4;
     /** Under this share of its health, and of its rounds or charge, a bar goes red. */
     private static final float HURT = 0.7f, SHORT = 0.2f;
@@ -220,7 +220,7 @@ public class TurretHubScreen extends AbstractContainerScreen<TurretHubMenu> {
 
     private static boolean fires(Row r) {
         TurretBaseRenderer.Shown s = TurretBaseRenderer.Shown.of(r.turret());
-        return s.spec() != null && TurretLook.firesRounds(s.spec());
+        return s.spec() != null && (TurretLook.firesRounds(s.spec()) || TurretLook.lobs(s.spec()));
     }
 
     private static float left(Row r) {
@@ -229,31 +229,35 @@ public class TurretHubScreen extends AbstractContainerScreen<TurretHubMenu> {
 
     /** What it fires: rounds, or charge for lasers. */
     private static float supply(Row r) {
-        return Math.min(1, fires(r) ? r.rounds() / (TurretBaseBlockEntity.RACK * 64f) : r.charge() * 1000f / Math.max(1, WeaponsConfig.TURRET_BASE_CAPACITY.get()));
+        var spec = TurretBaseRenderer.Shown.of(r.turret()).spec();
+        return spec == null ? 0 : Math.min(1, fires(r) ? (float) r.rounds() / TurretLook.racks(spec) : r.charge() * 1000f / TurretLook.store(spec));
     }
 
     private void turret(GuiGraphics g, Row r, int x, int y) {
         TurretBaseRenderer.Shown shown = TurretBaseRenderer.Shown.of(r.turret());
         if (shown.spec() == null) return;
         boolean live = !off(r) && r.doing() != TurretAiBlockEntity.STOPPED && r.doing() != TurretAiBlockEntity.NO_POWER, wreck = r.wreck();
-        double turn = 0, up = live ? 0 : -0.35, kick = 0;
+        double turn = 0, up = live ? 0 : -0.35, kick = 0, out = 1;
+        boolean siege = TurretLook.siege(shown.spec());
         if (minecraft != null && minecraft.level != null && minecraft.level.getBlockEntity(r.base()) instanceof TurretBaseBlockEntity base) { // one far off may not be known here: it then looks ahead
             var pointing = live ? base.gun().drawn(now) : base.gun().shown();
             turn = pointing.turn();
             if (live) up = pointing.up();
-            kick = TurretBaseRenderer.kick(base.gun().sinceFired());
+            kick = !siege ? TurretBaseRenderer.kick(base.gun().sinceFired()) : TurretLook.lobs(shown.spec()) ? TurretBaseRenderer.blow(base.gun().sinceFired()) : 0;
+            if (base instanceof com.mrgregles.bsp_weapons.turret.SiegeTurretBlockEntity it) out = it.out(1);
         }
+        float scale = siege ? SIEGE_SCALE : SCALE;
         PoseStack pose = g.pose();
         g.flush();
         g.enableScissor(x - CELL_W / 2 + 1, topPos + LINE_Y + 1, x + CELL_W / 2 - 1, topPos + LINE_Y + STAGE_H);
         pose.pushPose();
         pose.translate(x, y, 150);
-        pose.mulPoseMatrix(new Matrix4f().scaling(SCALE, -SCALE, SCALE)); // the screen's y runs down, a model's up
+        pose.mulPoseMatrix(new Matrix4f().scaling(scale, -scale, scale)); // the screen's y runs down, a model's up
         pose.mulPose(Axis.XP.rotation(DOWN));
         pose.mulPose(Axis.YP.rotation(-ASIDE));
         if (wreck) pose.mulPose(Axis.ZP.rotation(0.1f));
         int glow = !live ? TurretBaseRenderer.DARK : r.held() ? TurretAssemblerRenderer.mix(TurretBaseRenderer.DARK, shown.glow(), 0.35f) : shown.glow();
-        TurretMeshes.stood(pose, shown.spec(), shown.build(), glow, wreck, turn, up, kick);
+        TurretMeshes.stood(pose, shown.spec(), shown.build(), glow, wreck, turn, up, kick, out);
         pose.popPose();
         g.disableScissor();
     }
@@ -282,7 +286,7 @@ public class TurretHubScreen extends AbstractContainerScreen<TurretHubMenu> {
         g.drawString(font, doing(r), x, y + 14, colour(r), false);
         bar(g, x, y + 27, "health", left(r), left(r) < HURT ? BAD : WHOLE, String.valueOf(r.health()));
         boolean fires = fires(r);
-        bar(g, x, y + 37, fires ? "rounds" : "power", supply(r), supply(r) < SHORT ? BAD : fires ? GOLD : BLUE, fires ? String.valueOf(r.rounds()) : words("thousands", r.charge()).getString());
+        bar(g, x, y + 37, fires ? TurretLook.lobs(TurretBaseRenderer.Shown.of(r.turret()).spec()) ? "shells" : "rounds" : "power", supply(r), supply(r) < SHORT ? BAD : fires ? GOLD : BLUE, fires ? String.valueOf(r.rounds()) : words("thousands", r.charge()).getString());
         String how = r.way() == Way.CABLE ? words("cable").getString() : r.way() == Way.WIRELESS ? words("wireless", r.away()).getString() : words("away", r.away()).getString();
         small(g, r.ai() || r.out() ? how : how + words("no_ai").getString(), x, y + 48, MUTED);
     }

@@ -25,6 +25,11 @@ public record FieldOfFire(BlockPos base, TurretMount mount, Vec3 eye, double ran
         return new FieldOfFire(base, mount, stand.add(up.scale(TurretLook.pivot(spec) - 0.5)), sheet == null ? 0 : sheet.get(com.mrgregles.bsp_weapons.parts.Stat.RANGE), sheet != null && sheet.fullCircle());
     }
 
+    /** The same, looking no further than {@code most} blocks. */
+    FieldOfFire within(double most) {
+        return new FieldOfFire(base, mount, eye, Math.min(range, most), fullCircle);
+    }
+
     /** Whether the turret can turn to {@code target}, reach it, and see it with no block in the way. */
     public boolean hits(BlockGetter level, Vec3 target) {
         Vec3 way = target.subtract(eye);

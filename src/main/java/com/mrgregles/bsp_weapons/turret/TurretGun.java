@@ -1,6 +1,7 @@
 package com.mrgregles.bsp_weapons.turret;
 
 import com.mrgregles.bsp_weapons.WeaponsConfig;
+import com.mrgregles.bsp_weapons.compat.RegionGuard;
 import com.mrgregles.bsp_weapons.data.WeaponData;
 import com.mrgregles.bsp_weapons.item.TurretItem;
 import com.mrgregles.bsp_weapons.network.GunnerPacket;
@@ -19,6 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -28,6 +30,7 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * The gun of a turret on its base, fired by hand (D702, D734, D755 to D760): where it points, how hot it is and who holds its
@@ -40,6 +43,8 @@ public final class TurretGun {
     public static final double HOLD = 7;
     /** The same for a Siege turret, which stands out further all round. */
     public static final double SIEGE_HOLD = 8.5;
+    /** How near a Siege turret's barrels must lie to where they should for it to fire by itself or along with others, and how far a beam may stray from what it burns before it goes out. */
+    private static final double LAID = Math.toRadians(0.6), STRAYS = Math.toRadians(3);
     /** The same for one who stands at a Hub, from the middle of its console. */
     public static final double HUB_HOLD = 8;
     /** Ticks without a shot before it starts to cool. */
@@ -56,6 +61,8 @@ public final class TurretGun {
     private final TurretBaseBlockEntity base;
     private TurretAim.Pose pose = TurretAim.Pose.REST, toldPose = TurretAim.Pose.REST;
     private double heat, wait, toldHeat;
+    /** How far through a block its gunner was last told the beam is, in hundredths. */
+    private int toldMined;
     private int locked, rest;
     private boolean toldLocked, trigger;
     /** Whether the shot whose wait still runs was fired by hand: it heats the gun for as long as it takes, however short the pull was. */
@@ -68,6 +75,8 @@ public final class TurretGun {
     /** What a Siege turret's held beam does, and whether it burns: on the server this tick, on a client as last heard. */
     private final SiegeBeam beam;
     private boolean burning;
+    /** Whom its beam is turned on when it fires by itself, as its id and one more; 0 for nobody. A client stops the beam there, past whoever it spares. */
+    private int beamed, toldBeamed;
     /** Whether its gunner has the turrets marked for a volley fire along, and whether it is itself one of those: it then follows the crosshair and the trigger of the one they look from. */
     private boolean volley, follows;
     /** What was last under its gunner's crosshair. */
@@ -87,6 +96,16 @@ public final class TurretGun {
 
     public TurretAim.Pose pose() {
         return pose;
+    }
+
+    /** Whom a Siege turret's own beam is on: their number in the world and one more, or 0. */
+    public int beamed() {
+        return beamed;
+    }
+
+    /** How far through a block its gunner was told the beam is, in hundredths. */
+    public int mined() {
+        return toldMined;
     }
 
     /** Whether a Siege turret's beam burns. */
@@ -156,7 +175,9 @@ public final class TurretGun {
         BlockPos at = base.getBlockPos();
         TurretSpec spec = TurretItem.specOf(base.turret());
         Vec3 way = TurretAim.way(mount, pose);
-        if (to != null) way = to.subtract(TurretAim.eye(base.stand(), mount, spec, TurretAim.towards(mount, to.subtract(pivot()), true, pose))).normalize();
+        ShellPath.Lay lay = to == null || !TurretLook.lobs(spec) ? null : lay(to, spec, base.sheet());
+        if (lay != null) way = TurretAim.way(mount, lay.pose());
+        else if (to != null) way = to.subtract(TurretAim.eye(base.stand(), mount, spec, TurretAim.onto(base.stand(), mount, spec, to, true, pose))).normalize();
         player.setYRot((float) -Math.toDegrees(Math.atan2(way.x, way.z)));
         player.setXRot((float) -Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, way.y)))));
         player.setYHeadRot(player.getYRot());
@@ -280,7 +301,7 @@ public final class TurretGun {
     }
 
     private Vec3 pivot() {
-        return TurretAim.pivot(base.stand(), base.mount(), TurretItem.specOf(base.turret()));
+        return TurretAim.pivot(base.stand(), base.mount(), TurretItem.specOf(base.turret()), pose);
     }
 
     // ---- a tick on the server
@@ -308,7 +329,8 @@ public final class TurretGun {
         if (player != null && !follows) {
             TurretSpec spec = TurretItem.specOf(base.turret());
             Vec3 eye = TurretAim.eye(level, base, spec, pose);
-            point = TurretLook.beams(spec) ? TurretAim.sighted(level, eye, player.getLookAngle(), sheet.get(Stat.RANGE), base.getBlockPos(), base.mount(), player)
+            if (TurretLook.lobs(spec)) point = volley ? lands(level, spec, sheet) : null;
+            else point = TurretLook.beams(spec) ? TurretAim.sighted(level, eye, player.getLookAngle(), sheet.get(Stat.RANGE), base.getBlockPos(), base.mount(), player)
                     : TurretAim.sighted(level, eye, player.getLookAngle(), base.getBlockPos(), base.mount(), player);
             if (volley && !hub.has(TurretHubBlockEntity.VOLLEY)) volley(player, false);
             if (volley && level.getGameTime() % 10 == 0) gather();
@@ -323,7 +345,7 @@ public final class TurretGun {
         } else if (player != null) {
             TurretSpec spec = TurretItem.specOf(base.turret());
             boolean lobs = TurretLook.lobs(spec);
-            if (lobs && base.raised()) lay(player.getLookAngle(), sheet);
+            if (lobs && !follows && base.raised()) lay(player.getLookAngle(), sheet);
             else if (lead.point != null && base.raised()) aim(lead.point, spec, sheet);
             if (lead.trigger && base.raised() && (held == null ? loaded(sheet) : sustains(sheet)) && (follows ? bears(level, lead.point, spec, sheet) : hub == null || Gunners.rested(player, base))) {
                 burns = held != null;
@@ -340,9 +362,11 @@ public final class TurretGun {
         } else if (base.mind().target() != null && (sheet = base.mind().sheet()) != null) {
             alone = true;
             TurretSpec spec = TurretItem.specOf(base.turret());
-            if (follow(level, spec, sheet)) {
+            if (held != null) firing = burns = follow(level, spec, sheet) && sustains(sheet);
+            else if (follow(level, spec, sheet)) {
                 if (wait <= 0) {
-                    fire(level, null, spec, sheet);
+                    if (TurretLook.lobs(spec)) lob(level, null, spec, sheet);
+                    else fire(level, null, spec, sheet);
                     fired = true;
                     byHand = false;
                     wait += 20 / Math.max(0.05, sheet.get(Stat.FIRE_RATE));
@@ -351,7 +375,7 @@ public final class TurretGun {
         }
         if (burns) {
             burning = true;
-            beam.burn(level, player, TurretItem.specOf(base.turret()), held, pose);
+            beam.burn(level, player, TurretItem.specOf(base.turret()), held, pose, rules(level, player));
             base.energy().spend(held.energy());
             heat += 1 / (20 * Math.max(0.05, held.get(Stat.HEAT_CAP)));
             if (heat >= 1 - 1e-9) {
@@ -378,14 +402,21 @@ public final class TurretGun {
         }
         rest = firing ? 0 : rest + 1;
         if (!firing && locked <= 0 && rest > BREATH) heat = held != null ? cooled(held) : Math.max(0, heat - 1.0 / WeaponsConfig.TURRET_COOL_TICKS.get());
+        LivingEntity at = alone ? base.mind().target() : null;
+        beamed = at == null ? 0 : at.getId() + 1;
         boolean turned = Math.abs(TurretAim.around(pose.turn() - toldPose.turn())) + Math.abs(pose.up() - toldPose.up()) > TURN_STEP;
-        if (fired || burnt != burning || turned && (!alone || level.getGameTime() % TOLD_EVERY == 0) || Math.abs(heat - toldHeat) >= HEAT_STEP || heat == 0 && toldHeat != 0 || toldLocked != locked > 0) {
+        if (fired || burnt != burning || burning && beamed != toldBeamed || turned && (!alone || level.getGameTime() % TOLD_EVERY == 0) || Math.abs(heat - toldHeat) >= HEAT_STEP || heat == 0 && toldHeat != 0 || toldLocked != locked > 0) {
+            toldBeamed = beamed;
             toldPose = pose;
             toldHeat = heat;
             toldLocked = locked > 0;
             TurretPosePacket.send(level, base, fired);
         }
-        if (player != null && !follows && (fired || level.getGameTime() % 10 == 0)) GunnerPacket.send(player, base);
+        int mined = burning ? (int) Math.round(beam.done() * 100) : 0;
+        if (player != null && !follows && (fired || level.getGameTime() % 10 == 0 || mined != toldMined && (mined == 0 || level.getGameTime() % 2 == 0))) {
+            toldMined = mined;
+            GunnerPacket.send(player, base);
+        }
         if (gunner == null && heat <= 0 && !alone) base.setChanged();
     }
 
@@ -410,10 +441,82 @@ public final class TurretGun {
     /** Turns it by itself towards where its target will be, no faster than it can: whether it is on it and loaded. */
     private boolean follow(ServerLevel level, TurretSpec spec, TurretSheet sheet) {
         TurretMount mount = base.mount();
+        if (TurretLook.siege(spec)) return bring(level, spec, sheet);
         Vec3 pivot = TurretAim.pivot(base.stand(), mount, spec), mark = base.mind().mark(speed(spec));
         if (mark == null) return false;
         pose = TurretAim.step(pose, TurretAim.towards(mount, mark.subtract(pivot), sheet.fullCircle(), pose), Math.toRadians(sheet.get(Stat.TURN_RATE)) / 20, sheet.fullCircle());
         return loaded(sheet) && base.mind().on(pivot, TurretAim.way(mount, pose), mark);
+    }
+
+    /** The same for a Siege turret: a shell is lobbed to where its target will be when it lands, a beam goes where the target is, and once lit stays lit while it catches up. */
+    private boolean bring(ServerLevel level, TurretSpec spec, TurretSheet sheet) {
+        TurretMount mount = base.mount();
+        double most = Math.toRadians(sheet.get(Stat.TURN_RATE)) / 20;
+        if (TurretLook.lobs(spec)) {
+            Vec3 mark = base.mind().mark(at -> {
+                ShellPath.Lay lay = lay(at, spec, sheet);
+                return lay == null ? 0 : lay.ticks();
+            }, false);
+            ShellPath.Lay lay = mark == null ? null : lay(mark, spec, sheet);
+            if (lay == null) return false;
+            pose = ShellPath.held(TurretAim.step(pose, lay.pose(), most, true));
+            return loaded(sheet) && wait <= 0 && lies(lay) && comes(level, mark, spec, sheet);
+        }
+        Vec3 mark = base.mind().mark(at -> 0, true);
+        if (mark == null) return false;
+        pose = ShellPath.held(TurretAim.step(pose, ShellPath.held(TurretAim.onto(base.stand(), mount, spec, mark, true, pose)), most, true));
+        Vec3 pivot = pivot(), to = mark.subtract(pivot), way = TurretAim.way(mount, pose);
+        return base.mind().on(pivot, way, mark) || burning && way.dot(to.normalize()) > Math.cos(STRAYS);
+    }
+
+    /** How its barrels must lie to drop a shell there, or null. */
+    @Nullable
+    private ShellPath.Lay lay(Vec3 at, TurretSpec spec, TurretSheet sheet) {
+        return ShellPath.onto(base.stand(), base.mount(), spec, ShellPath.speed(sheet.get(Stat.RANGE)), at, pose);
+    }
+
+    private boolean lies(ShellPath.Lay lay) {
+        return Math.abs(TurretAim.around(lay.pose().turn() - pose.turn())) + Math.abs(lay.pose().up() - pose.up()) < LAID;
+    }
+
+    /** Whether a shell thrown as its barrels lie comes to {@code at} with nothing in its way. */
+    private boolean comes(ServerLevel level, Vec3 at, TurretSpec spec, TurretSheet sheet) {
+        return ShellPath.comes(level, ShellPath.mouth(base.stand(), base.mount(), spec, pose), TurretAim.way(base.mount(), pose), ShellPath.speed(sheet.get(Stat.RANGE)), at, base.getBlockPos());
+    }
+
+    /** Whether a Siege turret could put a shell or its beam on this point at all: its barrels tip that far, and nothing hangs in a shell's way. */
+    boolean gets(ServerLevel level, Vec3 at) {
+        TurretSpec spec = TurretItem.specOf(base.turret());
+        TurretSheet sheet = base.mind().sheet();
+        if (sheet == null) return false;
+        if (!TurretLook.lobs(spec)) {
+            double up = TurretAim.onto(base.stand(), base.mount(), spec, at, true, pose).up();
+            return up >= ShellPath.LOWEST && up <= ShellPath.HIGHEST;
+        }
+        ShellPath.Lay lay = lay(at, spec, sheet);
+        return lay != null && ShellPath.comes(level, ShellPath.mouth(base.stand(), base.mount(), spec, lay.pose()), TurretAim.way(base.mount(), lay.pose()), ShellPath.speed(sheet.get(Stat.RANGE)), at, base.getBlockPos());
+    }
+
+    /** Where its shells would come down as its barrels lie, or null. */
+    @Nullable
+    private Vec3 lands(ServerLevel level, TurretSpec spec, TurretSheet sheet) {
+        ShellPath.Landing at = ShellPath.lands(level, ShellPath.mouth(base.stand(), base.mount(), spec, pose),
+                ShellPath.thrown(TurretAim.way(base.mount(), pose), ShellPath.speed(sheet.get(Stat.RANGE))), base.getBlockPos());
+        return at == null ? null : at.at();
+    }
+
+    /** In whose name it fires, past whom and harming whom not. By hand players must be free to fight where the turret and its Hub stand too, and a volley spares whom a totem's rule keeps it from. */
+    private TurretFire rules(ServerLevel level, @Nullable ServerPlayer player) {
+        BlockPos at = base.getBlockPos();
+        if (player == null) {
+            UUID whose = base.owner();
+            Predicate<Entity> orders = base.mind().spares(level), spares = e -> orders.test(e) || e instanceof Player p && !TurretMind.mayFight(level, at, p, whose);
+            return new TurretFire(true, whose, base.ownerName(), spares, spares);
+        }
+        BlockPos from = hub == null ? at : hub.getBlockPos();
+        Predicate<Entity> totem = hub != null && inVolley() ? e -> e instanceof Player p && !TotemWatch.allows(level, at, p) : e -> false;
+        return new TurretFire(false, null, "", totem, e -> totem.test(e) || e instanceof Player p && p != player
+                && !(RegionGuard.pvpAllowed(level, at, p.blockPosition(), player) && RegionGuard.pvpAllowed(level, from, p.blockPosition(), player)));
     }
 
     private static boolean rounds(TurretSpec spec) {
@@ -433,14 +536,17 @@ public final class TurretGun {
     }
 
     /** A shell from each of its barrels, side by side. */
-    private void lob(ServerLevel level, ServerPlayer player, TurretSpec spec, TurretSheet sheet) {
+    private void lob(ServerLevel level, @Nullable ServerPlayer player, TurretSpec spec, TurretSheet sheet) {
         TurretMount mount = base.mount();
         double speed = ShellPath.speed(sheet.get(Stat.RANGE)), spread = Math.toRadians(sheet.get(Stat.SPREAD));
-        double damage = sheet.get(Stat.DAMAGE) * Firing.damagePower(player) * Firing.weaknessShare(player);
+        double damage = sheet.get(Stat.DAMAGE) * (player == null ? 1 : Firing.damagePower(player) * Firing.weaknessShare(player));
+        TurretFire rules = rules(level, player);
         for (org.joml.Vector3f m : TurretLook.mouths(spec)) {
             Vec3 root = TurretAim.place(base.stand(), mount, spec, pose, m.x, m.y, 0), mouth = TurretAim.place(base.stand(), mount, spec, pose, m.x, m.y, m.z), way = TurretAim.way(mount, pose);
             if (spread > 0) way = way.add((level.random.nextDouble() - 0.5) * spread, (level.random.nextDouble() - 0.5) * spread, (level.random.nextDouble() - 0.5) * spread).normalize();
-            SiegeShellEntity shell = new SiegeShellEntity(level, player, damage, sheet.get(Stat.DAMAGE), sheet.get(Stat.BLAST_RADIUS));
+            SiegeShellEntity shell = player == null ? new SiegeShellEntity(level, damage, sheet.get(Stat.DAMAGE), sheet.get(Stat.BLAST_RADIUS))
+                    : new SiegeShellEntity(level, player, damage, sheet.get(Stat.DAMAGE), sheet.get(Stat.BLAST_RADIUS));
+            shell.fire(rules);
             var wall = FieldOfFire.first(level, root, mouth, base.getBlockPos(), base.getBlockPos()); // no barrel reaches through a wall
             Vec3 from = wall == null ? mouth : wall.getLocation().subtract(way.scale(0.1));
             shell.moveTo(from.x, from.y, from.z);
@@ -448,6 +554,7 @@ public final class TurretGun {
             level.addFreshEntity(shell);
             if (wall != null) shell.burst(from);
         }
+        if (hub != null && !follows) hub.fired();
         base.energy().spend(sheet.energy());
         base.spendRounds(sheet.rounds());
     }
@@ -455,7 +562,12 @@ public final class TurretGun {
     /** Turns the gun towards what is under its gunner's crosshair, no faster than it can. */
     private void aim(Vec3 under, TurretSpec spec, TurretSheet sheet) {
         TurretMount mount = base.mount();
-        TurretAim.Pose want = TurretAim.towards(mount, under.subtract(TurretAim.pivot(base.stand(), mount, spec)), sheet.fullCircle(), pose);
+        if (TurretLook.lobs(spec)) {
+            ShellPath.Lay lay = lay(under, spec, sheet);
+            if (lay != null) pose = ShellPath.held(TurretAim.step(pose, lay.pose(), Math.toRadians(sheet.get(Stat.TURN_RATE)) / 20, true));
+            return;
+        }
+        TurretAim.Pose want = TurretAim.onto(base.stand(), mount, spec, under, sheet.fullCircle(), pose);
         if (TurretLook.siege(spec)) want = ShellPath.held(want);
         pose = TurretAim.step(pose, want, Math.toRadians(sheet.get(Stat.TURN_RATE)) / 20, sheet.fullCircle());
     }
@@ -463,8 +575,12 @@ public final class TurretGun {
     /** Whether a turret that fires along would hit the point: it is on it, it shoots that far and no wall is between. */
     private boolean bears(ServerLevel level, @Nullable Vec3 at, TurretSpec spec, TurretSheet sheet) {
         if (at == null) return false;
+        if (TurretLook.lobs(spec)) {
+            ShellPath.Lay lay = lay(at, spec, sheet);
+            return lay != null && lies(lay) && wait <= 0 && comes(level, at, spec, sheet);
+        }
         TurretMount mount = base.mount();
-        Vec3 pivot = TurretAim.pivot(base.stand(), mount, spec), to = at.subtract(pivot);
+        Vec3 pivot = pivot(), to = at.subtract(pivot);
         double far = to.length();
         if (far > sheet.get(Stat.RANGE) + 0.5 || TurretAim.way(mount, pose).dot(to.normalize()) < Math.cos(Math.atan(0.25 / Math.max(0.5, far)) + Math.toRadians(0.3))) return false;
         var wall = FieldOfFire.first(level, pivot, at, base.getBlockPos(), base.getBlockPos().relative(mount.facing()));
@@ -480,6 +596,12 @@ public final class TurretGun {
     private boolean sustains(TurretSheet sheet) {
         int charge = base.energy().getEnergyStored();
         return charge > 0 && charge >= (burning ? sheet.energy() : Math.min(base.energy().getMaxEnergyStored(), sheet.energy() * 20));
+    }
+
+    /** How far the next shot is loaded, 0 to 1. */
+    public double reloaded() {
+        TurretSheet sheet = base.mind().sheet();
+        return sheet == null || wait <= 0 ? 1 : Mth.clamp(1 - wait * sheet.get(Stat.FIRE_RATE) / 20, 0, 1);
     }
 
     /** Whether the base holds enough for every barrel to fire once. */
@@ -534,6 +656,7 @@ public final class TurretGun {
         locked = p.locked() ? 1 : 0;
         if (p.fired()) firedAt = now;
         burning = p.burning();
+        beamed = p.beamed();
         heard(p.watching(), p.hunting());
     }
 

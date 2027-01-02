@@ -99,7 +99,7 @@ public class SiegeBeamGameTests {
     }
 
     private static List<SiegeBeam.Ray> rays(GameTestHelper h, SiegeTurretBlockEntity be, ServerPlayer p) {
-        return SiegeBeam.rays(h.getLevel(), be, spec(be), be.sheet().get(Stat.RANGE), be.gun().pose(), p);
+        return SiegeBeam.rays(h.getLevel(), be, spec(be), be.sheet().get(Stat.RANGE), be.gun().pose(), p, e -> false);
     }
 
     /** Ticks its beam burns until the block is gone, or -1 when it stands after {@code most}. */

@@ -65,6 +65,12 @@ public class RocketEntity extends LaserBoltEntity implements net.minecraftforge.
         this.firedBy = shooter;
     }
 
+    /** The same, fired by nobody. */
+    protected RocketEntity(EntityType<? extends RocketEntity> type, Level level, double damage, double range, int colour, double radius) {
+        super(type, level, damage, 0, range, colour);
+        this.radius = Double.isNaN(radius) ? 0 : Math.max(0, Math.min(Pattern.Blast.MAX_RADIUS, radius));
+    }
+
     /** The blocks its blast reaches. */
     public double radius() {
         return radius;
@@ -288,13 +294,18 @@ public class RocketEntity extends LaserBoltEntity implements net.minecraftforge.
         burst(at, false);
     }
 
+    /** Its blast, as its shooter's. */
+    protected Blast.Result goOff(net.minecraft.server.level.ServerLevel level, Vec3 at) {
+        return Blast.detonate(level, at, radius, this, shooter(), damage(), blockDamage());
+    }
+
     /** stopped: a mod stopped it and may have taken it out of the world already; it bursts all the same. */
     private void burst(Vec3 at, boolean stopped) {
         if (level().isClientSide || isRemoved() && !stopped || burstAt != null) return; // once: not again from anything its own blast sets off
         setPos(at.x, at.y, at.z);
         burstAt = at;
         if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
-            blast = Blast.detonate(sl, at, radius, this, shooter(), damage(), blockDamage());
+            blast = goOff(sl, at);
             burstAt(sl, at, blast);
             com.mrgregles.bsp_weapons.network.HitPacket.mark(shooter(), blast.hurt(), colour()); // the shooter's marker (D599)
             // its look a little back along its course, off the face of whatever it met, so the onlookers' ground is found in front of it

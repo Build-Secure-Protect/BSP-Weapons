@@ -83,6 +83,11 @@ final class SiegeLook {
         return of(spec).sink;
     }
 
+    /** The same as a share of how far a shot drives them back. */
+    static double tucked(TurretSpec spec) {
+        return of(spec).tuck / of(spec).back;
+    }
+
     static double tuck(TurretSpec spec) {
         return of(spec).tuck;
     }

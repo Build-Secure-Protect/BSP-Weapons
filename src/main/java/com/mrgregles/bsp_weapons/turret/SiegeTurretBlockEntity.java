@@ -37,6 +37,8 @@ public class SiegeTurretBlockEntity extends TurretBaseBlockEntity {
     /** How far it has unfolded, 0 to 1, a tick ago and by now; and which way it goes: 1 out, -1 folding up, 0 neither. */
     private double out, outBefore;
     private int going;
+    /** What its screen asks for besides {@link #OP_LIFT}: its controls, and that it stops folding up. */
+    public static final int OP_TAKE = 2, OP_UNFOLD = 3;
     /** Who has it fold up. */
     @Nullable
     private UUID folds;
@@ -199,7 +201,38 @@ public class SiegeTurretBlockEntity extends TurretBaseBlockEntity {
     @Nullable
     @Override
     public Component run(int op, Player player) {
-        return op == OP_LIFT ? wrench(TurretWrenchItem.Mode.PICK_UP, player) : super.run(op, player); // it has no base to be lifted off
+        if (op == OP_LIFT) return wrench(TurretWrenchItem.Mode.PICK_UP, player); // it has no base to be lifted off
+        if (op != OP_TAKE && op != OP_UNFOLD) return super.run(op, player);
+        if (level == null || level.isClientSide || !mayUse(player)) return TurretBaseBlock.says("not_yours", ownerName());
+        if (op == OP_UNFOLD) {
+            if (going < 0) go(1);
+            return null;
+        }
+        if (!(player instanceof ServerPlayer gunner)) return null;
+        Component why = gun().take(gunner);
+        if (why == null) gunner.closeContainer();
+        return why;
+    }
+
+    /** Whether it is folding up. */
+    public boolean folding() {
+        return going < 0;
+    }
+
+    /** Whether it is unfolding. */
+    public boolean unfolding() {
+        return going > 0;
+    }
+
+    /** Whether this player stands near enough to use its screen. */
+    boolean near(Player player) {
+        return body().distanceToSqr(player.position()) <= NEAR * NEAR;
+    }
+
+    @Nullable
+    @Override
+    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int windowId, net.minecraft.world.entity.player.Inventory inventory, Player player) {
+        return new SiegeTurretMenu(windowId, inventory, this);
     }
 
     // ---- where it is
@@ -247,10 +280,10 @@ public class SiegeTurretBlockEntity extends TurretBaseBlockEntity {
         return new AABB(worldPosition).inflate(3, 2, 3);
     }
 
-    /** Nothing works or commands one from elsewhere. */
+    /** An AI block runs it from under any of its nine lower blocks. */
     @Override
-    boolean joins() {
-        return false;
+    boolean restsOn(BlockPos at) {
+        return at.getY() == worldPosition.getY() - 1 && Math.abs(at.getX() - worldPosition.getX()) <= 1 && Math.abs(at.getZ() - worldPosition.getZ()) <= 1;
     }
 
     // ---- saving

@@ -262,11 +262,48 @@ public final class TurretMeshes {
      * shaded as it is made and drawn at once: a row of eight costs some fifty small draws, and nothing is built anew while it turns.
      */
     static void stood(PoseStack stack, TurretSpec spec, Build build, int cell, boolean wreck, double turn, double up, double kick) {
+        stood(stack, spec, build, cell, wreck, turn, up, kick, 1);
+    }
+
+    /** The colours of a shape that is drawn by itself. */
+    private record Tinted(String shape, int metal, boolean wreck) {
+    }
+
+    /** The same, a Siege turret with so much of it unfolded, 0 to 1: its legs go out, then its house comes up and its barrels slide out. */
+    static void stood(PoseStack stack, TurretSpec spec, Build build, int cell, boolean wreck, double turn, double up, double kick, double out) {
+        TurretLook.Unfolded u = out < 1 && TurretLook.siege(spec) ? TurretLook.unfolded(spec, out) : null;
+        if (u != null) {
+            TurretLook.foot(spec, u.legs(), (shape, at) -> {
+                VertexBuffer mesh = mesh(new Key(new Tinted(shape, build.metal, wreck), "screen", wreck, 0, Faces.BODY, cell), false, to -> {
+                    TurretShapes.Brush brush = new TurretShapes.Brush(new PoseStack().last(), net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, false);
+                    brush.metalColour = build.metal;
+                    brush.cellColour = cell;
+                    brush.clean = wreck ? TurretBaseRenderer.SCORCHED : 1;
+                    brush.draw(to, shape, new Matrix4f());
+                });
+                if (mesh == null) return;
+                RenderType.solid().setupRenderState();
+                mesh.bind();
+                mesh.drawWithShader(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.last().pose()).mul(at), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+                VertexBuffer.unbind();
+                RenderType.solid().clearRenderState();
+            });
+            stack.pushPose();
+            stack.translate(0, -u.down(), 0);
+            turn *= u.out();
+            up *= u.out();
+            kick = kick * u.out() + TurretLook.tucked(spec) * (1 - u.out());
+        }
+        groups(stack, spec, build, cell, wreck, turn, up, kick, u == null);
+        if (u != null) stack.popPose();
+    }
+
+    private static void groups(PoseStack stack, TurretSpec spec, Build build, int cell, boolean wreck, double turn, double up, double kick, boolean foot) {
         RenderType layer = RenderType.solid();
         Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.last().pose());
         Stood of = new Stood(build);
         int tip = (int) Math.round(up / TIP);
-        for (int i = -1; i < TurretLook.Group.values().length; i++) {
+        for (int i = foot ? -1 : 0; i < TurretLook.Group.values().length; i++) {
             TurretLook.Group group = i < 0 ? null : TurretLook.Group.values()[i];
             boolean hinge = group == TurretLook.Group.HINGE;
             if (hinge && !TurretLook.bends(spec)) continue;

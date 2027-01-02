@@ -101,6 +101,13 @@ public class SiegeTurretBlock extends Block implements EntityBlock, Guarded {
         return new BlockPos(at % 3 - 1, part / 9, at / 3 - 1);
     }
 
+    /** All eighteen of its spaces. */
+    static List<BlockPos> cells(BlockPos main) {
+        List<BlockPos> all = new ArrayList<>();
+        for (int part = 0; part < CELLS; part++) all.add(main.offset(offset(part)));
+        return all;
+    }
+
     static BlockPos main(BlockPos pos, BlockState state) {
         return pos.subtract(offset(state.getValue(PART)));
     }
@@ -180,12 +187,21 @@ public class SiegeTurretBlock extends Block implements EntityBlock, Guarded {
         return why;
     }
 
+    // ---- what joins it
+
+    @Override
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        if (!old.is(this)) TurretLink.changed(level);
+    }
+
     // ---- taking down
 
     /** Broken in any space, the whole goes and its turret drops once. A space cleared this tick by what copies or replaces blocks leaves the rest to the main one's turn (D508, D509); one taken back because another mod forbade it drops nothing. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         boolean goes = !state.is(newState.getBlock()), drops = goes && !moving && !level.restoringBlockSnapshots, first = state.getValue(PART) == 0;
+        if (goes) TurretLink.changed(level);
         if (drops && first && level.getBlockEntity(pos) instanceof SiegeTurretBlockEntity be) be.dropContents(level, pos);
         super.onRemove(state, level, pos, newState, moving);
         if (!drops) return;
@@ -245,8 +261,12 @@ public class SiegeTurretBlock extends Block implements EntityBlock, Guarded {
         SiegeTurretBlockEntity be = of(level, pos);
         if (be == null) return InteractionResult.CONSUME;
         ItemStack held = player.getItemInHand(hand);
+        if (be.mayUse(player) && !held.is(ModItems.SIEGE_SHELL.get()) && (!held.isEmpty() || player.isShiftKeyDown()) && player instanceof net.minecraft.server.level.ServerPlayer user) {
+            net.minecraftforge.network.NetworkHooks.openScreen(user, be, be.getBlockPos());
+            return InteractionResult.CONSUME;
+        }
         Component said = !be.mayUse(player) ? TurretBaseBlock.says("not_yours", be.ownerName()) : held.is(ModItems.SIEGE_SHELL.get()) ? be.load(held, player)
-                : held.isEmpty() && !player.isShiftKeyDown() && player instanceof net.minecraft.server.level.ServerPlayer gunner ? be.gun().take(gunner) : be.tells();
+                : player instanceof net.minecraft.server.level.ServerPlayer gunner ? be.gun().take(gunner) : be.tells();
         if (said != null) player.displayClientMessage(said, true);
         return InteractionResult.CONSUME;
     }

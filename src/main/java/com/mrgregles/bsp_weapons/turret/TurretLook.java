@@ -1,9 +1,11 @@
 package com.mrgregles.bsp_weapons.turret;
 
+import com.mrgregles.bsp_weapons.WeaponsConfig;
 import com.mrgregles.bsp_weapons.data.WeaponData;
 import com.mrgregles.bsp_weapons.parts.PartKind;
 import com.mrgregles.bsp_weapons.parts.PartSpec;
 import com.mrgregles.bsp_weapons.parts.PartType;
+import com.mrgregles.bsp_weapons.registry.ModItems;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -122,9 +124,19 @@ public final class TurretLook {
         YAW, HINGE, PITCH, DRUM, GUNS
     }
 
+    /** A Siege turret's foot, its legs so far out, 0 to 1. */
+    public static void foot(TurretSpec spec, double legs, Out out) {
+        SiegeLook.foot(spec, legs, out);
+    }
+
+    /** Whether the beams of this Siege turret meet on one point. */
+    public static boolean meets(TurretSpec spec) {
+        return SiegeLook.meet(spec);
+    }
+
     /** The foot a build stands on, for a screen: in the world that is the base's own block. */
     public static void foot(TurretSpec spec, boolean far, Out out) {
-        if (siege(spec)) SiegeLook.foot(spec, 1, out);
+        if (siege(spec)) foot(spec, 1, out);
         else if (spec.part(PartKind.CHASSIS) != null) out.piece(of(spec).name + (far ? "far.base" : "base"), new Matrix4f());
     }
 
@@ -147,6 +159,11 @@ public final class TurretLook {
 
     public static Unfolded unfolded(TurretSpec spec, double share) {
         return new Unfolded(TurretSweep.ease(share / 0.4), SiegeLook.sink(spec) * (1 - TurretSweep.ease((share - 0.35) / 0.25)), SiegeLook.tuck(spec), TurretSweep.ease((share - 0.6) / 0.4));
+    }
+
+    /** How far its barrels are drawn in when folded, as a share of how far a shot drives them back. */
+    public static double tucked(TurretSpec spec) {
+        return SiegeLook.tucked(spec);
     }
 
     /** How far a Siege turret's shield is from its middle, and how far before the gun's pivot the middle of one its barrels wear is, in pixels. */
@@ -247,6 +264,15 @@ public final class TurretLook {
     /** Whether it is a Siege turret that throws shells. */
     public static boolean lobs(@Nullable TurretSpec spec) {
         return spec != null && siege(spec) && spec.part(PartKind.TURRET_BARREL) != null && !SiegeLook.beams(spec);
+    }
+
+    /** How many rounds or shells the racks of such a turret's base hold, and how much charge its base stores. */
+    public static int racks(TurretSpec spec) {
+        return TurretBaseBlockEntity.RACK * (lobs(spec) ? ModItems.SIEGE_SHELL : ModItems.TURRET_ROUND).get().getMaxStackSize();
+    }
+
+    public static int store(TurretSpec spec) {
+        return siege(spec) ? WeaponsConfig.SIEGE_CAPACITY.get() : WeaponsConfig.TURRET_BASE_CAPACITY.get();
     }
 
     /** Whether it is a Siege turret that burns with a held beam. */

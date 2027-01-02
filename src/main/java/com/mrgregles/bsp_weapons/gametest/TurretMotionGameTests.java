@@ -126,7 +126,7 @@ public class TurretMotionGameTests {
     @GameTest(template = EMPTY, batch = BATCH)
     public void every_word_of_a_turret_comes_through_whole(GameTestHelper h) {
         for (int i = 0; i < 32; i++) {
-            TurretPosePacket p = new TurretPosePacket(new BlockPos(i, 70, -i), new TurretAim.Pose(0.5, -0.25), 1, (i & 1) != 0, (i & 2) != 0, (i & 4) != 0, (i & 8) != 0, (i & 16) != 0);
+            TurretPosePacket p = new TurretPosePacket(new BlockPos(i, 70, -i), new TurretAim.Pose(0.5, -0.25), 1, (i & 1) != 0, (i & 2) != 0, (i & 4) != 0, (i & 8) != 0, (i & 16) != 0, (i & 16) != 0 ? i * 300 : 0);
             FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
             p.encode(buf);
             h.assertTrue(TurretPosePacket.decode(buf).equals(p) && buf.readableBytes() == 0, "the same after the wire: " + p);

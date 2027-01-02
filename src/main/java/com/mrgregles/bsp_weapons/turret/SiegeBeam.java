@@ -1,5 +1,6 @@
 package com.mrgregles.bsp_weapons.turret;
 
+import com.mrgregles.bsp_weapons.BspWeapons;
 import com.mrgregles.bsp_weapons.compat.RegionGuard;
 import com.mrgregles.bsp_weapons.item.TurretItem;
 import com.mrgregles.bsp_weapons.network.HitPacket;
@@ -12,6 +13,7 @@ import com.mrgregles.bsp_weapons.weapon.RocketEntity;
 import com.mrgregles.bsp_weapons.weapon.ThrownGrenade;
 import com.mrgregles.bsp_weapons.weapon.TurretShotEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -34,6 +36,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * A Siege turret's held beam (D909, D912): each tick it burns, each of its barrels touches the first thing in its line. A creature or
@@ -72,19 +75,21 @@ public final class SiegeBeam {
     private final Map<BlockPos, Touch> turrets = new HashMap<>();
     private final Map<BlockPos, Dig> digs = new HashMap<>();
     private int gathered;
+    /** In whose name it burned last. */
+    private TurretFire fire = TurretFire.PLAIN;
 
     SiegeBeam(TurretBaseBlockEntity base) {
         this.base = base;
     }
 
-    /** What each barrel's beam meets in this pose: the server hurts and mines by it, a client draws by it. {@code gunner} is looked through. */
-    public static List<Ray> rays(Level level, TurretBaseBlockEntity base, TurretSpec spec, double range, TurretAim.Pose pose, @Nullable Entity gunner) {
+    /** What each barrel's beam meets in this pose: the server hurts and mines by it, a client draws by it. {@code gunner} is looked through, and so is whoever it {@code passes}. */
+    public static List<Ray> rays(Level level, TurretBaseBlockEntity base, TurretSpec spec, double range, TurretAim.Pose pose, @Nullable Entity gunner, Predicate<Entity> passes) {
         List<Ray> out = new ArrayList<>();
         TurretMount mount = base.mount();
         BlockPos at = base.getBlockPos();
-        Vec3 stand = base.stand(), pivot = TurretAim.pivot(stand, mount, spec), ahead = TurretAim.way(mount, pose), meet = null;
+        Vec3 stand = base.stand(), pivot = TurretAim.pivot(stand, mount, spec, pose), ahead = TurretAim.way(mount, pose), meet = null;
         if (SiegeLook.meet(spec)) {
-            double far = TurretAim.sighted(level, pivot, ahead, range, at, mount, gunner).distanceTo(pivot);
+            double far = TurretAim.sighted(level, pivot, ahead, range, at, mount, gunner, passes).distanceTo(pivot);
             meet = pivot.add(ahead.scale(Math.max(MEET, far)));
         }
         for (Vector3f m : TurretLook.mouths(spec)) {
@@ -94,16 +99,17 @@ public final class SiegeBeam {
             BlockHitResult wall = FieldOfFire.first(level, root, mouth, at, at); // no barrel reaches through a wall
             if (wall == null) wall = FieldOfFire.first(level, mouth, end, at, at);
             if (wall != null) end = wall.getLocation();
-            EntityHitResult who = ProjectileUtil.getEntityHitResult(level, gunner, root, end, new AABB(root, end).inflate(1), e -> e.canBeHitByProjectile() && !e.isSpectator(), 0.3f);
+            EntityHitResult who = ProjectileUtil.getEntityHitResult(level, gunner, root, end, new AABB(root, end).inflate(1), e -> e.canBeHitByProjectile() && !e.isSpectator() && !passes.test(e), 0.3f);
             out.add(who == null ? new Ray(mouth, end, way, wall, null) : new Ray(mouth, who.getEntity().getBoundingBox().inflate(0.3).clip(root, end).orElse(end), way, null, who.getEntity()));
         }
         return out;
     }
 
-    /** One tick of it. */
-    void burn(ServerLevel level, ServerPlayer gunner, TurretSpec spec, TurretSheet sheet, TurretAim.Pose pose) {
+    /** One tick of it, by this gunner or, with none, by the turret itself. */
+    void burn(ServerLevel level, @Nullable ServerPlayer gunner, TurretSpec spec, TurretSheet sheet, TurretAim.Pose pose, TurretFire by) {
+        fire = by;
         Map<BlockPos, Integer> on = new HashMap<>();
-        for (Ray ray : rays(level, base, spec, sheet.get(Stat.RANGE), pose, gunner)) {
+        for (Ray ray : rays(level, base, spec, sheet.get(Stat.RANGE), pose, gunner, by.passes())) {
             if (ray.who instanceof RocketEntity rocket) rocket.struckBy(null);
             else if (ray.who instanceof ThrownGrenade grenade) grenade.struckBy(null);
             else if (ray.who instanceof LivingEntity living) touch(creatures, living, ray);
@@ -113,7 +119,7 @@ public final class SiegeBeam {
             else on.merge(ray.wall.getBlockPos().immutable(), 1, Integer::sum);
         }
         if (!base.gun().burning()) return; // what it set off has wrecked it
-        mine(level, gunner, sheet.get(Stat.MINING), on);
+        if (gunner != null) mine(level, gunner, sheet.get(Stat.MINING), on);
         if (creatures.isEmpty() && turrets.isEmpty()) gathered = 0;
         else if (++gathered >= BLOW) strike(level, gunner, sheet);
     }
@@ -127,7 +133,7 @@ public final class SiegeBeam {
 
     /** It has gone out: what it touched since its last hit is hurt for that, and the blocks it was mining are whole again. */
     void out(ServerLevel level, @Nullable ServerPlayer gunner, @Nullable TurretSheet sheet) {
-        if (gunner != null && sheet != null) strike(level, gunner, sheet);
+        if ((gunner != null || fire.alone()) && sheet != null) strike(level, gunner, sheet);
         creatures.clear();
         turrets.clear();
         gathered = 0;
@@ -137,26 +143,28 @@ public final class SiegeBeam {
 
     // ---- what it hurts
 
-    private void strike(ServerLevel level, ServerPlayer gunner, TurretSheet sheet) {
+    private void strike(ServerLevel level, @Nullable ServerPlayer gunner, TurretSheet sheet) {
         gathered = 0;
         // its damage is a barrel's for half a second
-        double each = sheet.get(Stat.DAMAGE) * Firing.damagePower(gunner) * Firing.weaknessShare(gunner) / BLOW;
+        double each = sheet.get(Stat.DAMAGE) * (gunner == null ? 1 : Firing.damagePower(gunner) * Firing.weaknessShare(gunner)) / BLOW;
         int colour = TurretItem.glowOf(base.turret());
         List<LivingEntity> hurt = new ArrayList<>();
         Map<LivingEntity, Touch> now = Map.copyOf(creatures);
         creatures.clear();
         now.forEach((who, t) -> {
-            if (who.isRemoved() || who.level() != level || who instanceof Player && !mayHurt(level, gunner, who.blockPosition())) return;
+            if (who.isRemoved() || who.level() != level || fire.spares().test(who) || gunner != null && who instanceof Player && !mayHurt(level, gunner, who.blockPosition())) return;
             double damage = each * t.ticks;
             if (who instanceof com.mrgregles.bsp_weapons.dummy.TestDummyEntity dummy) dummy.expectUnarmoured(damage);
             StrikePacket.send(level, t.at, t.way, colour, gunner);
             if (Damage.burn(who, source(level, gunner), Damage.amountFor(who, damage, sheet.get(Stat.PIERCING)))) hurt.add(who);
         });
-        if (!hurt.isEmpty() && gunner.level() == level) HitPacket.mark(gunner, hurt, colour);
+        if (!hurt.isEmpty() && gunner != null && gunner.level() == level) HitPacket.mark(gunner, hurt, colour);
         Map<BlockPos, Touch> others = Map.copyOf(turrets);
         turrets.clear();
-        others.forEach((at, t) -> {
-            if (RegionGuard.pvpAllowed(level, base.getBlockPos(), at, gunner)) TurretHits.shot(level, at, each * t.ticks, t.at, t.way, gunner);
+        // one that fires by itself hurts another's turret in its owner's name
+        Entity by = gunner != null ? gunner : fire.whose() == null ? null : level.getPlayerByUUID(fire.whose());
+        if (by != null) others.forEach((at, t) -> {
+            if (gunner == null || RegionGuard.pvpAllowed(level, base.getBlockPos(), at, gunner)) TurretHits.shot(level, at, each * t.ticks, t.at, t.way, by);
         });
     }
 
@@ -164,14 +172,21 @@ public final class SiegeBeam {
         return RegionGuard.pvpAllowed(level, gunner.blockPosition(), victim, gunner) && RegionGuard.pvpAllowed(level, base.getBlockPos(), victim, gunner);
     }
 
-    /** The gunner's, and it comes from the turret: a shield held towards that stops it. */
-    private DamageSource source(ServerLevel level, ServerPlayer gunner) {
+    /** The gunner's, or nobody's but named after its owner, and it comes from the turret: a shield held towards that stops it. */
+    private DamageSource source(ServerLevel level, @Nullable ServerPlayer gunner) {
         DamageSource named = Damage.named(level, TurretShotEntity.KIND, null, gunner);
         Vec3 from = base.heart();
-        return new DamageSource((named == null ? level.damageSources().playerAttack(gunner) : named).typeHolder(), null, gunner) {
+        return new DamageSource((named != null ? named : gunner == null ? level.damageSources().magic() : level.damageSources().playerAttack(gunner)).typeHolder(), null, gunner) {
             @Override
             public Vec3 getSourcePosition() {
                 return from;
+            }
+
+            @Override
+            public Component getLocalizedDeathMessage(LivingEntity dead) {
+                if (gunner != null) return super.getLocalizedDeathMessage(dead);
+                return Component.translatable("death.attack." + type().msgId(), dead.getDisplayName(),
+                        fire.name().isEmpty() ? Component.translatable("entity." + BspWeapons.MODID + ".turret_shot.nobody") : Component.literal(fire.name()));
             }
         };
     }
@@ -200,6 +215,13 @@ public final class SiegeBeam {
             int stage = Math.min(9, (int) (dig.done * 10));
             if (digs.get(at) == dig && stage != dig.shown) BlockDamage.cracksOfBeam(level, at, dig.shown = stage);
         });
+    }
+
+    /** How far through a block it is, 0 to 1: of several the one nearest to breaking. */
+    double done() {
+        double most = 0;
+        for (Dig d : digs.values()) if (!d.kept) most = Math.max(most, d.done);
+        return Math.min(1, most);
     }
 
     /** For a test: how many blocks it is mining. */

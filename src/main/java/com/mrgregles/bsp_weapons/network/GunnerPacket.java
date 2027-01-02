@@ -16,7 +16,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /** Tells a player that they hold a turret's controls, with what its base has left to fire, or, with no place, that they hold none. */
-public record GunnerPacket(@Nullable BlockPos pos, int rounds, int charge, @Nullable AtHub hub) {
+public record GunnerPacket(@Nullable BlockPos pos, int rounds, int charge, int mined, @Nullable AtHub hub) {
     /**
      * What one who fires from a Hub is told besides.
      *
@@ -65,7 +65,7 @@ public record GunnerPacket(@Nullable BlockPos pos, int rounds, int charge, @Null
 
     public static void send(ServerPlayer player, @Nullable TurretBaseBlockEntity base) {
         if (player instanceof FakePlayer || player.connection == null || player.hasDisconnected()) return;
-        GunnerPacket packet = base == null ? new GunnerPacket(null, 0, 0, null) : new GunnerPacket(base.getBlockPos(), base.roundsLeft(), base.energy().getEnergyStored(), AtHub.of(player, base));
+        GunnerPacket packet = base == null ? new GunnerPacket(null, 0, 0, 0, null) : new GunnerPacket(base.getBlockPos(), base.roundsLeft(), base.energy().getEnergyStored(), base.gun().mined(), AtHub.of(player, base));
         WeaponsNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
     }
 
@@ -75,11 +75,12 @@ public record GunnerPacket(@Nullable BlockPos pos, int rounds, int charge, @Null
         buf.writeBlockPos(pos);
         buf.writeVarInt(rounds);
         buf.writeVarInt(charge);
+        buf.writeByte(mined);
         buf.writeNullable(hub, (to, at) -> at.encode(to));
     }
 
     public static GunnerPacket decode(FriendlyByteBuf buf) {
-        return buf.readBoolean() ? new GunnerPacket(buf.readBlockPos(), buf.readVarInt(), buf.readVarInt(), buf.readNullable(AtHub::decode)) : new GunnerPacket(null, 0, 0, null);
+        return buf.readBoolean() ? new GunnerPacket(buf.readBlockPos(), buf.readVarInt(), buf.readVarInt(), net.minecraft.util.Mth.clamp(buf.readByte(), 0, 100), buf.readNullable(AtHub::decode)) : new GunnerPacket(null, 0, 0, 0, null);
     }
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {

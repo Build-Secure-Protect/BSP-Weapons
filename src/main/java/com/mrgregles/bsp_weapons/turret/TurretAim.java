@@ -11,6 +11,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
+import java.util.function.Predicate;
 
 /**
  * Where a turret's gun points and how it gets there: a turn about its own up from its front and a tip above its own floor, both in
@@ -92,6 +93,17 @@ public final class TurretAim {
         return place(stand, mount, spec, Pose.REST, 0, 0, 0);
     }
 
+    /** Where its barrels tip, in this pose: a Siege turret's hinge swings round with its house. */
+    public static Vec3 pivot(Vec3 stand, TurretMount mount, TurretSpec spec, Pose pose) {
+        return place(stand, mount, spec, pose, 0, 0, 0);
+    }
+
+    /** How it must point for the line of its barrels to go through {@code mark}: it turns about its own middle, and tips at the hinge that turn has brought round. */
+    public static Pose onto(Vec3 stand, TurretMount mount, TurretSpec spec, Vec3 mark, boolean fullCircle, Pose now) {
+        Pose round = towards(mount, mark.subtract(stand), fullCircle, now);
+        return new Pose(round.turn, towards(mount, mark.subtract(pivot(stand, mount, spec, round)), true, now).up);
+    }
+
     /** Where its gunner looks from: over its barrels. */
     public static Vec3 eye(BlockPos base, TurretMount mount, TurretSpec spec, Pose pose) {
         return eye(Vec3.atCenterOf(base), mount, spec, pose);
@@ -107,7 +119,7 @@ public final class TurretAim {
     public static Vec3 eye(Level level, TurretBaseBlockEntity base, TurretSpec spec, Pose pose) {
         Vec3 eye = eye(base.stand(), base.mount(), spec, pose);
         if (!TurretLook.siege(spec)) return eye;
-        Vec3 from = pivot(base.stand(), base.mount(), spec);
+        Vec3 from = pivot(base.stand(), base.mount(), spec, pose);
         BlockHitResult wall = FieldOfFire.first(level, from, eye, base.getBlockPos(), base.getBlockPos());
         return wall == null ? eye : wall.getLocation().add(from.subtract(eye).normalize().scale(0.25));
     }
@@ -122,11 +134,20 @@ public final class TurretAim {
         return first(level, from, FieldOfFire.running(level, from, from.add(way.scale(far))), base, mount, gunner);
     }
 
+    /** The same past whoever {@code passes} names. */
+    static Vec3 sighted(Level level, Vec3 from, Vec3 way, double far, BlockPos base, TurretMount mount, @Nullable Entity gunner, Predicate<Entity> passes) {
+        return first(level, from, FieldOfFire.running(level, from, from.add(way.scale(far))), base, mount, gunner, passes);
+    }
+
     private static Vec3 first(Level level, Vec3 from, Vec3 to, BlockPos base, TurretMount mount, @Nullable Entity gunner) {
+        return first(level, from, to, base, mount, gunner, e -> false);
+    }
+
+    private static Vec3 first(Level level, Vec3 from, Vec3 to, BlockPos base, TurretMount mount, @Nullable Entity gunner, Predicate<Entity> passes) {
         BlockHitResult wall = FieldOfFire.first(level, from, to, base, base.relative(mount.facing()));
         Vec3 end = wall == null ? to : wall.getLocation();
         double best = from.distanceToSqr(end);
-        for (Entity e : level.getEntities(gunner, new AABB(from, end), e -> e.isPickable() && !e.isSpectator())) {
+        for (Entity e : level.getEntities(gunner, new AABB(from, end), e -> e.isPickable() && !e.isSpectator() && !passes.test(e))) {
             Vec3 at = e.getBoundingBox().clip(from, end).orElse(null);
             if (at == null || from.distanceToSqr(at) >= best) continue;
             best = from.distanceToSqr(at);

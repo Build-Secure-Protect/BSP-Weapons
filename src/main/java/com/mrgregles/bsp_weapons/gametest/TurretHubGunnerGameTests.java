@@ -455,13 +455,13 @@ public class TurretHubGunnerGameTests {
     @GameTest(template = EMPTY, batch = BATCH)
     public static void what_a_gunner_at_a_hub_is_told_goes_over_whole(GameTestHelper h) {
         GunnerPacket.AtHub hub = new GunnerPacket.AtHub("GATE", 3, true, List.of(new BlockPos(1, 2, 3), new BlockPos(-4, 5, -6)), -170.5f, 12);
-        for (GunnerPacket p : List.of(new GunnerPacket(new BlockPos(9, 8, 7), 5, 600, hub), new GunnerPacket(new BlockPos(9, 8, 7), 5, 600, null), new GunnerPacket(null, 0, 0, null))) {
+        for (GunnerPacket p : List.of(new GunnerPacket(new BlockPos(9, 8, 7), 5, 600, 40, hub), new GunnerPacket(new BlockPos(9, 8, 7), 5, 600, 0, null), new GunnerPacket(null, 0, 0, 0, null))) {
             FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
             p.encode(buf);
             h.assertTrue(GunnerPacket.decode(buf).equals(p) && buf.readableBytes() == 0, "" + p);
         }
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        new GunnerPacket(BlockPos.ZERO, 0, 0, new GunnerPacket.AtHub("", 0, false, List.of(), Float.NaN, 1000)).encode(buf);
+        new GunnerPacket(BlockPos.ZERO, 0, 0, 0, new GunnerPacket.AtHub("", 0, false, List.of(), Float.NaN, 1000)).encode(buf);
         GunnerPacket.AtHub got = GunnerPacket.decode(buf).hub();
         h.assertTrue(got.yaw() == 0 && got.pitch() == 90, "a look that is none is not believed: " + got);
         for (int o = 0; o < 4; o++) {

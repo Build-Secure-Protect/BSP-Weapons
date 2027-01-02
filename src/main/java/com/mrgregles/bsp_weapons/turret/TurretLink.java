@@ -50,7 +50,8 @@ public final class TurretLink {
 
     /** Whether a cable joins what stands {@code way} of it: another cable, an AI block, a Hub, an alarm on any side but its front, or a base on any side but the turret's. */
     public static boolean joins(BlockState there, Direction way) {
-        return there.is(ModBlocks.TURRET_CABLE.get()) || there.is(ModBlocks.TURRET_AI.get()) || TurretHubBlock.meets(there, way) || AlarmBlock.meets(there, way) || TurretBaseBlock.isBase(there) && there.getValue(TurretBaseBlock.FACING) != way.getOpposite();
+        return there.is(ModBlocks.TURRET_CABLE.get()) || there.is(ModBlocks.TURRET_AI.get()) || TurretHubBlock.meets(there, way) || AlarmBlock.meets(there, way) || there.getBlock() instanceof SiegeTurretBlock && way != Direction.DOWN
+                || TurretBaseBlock.isBase(there) && there.getValue(TurretBaseBlock.FACING) != way.getOpposite();
     }
 
     private static boolean within(BlockPos a, BlockPos b, int most) {
@@ -60,7 +61,7 @@ public final class TurretLink {
     /** Every AI block this base is joined to, the one it is mounted on first, then by the length of the cable. Looks only at ground that is loaded. */
     public static List<Found> find(LevelReader level, BlockPos base, Direction facing) {
         List<Found> out = new ArrayList<>();
-        // a Turret Base is one block; a hidden one is joined by any of its spaces
+        // a Turret Base is one block; a hidden one and a Siege turret are joined by any of their spaces
         List<BlockPos> spaces = HiddenBaseBlock.spaces(level, base), unders = new ArrayList<>();
         for (BlockPos space : spaces) {
             BlockPos under = space.relative(facing.getOpposite());

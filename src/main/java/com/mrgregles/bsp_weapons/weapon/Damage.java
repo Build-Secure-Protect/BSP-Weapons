@@ -37,6 +37,9 @@ public final class Damage {
     public static final ResourceKey<DamageType> BLAST = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "blast"));
 
     /** A Plasma Grenade's burst (D11, D680): a blast's rules under its own name. */
+    public static final ResourceKey<DamageType> SIEGE = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "siege"));
+
+    /** A Plasma Grenade's blast. */
     public static final ResourceKey<DamageType> PLASMA = ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BspWeapons.MODID, "plasma"));
 
     /** The pool it leaves (D689): nothing worn counts against it, neither armour nor its enchantments; Resistance does. */
@@ -118,6 +121,11 @@ public final class Damage {
     public static DamageSource blast(Level level, ResourceKey<DamageType> type, @Nullable Entity rocket, @Nullable Entity shooter) {
         if (shooter == null) return level.damageSources().explosion(null, null);
         return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type), rocket, shooter);
+    }
+
+    /** A blast a turret set off by itself: no player's, and {@code shell} says whose turret it was. */
+    public static DamageSource aloneBlast(Level level, ResourceKey<DamageType> type, @Nullable Entity shell) {
+        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type), shell, null);
     }
 
     /** A plasma pool's burn: its thrower's, or nobody's once they have gone. */
