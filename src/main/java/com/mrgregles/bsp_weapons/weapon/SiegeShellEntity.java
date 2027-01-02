@@ -53,6 +53,11 @@ public class SiegeShellEntity extends RocketEntity {
         return Blast.detonate(level, at, radius(), this, shooter(), damage(), blockDamage(), Damage.SIEGE, fire);
     }
 
+    @Override
+    protected net.minecraftforge.registries.RegistryObject<net.minecraft.sounds.SoundEvent> boom() {
+        return com.mrgregles.bsp_weapons.registry.ModSounds.SIEGE_LAND;
+    }
+
     /** What the death line calls it: its turret's owner. */
     @Override
     public Component getName() {

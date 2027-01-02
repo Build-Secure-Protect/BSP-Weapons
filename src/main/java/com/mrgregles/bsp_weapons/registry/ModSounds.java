@@ -86,6 +86,14 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> HUB_FIT = sound("hub_fit");
     public static final RegistryObject<SoundEvent> HUB_HUM = sound("hub_hum", 4);
 
+    /**
+     * A Siege turret (D919 to D922): its shot, heard as far as it shoots and duller from further off; its round in the air and where it lands;
+     * the next one brought up; its beam as it lights, burns and goes out, or is too hot; and its legs, house and barrels as it unfolds or
+     * folds up. All but the landing are played by each client ({@code client/TurretNoise}, {@code client/SiegeNoise}), for the nearest few.
+     */
+    public static final RegistryObject<SoundEvent> SIEGE_FIRE = sound("siege_fire", 128), SIEGE_FIRE_FAR = sound("siege_fire_far", 128), SIEGE_LAND = sound("siege_land", 96), SIEGE_WHISTLE = sound("siege_whistle", 32);
+    public static final RegistryObject<SoundEvent> SIEGE_LOAD = sound("siege_load"), SIEGE_BEAM_LIGHT = sound("siege_beam_light", 48), SIEGE_BEAM = sound("siege_beam", 48), SIEGE_BEAM_OUT = sound("siege_beam_out", 48), SIEGE_OVERHEAT = sound("siege_overheat", 48);
+    public static final RegistryObject<SoundEvent> SIEGE_GROAN = sound("siege_groan", 32), SIEGE_STAMP = sound("siege_stamp", 32), SIEGE_LOCK = sound("siege_lock", 32);
     /** A hidden turret base (D878, D879): its doors, its lift and an upgrade going in or out, heard within sixteen blocks. Each client plays the doors and the lift for the nearest few ({@code client/HiddenBaseNoise}). */
     public static final RegistryObject<SoundEvent> HIDDEN_UNLATCH = sound("hidden_unlatch");
     public static final RegistryObject<SoundEvent> HIDDEN_SLIDE = sound("hidden_slide");

@@ -109,6 +109,7 @@ public final class GunnerClient {
             if (e.phase != TickEvent.Phase.END) return;
             tick();
             TurretNoise.tick();
+            SiegeNoise.tick();
             HiddenBaseNoise.tick();
             HubHum.onTick();
             AlarmSirens.tick();

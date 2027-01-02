@@ -19,17 +19,18 @@ import java.util.List;
 final class SiegeLook {
     /**
      * A machine: its pivot's height and how far before the middle it is; where a barrel starts and ends from there; how far the house
-     * sinks and the barrels draw in when it is folded; how far a shot throws a barrel back; how far before the pivot the middle of the
+     * sinks and the barrels draw in when it is folded; how far a shot throws a barrel back, and slides the house back; how high the house's
+     * back edge is, over which it tips; how far before the pivot the middle of the
      * barrel shield's dome is; where a leg is hinged, or null for one that slides; and each barrel's place and bore, for one, two and three.
      */
-    private record Design(String name, float pivot, float ahead, float from, float to, float sink, float tuck, float back, float dome, @Nullable Vector3f hinge, float[][][] bores) {
+    private record Design(String name, float pivot, float ahead, float from, float to, float sink, float tuck, float back, float slide, float heel, float dome, @Nullable Vector3f hinge, float[][][] bores) {
     }
 
-    private static final Design DREADNOUGHT = new Design("dreadnought.", 17.6f, 9, -6.5f, 36, 4, 20, 8, 8, null,
+    private static final Design DREADNOUGHT = new Design("dreadnought.", 17.6f, 9, -6.5f, 36, 4, 20, 8, 0.8f, 9, 8, null,
             new float[][][]{{{0, 0, 3.5f}}, {{-10.4f, 0, 2.75f}, {10.4f, 0, 2.75f}}, {{-10.4f, 0, 2.5f}, {0, 0, 2.5f}, {10.4f, 0, 2.5f}}});
-    private static final Design BREECH = new Design("breech.", 21.6f, 6, -8, 39, 0, 19, 5, 12, new Vector3f(0, 4.6f, 18.4f),
+    private static final Design BREECH = new Design("breech.", 21.6f, 6, -8, 39, 0, 19, 5, 0, 15.2f, 12, new Vector3f(0, 4.6f, 18.4f),
             new float[][][]{{{0, 0, 3.36f}}, {{-7.4f, 0, 2.64f}, {7.4f, 0, 2.64f}}, {{-7.4f, 0, 2.4f}, {0, 0, 2.4f}, {7.4f, 0, 2.4f}}});
-    private static final Design TRIDENT = new Design("trident.", 19.4f, -1, 6, 46, 3, 24, 8, 12, null,
+    private static final Design TRIDENT = new Design("trident.", 19.4f, -1, 6, 46, 3, 24, 8, 0.8f, 9, 12, null,
             new float[][][]{{{0, 0, 3.7f}}, {{-4.6f, 0, 2.7f}, {4.6f, 0, 2.7f}}, {{0, 5, 2.5f}, {4.330127f, -2.5f, 2.5f}, {-4.330127f, -2.5f, 2.5f}}});
 
     /** The full shield: its radius and how high its middle is; and the stored shell it is drawn from. */
@@ -77,6 +78,28 @@ final class SiegeLook {
     /** How far a kick of 1 throws the barrels back: a beam does not. */
     static double thrown(TurretSpec spec) {
         return of(spec).back;
+    }
+
+    /** How far back from the middle its own space reaches. */
+    static final float EDGE = 24;
+
+    /** How far back a shot slides the house: not at all where something of it, its wheel, loader or cooler, stands at the edge of its space as it is. */
+    static float slides(TurretSpec spec) {
+        return of(spec) == DREADNOUGHT && (spec.part(PartKind.FEED) != null || spec.part(PartKind.COOLANT) != null) ? 0 : of(spec).slide;
+    }
+
+    static float heel(TurretSpec spec) {
+        return of(spec).heel;
+    }
+
+    /** Whether its chamber has three places, as the Trident's has; a loading wheel has six. */
+    static boolean triple(TurretSpec spec) {
+        return of(spec) == TRIDENT;
+    }
+
+    /** Whether it has a loading wheel that is seen. */
+    static boolean wheel(TurretSpec spec) {
+        return of(spec) == BREECH;
     }
 
     static double sink(TurretSpec spec) {

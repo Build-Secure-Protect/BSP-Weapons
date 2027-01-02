@@ -299,6 +299,11 @@ public class RocketEntity extends LaserBoltEntity implements net.minecraftforge.
         return Blast.detonate(level, at, radius, this, shooter(), damage(), blockDamage());
     }
 
+    /** What is heard where it bursts. */
+    protected net.minecraftforge.registries.RegistryObject<net.minecraft.sounds.SoundEvent> boom() {
+        return com.mrgregles.bsp_weapons.registry.ModSounds.BLAST_BOOM;
+    }
+
     /** stopped: a mod stopped it and may have taken it out of the world already; it bursts all the same. */
     private void burst(Vec3 at, boolean stopped) {
         if (level().isClientSide || isRemoved() && !stopped || burstAt != null) return; // once: not again from anything its own blast sets off
@@ -312,7 +317,7 @@ public class RocketEntity extends LaserBoltEntity implements net.minecraftforge.
             Vec3 seen = course == null || course.lengthSqr() < 1e-9 ? at : at.subtract(course.normalize().scale(0.1));
             if (radius > 0 && !blast.stopped()) {
                 com.mrgregles.bsp_weapons.network.BlastPacket.send(sl, seen, radius, warhead);
-                sl.playSound(null, at.x, at.y, at.z, com.mrgregles.bsp_weapons.registry.ModSounds.BLAST_BOOM.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1, 1); // the boom, heard to 96 blocks (D549)
+                sl.playSound(null, at.x, at.y, at.z, boom().get(), net.minecraft.sounds.SoundSource.PLAYERS, 1, 1); // the boom, heard to 96 blocks (D549)
             }
             else if (!isRemoved()) level().broadcastEntityEvent(this, (byte) 3); // sent while it is still here to be told of
             else { // a mod has already taken it away, so no client is told of it: its ring of motes is sent by place instead

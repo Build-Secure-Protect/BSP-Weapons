@@ -100,7 +100,7 @@ public class SiegeMindGameTests {
         return p;
     }
 
-    private static SiegeTurretBlockEntity stands(GameTestHelper h, ServerPlayer p, BlockPos at, String... parts) {
+    static SiegeTurretBlockEntity stands(GameTestHelper h, ServerPlayer p, BlockPos at, String... parts) {
         HiddenBaseGameTests.click(h, p, h.absolutePos(at.below()), Direction.UP, SiegeShellGameTests.turret(parts), false);
         SiegeTurretBlockEntity be = SiegeTurretBlock.of(h.getLevel(), h.absolutePos(at));
         h.assertTrue(be != null, "it stands");
@@ -138,7 +138,7 @@ public class SiegeMindGameTests {
         return TurretItem.specOf(be.turret());
     }
 
-    private static void end(GameTestHelper h, ServerPlayer... players) {
+    static void end(GameTestHelper h, ServerPlayer... players) {
         for (ServerPlayer p : players) Gunners.letGo(p);
         TurretAiGameTests.gone(players);
         shells(h).forEach(SiegeShellEntity::discard);

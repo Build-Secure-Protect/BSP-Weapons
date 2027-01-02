@@ -30,8 +30,10 @@ import java.util.function.Supplier;
  * faces, by which way each points in the machine's own space.
  */
 final class TurretShapes {
-    /** A face: 12 for its corners, 3 for its direction, 8 for its texels. */
-    private static final int STRIDE = 23;
+    /** A face: 12 for its corners, 3 for its direction, 8 for its texels, 1 for its size. */
+    private static final int STRIDE = 24, SIZE = 23;
+    /** How far past edge-on, in blocks, a face may look away from the camera and still be drawn: the view bobs a little. */
+    private static final float ASIDE = 0.15f;
     private static final Map<String, float[]> FACES = new HashMap<>();
     private static final Map<String, byte[]> TEXTURES = new HashMap<>();
     private static final Map<String, float[]> HELD = new HashMap<>();
@@ -94,6 +96,7 @@ final class TurretShapes {
     private static void measure(float[] f, int at) {
         Vector3f a = corner(f, at, 0), b = corner(f, at, 1).sub(a), c = corner(f, at, 2).sub(a), d = corner(f, at, 3).sub(a);
         Vector3f n = new Vector3f(b).cross(c).add(new Vector3f(c).cross(d));
+        f[at + SIZE] = n.length() / 2;
         if (n.lengthSquared() < 1e-12f) n.set(0, 1, 0);
         n.normalize();
         f[at + 12] = n.x;
@@ -186,6 +189,10 @@ final class TurretShapes {
         float clean = 1;
         /** Whether a shield shows its panes. Not in the world with a shader pack, which may draw faint panes solid and hide the turret in them: it is then its lines alone, drawn stronger. */
         boolean panes = true;
+        /** Whether to leave out faces that look away from the camera, for a frame in the camera's own space: nobody sees them, and with a shader pack each costs time to write. */
+        boolean culls;
+        /** Faces smaller than this are left out, in square sixteenths of a block. */
+        float least;
 
         Brush(PoseStack.Pose frame, int light, boolean sideways) {
             this.pose = new Matrix4f(frame.pose());
@@ -204,6 +211,11 @@ final class TurretShapes {
             place(at);
             for (int i = 0; i < texture.length; i++) {
                 int t = texture[i], o = i * STRIDE;
+                if (f[o + SIZE] < least) continue;
+                if (culls) {
+                    normal.transform(turned.transform(n.set(f[o + 12], f[o + 13], f[o + 14]))).normalize();
+                    if (full.transformPosition(f[o], f[o + 1], f[o + 2], v).dot(n) > ASIDE) continue;
+                }
                 boolean hot = t == muzzle && heat > 0.02f, lit = t == cell || t == eye || hot;
                 int colour = t == cell ? cellColour : t == eye ? eyeColour : t == metal ? metalColour : hot ? TurretAssemblerRenderer.mix(0xB0A8A0, 0xFF6A20, heat) : 0xFFFFFF;
                 n.set(f[o + 12], f[o + 13], f[o + 14]);

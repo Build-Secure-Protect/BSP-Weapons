@@ -72,6 +72,20 @@ SOUNDS = {
     "hub_order": ("minecraft:block.note_block.hat", 0.7, 1.4, "Turret Hub clicks"),
     "hub_fit": ("minecraft:item.armor.equip_iron", 0.8, 0.8, "Upgrade clicks"),
     "hub_hum": (["minecraft:block/beacon/ambient"], 0.35, 0.6, "Turret Hub hums", 4),
+    # the Siege turret (D919 to D922): its shot is heard as far as it shoots, and from 48 blocks on it is another, duller sound; the beam's
+    # hum goes on for as long as it burns and climbs with its heat (client/SiegeNoise); it is heard unfolding within 32 blocks
+    "siege_fire": (["minecraft:fireworks/largeblast1"], 1.0, 0.5, "Siege turret thunders", 128),
+    "siege_fire_far": (["minecraft:fireworks/largeblast_far1"], 1.0, 0.55, "Siege turret thunders far off", 128),
+    "siege_land": ([f"minecraft:random/explode{i}" for i in range(1, 5)], 1.0, 0.55, "Siege Shell bursts", 96),
+    "siege_whistle": (["minecraft:mob/guardian/attack_loop"], 1.0, 1.0, "Siege Shell howls", 32),
+    "siege_load": ("minecraft:block.anvil.land", 0.3, 0.5, "Siege turret loads"),
+    "siege_beam_light": ([f"minecraft:block/beacon/power{i}" for i in range(1, 4)], 1.0, 0.8, "Siege beam lights", 48),
+    "siege_beam": (["minecraft:mob/guardian/attack_loop"], 0.9, 0.7, "Siege beam burns", 48),
+    "siege_beam_out": (["minecraft:block/beacon/deactivate"], 0.9, 1.1, "Siege beam goes out", 48),
+    "siege_overheat": (["minecraft:random/fizz"], 1.0, 0.5, "Siege turret overheats", 48),
+    "siege_groan": ([f"minecraft:block/grindstone/grindstone{i}" for i in range(1, 4)], 0.7, 0.5, "Siege turret groans", 32),
+    "siege_stamp": (["minecraft:random/anvil_land"], 0.5, 0.5, "Siege turret stamps down", 32),
+    "siege_lock": ([f"minecraft:block/iron_door/close{i}" for i in range(1, 5)], 1.0, 0.5, "Siege turret locks", 32),
     # a hidden turret base (D878): its doors drop, drag open and shut again, its lift climbs in three pulls and locks. Heavy, slow
     # metal and stone, heard within the game's sixteen blocks; each client plays them for the nearest few (client/HiddenBaseNoise)
     "hidden_unlatch": ("minecraft:block.iron_door.open", 0.9, 0.55, "Doors unlatch"),

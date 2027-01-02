@@ -137,6 +137,9 @@ public final class TurretMeshes {
 
     // ---- a turret
 
+    /** Only faces at least this big, in square sixteenths of a block, throw a Siege turret's shadow. */
+    private static final float SHADE = 18;
+
     /**
      * Draws a turret at {@code stack}'s place, in sixteenths of a block, without its base. {@code stood} is the turn of its frame for one
      * on a wall or a ceiling, or null; {@code sideways} is as {@link TurretShapes.Brush} has it.
@@ -150,6 +153,9 @@ public final class TurretMeshes {
             brush.eyeColour = paint.eye;
             brush.heat = paint.heat;
             brush.clean = paint.clean;
+            boolean shadow = Shaders.shadows();
+            brush.culls = inWorld && !shadow;
+            if (shadow && TurretLook.siege(spec)) brush.least = SHADE;
             VertexConsumer out = buffers.getBuffer(RenderType.solid());
             TurretLook.compose(spec, s.turn, s.up, s.spin, s.kick, s.belt, far, false, (shape, at) -> brush.draw(out, shape, at));
             return;

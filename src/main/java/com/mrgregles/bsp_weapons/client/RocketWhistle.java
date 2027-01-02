@@ -13,7 +13,7 @@ public class RocketWhistle extends AbstractTickableSoundInstance {
     private final RocketEntity rocket;
 
     private RocketWhistle(RocketEntity rocket) {
-        super(ModSounds.ROCKET_WHISTLE.get(), SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
+        super((rocket instanceof com.mrgregles.bsp_weapons.weapon.SiegeShellEntity ? ModSounds.SIEGE_WHISTLE : ModSounds.ROCKET_WHISTLE).get(), SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
         this.rocket = rocket;
         this.looping = true;
         this.delay = 0;

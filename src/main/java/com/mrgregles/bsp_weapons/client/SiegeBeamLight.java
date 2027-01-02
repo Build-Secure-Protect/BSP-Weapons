@@ -82,7 +82,7 @@ final class SiegeBeamLight {
         long now = level.getGameTime();
         Long last = LIT.put(be, now);
         if (last != null && last == now || mc.isPaused()) return;
-        if (now % 10 == 0) TurretNoise.burns(be, spec);
+        if (now % 5 == 0) TurretNoise.burns(be, spec);
         for (SiegeBeam.Ray ray : rays) if (ray.end().distanceToSqr(eye) <= NEAR) sparks(level, ray);
     }
 

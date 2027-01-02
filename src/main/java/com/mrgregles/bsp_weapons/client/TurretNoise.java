@@ -30,6 +30,9 @@ final class TurretNoise {
     /** The least a head turns between two words of the server, in radians, for its motor to be heard. */
     private static final double TURNED = 0.03;
 
+    /** From further off than this, squared, a Siege turret's shot sounds duller. */
+    private static final double CLOSE = 48 * 48;
+
     private record Heard(Vec3 at, RegistryObject<SoundEvent> sound, double away) {
     }
 
@@ -51,12 +54,18 @@ final class TurretNoise {
         Vec3 at = TurretAim.pivot(base.stand(), base.mount(), spec);
         double away = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(at);
         Last last = LAST.computeIfAbsent(base, k -> new Last());
-        if (p.fired()) WAITING.add(new Heard(at, spec.part(PartKind.BORE) != null || TurretLook.lobs(spec) ? ModSounds.TURRET_BORE : TurretLook.firesRounds(spec) ? ModSounds.TURRET_CANNON : ModSounds.TURRET_LASER, away));
+        boolean siege = TurretLook.siege(spec);
+        if (p.fired()) {
+            WAITING.add(new Heard(at, siege ? away <= CLOSE ? ModSounds.SIEGE_FIRE : ModSounds.SIEGE_FIRE_FAR
+                    : spec.part(PartKind.BORE) != null ? ModSounds.TURRET_BORE : TurretLook.firesRounds(spec) ? ModSounds.TURRET_CANNON : ModSounds.TURRET_LASER, away));
+            if (siege) SiegeNoise.fired(base, spec, p.pose());
+        }
+        if (siege && p.burning() != base.gun().burning() && !p.locked()) WAITING.add(new Heard(at, p.burning() ? ModSounds.SIEGE_BEAM_LIGHT : ModSounds.SIEGE_BEAM_OUT, away));
         if (p.hunting() && !base.gun().hunting() && ticks - last.chirp >= CHIRP_EVERY) {
             last.chirp = ticks;
             WAITING.add(new Heard(at, ModSounds.TURRET_FOUND, away));
         }
-        if (p.locked() && !base.gun().locked()) WAITING.add(new Heard(at, ModSounds.TURRET_OVERHEAT, away)); // here and not by the server, which plays it only to bodies near by: one at a Hub has their ears at the turret
+        if (p.locked() && !base.gun().locked()) WAITING.add(new Heard(at, siege ? ModSounds.SIEGE_OVERHEAT : ModSounds.TURRET_OVERHEAT, away)); // here and not by the server, which plays it only to bodies near by: one at a Hub has their ears at the turret
         TurretAim.Pose was = base.gun().pose();
         if (away <= MOTOR_NEAR && ticks - last.motor >= MOTOR_EVERY && Math.hypot(p.pose().turn() - was.turn(), p.pose().up() - was.up()) >= TURNED) {
             last.motor = ticks;
@@ -66,8 +75,7 @@ final class TurretNoise {
 
     /** A beam that burns hums on. */
     static void burns(TurretBaseBlockEntity base, TurretSpec spec) {
-        Vec3 at = TurretAim.pivot(base.stand(), base.mount(), spec);
-        WAITING.add(new Heard(at, ModSounds.TURRET_LASER, Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(at)));
+        SiegeNoise.burns(base, TurretAim.pivot(base.stand(), base.mount(), spec));
     }
 
     static void tick() {

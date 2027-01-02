@@ -39,6 +39,17 @@ public class SiegeTurretBlockEntity extends TurretBaseBlockEntity {
     private int going;
     /** What its screen asks for besides {@link #OP_LIFT}: its controls, and that it stops folding up. */
     public static final int OP_TAKE = 2, OP_UNFOLD = 3;
+    /** On a client: told each step it takes as it unfolds or folds up, from where and to where. */
+    public interface Steps {
+        void moved(SiegeTurretBlockEntity base, double from, double to);
+    }
+
+    public static Steps STEPS = (base, from, to) -> {
+    };
+    /** A step longer than this is not one it took: this client has only just been told of it. */
+    private static final double LEAP = 0.1;
+    /** On a client: how far it had unfolded when last looked at, a leap away before that. */
+    private double stood = -1;
     /** Who has it fold up. */
     @Nullable
     private UUID folds;
@@ -149,6 +160,8 @@ public class SiegeTurretBlockEntity extends TurretBaseBlockEntity {
     public void clientTick() {
         step();
         if (going > 0 && out >= 1 || going < 0 && out <= 0) going = 0; // the server says what comes next
+        if (stood != out && Math.abs(out - stood) <= LEAP) STEPS.moved(this, stood, out);
+        stood = out;
     }
 
     /** All folded: it goes to whoever asked for it, or out again when they are not here for it. */

@@ -6,6 +6,8 @@ import com.mrgregles.bsp_weapons.data.WeaponData;
 import com.mrgregles.bsp_weapons.item.TurretItem;
 import com.mrgregles.bsp_weapons.WeaponsClientConfig;
 import com.mrgregles.bsp_weapons.compat.Shaders;
+import com.mrgregles.bsp_weapons.parts.Stat;
+import com.mrgregles.bsp_weapons.turret.SiegeMotion;
 import com.mrgregles.bsp_weapons.turret.TurretAim;
 import com.mrgregles.bsp_weapons.turret.TurretCalculator;
 import com.mrgregles.bsp_weapons.turret.TurretCrowd;
@@ -53,7 +55,7 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
 
     /** The same for a Siege turret's barrels: back in less than a tenth of a second, home in a second and a half. */
     static double blow(double s) {
-        return s < 0.08 ? s / 0.08 : s < 1.5 ? Math.pow(1 - (s - 0.08) / 1.42, 2.2) : 0;
+        return SiegeMotion.blow(s);
     }
 
     /** Seconds the belt takes to draw one link on after a shot. */
@@ -94,7 +96,7 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
         }
     }
 
-    private static final TurretCrowd CROWD = new TurretCrowd();
+    private static final TurretCrowd CROWD = new TurretCrowd(), SIEGES = new TurretCrowd();
 
     public TurretBaseRenderer(BlockEntityRendererProvider.Context ctx) {
     }
@@ -122,7 +124,9 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
         boolean near = away <= reach * reach, shadow = Shaders.shadows(), far = shadow || !near;
         if (shadow && !near) return; // with a shader pack only the near ones throw a shadow
         if (near && !shadow) {
-            be.gun().drawnInFull = CROWD.full(TurretMeshes.frame(), away, WeaponsClientConfig.TURRETS_IN_FULL.get(), be.gun().drawnInFull);
+            int most = WeaponsClientConfig.TURRETS_IN_FULL.get();
+            boolean few = TurretLook.siege(spec) && Shaders.inUse(); // each has as many faces as four small ones, and a shader pack has them all written anew each frame
+            be.gun().drawnInFull = (few ? SIEGES : CROWD).full(TurretMeshes.frame(), away, few ? (most + 3) / 4 : most, be.gun().drawnInFull);
             far = !be.gun().drawnInFull;
         }
         boolean wreck = be.health().left() <= 0 || shown.sheet == null, live = !wreck && !be.stopped() && be.energy().getEnergyStored() > 0;
@@ -140,10 +144,31 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
         TurretAim.Pose pose = live && !mine ? be.gun().drawn(now) : be.gun().shown();
         if (!live) pose = new TurretAim.Pose(pose.turn(), DROOP);
         if (ready < 1) pose = new TurretAim.Pose(0, drawn > 0 && !TurretLook.siege(spec) ? Math.PI / 2 : 0).lerp(pose, ready);
-        double turn = pose.turn(), up = pose.up(), since = be.gun().sinceFired(), kick = (TurretLook.siege(spec) ? TurretLook.lobs(spec) ? blow(since) : 0 : kick(heavy ? since / 1.9 : since) * (heavy ? 1.45 : 1)) + drawn / TurretLook.thrown(spec) * (1 - ready);
+        double turn = pose.turn(), up = pose.up(), since = be.gun().sinceFired(), stowed = drawn / TurretLook.thrown(spec) * (1 - ready), thrown, spin = live ? now * 0.5 : 0;
+        float hot = (float) be.gun().heat();
+        Matrix4f house = null;
+        if (TurretLook.siege(spec)) {
+            boolean shells = TurretLook.lobs(spec), burns = live && !shells && be.gun().burning();
+            double chambers = shells ? 0 : be.gun().chambers(burns ? SiegeMotion.BURNS : live ? SiegeMotion.IDLES : 0);
+            thrown = shells ? blow(since) : burns ? SiegeMotion.strains(spec, now) : 0;
+            if (shells) {
+                hot = (float) SiegeMotion.glows(since);
+                int shots = be.gun().shots();
+                chambers = shots == 0 || shown.sheet == null ? 0 : (shots - 1) % 6 + SiegeMotion.turned(since, 1 / Math.max(0.05, shown.sheet.get(Stat.FIRE_RATE)));
+            }
+            spin = chambers * SiegeMotion.chamber(spec);
+            double rocks = shells ? SiegeMotion.rocks(since) : 0, leans = shells ? 0 : Mth.clamp((be.gun().chambersFast() - SiegeMotion.IDLES) / (SiegeMotion.BURNS - SiegeMotion.IDLES), 0, 1);
+            if (ready >= 1 && !wreck && (rocks > 0.001 || leans > 0.01)) house = SiegeMotion.house(spec, turn, rocks, leans, now);
+        } else thrown = kick(heavy ? since / 1.9 : since) * (heavy ? 1.45 : 1);
+        double kick = thrown + stowed;
         TurretMeshes.Paint paint = new TurretMeshes.Paint(live ? TurretAssemblerRenderer.mix(DARK, shown.glow, 0.8f + 0.2f * Mth.sin(now * 2.2f)) : DARK, live ? TurretShapes.EYE : EYE_OFF,
-                wreck ? 0 : (float) be.gun().heat(), wreck ? SCORCHED : 1);
-        TurretMeshes.Stance stance = new TurretMeshes.Stance(turn, up, live ? now * 0.5 : 0, kick, since < LINK ? TurretSweep.ease(since / LINK) : 0);
+                wreck ? 0 : hot, wreck ? SCORCHED : 1);
+        TurretMeshes.Stance stance = new TurretMeshes.Stance(turn, up, spin, kick, since < LINK ? TurretSweep.ease(since / LINK) : 0);
+        if (house != null) {
+            stack.pushPose();
+            stack.last().pose().mul(house);
+            stack.last().normal().mul(new Matrix3f(house));
+        }
         TurretMeshes.turret(stack, buffers, lit, spec, shown.build, paint, stance, far, new Matrix3f(frame), false);
         if (!shadow) {
             TurretSmoke.over(be);
@@ -152,8 +177,13 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
                 if (LateLight.waits()) LateLight.draw(buffers, GlowType.GLOW, to -> flash(at, to, spec, turn, up, kick, heavy, mine, shown.glow));
                 else TurretMeshes.after(buffers, to -> flash(at, to.getBuffer(GlowType.GLOW), spec, turn, up, kick, heavy, mine, shown.glow));
             }
+            if (house != null && spec.part(PartKind.SHIELD) != null && !TurretLook.front(spec.part(PartKind.SHIELD))) { // only what its barrels wear moves with them
+                stack.popPose();
+                house = null;
+            }
             if (near && ready >= 1 && spec.part(PartKind.SHIELD) != null) shield(be, stack, buffers, lit, spec, shown, turn, up, now, mine);
         }
+        if (house != null) stack.popPose();
         stack.popPose();
     }
 

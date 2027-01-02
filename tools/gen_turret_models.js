@@ -356,9 +356,11 @@ console.log('component_factory faces: ' + parts.join(', '));
 // Its foot is the chunk's own; its legs, its gun and every part are drawn moving. Its parts' own items are written here too
 {
   const page = fs.readFileSync(path.join(ROOT, 'tools/preview/siege_turret_refined.html'), 'utf8'), take = (from, to) => { const a = page.indexOf(from), b = page.indexOf(to, a); if (a < 0 || b < 0) throw new Error('the siege page has no ' + from); return page.slice(a, b); };
+  // what glows as it heats (D919): the front of a shell barrel's muzzle brake, and the last ring of a beam barrel
+  const heats = code => { for (const [from, to] of [["z1 - 6.4, r * 1.3, 5.6, 8, SLATE, ASH)", "z1 - 6.4, r * 1.3, 2.9, 8, SLATE, ASH).rod('z', 0, 0, z1 - 3.5, r * 1.3, 2.7, 8, 'H')"], ["r * 0.45, r * 1.42, 1.6, 8, SLATE)", "r * 0.45, r * 1.42, 1.6, 8, 'H')"]]) { if (code.split(from).length !== 2) throw new Error('the siege page has no ' + from); code = code.replace(from, to); } return code; };
   const own = {}, turned = Shape.prototype.turn, AX = { x: new Matrix4().makeRotationZ(-Math.PI / 2), y: new Matrix4(), z: new Matrix4().makeRotationX(Math.PI / 2) };
   const { SIEGE, PARTS, ITEMS, shellBarrel, beamBarrel } = new Function('T', 'Shape', 'V', 'AX', 'clamp', 'set', 'INK', 'COAL', 'SLATE', 'ASH', 'STEEL', 'GOLD', 'PALE', 'PIPE', 'BRASS',
-    take('  const ICE = 0x6FD0F2', '  const PUFF = ') + take('  const bare = L => s => {', '  const byName = ') + ';set.own = own; return { SIEGE, PARTS, ITEMS, shellBarrel, beamBarrel };')(THREE, Shape, V, AX, KIT.clamp, { set own(o) { own.it = o; } }, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE, BRASS);
+    heats(take('  const ICE = 0x6FD0F2', '  const PUFF = ')) + take('  const bare = L => s => {', '  const byName = ') + ';set.own = own; return { SIEGE, PARTS, ITEMS, shellBarrel, beamBarrel };')(THREE, Shape, V, AX, KIT.clamp, { set own(o) { own.it = o; } }, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE, BRASS);
   const o = own.it, face = q => { const v = i => V(q[1 + i * 3], q[2 + i * 3], q[3 + i * 3]); return (v(1).sub(v(0)).cross(v(2).sub(v(0))).length() + v(2).sub(v(0)).cross(v(3).sub(v(0))).length()) / 2 / 2500; };
   const names = ['dreadnought', 'breech', 'trident'], said = [], feet = new Set(), keep = (n, f) => { const q = quads(f); if (q.length) shapes[n] = q; return q; }, far = (n, least) => { if (shapes[n]) shapes[n.replace('.', '.far.')] = shapes[n].filter(q => face(q) >= least); };
   SIEGE.forEach((L, l) => {
@@ -368,8 +370,8 @@ console.log('component_factory faces: ' + parts.join(', '));
       keep(at + 'yaw.' + n, s => L.yaw(s, n)); keep(at + 'pitch.' + n, s => L.pitch(s, n)); if (L.tie) keep(at + 'tie.' + n, s => L.tie(s, n)); for (const k of ['yaw', 'pitch', 'tie']) far(at + k + '.' + n, 7);
       for (const beam of [0, 1]) { if (L.only !== undefined && L.only !== beam) continue; o.cur = beam; const r = L.bores(n)[0][2], name = at + (beam ? 'beam.' : 'shell.') + n;
         keep(name, s => { (beam ? beamBarrel : shellBarrel)(s, L.len[0], L.len[1], r); if (L.breech) L.breech(s, r); });
-        shapes[name.replace('.', '.far.')] = quads(s => s.rod('z', 0, 0, L.len[0], r * 1.3, (L.len[1] - L.len[0]) * 0.4, 6, SLATE).rod('z', 0, 0, L.len[0] + (L.len[1] - L.len[0]) * 0.4, r * 0.95, (L.len[1] - L.len[0]) * 0.6, 6, COAL)
-          .rod('z', 0, 0, L.len[1] - 7, r * 1.2, 1.2, 6, GOLD).rod('z', 0, 0, L.len[1] - 5, r * 1.35, 4.9, 6, beam ? PALE : ASH).rod('z', 0, 0, L.len[1] - 0.2, r * 0.8, 0.2, 6, beam ? GOLD : INK)); // its mouth, light enough to be told from the house behind it
+        shapes[name.replace('.', '.far.')] = quads(s => { s.rod('z', 0, 0, L.len[0], r * 1.3, (L.len[1] - L.len[0]) * 0.4, 6, SLATE).rod('z', 0, 0, L.len[0] + (L.len[1] - L.len[0]) * 0.4, r * 0.95, (L.len[1] - L.len[0]) * 0.6, 6, COAL)
+          .rod('z', 0, 0, L.len[1] - 7, r * 1.2, 1.2, 6, GOLD).rod('z', 0, 0, L.len[1] - 5, r * 1.35, 4.9, 6, beam ? PALE : 'H').rod('z', 0, 0, L.len[1] - 0.2, r * 0.8, 0.2, 6, beam ? GOLD : INK); if (beam) s.rod('z', 0, 0, L.len[1] - 9.4, r * 1.3, 1.6, 6, 'H'); }); // its mouth, light enough to be told from the house behind it
         if (beam) for (const g of [1, 2, 3]) keep(at + 'lens' + g + '.' + n, s => { for (let i = 0; i < g; i++) s.ring('z', 0, 0, L.len[1] - 1.2 + i * 1.7, r * 0.62, r * (1.28 - i * 0.14), 1, 8, GOLD).ring('z', 0, 0, L.len[1] - 0.2 + i * 1.7, r * 0.6, r * (1.14 - i * 0.14), 0.7, 8, 'E'); }); }
       // the barrel shield's tiles on a dome, none where a barrel's shot goes through
       const panes = [], lines = [], R = 4.2, D = 38, put4 = (list, q) => split(q, CELL, list), bores = L.bores(n), ahead = L.pivot[1] > 7 ? 8 : 12;

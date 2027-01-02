@@ -49,6 +49,7 @@ public final class HiddenBaseClient {
         modBus.addListener(HiddenBaseClient::onColours);
         Disguising.Known.TEST = HiddenBaseClient::ours;
         HiddenBaseBlockEntity.STEPS = HiddenBaseNoise::moved;
+        com.mrgregles.bsp_weapons.turret.SiegeTurretBlockEntity.STEPS = SiegeNoise::moved;
         com.mrgregles.bsp_weapons.alarm.AlarmBlockEntity.STEPS = AlarmSirens::ticked;
         HiddenSidePacket.SHOWN = p -> ANSWERS.put(p.main().immutable(), new Answer(p.ours(), now, now));
         MinecraftForge.EVENT_BUS.addListener(HiddenBaseClient::onTick);

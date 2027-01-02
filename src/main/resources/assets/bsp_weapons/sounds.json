@@ -555,6 +555,198 @@
       }
     ]
   },
+  "siege_fire": {
+    "subtitle": "subtitles.bsp_weapons.siege_fire",
+    "sounds": [
+      {
+        "name": "minecraft:fireworks/largeblast1",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "siege_fire_far": {
+    "subtitle": "subtitles.bsp_weapons.siege_fire_far",
+    "sounds": [
+      {
+        "name": "minecraft:fireworks/largeblast_far1",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "siege_land": {
+    "subtitle": "subtitles.bsp_weapons.siege_land",
+    "sounds": [
+      {
+        "name": "minecraft:random/explode1",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "minecraft:random/explode2",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "minecraft:random/explode3",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 96
+      },
+      {
+        "name": "minecraft:random/explode4",
+        "volume": 1.0,
+        "pitch": 0.55,
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "siege_whistle": {
+    "subtitle": "subtitles.bsp_weapons.siege_whistle",
+    "sounds": [
+      {
+        "name": "minecraft:mob/guardian/attack_loop",
+        "volume": 1.0,
+        "pitch": 1.0,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "siege_load": {
+    "subtitle": "subtitles.bsp_weapons.siege_load",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "volume": 0.3,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "siege_beam_light": {
+    "subtitle": "subtitles.bsp_weapons.siege_beam_light",
+    "sounds": [
+      {
+        "name": "minecraft:block/beacon/power1",
+        "volume": 1.0,
+        "pitch": 0.8,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:block/beacon/power2",
+        "volume": 1.0,
+        "pitch": 0.8,
+        "attenuation_distance": 48
+      },
+      {
+        "name": "minecraft:block/beacon/power3",
+        "volume": 1.0,
+        "pitch": 0.8,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "siege_beam": {
+    "subtitle": "subtitles.bsp_weapons.siege_beam",
+    "sounds": [
+      {
+        "name": "minecraft:mob/guardian/attack_loop",
+        "volume": 0.9,
+        "pitch": 0.7,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "siege_beam_out": {
+    "subtitle": "subtitles.bsp_weapons.siege_beam_out",
+    "sounds": [
+      {
+        "name": "minecraft:block/beacon/deactivate",
+        "volume": 0.9,
+        "pitch": 1.1,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "siege_overheat": {
+    "subtitle": "subtitles.bsp_weapons.siege_overheat",
+    "sounds": [
+      {
+        "name": "minecraft:random/fizz",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "siege_groan": {
+    "subtitle": "subtitles.bsp_weapons.siege_groan",
+    "sounds": [
+      {
+        "name": "minecraft:block/grindstone/grindstone1",
+        "volume": 0.7,
+        "pitch": 0.5,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:block/grindstone/grindstone2",
+        "volume": 0.7,
+        "pitch": 0.5,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:block/grindstone/grindstone3",
+        "volume": 0.7,
+        "pitch": 0.5,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "siege_stamp": {
+    "subtitle": "subtitles.bsp_weapons.siege_stamp",
+    "sounds": [
+      {
+        "name": "minecraft:random/anvil_land",
+        "volume": 0.5,
+        "pitch": 0.5,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "siege_lock": {
+    "subtitle": "subtitles.bsp_weapons.siege_lock",
+    "sounds": [
+      {
+        "name": "minecraft:block/iron_door/close1",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:block/iron_door/close2",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:block/iron_door/close3",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "minecraft:block/iron_door/close4",
+        "volume": 1.0,
+        "pitch": 0.5,
+        "attenuation_distance": 32
+      }
+    ]
+  },
   "hidden_unlatch": {
     "subtitle": "subtitles.bsp_weapons.hidden_unlatch",
     "sounds": [

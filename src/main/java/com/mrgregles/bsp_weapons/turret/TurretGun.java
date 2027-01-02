@@ -654,7 +654,10 @@ public final class TurretGun {
         pose = p.pose();
         heat = p.heat();
         locked = p.locked() ? 1 : 0;
-        if (p.fired()) firedAt = now;
+        if (p.fired()) {
+            firedAt = now;
+            shots++;
+        }
         burning = p.burning();
         beamed = p.beamed();
         heard(p.watching(), p.hunting());
@@ -687,6 +690,29 @@ public final class TurretGun {
     /** Where it is drawn: on its way to where it was last told to be, over a little more than the tick until the next word. */
     public TurretAim.Pose shown() {
         return shownAt == 0 ? pose : shownFrom.lerp(pose, Math.min(1, (System.nanoTime() - shownAt) / shownOver));
+    }
+
+    /** On a client: how many shots it has seen, by which a loading wheel stands; and how far a chamber that turns on has turned, in chambers, and how fast it does. */
+    private int shots;
+    private double chambers, chambersFast;
+    private long chambersAt;
+
+    public int shots() {
+        return shots;
+    }
+
+    /** On a client, once a frame: turns the chamber on towards this many chambers a second, which takes it a moment, and says how far it has turned. */
+    public double chambers(double fast) {
+        long now = System.nanoTime();
+        double dt = chambersAt == 0 ? 0 : Math.min(0.25, (now - chambersAt) / 1e9);
+        chambersAt = now;
+        chambersFast += (fast - chambersFast) * Math.min(1, dt * 3);
+        return chambers = (chambers + chambersFast * dt) % 3;
+    }
+
+    /** On a client: how fast that chamber turns, in chambers a second. */
+    public double chambersFast() {
+        return chambersFast;
     }
 
     /** Seconds since its last shot as this client saw it; many when it has seen none. */

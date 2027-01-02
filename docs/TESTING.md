@@ -2221,3 +2221,17 @@ To try in a client:
 - [ ] An Alarm joined to it, and its AI block's screen.
 - [ ] Two players on different sides: one walks up to it, the other is its owner and stands between.
 - [ ] All of it with a shader pack.
+
+## 2027-01-02: the Siege Turret moves and sounds (WP-21e, unreleased)
+
+Headless: 858 required GameTests in all, nine of them for this. A shot throws the barrels straight back along themselves, and barrels and house are home before the next shot for every build, the quickest reload included; the house never tips forward, stays within its own space and above its foot, and tips back whichever way it is turned. A burning beam's house slides and does not tip, so its barrels keep their line. The loading wheel turns one chamber a shot, only on, never past its stop, and lies still by the next shot. Unfolding and folding pass each moment that is heard once, in order; a client hears one it sees unfold and nothing of one it comes upon. Each of the twelve sounds reaches as far as it should and has a subtitle; a shell lands with its own sound and not a rocket's; the server plays neither shots nor beams itself. Sixteen of these rules were each taken out once and a test seen to fail.
+
+Seen in a client, from pictures, in a scratch copy of the mod, without a shader pack and with Bliss: a Dreadnought, an Open Breech and a Trident firing by themselves, with the recoil, the dust, the smoke and the glowing muzzles; the gunner's own view just after a shot. Unfolding was seen without a shader pack. Nobody has listened to the sounds.
+
+Frame rate with 64 Siege Turrets in view, a third of each machine with three barrels, on a Mac on mains power, two readings each: without a shader pack 452 and 465 with none, 332 and 335 standing, 277 and 281 all firing; with Bliss 111 and 109 with none, 49 and 49 standing, 46 and 47 all firing. With Bliss it was 31 and 30 before faces that look away were left out. 64 of them firing by themselves at 30 husks took the server 0.3 ms a tick with shells and 0.8 with beams, 5.8 at the most.
+
+To try in a client:
+- [ ] Listen to a shell from beside the turret, from 60 blocks and from 120, and where it lands.
+- [ ] Listen to the beam light, hum, climb and overheat, and to one unfolding and folding up.
+- [ ] Watch the Open Breech's loading wheel from behind as it reloads.
+- [ ] Three or more firing at once: the nearest are heard, and none cuts out.
