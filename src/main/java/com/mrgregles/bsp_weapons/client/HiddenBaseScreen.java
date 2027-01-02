@@ -31,7 +31,7 @@ public class HiddenBaseScreen extends AbstractContainerScreen<HiddenBaseMenu> {
     private static final int VIEW_X = 7, VIEW_Y = 20, VIEW_W = 164, VIEW_H = 134, RIGHT = HiddenBaseMenu.RACK_X, RIGHT_W = 152, POWER_Y = 57, GAUGE_Y = 64, HOLLOWS_Y = 78,
             SENSES_Y = 110, BAR_Y = 118, BAR_H = 9, OPENS_Y = 133, SAY_Y = 143, KEYS_Y = 156, KEYS_STEP = 20, KEY_W = 74, KEY_STEP = 78, HINT_Y = 199, STEEL = 0xFF7C8288, BACK = 0xFF54585B, UNREACHED = 0xFF17181A;
     /** The bar has a notch for each block it can sense with both upgrades. */
-    private static final int NOTCHES = HiddenBaseBlockEntity.senses(HiddenBaseBlockEntity.MOST_FURTHER);
+    private static final int NOTCHES = HiddenBaseBlockEntity.senses(3, HiddenBaseBlockEntity.MOST_FURTHER);
     private static final int TEST = 0, TURN = 1, BARE = 2, OUT = 3;
     /** How long the last thing the server said stays, in milliseconds. */
     private static final int SAID = 3500;

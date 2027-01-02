@@ -303,10 +303,10 @@ console.log('component_factory faces: ' + parts.join(', '));
   // the upgrades as they sit in the hollows, their fronts alone, lit in the colour the game gives a cell
   { const from = "  function gear(", to = "  function deployItem(", fits = new Function('T', 'INK', 'STEEL', 'GOLD', take(from, to).replaceAll("'B'", "'E'") + ';return [deployFit, detectFit];')(T, INK, STEEL, GOLD);
     ['deploy', 'detect'].forEach((n, i) => { shapes['hidden.fit.' + n] = quads(s => fits[i](s)); }); console.log('upgrades in their hollows: ' + ['deploy', 'detect'].map(n => n + ' ' + shapes['hidden.fit.' + n].length).join(', ')); }
-  /** The faces that show from outside: each is drawn from 74 sides, nearest in front, and those that are nowhere in front are left out. */
-  const inSight = quads => {
+  /** The faces that show from outside, or only from {@code above}: each is drawn from many sides, nearest in front, and those that are nowhere in front are left out. */
+  const inSight = (quads, above) => {
     const N = 420, SPAN = 62, seen = new Set(), depth = new Float32Array(N * N), who = new Int32Array(N * N), C = quads.map(q => [0, 1, 2, 3].map(i => V(q[1 + i * 3] / 50, q[2 + i * 3] / 50 - 24, q[3 + i * 3] / 50)));
-    const sides = [[0, 1], [0, -1]]; for (const up of [-0.6, -0.2, 0.2, 0.5, 0.75, 0.93]) for (let i = 0; i < 12; i++) sides.push([(i + 0.3) * Math.PI / 6, up]);
+    const sides = above ? [[0, 1]] : [[0, 1], [0, -1]]; for (const up of above ? [0.1, 0.25, 0.4, 0.55, 0.75, 0.93] : [-0.6, -0.2, 0.2, 0.5, 0.75, 0.93]) for (let i = 0; i < 12; i++) sides.push([(i + 0.3) * Math.PI / 6, up]);
     for (const [turn, up] of sides) {
       const r = Math.sqrt(1 - up * up), to = V(Math.sin(turn) * r, up, Math.cos(turn) * r), right = V(Math.cos(turn), 0, -Math.sin(turn)), top = to.clone().cross(right);
       depth.fill(-1e9); who.fill(-1);
@@ -321,14 +321,37 @@ console.log('component_factory faces: ' + parts.join(', '));
     return quads.filter((_, n) => seen.has(n));
   };
   // the one for Siege turrets (D933), as tools/preview/siege_base_refined.html has it: its four leaves a little open, nothing in it
-  const siegeItem = () => {
+  const siegePit = (skin, end) => {
     const page = fs.readFileSync(path.join(ROOT, 'tools/preview/siege_base_refined.html'), 'utf8'), part = (from, to) => { const a = page.indexOf(from), b = page.indexOf(to, a); if (a < 0 || b < 0) throw new Error('the large hidden base page has no ' + from); return page.slice(a, b); };
-    const h = new Function('T', 'V', 'Shape', 'meshOf', 'solid', 'bare', 'game', 'pick', 'clamp', 'TAU', 'INK', 'COAL', 'SLATE', 'ASH', 'STEEL', 'GOLD', 'PALE', 'PIPE',
-      part('  const ry = a =>', '\n') + part('  const around = (', '\n') + part('  const ease = x =>', '\n') + part('  const H = 48, R = 40', '\n') + 'const skinOf = () => bare;' + part('  const WAYS = [', '  function fight(') + ';const h = pit(1); open(h, 0.24); return h;')(
-      T, V, class extends Shape { put(pts, col) { return super.put(pts, col === 'L' ? 'E' : col); } finish() { } }, drawn, {}, bare, { holes: [] }, { skin: 'BARE', cut: 0, up: 0, turn: 0, secs: 8 }, KIT.clamp, Math.PI * 2, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE);
+    return new Function('T', 'V', 'Shape', 'meshOf', 'solid', 'bare', 'game', 'pick', 'clamp', 'TAU', 'INK', 'COAL', 'SLATE', 'ASH', 'STEEL', 'GOLD', 'PALE', 'PIPE',
+      part('  const ry = a =>', '\n') + part('  const around = (', '\n') + part('  const ease = x =>', '\n') + part('  const H = 48, R = 40', '\n') + 'const skinOf = () => bare;' + part('  const WAYS = [', '  function fight(') + ';const h = pit(1); ' + end + ' return h;')(
+      T, V, class extends Shape { put(pts, col) { return super.put(pts, col === 'L' ? 'E' : col); } finish() { } }, drawn, {}, bare, { holes: [] }, { skin, cut: 0, up: 0, turn: 0, secs: 8 }, KIT.clamp, Math.PI * 2, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE);
+  };
+  const siegeItem = () => {
+    const h = siegePit('BARE', 'open(h, 0.24);');
     // the page draws both sides of a face and the game only the front, so each gets a back, and what does not show is left out
     return inSight(h.root.all(new Matrix4(), []).flatMap(q => [q, [q[0], ...[3, 2, 1, 0].flatMap(i => q.slice(1 + i * 3, 4 + i * 3))]]));
   };
+  // what the game draws of it open (WP-23b): as of the two smaller ones, but four leaves of three sections each, and a ram of four stages
+  { const h = siegePit('STONE', ''), id = 'hidden.siege.', moving = new Set([h.lid, h.plate, ...h.stages, ...h.collars]), R = 40 * 50 - 1, O = 30 * 50, v = (q, i) => V(q[1 + i * 3], q[2 + i * 3], q[3 + i * 3]);
+    const list = (...nodes) => nodes.reduce((out, k) => k.all(new Matrix4(), out), []), side = (q, f) => [0, 1, 2, 3].every(i => f(q[1 + i * 3], q[2 + i * 3], q[3 + i * 3])), tint = (q, from, to) => q.map((n, i) => i || n !== from ? n : to);
+    const normal = q => v(q, 2).sub(v(q, 0)).cross(v(q, 3).sub(v(q, 1))), middle = q => [0, 1, 2, 3].reduce((s, i) => s.add(v(q, i)), V(0, 0, 0)).multiplyScalar(0.25), back = q => [q[0], ...[3, 2, 1, 0].flatMap(i => q.slice(1 + i * 3, 4 + i * 3))];
+    const from = (q, c) => normal(q).dot(middle(q).sub(c)) < 0 ? back(q) : q; // turned to look away from c
+    const leaves = h.root.kids.filter(k => h.doors.some(d => k.kids.includes(d.frame))); if (h.doors.length !== 12 || leaves.length !== 12 || h.stages.length !== 4) throw new Error('the large pit is built otherwise than it was');
+    leaves.forEach(k => moving.add(k));
+    const rim = list(h.lid).filter(q => q[0] !== SKIN && (side(q, x => Math.abs(x) === O) || side(q, (x, y, z) => Math.abs(z) === O))).map(q => back(from(q, V(0, middle(q).y, 0))));
+    shapes[id + 'rim'] = rim; shapes[id + 'rim.bare'] = rim.map(q => tint(q, OF.get(SLATE), OF.get(GOLD)));
+    const outer = q => [x => x >= R, x => x <= -R].some(f => side(q, x => f(x)) || side(q, (x, y, z) => f(z))) || side(q, (x, y) => y <= 1), well = inSight(list(...h.root.kids.filter(k => !moving.has(k))).filter(q => !outer(q)), true);
+    const lamp = q => q[0] === CELL && side(q, (x, y, z) => y >= 1925 && y <= 2025 && z < -1700); // the two in its back wall
+    shapes[id + 'well'] = well.filter(q => !lamp(q)); shapes[id + 'lamp'] = well.filter(lamp);
+    shapes[id + 'far'] = quads(s => { const wall = (x0, x1, y0, y1, d, c) => [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([x, z]) => { const e = 38.8 - d; if (x) s.box(x * e - 0.05, y0, x0, x * e + 0.05, y1, x1, 0, c); else s.box(x0, y0, z * e - 0.05, x1, y1, z * e + 0.05, 0, c); });
+      wall(-40, 40, 1, 45.6, 0, INK); s.box(-40, 1, -40, 40, 1.1, 40, 0, INK); for (let i = 1; i < 5; i++) wall(i * 16 - 40.9, i * 16 - 39.1, 1.1, 45.6, 0.2, SLATE); })
+      .filter(q => { const c = middle(q), n = normal(q); return n.length() > 4e4 && (Math.abs(n.y) > Math.abs(n.x) + Math.abs(n.z) ? n.y > 0 && c.y < 100 : n.x * c.x + n.z * c.z < 0); });
+    // a section in its own frame, its upper face, which wears the disguise, at y 0 and its middle at z 0
+    for (let i = 0; i < 3; i++) { const d = h.doors[i], all = list(d.frame.kids[0]).filter(q => q[0] !== SKIN).map(q => side(q, (x, y) => y >= -101) ? from(q, V(0, -50, 0)) : q); shapes[id + 'door' + i] = all; shapes[id + 'door' + i + '.bare'] = all.map(q => tint(q, OF.get(ASH), OF.get(GOLD))); }
+    h.plate.position.set(0, 0, 0); shapes[id + 'plate'] = list(h.plate); shapes[id + 'far.plate'] = shapes[id + 'plate'].filter(q => normal(q).y > 0 && normal(q).length() > 4e3 || side(q, (x, y) => y <= 0 && y >= -15));
+    h.stages.forEach((m, i) => { m.position.set(0, 0, 0); m.scale.set(1, 1, 1); shapes[id + 'stage' + i] = list(m); }); h.collars.forEach((m, i) => { m.position.set(0, 0, 0); shapes[id + 'collar' + i] = list(m); });
+    console.log('the siege hidden base: ' + Object.keys(shapes).filter(k => k.startsWith(id)).map(k => k.slice(id.length) + ' ' + shapes[k].length).join(', ')); }
   const mtl = new Set(), said = ['small', 'large', 'siege'].map((name, size) => {
     const root = size === 2 ? { root: { all: (m, out) => { move(siegeItem(), m, out); return out; } } } : make(T, V, class extends Shape { put(pts, col) { return super.put(pts, col === 'L' ? 'E' : col); } finish() { } }, drawn, {}, bare, { size, look: 'BARE', inside: 0, place: 0 }, { hollows: [] }, {}, [0, [0, 0]], LOOKS, () => ({ root: new Node() }), null, null, KIT.clamp, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE);
     const list = root.root.all(at(0, size ? -16 : -8, 0), []); // about the middle of a block

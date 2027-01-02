@@ -370,9 +370,9 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
         Direction side = hit.getDirection();
         if (!outer(state, side) || !Disguising.ours(level, pos, state, player)) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
-        if (size() == 5 && !(held.getItem() instanceof BlockItem)) return InteractionResult.PASS; // its deck and its screen are still to come (23b, 23d)
-        if (held.getItem() instanceof TurretItem || held.is(ModItems.TURRET_ROUND.get())) return level.isClientSide ? InteractionResult.SUCCESS : fill(of(level, pos), held, player);
+        if (held.getItem() instanceof TurretItem || held.is(ModItems.TURRET_ROUND.get()) || size() == 5 && held.is(ModItems.SIEGE_SHELL.get())) return level.isClientSide ? InteractionResult.SUCCESS : fill(of(level, pos), held, player);
         if (!(held.getItem() instanceof BlockItem)) {
+            if (size() == 5) return InteractionResult.PASS; // its screen is still to come (23d)
             HiddenBaseBlockEntity be = of(level, pos);
             if (player instanceof ServerPlayer sp && be != null) NetworkHooks.openScreen(sp, be, buf -> buf.writeBlockPos(be.getBlockPos()).writeByte(size()));
             return level.isClientSide ? InteractionResult.SUCCESS : InteractionResult.CONSUME;
@@ -399,6 +399,10 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
         if (held.getItem() instanceof TurretItem) {
             Component why = be.set(held, player);
             if (why != null) player.displayClientMessage(why, true);
+            return InteractionResult.CONSUME;
+        }
+        if (be.size() == 5 && !be.loads(held)) {
+            player.displayClientMessage(says(be.turret().isEmpty() ? "turret_first" : "not_fired"), true);
             return InteractionResult.CONSUME;
         }
         ItemStack left = held.copy();

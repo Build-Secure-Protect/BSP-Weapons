@@ -314,9 +314,9 @@ public class HiddenBaseGameTests {
         h.succeed();
     }
 
-    /** Its store is a Siege Turret's; with no turret on its deck it takes power and no ammunition, by pipe or by hand, and no turret the smaller ones take. */
+    /** Its store is a Siege Turret's; with no turret on its deck it takes power and no ammunition, by pipe or by hand, and never a turret the smaller ones take. */
     @GameTest(template = EMPTY, batch = BATCH)
-    public void the_largest_takes_power_and_nothing_else_yet(GameTestHelper h) {
+    public void the_largest_takes_power_and_nothing_else_without_its_turret(GameTestHelper h) {
         clear(h);
         Level level = h.getLevel();
         ServerPlayer p = player(h);

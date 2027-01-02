@@ -19,7 +19,7 @@ import java.util.List;
 public final class ShellPath {
     /** What a shell's fall gains, in blocks a tick, each tick. */
     public static final double GRAVITY = 0.05;
-    /** How far down and up a Siege turret's barrels tip. */
+    /** How far down and up a Siege turret's barrels tip, as it stands: one that hangs from a ceiling has the two the other way round. */
     public static final double LOWEST = Math.toRadians(-5), HIGHEST = Math.toRadians(45);
     /** The longest a shell is in the air, in ticks: a long way down a cliff. */
     public static final int LONGEST = 400;
@@ -72,13 +72,14 @@ public final class ShellPath {
     /** The lower of the two ways to lob a shell onto {@code mark}, or null when it lies out of reach of these barrels. */
     @Nullable
     public static Lay onto(Vec3 stand, TurretMount mount, TurretSpec spec, double speed, Vec3 mark, TurretAim.Pose now) {
+        boolean hangs = mount.facing() == net.minecraft.core.Direction.DOWN; // its up is the world's down, and its barrels tip the other way (D932)
         double turn = TurretAim.towards(mount, mark.subtract(stand), true, now).turn(), up = 0, flat = 0, v = speed * speed;
         for (int i = 0; i < 5; i++) { // its mouth moves as its barrels tip
             Vec3 way = mark.subtract(mouth(stand, mount, spec, new TurretAim.Pose(turn, up)));
             flat = Math.sqrt(way.x * way.x + way.z * way.z);
             double under = v * v - GRAVITY * (GRAVITY * flat * flat + 2 * way.y * v);
             if (flat < 1 || under < 0) return null;
-            up = Math.atan((v - Math.sqrt(under)) / (GRAVITY * flat));
+            up = Math.atan((v - Math.sqrt(under)) / (GRAVITY * flat)) * (hangs ? -1 : 1);
         }
         return up < LOWEST || up > HIGHEST ? null : new Lay(new TurretAim.Pose(turn, up), flat / (speed * Math.cos(up)));
     }

@@ -229,13 +229,13 @@ public final class TurretMind {
         return null;
     }
 
-    /** Whether anyone it would shoot is within {@code range} of there, seen or not: what a hidden base opens for (D865, D867). */
+    /** Whether anyone it would shoot is within {@code range} of there, seen or not: what a hidden base opens for (D865, D867). Not for anyone too near for a Siege turret to shoot (D928). */
     boolean senses(ServerLevel level, Vec3 from, double range) {
         TurretAiBlockEntity ai = ai();
         if (ai == null || base.turret().isEmpty() || base.held() || !ready()) return false;
         return !level.getEntitiesOfClass(LivingEntity.class, new AABB(from, from).inflate(range), e -> {
             double far = middle(e).distanceTo(from);
-            return far <= range && e.isAlive() && e.isAttackable() && !(e instanceof Player p && TurretSight.hidden(p, far)) && ai.orders().shoots(level.getServer(), e, base.owner(), ai.owner())
+            return far <= range && !(siege() && middle(e).distanceTo(field().eye()) < nearest()) && e.isAlive() && e.isAttackable() && !(e instanceof Player p && TurretSight.hidden(p, far)) && ai.orders().shoots(level.getServer(), e, base.owner(), ai.owner())
                     && !(e instanceof Player p && !(mayFight(level, base.getBlockPos(), p, base.owner()) && TotemWatch.allows(level, base.getBlockPos(), p)));
         }).isEmpty();
     }

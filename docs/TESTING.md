@@ -2259,3 +2259,17 @@ To try in a client:
 - [ ] Place one in a floor and in a ceiling, and in a hole of its size.
 - [ ] Disguise its top with one sneaking click, and have someone of another team look at it.
 - [ ] With a shader pack.
+
+## 2027-01-02: the Siege Hidden Turret Base opens (WP-23b, unreleased)
+
+Headless: 880 required GameTests in all, fourteen of them for this. The base takes a Siege Turret, by a click, and no smaller turret; no smaller base takes a Siege Turret. It takes only what its turret fires, by hand or by pipe: no shells before its turret is in, none for one that burns a beam, and never Turret Rounds. From shut to up takes 160 ticks, 20 less for each Deployment Upgrade, and it senses 32 blocks, 16 more for each Detection Upgrade; told to sense less far it keeps to it. It opens for someone seventeen blocks off behind a wall and stays shut for one eleven blocks off, fires as soon as it is up, and shuts again. Without shells, with any block over its doors or in its turret's place, or for a thief at a totem where it has no place, it stays shut. Up, its turret fills three blocks by three and two high, in a floor and in a ceiling, lifts whoever stood on the doors, and is fired by hand from any of its eighteen blocks. Shut, a hit does half, and another player mines nothing of it. In a ceiling, shells and a beam hit a target on the ground, and of several hundred marks around a turret, standing and hanging, each in reach is met within 0.3 blocks. At a totem, turrets are ranked by where the turret stands. Fifteen of its rules were each taken out once and a test seen to fail.
+
+Seen in a client, from pictures, in a scratch copy of the mod without a shader pack: shut in grass with its seam from close by, the leaves opening, the turret rising and unfolding, and up, in a floor and in a ceiling; the gunner's view from both. 64 of them in view, one reading each, on mains power with other programs running: 522 fps on empty ground, 532 all shut, 167 all up.
+
+Corrected: in a floor the inside of an open one was not drawn, and the sky showed through.
+
+To try in a client:
+- [ ] Walk over one in a floor and under one in a ceiling, with an AI Block behind it.
+- [ ] Fire it by hand from a ceiling, at a target near and one far off.
+- [ ] Two players on different sides.
+- [ ] With a shader pack.

@@ -48,7 +48,7 @@ final class HiddenBaseNoise {
     }
 
     static void moved(HiddenBaseBlockEntity base, double from, double to) {
-        double away = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(base.along(base.size()));
+        double away = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(base.along(base.deep()));
         if (away <= NEAR) WAITING.add(new Moved(base, from, to, away));
     }
 
@@ -94,7 +94,7 @@ final class HiddenBaseNoise {
         Long was = last.get(what);
         if (was != null && ticks - was < APART) return;
         last.put(what, ticks);
-        Vec3 at = base.along(base.size());
+        Vec3 at = base.along(base.deep());
         float quick = 0.3f * (HiddenBaseBlockEntity.SLOWEST - base.opensIn()) / HiddenBaseBlockEntity.SLOWEST; // a quicker base sounds lighter
         mc.level.playLocalSound(at.x, at.y, at.z, sound.get(), SoundSource.BLOCKS, 1, 0.97f + mc.level.random.nextFloat() * 0.06f + quick, false);
     }
@@ -122,7 +122,7 @@ final class HiddenBaseNoise {
         BlockPos on = block.cell(base.getBlockPos(), facing, block.cells() - 1 - mc.level.random.nextInt(block.size() * block.size()));
         if (mc.level.getBlockEntity(on) instanceof Disguised it && it.disguise().face(facing) != null) worn = it.disguise().face(facing);
         Vector3f at = frame.transformDirection(new Vector3f(x, over, z)).div(16), to = frame.transformDirection(way.toVector3f());
-        Vec3 door = base.along(base.size());
+        Vec3 door = base.along(base.deep());
         // lit as the space before the doors is: down in the well it is inside the base's own blocks, where there is no light
         TerrainParticle p = new TerrainParticle(mc.level, door.x + at.x, door.y + at.y, door.z + at.z, 0, 0, 0, worn, BlockPos.containing(base.stand()));
         p.updateSprite(worn, on);

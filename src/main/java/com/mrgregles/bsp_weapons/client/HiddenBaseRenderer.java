@@ -14,6 +14,8 @@ import com.mrgregles.bsp_weapons.turret.Disguised;
 import com.mrgregles.bsp_weapons.turret.HiddenBaseBlock;
 import com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity;
 import com.mrgregles.bsp_weapons.turret.HiddenMotion;
+import com.mrgregles.bsp_weapons.turret.TurretLook;
+import com.mrgregles.bsp_weapons.turret.TurretSpec;
 import com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -42,11 +44,35 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
     /** The housing's measures for a size, as the page has them: half its width, half the opening, where the doors run down, the bend they take, their thickness, the rim's, the lift's lowest place and an arm's length. */
     record Plan(String id, float r, float o, float w, float bend, float th, float rim, float low, float arm, int arms, float drawn) {
         float height() {
-            return r * 2;
+            return this == SIEGE ? 48 : r * 2;
+        }
+
+        static Plan of(HiddenBaseBlockEntity be) {
+            return be.size() == 2 ? SMALL : be.size() == 3 ? LARGE : SIEGE;
+        }
+
+        /** Two doors, or four leaves that part from the middle (D930), and the sections each is made of. */
+        int leaves() {
+            return this == SIEGE ? 4 : 2;
+        }
+
+        int sections() {
+            return this == SIEGE ? 3 : 2;
+        }
+
+        /** Which way leaf {@code i} runs, as a turn about the middle. */
+        float way(int i) {
+            return this == SIEGE ? i * Mth.HALF_PI : Mth.HALF_PI + i * Mth.PI;
         }
     }
 
-    static final Plan SMALL = new Plan("hidden.small.", 16, 12.2f, 13.3f, 1.6f, 1.3f, 1.6f, 2.4f, 13, 3, 7.4f), LARGE = new Plan("hidden.large.", 24, 18, 19.9f, 3, 2, 2.4f, 8, 14, 4, 0);
+    static final Plan SMALL = new Plan("hidden.small.", 16, 12.2f, 13.3f, 1.6f, 1.3f, 1.6f, 2.4f, 13, 3, 7.4f), LARGE = new Plan("hidden.large.", 24, 18, 19.9f, 3, 2, 2.4f, 8, 14, 4, 0),
+            SIEGE = new Plan("hidden.siege.", 40, 30, 35.2f, 3, 2, 2.4f, 8.4f, 0, 0, 0);
+    /** The largest one's hollows, in its two back corners where no leaf runs: four for Deployment Upgrades, then two for Detection. */
+    private static final float[][] HOLLOWS = {{-34.3f, 9.6f}, {-34.3f, 17}, {-34.3f, 24.4f}, {-34.3f, 31.8f}, {34.3f, 24.4f}, {34.3f, 31.8f}};
+    private static final int STAGES = 4;
+    /** The way open at which a Siege turret begins to unfold on the rising deck. */
+    private static final double UNFOLDS = 0.72;
     /** The lit fronts of the two upgrades. */
     private static final int DEPLOYS = 0xFFA63D, DETECTS = 0x8FDCF5;
     static final int CELL = 0x9FC4D2;
@@ -84,12 +110,11 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
     @Override
     public void render(TurretBaseBlockEntity of, float partial, PoseStack stack, MultiBufferSource buffers, int light, int overlay) {
         if (!(of instanceof HiddenBaseBlockEntity be) || be.getLevel() == null || !(be.getBlockState().getBlock() instanceof HiddenBaseBlock)) return;
-        if (be.size() == 5) return; // its leaves are still to come (23b): until then it is the chunk's alone
         double open = be.open(partial);
         boolean shut = be.shut() && open <= 0;
-        Vec3 face = be.along(be.size());
+        Vec3 face = be.along(be.deep());
         if (shut && (Shaders.shadows() || !Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().closerThan(face, CLOSE + be.size() / 2.0))) return;
-        Plan plan = be.size() == 2 ? SMALL : LARGE;
+        Plan plan = Plan.of(be);
         Matrix4f frame = frame(be.getBlockState());
         Vec3 floor = be.along(0).subtract(Vec3.atLowerCornerOf(be.getBlockPos()));
         stack.pushPose();
@@ -116,7 +141,12 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
             stack.popPose();
             stack.pushPose();
             int lit = LevelRenderer.getLightColor(be.getLevel(), BlockPos.containing(be.stand()));
-            if (before || doors.up > 0) turret(be, partial, stack, buffers, lit, ((plan.height() - plan.low) * (1 - doors.up) - jolt(be, partial)) / 16, ready(open), plan.drawn);
+            double sunk = ((plan.height() - plan.low) * (1 - doors.up) - jolt(be, partial)) / 16;
+            TurretSpec spec = plan != SIEGE || be.turret().isEmpty() ? null : TurretBaseRenderer.Shown.of(be.turret()).spec();
+            if (spec != null) {
+                TurretLook.Unfolded u = TurretLook.unfolded(spec, unfolds(open));
+                if (before || doors.up > 0) turret(be, partial, stack, buffers, lit, sunk + u.down() / 16, u.out(), u.tuck());
+            } else if (before || doors.up > 0) turret(be, partial, stack, buffers, lit, sunk, ready(open), plan.drawn);
         }
         stack.popPose();
     }
@@ -137,6 +167,11 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
     /** How far the turret has gone over from how it is stowed to how it works. */
     static double ready(double open) {
         return open >= 1 ? 1 : Math.min(0.999, ease((open - 0.88) / 0.12));
+    }
+
+    /** How much of a Siege turret has unfolded on its way up: it stands ready as the deck locks. */
+    static double unfolds(double open) {
+        return open >= 1 ? 1 : Math.min(0.999, ease((open - UNFOLDS) / (1 - UNFOLDS)));
     }
 
     static Matrix4f frame(BlockState state) {
@@ -160,9 +195,9 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
 
     /** Section {@code i} of leaf {@code leaf}, in its own frame: its upper face at y 0, its middle at z 0. */
     private static Matrix4f section(Plan p, int leaf, int i, float drop, float slide) {
-        float half = p.o / 4, mid = half + i * half * 2;
+        float half = p.o / (2 * p.sections()), mid = half + i * half * 2;
         float[] a = way(p, mid - half + slide), b = way(p, mid + half + slide);
-        return new Matrix4f().rotateY(Mth.HALF_PI + leaf * Mth.PI).translate(0, (a[1] + b[1]) / 2 + p.th / 2 + (p.rim + 0.35f) * (1 - drop), (a[0] + b[0]) / 2).rotateX((float) Math.atan2(a[1] - b[1], b[0] - a[0]));
+        return new Matrix4f().rotateY(p.way(leaf)).translate(0, (a[1] + b[1]) / 2 + p.th / 2 + (p.rim + 0.35f) * (1 - drop), (a[0] + b[0]) / 2).rotateX((float) Math.atan2(a[1] - b[1], b[0] - a[0]));
     }
 
     // ---- what wears the disguise
@@ -177,11 +212,16 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
         patch(level, stack, out, frame, skin, top, -p.r, p.r, p.o, front, 1, light);
         patch(level, stack, out, frame, skin, top, -p.r, -p.o, -p.o, p.o, 1, light);
         patch(level, stack, out, frame, skin, top, p.o, p.r, -p.o, p.o, 1, light);
-        for (int leaf = 0; leaf < 2; leaf++) for (int i = 0; i < 2; i++) {
-            float half = p.o / 4, mid = half + i * half * 2, from = i * half * 2, to = from + half * 2;
+        for (int leaf = 0; leaf < p.leaves(); leaf++) for (int i = 0; i < p.sections(); i++) {
+            float half = p.o / (2 * p.sections()), mid = half + i * half * 2, from = i * half * 2, to = from + half * 2;
             if (mid - half + doors.slide >= p.w - p.bend + p.bend * Mth.HALF_PI) continue; // run down behind the wall, its disguise faces it
             // the disguise is where it lies on the shut doors, so it goes from there into the section's own frame first
-            Matrix4f at = section(p, leaf, i, doors.drop, doors.slide).translate(0, 0, -mid).rotateY(-Mth.HALF_PI - leaf * Mth.PI);
+            Matrix4f at = section(p, leaf, i, doors.drop, doors.slide).translate(0, 0, -mid).rotateY(-p.way(leaf));
+            if (p == SIEGE) { // a piece of a wedge: as wide at each place as it is far from the middle
+                float sx = Math.round(Mth.sin(p.way(leaf))), sz = Math.round(Mth.cos(p.way(leaf)));
+                wedge(level, stack, out, frame, skin, at, new float[][]{{-sx, -sz, -from}, {sx, sz, to}, {sz - sx, -sx - sz, 0}, {-sz - sx, sx - sz, 0}}, -p.o, p.o, 1, light);
+                continue;
+            }
             patch(level, stack, out, frame, skin, at, leaf == 0 ? from : -to, leaf == 0 ? to : -from, -p.o, p.o, 1, light);
         }
     }
@@ -189,7 +229,8 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
     private static void hairline(Level level, PoseStack stack, VertexConsumer out, Matrix4f frame, Skin skin, Plan p) {
         Matrix4f over = new Matrix4f().translate(0, p.height() + 0.03f, 0);
         float h = HAIR / 2, o = p.o;
-        patch(level, stack, out, frame, skin, over, -h, h, -o, o, SHADED, WORLD);
+        if (p == SIEGE) for (int d = -1; d <= 1; d += 2) wedge(level, stack, out, frame, skin, over, new float[][]{{1, d, h * Mth.SQRT_OF_TWO}, {-1, -d, h * Mth.SQRT_OF_TWO}}, -o, o, SHADED, WORLD);
+        else patch(level, stack, out, frame, skin, over, -h, h, -o, o, SHADED, WORLD);
         for (int s = -1; s <= 1; s += 2) {
             patch(level, stack, out, frame, skin, over, s * o - h, s * o + h, -o - h, o + h, SHADED, WORLD);
             patch(level, stack, out, frame, skin, over, -o + h, o - h, s * o - h, s * o + h, SHADED, WORLD);
@@ -213,6 +254,49 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
                 out.vertex(v.x, v.y, v.z).color(r, g, bl, 1).uv(p.u + p.ux * x + p.uz * z, p.v + p.vx * x + p.vz * z).uv2(lit).normal(n.x, n.y, n.z).endVertex();
             }
         }
+    }
+
+    /** The same within a square and on the near side of some lines: of each, {@code x * l[0] + z * l[1] <= l[2]}. */
+    private static void wedge(Level level, PoseStack stack, VertexConsumer out, Matrix4f frame, Skin skin, Matrix4f at, float[][] lines, float low, float high, float dark, int light) {
+        Matrix4f full = new Matrix4f(stack.last().pose()).mul(at);
+        Vector3f way = frame.transformDirection(at.transformDirection(new Vector3f(0, 1, 0))).normalize(), n = stack.last().normal().transform(at.transformDirection(new Vector3f(0, 1, 0))).normalize(), v = new Vector3f();
+        float shade = level.getShade(way.x, way.y, way.z, true) * dark;
+        for (int i = 0; i < skin.pieces.size(); i++) {
+            Piece p = skin.pieces.get(i);
+            float a = Math.max(low, p.x0), b = Math.min(high, p.x1), c = Math.max(low, p.z0), d = Math.min(high, p.z1);
+            if (b - a < 1e-3f || d - c < 1e-3f) continue;
+            float[] shape = {a, c, a, d, b, d, b, c};
+            for (float[] line : lines) shape = cut(shape, line);
+            int corners = shape.length / 2;
+            if (corners < 3) continue;
+            int lit = light == WORLD ? skin.light(level, i) : light;
+            float r = (p.colour >> 16 & 255) / 255f * shade, g = (p.colour >> 8 & 255) / 255f * shade, bl = (p.colour & 255) / 255f * shade;
+            for (int first = 1; first < corners - 1; first += 2) for (int k = 0; k < 4; k++) { // four corners at a time, all with the first one
+                int corner = k == 0 ? 0 : Math.min(first + k - 1, corners - 1);
+                float x = shape[corner * 2], z = shape[corner * 2 + 1];
+                full.transformPosition(x, 0, z, v);
+                out.vertex(v.x, v.y, v.z).color(r, g, bl, 1).uv(p.u + p.ux * x + p.uz * z, p.v + p.vx * x + p.vz * z).uv2(lit).normal(n.x, n.y, n.z).endVertex();
+            }
+        }
+    }
+
+    /** What is left of a shape, corner after corner, on the near side of a line. */
+    static float[] cut(float[] shape, float[] line) {
+        int n = shape.length / 2, kept = 0;
+        float[] left = new float[shape.length + 4];
+        for (int i = 0; i < n; i++) {
+            float x = shape[i * 2], z = shape[i * 2 + 1], to = shape[(i + 1) % n * 2], tz = shape[(i + 1) % n * 2 + 1];
+            float a = x * line[0] + z * line[1] - line[2], b = to * line[0] + tz * line[1] - line[2];
+            if (a <= 0) {
+                left[kept++] = x;
+                left[kept++] = z;
+            }
+            if (a < 0 && b > 0 || a > 0 && b < 0) {
+                left[kept++] = x + (to - x) * a / (a - b);
+                left[kept++] = z + (tz - z) * a / (a - b);
+            }
+        }
+        return java.util.Arrays.copyOf(left, kept);
     }
 
     /** What its model shows on the doors' side, read once a second at most. */
@@ -294,7 +378,9 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
             if (shown.spec() == null) return;
             // the turret's foot, which a Turret Base has in its block
             Matrix4f turned = new Matrix4f(frame).invert().mul(be.mount().frame()), foot = new Matrix4f().translate(0, height(p, doors) + jolt, 0).mul(turned);
-            com.mrgregles.bsp_weapons.turret.TurretLook.foot(shown.spec(), !full, (shape, at) -> draw.at(shape, new Matrix4f(foot).mul(at), live ? shown.glow() : DARK));
+            TurretLook.Out to = (shape, at) -> draw.at(shape, new Matrix4f(foot).mul(at), live ? shown.glow() : DARK);
+            if (p == SIEGE) TurretLook.foot(shown.spec(), TurretLook.unfolded(shown.spec(), unfolds(open)).legs(), to);
+            else TurretLook.foot(shown.spec(), !full, to);
         }
     }
 
@@ -310,11 +396,22 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
         to.at(full ? of + "well" : p.id + "far", new Matrix4f(), cell);
         Draw draw = jolt == 0 ? to : (shape, at, c) -> to.at(shape, new Matrix4f().translate(0, jolt, 0).mul(at), c);
         // with a shader pack every face is worked out anew each frame, so far off the doors go once they are down along the walls
-        if (full || doors.up <= 0 || !Shaders.inUse()) for (int leaf = 0; leaf < 2; leaf++) for (int i = 0; i < 2; i++) draw.at(p.id + "door" + edge, section(p, leaf, i, doors.drop, doors.slide), cell);
+        if (full || doors.up <= 0 || !Shaders.inUse()) for (int leaf = 0; leaf < p.leaves(); leaf++) for (int i = 0; i < p.sections(); i++) draw.at(p.id + "door" + (p == SIEGE ? i : "") + edge, section(p, leaf, i, doors.drop, doors.slide), cell);
         float y = height(p, doors);
         draw.at(p.id + (full ? "plate" : "far.plate"), new Matrix4f().translate(0, y, 0), cell);
         if (!full) return;
         to.at(of + "lamp", new Matrix4f(), !live ? UNLIT : open > 0 && open < 1 ? MOVING : LAMP);
+        if (p == SIEGE) {
+            ram(draw, p, y, cell);
+            for (int i = 0; i < Math.min(HOLLOWS.length, fitted.length); i++) {
+                if (fitted[i] == HiddenBaseBlockEntity.NONE) continue;
+                boolean deploys = fitted[i] == HiddenBaseBlockEntity.DEPLOYS;
+                Matrix4f in = new Matrix4f().translate(HOLLOWS[i][0], HOLLOWS[i][1], 3.9f - p.r).scale(1.15f);
+                if (deploys) in.rotateZ((float) open * 9);
+                draw.at("hidden.fit." + (deploys ? "deploy" : "detect"), in, !live ? DARK : deploys ? DEPLOYS : DETECTS);
+            }
+            return;
+        }
         float lift = Math.max(0.1f, y - 3.5f) / p.arms, flat = Mth.sqrt(Math.max(1, p.arm * p.arm - lift * lift)), lean = (float) Math.atan2(lift, flat);
         for (int i = 0; i < p.arms; i++) for (int d = -1; d <= 1; d += 2) for (int z = -1; z <= 1; z += 2) {
             draw.at(p.id + "arm." + (d > 0 ? 1 : 0), new Matrix4f().translate(0, 1.9f + lift * (i + 0.5f), z * 6 + d * 0.45f).rotateZ(d * lean), cell);
@@ -326,6 +423,15 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
             Matrix4f in = new Matrix4f().translate((i - (count - 1) / 2f) * 6.3f, p.height() - p.rim - 5, p.rim + 1.6f - p.r);
             if (deploys) in.rotateZ(doors.slide * 0.35f + y * 0.12f);
             draw.at("hidden.fit." + (deploys ? "deploy" : "detect"), in, !live ? DARK : deploys ? DEPLOYS : DETECTS);
+        }
+    }
+
+    /** The ram under the deck: each stage slides out of the one below it, with a gold collar where it comes out. */
+    private static void ram(Draw draw, Plan p, float y, int cell) {
+        for (int i = 0; i < STAGES; i++) {
+            float from = 2 + Math.max(0, y - 6) * i / STAGES, to = 2 + (y - 4) * (i + 1) / STAGES;
+            draw.at(p.id + "stage" + i, new Matrix4f().translate(0, from, 0).scale(1, Math.max(0.5f, to - from + (i == STAGES - 1 ? 0 : 2)), 1), cell);
+            draw.at(p.id + "collar" + i, new Matrix4f().translate(0, Math.max(2, Math.min(y - 3.2f, from)), 0), cell);
         }
     }
 }

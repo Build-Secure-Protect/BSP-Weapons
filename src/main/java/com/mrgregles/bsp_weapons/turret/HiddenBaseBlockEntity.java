@@ -39,6 +39,8 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
     public static final int SLOWEST = 100, QUICKER = 20, MOST_QUICKER = 4;
     /** Blocks it senses without an upgrade, what each Detection Upgrade puts on, and how many count (D867). */
     public static final int SENSES = 8, FURTHER = 8, MOST_FURTHER = 2;
+    /** The same of the one for Siege turrets, a much heavier machine that looks further out (D928, D929). */
+    public static final int SIEGE_SLOWEST = 160, SIEGE_SENSES = 32, SIEGE_FURTHER = 16;
     /** Ticks it stays up after the last reason to, and between two times it feels for someone. */
     public static final int STAYS = 100, FEELS = 10;
     /** Ticks it stays up when its doors are only tried. */
@@ -50,7 +52,7 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
     /** What a hit does to a turret that is not up (D868). */
     private static final double SHUT_SHARE = 0.5;
     /** Half the turret's width and its height over the doors, in blocks. */
-    private static final double HALF = 0.375, HIGH = 1.5;
+    private static final double HALF = 0.375, HIGH = 1.5, SIEGE_HALF = 1.5;
 
     private final Disguise disguise = new Disguise(this);
     /** The turret's front, in quarter turns as {@link TurretMount} counts them. */
@@ -115,20 +117,26 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
         return state.getBlock() instanceof HiddenBaseBlock.Siege;
     }
 
-    /** The one for Siege turrets loads nothing while nothing stands on its deck. */
+    /** The one for Siege turrets takes only what the turret on its deck fires, and so nothing while that is empty or burns a beam. */
     @Override
     boolean loads(ItemStack stack) {
-        return !siege(getBlockState()) && super.loads(stack);
+        return siege(getBlockState()) ? stack.is(ModItems.SIEGE_SHELL.get()) && TurretLook.lobs(com.mrgregles.bsp_weapons.item.TurretItem.specOf(turret())) : super.loads(stack);
     }
 
-    /** Ticks from shut to up with this many Deployment Upgrades. */
-    public static int openTicks(int upgrades) {
-        return SLOWEST - QUICKER * Mth.clamp(upgrades, 0, MOST_QUICKER);
+    /** What its deck carries: a Siege turret, which no other base does (D926). */
+    @Override
+    boolean takes(TurretSpec spec) {
+        return siege(getBlockState()) ? TurretLook.siege(spec) : super.takes(spec);
+    }
+
+    /** Ticks a base so many blocks wide takes from shut to up with this many Deployment Upgrades. */
+    public static int openTicks(int size, int upgrades) {
+        return (size == 5 ? SIEGE_SLOWEST : SLOWEST) - QUICKER * Mth.clamp(upgrades, 0, MOST_QUICKER);
     }
 
     /** Blocks it senses with this many Detection Upgrades. */
-    public static int senses(int upgrades) {
-        return SENSES + FURTHER * Mth.clamp(upgrades, 0, MOST_FURTHER);
+    public static int senses(int size, int upgrades) {
+        return (size == 5 ? SIEGE_SENSES : SENSES) + (size == 5 ? SIEGE_FURTHER : FURTHER) * Mth.clamp(upgrades, 0, MOST_FURTHER);
     }
 
     // ---- its upgrades
@@ -162,12 +170,12 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
 
     /** Ticks its doors and lift take as it is fitted. */
     public int opensIn() {
-        return openTicks(count(DEPLOYS));
+        return openTicks(size(), count(DEPLOYS));
     }
 
     /** Blocks it can sense as it is fitted. */
     public int farthest() {
-        return senses(count(DETECTS));
+        return senses(size(), count(DETECTS));
     }
 
     /** Blocks it does sense: as far as it can, unless its owner has set less. */
@@ -188,7 +196,7 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
         } else if (op == OP_PUT) {
             ItemStack held = player.containerMenu.getCarried();
             return held.getItem() instanceof com.mrgregles.bsp_weapons.item.TurretItem ? set(held, player) : null;
-        } else if (op > OP_RANGE && op <= OP_RANGE + senses(MOST_FURTHER)) {
+        } else if (op > OP_RANGE && op <= OP_RANGE + senses(size(), MOST_FURTHER)) {
             int to = op - OP_RANGE;
             chosen = to >= farthest() ? 0 : to; // all the way stays all the way when another upgrade goes in
             setChanged();
@@ -281,8 +289,10 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
 
     /** The space the raised turret fills. */
     private AABB raisedBox() {
-        Vec3 from = along(deep()), to = along(deep() + HIGH);
-        Vec3 wide = new Vec3(facing().getAxis() == Direction.Axis.X ? 0 : HALF, facing().getAxis() == Direction.Axis.Y ? 0 : HALF, facing().getAxis() == Direction.Axis.Z ? 0 : HALF);
+        boolean siege = size() == 5;
+        double half = siege ? SIEGE_HALF : HALF;
+        Vec3 from = along(deep()), to = along(deep() + (siege ? 1 + SiegeTurretBlock.HIGH : HIGH));
+        Vec3 wide = new Vec3(facing().getAxis() == Direction.Axis.X ? 0 : half, facing().getAxis() == Direction.Axis.Y ? 0 : half, facing().getAxis() == Direction.Axis.Z ? 0 : half);
         return new AABB(from.subtract(wide), to.add(wide)).minmax(new AABB(from.add(wide), to.subtract(wide)));
     }
 
@@ -300,7 +310,7 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
 
     /** The spaces the raised turret takes up, the lower ones first. */
     public List<BlockPos> bodies() {
-        List<BlockPos> low = size() == 2 ? before() : List.of(before().get(4)), all = new ArrayList<>(low);
+        List<BlockPos> wide = before(), low = size() == 2 ? wide : size() == 3 ? List.of(wide.get(4)) : List.of(wide.get(6), wide.get(7), wide.get(8), wide.get(11), wide.get(12), wide.get(13), wide.get(16), wide.get(17), wide.get(18)), all = new ArrayList<>(low);
         for (BlockPos at : low) all.add(at.relative(facing()));
         return all;
     }
@@ -318,7 +328,7 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
 
     @Override
     Vec3 heart() {
-        return up ? stand() : middle();
+        return !up ? middle() : size() == 5 ? along(deep() + 1) : stand();
     }
 
     @Override
@@ -526,11 +536,11 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
         sync();
     }
 
-    /** Puts the turret {@code player} holds into the well: the small one has room for the Light Chassis alone (D862). */
+    /** Puts the turret {@code player} holds into the well: the small one has room for the Light Chassis alone (D862), and on the largest one's deck a Siege turret stands. */
     @Nullable
     @Override
     public Component set(ItemStack held, Player player) {
-        if (siege(getBlockState())) return HiddenBaseBlock.says("not_here"); // what its deck carries is still to come (23b)
+        if (siege(getBlockState()) && held.getItem() instanceof com.mrgregles.bsp_weapons.item.TurretItem && !TurretLook.siege(com.mrgregles.bsp_weapons.item.TurretItem.specOf(held))) return HiddenBaseBlock.says("siege_only");
         Component why = unfit(held, player);
         if (why != null) return why;
         if (size() == 2 && !TurretLook.mantis(com.mrgregles.bsp_weapons.item.TurretItem.specOf(held))) return HiddenBaseBlock.says("too_big");
@@ -586,7 +596,7 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
                 upgrades.setStackInSlot(i, it.isEmpty() || !upgrades.isItemValid(i, it) ? ItemStack.EMPTY : it.copyWithCount(1));
             }
         }
-        chosen = Mth.clamp(tag.getInt("Senses"), 0, senses(MOST_FURTHER));
+        chosen = Mth.clamp(tag.getInt("Senses"), 0, senses(size(), MOST_FURTHER));
         seen = tag.getByteArray("Fitted");
         if (was != shut()) redraw();
     }
@@ -614,7 +624,7 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
             open = Mth.clamp(open + going / (double) opensIn(), 0, 1);
             if (was != shut()) redraw();
         }
-        if (stood != open && Math.abs(open - stood) <= LEAP) {
+        if (size() != 5 && stood != open && Math.abs(open - stood) <= LEAP) { // the largest one's knocks and sounds are still to come (23e)
             for (HiddenMotion.Moment m : HiddenMotion.passed(stood, open)) shake = Math.max(shake, m.knock());
             STEPS.moved(this, stood, open);
         }
@@ -643,6 +653,6 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
 
     @Override
     public AABB getRenderBoundingBox() {
-        return walls().inflate(2);
+        return walls().inflate(size() == 5 ? 3 : 2); // a Siege turret's barrels reach further out
     }
 }

@@ -114,7 +114,7 @@ public final class TotemWatch {
         List<One> all = new ArrayList<>();
         for (BlockPos at : TURRETS.getOrDefault(level.dimension(), Set.of())) {
             if (!level.isLoaded(at) || !(level.getBlockEntity(at) instanceof TurretBaseBlockEntity be) || !be.gun().ready() && (!be.mind().ready() || be.held())) continue; // one told to hold its fire takes no other's place
-            double far = Math.sqrt(at.distSqr(totem.at()));
+            double far = be.stand().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(totem.at())); // from where it stands: a large hidden base's own block is its corner
             if (be.gun().ready() ? far > be.mind().sheet().get(Stat.RANGE) + BspCore.stealRadius() + 1 : !be.mind().covers(far, BspCore.stealRadius() + 1)) continue; // one that reaches no thief there takes no other's place
             all.add(new One(at, be.owner() != null && side(level.getServer(), totem.owner(), be.owner()), far));
         }

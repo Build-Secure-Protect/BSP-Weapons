@@ -92,11 +92,11 @@ public class HiddenBaseMenu extends TurretBaseMenu {
     }
 
     public int opensIn() {
-        return HiddenBaseBlockEntity.openTicks(count(HiddenBaseBlockEntity.DEPLOYS));
+        return HiddenBaseBlockEntity.openTicks(base.size(), count(HiddenBaseBlockEntity.DEPLOYS));
     }
 
     public int farthest() {
-        return HiddenBaseBlockEntity.senses(count(HiddenBaseBlockEntity.DETECTS));
+        return HiddenBaseBlockEntity.senses(base.size(), count(HiddenBaseBlockEntity.DETECTS));
     }
 
     public int range() {

@@ -165,8 +165,8 @@ public class HiddenDoorGameTests {
 
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 500)
     public void it_opens_only_for_those_it_would_shoot_within_eight_blocks(GameTestHelper h) {
-        h.assertTrue(HiddenBaseBlockEntity.openTicks(0) == 100 && HiddenBaseBlockEntity.openTicks(1) == 80 && HiddenBaseBlockEntity.openTicks(4) == 20 && HiddenBaseBlockEntity.openTicks(9) == 20, "each upgrade takes a second off five, down to one");
-        h.assertTrue(HiddenBaseBlockEntity.senses(0) == 8 && HiddenBaseBlockEntity.senses(1) == 16 && HiddenBaseBlockEntity.senses(2) == 24 && HiddenBaseBlockEntity.senses(5) == 24, "each puts eight blocks on eight, up to 24");
+        h.assertTrue(HiddenBaseBlockEntity.openTicks(3, 0) == 100 && HiddenBaseBlockEntity.openTicks(3, 1) == 80 && HiddenBaseBlockEntity.openTicks(3, 4) == 20 && HiddenBaseBlockEntity.openTicks(3, 9) == 20, "each upgrade takes a second off five, down to one");
+        h.assertTrue(HiddenBaseBlockEntity.senses(3, 0) == 8 && HiddenBaseBlockEntity.senses(3, 1) == 16 && HiddenBaseBlockEntity.senses(3, 2) == 24 && HiddenBaseBlockEntity.senses(3, 5) == 24, "each puts eight blocks on eight, up to 24");
         h.assertTrue(HiddenBaseBlockEntity.STAYS == 100, "and it stays up five seconds after the last of them");
         TurretAiGameTests.run(h, () -> {
             ServerPlayer p = owner(h), mate = raider(h, 7.5, 9.5);

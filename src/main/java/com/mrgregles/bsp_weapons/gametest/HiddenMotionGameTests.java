@@ -70,7 +70,7 @@ public class HiddenMotionGameTests {
     @GameTest(template = EMPTY, batch = BATCH)
     public void every_moment_comes_once_each_way_however_quick_the_base(GameTestHelper h) {
         for (int fitted = 0; fitted <= 4; fitted++) {
-            int ticks = HiddenBaseBlockEntity.openTicks(fitted);
+            int ticks = HiddenBaseBlockEntity.openTicks(3, fitted);
             List<Sound> opens = new ArrayList<>(), shuts = new ArrayList<>();
             List<Moment> there = new ArrayList<>(), back = new ArrayList<>();
             for (int i = 0; i < ticks; i++) {

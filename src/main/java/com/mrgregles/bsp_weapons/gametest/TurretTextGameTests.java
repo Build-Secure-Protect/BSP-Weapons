@@ -94,7 +94,7 @@ public class TurretTextGameTests {
         says(h, page(h, lang, "weapon_fabricator"), "turret parts", "ammunition");
         h.assertTrue(WeaponsConfig.HUB_TURRETS.getDefault() == 8, "eight turrets");
         says(h, page(h, lang, "turret_hub"), "up to eight turrets", "up to " + WeaponsConfig.HUB_CABLE_REACH.getDefault() + " blocks away", "within " + WeaponsConfig.HUB_WIRELESS_REACH.getDefault() + ";", "reaches " + WeaponsConfig.HUB_RADIUS_REACH.getDefault() + " further", "Volley Upgrade", "can be hurt", "Turret Cable");
-        says(h, page(h, lang, "hidden_base"), "2 x 2 x 2", "Light Chassis", "3 x 3 x 3", "within " + HiddenBaseBlockEntity.senses(0) + " blocks", "Turret AI Block");
+        says(h, page(h, lang, "hidden_base"), "2 x 2 x 2", "Light Chassis", "3 x 3 x 3", "within " + HiddenBaseBlockEntity.senses(3, 0) + " blocks", "Turret AI Block");
         h.assertTrue(WeaponsConfig.ALARM_SILENCE.getDefault() == 300 && Siren.values().length == 4, "five minutes, four sirens");
         says(h, page(h, lang, "alarm"), "for five minutes", "four sirens", "Wireless Upgrade", "Turret Cable", "Fold-out Alarm");
         TurretSheet dreadnought = TurretCalculator.compute(siege("dreadnought_chassis", "siege_barrel")), breech = TurretCalculator.compute(siege("artillery_chassis", "siege_barrel")), trident = TurretCalculator.compute(siege("beam_chassis", "beam_barrel")),

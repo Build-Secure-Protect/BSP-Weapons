@@ -218,7 +218,12 @@ public final class GunnerClient {
     /** How far down the camera looks when the gunner looks {@code down}, in degrees: over a gun that throws shells it rises only a little as the barrels do, so that the place they come down stays in sight. */
     public static float tipped(float down) {
         TurretBaseBlockEntity base = base();
-        return base == null || !TurretLook.lobs(TurretItem.specOf(base.turret())) ? down : down > 0 ? down : down * RISE;
+        return base == null || hangs(base) || !TurretLook.lobs(TurretItem.specOf(base.turret())) ? down : down > 0 ? down : down * RISE;
+    }
+
+    /** Whether it hangs from a ceiling, where its gunner looks out from under its barrels. */
+    private static boolean hangs(TurretBaseBlockEntity base) {
+        return base.mount().facing() == net.minecraft.core.Direction.DOWN;
     }
 
     private static void tick() {
@@ -231,7 +236,8 @@ public final class GunnerClient {
         if (wheel > 0) wheel--;
         if (hub != null && mc.screen == null) while (mc.options.keyJump.consumeClick()) order(hub.volley() ? GunnerOrderPacket.ALONE : GunnerOrderPacket.VOLLEY);
         if (base != null && TurretLook.lobs(TurretItem.specOf(base.turret()))) // no looking further than its barrels tip
-            mc.player.setXRot(Mth.clamp(mc.player.getXRot(), (float) -Math.toDegrees(ShellPath.HIGHEST), (float) -Math.toDegrees(ShellPath.LOWEST)));
+            mc.player.setXRot(hangs(base) ? Mth.clamp(mc.player.getXRot(), (float) Math.toDegrees(ShellPath.LOWEST), (float) Math.toDegrees(ShellPath.HIGHEST))
+                    : Mth.clamp(mc.player.getXRot(), (float) -Math.toDegrees(ShellPath.HIGHEST), (float) -Math.toDegrees(ShellPath.LOWEST)));
         boolean down = mc.screen == null && (mc.options.keyUse.isDown() || mc.options.keyAttack.isDown());
         if (!down) ready = true; // the click that took the controls does not fire
         boolean pull = down && ready;

@@ -67,7 +67,8 @@ public class SiegeTurretBlock extends Block implements EntityBlock, Guarded {
     }
 
     /** Above its foot the machine fills less the further out a space is: as far as its house reaches as it turns. */
-    private static final double HIGH = 15 / 16.0, SIDE = 14 / 16.0, CORNER = 10 / 16.0;
+    static final double HIGH = 15 / 16.0;
+    private static final double SIDE = 14 / 16.0, CORNER = 10 / 16.0;
     private static final VoxelShape[] SHAPES = new VoxelShape[CELLS];
 
     static {
