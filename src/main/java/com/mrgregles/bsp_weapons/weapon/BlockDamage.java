@@ -52,6 +52,10 @@ public final class BlockDamage {
     }
 
     private static final Map<Key, Total> TOTALS = new HashMap<>();
+    /** The Siege Shells that have burst on a spot, counted by themselves: they come too slowly for the other total. */
+    private static final Map<Key, Total> SHELLS = new HashMap<>();
+    /** The blast resistance of the hardest block those shells break: obsidian's. */
+    public static final double SHELLS_BREAK_UP_TO = 1200;
     /** The most kept at once: {@link #MAX_TRACKED}, smaller only in a test. */
     private static int limit = MAX_TRACKED;
     /** Set only by a test, which may not write the server's config file: weapons damage no blocks while it is. */
@@ -165,16 +169,70 @@ public final class BlockDamage {
             level.destroyBlockProgress(cracks, pos, Math.max(0, Math.min(9, (int) (total.amount / needed * 10) - 1)));
             return Outcome.DAMAGED;
         }
-        ServerPlayer player = (ServerPlayer) shooter;
-        if (MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player))) { // another mod protects it: it stands, as damaged as it can be
+        return broken(level, pos, state, (ServerPlayer) shooter, total, needed);
+    }
+
+    private static boolean asking;
+
+    /** Whether every mod is just now being asked if a shot or a blast may break a block: what stops a gunner's own hands does not stop their shells. */
+    public static boolean asking() {
+        return asking;
+    }
+
+    /** Asks every mod whether this player's shot or blast may break the block: true when one keeps it. */
+    static boolean kept(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player) {
+        boolean before = asking;
+        asking = true;
+        try {
+            return MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player));
+        } finally {
+            asking = before;
+        }
+    }
+
+    /** It has taken all it can: it breaks, if every mod lets this player break it. */
+    private static Outcome broken(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player, Total total, double needed) {
+        int cracks = cracks(pos);
+        if (kept(level, pos, state, player)) { // another mod protects it: it stands, as damaged as it can be
             total.amount = needed;
             total.refused.add(player.getUUID());
             level.destroyBlockProgress(cracks, pos, 9);
             return Outcome.NONE;
         }
+        Key key = new Key(level.dimension(), pos.asLong());
         TOTALS.remove(key);
+        SHELLS.remove(key);
         level.destroyBlockProgress(cracks, pos, -1);
         return level.destroyBlock(pos, !state.requiresCorrectToolForDrops(), player) ? Outcome.BROKEN : Outcome.NONE;
+    }
+
+    /**
+     * A Siege Shell has burst on this block (D904, D910): {@code most} of them within {@code ticks} of the first break one that no
+     * blast does, up to as hard as obsidian. One that holds things, or that nothing breaks, is not counted; one counts for less
+     * where the player's mining is slowed, as every hit does.
+     */
+    public static Outcome shell(ServerLevel level, BlockPos pos, ServerPlayer gunner, int most, long ticks) {
+        if (!enabled() || level.getBlockEntity(pos) != null) return Outcome.NONE;
+        BlockState state = level.getBlockState(pos);
+        double hard = state.getBlock().getExplosionResistance();
+        if (hard > SHELLS_BREAK_UP_TO || proof(state, level, pos) || !allowed(level, pos, gunner)) return Outcome.NONE;
+        double share = miningShare(level, pos, state, gunner);
+        if (!(share > 0)) return Outcome.NONE;
+        long now = level.getGameTime();
+        Key key = new Key(level.dimension(), pos.asLong());
+        Total total = SHELLS.get(key);
+        if (total == null || now < total.first || now - total.first > ticks || total.block != state.getBlock()) {
+            if (SHELLS.size() >= limit) SHELLS.values().removeIf(t -> now < t.first || now - t.first > ticks);
+            if (SHELLS.size() >= limit) SHELLS.clear(); // none has run out: a bounded store, and the counts begin again
+            SHELLS.put(key, total = new Total());
+            total.first = now;
+            total.block = state.getBlock();
+        }
+        if (total.refused.contains(gunner.getUUID())) return Outcome.NONE;
+        total.amount += share;
+        if (total.amount >= most - 1e-6) return broken(level, pos, state, gunner, total, most);
+        level.destroyBlockProgress(cracks(pos), pos, Math.max(0, Math.min(9, (int) (total.amount / most * 10) - 1)));
+        return Outcome.DAMAGED;
     }
 
     /** The breaker's number the cracks on a block are shown under: one no creature has. */
@@ -184,12 +242,14 @@ public final class BlockDamage {
 
     /** The block here is gone another way: its running total is dropped and its cracks taken away. */
     public static void gone(ServerLevel level, BlockPos pos) {
-        if (TOTALS.remove(new Key(level.dimension(), pos.asLong())) != null) level.destroyBlockProgress(cracks(pos), pos, -1);
+        Key key = new Key(level.dimension(), pos.asLong());
+        if (TOTALS.remove(key) != null | SHELLS.remove(key) != null) level.destroyBlockProgress(cracks(pos), pos, -1);
     }
 
     /** The server has stopped: no total outlives its world (in single player the next world opened would find them). */
     public static void onServerStopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
         TOTALS.clear();
+        SHELLS.clear();
     }
 
     /** For a test: how many totals are kept. */
@@ -205,5 +265,6 @@ public final class BlockDamage {
     /** For a test: forget the block here. */
     public static void forget(ServerLevel level, BlockPos pos) {
         TOTALS.remove(new Key(level.dimension(), pos.asLong()));
+        SHELLS.remove(new Key(level.dimension(), pos.asLong()));
     }
 }

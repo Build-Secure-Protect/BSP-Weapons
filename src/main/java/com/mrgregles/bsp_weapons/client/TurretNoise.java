@@ -51,7 +51,7 @@ final class TurretNoise {
         Vec3 at = TurretAim.pivot(base.stand(), base.mount(), spec);
         double away = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(at);
         Last last = LAST.computeIfAbsent(base, k -> new Last());
-        if (p.fired()) WAITING.add(new Heard(at, spec.part(PartKind.BORE) != null ? ModSounds.TURRET_BORE : TurretLook.firesRounds(spec) ? ModSounds.TURRET_CANNON : ModSounds.TURRET_LASER, away));
+        if (p.fired()) WAITING.add(new Heard(at, spec.part(PartKind.BORE) != null || TurretLook.lobs(spec) ? ModSounds.TURRET_BORE : TurretLook.firesRounds(spec) ? ModSounds.TURRET_CANNON : ModSounds.TURRET_LASER, away));
         if (p.hunting() && !base.gun().hunting() && ticks - last.chirp >= CHIRP_EVERY) {
             last.chirp = ticks;
             WAITING.add(new Heard(at, ModSounds.TURRET_FOUND, away));

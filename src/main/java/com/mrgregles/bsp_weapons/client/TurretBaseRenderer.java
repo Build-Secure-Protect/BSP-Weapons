@@ -51,12 +51,17 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
         return s < 0.05 ? s / 0.05 : s < 0.42 ? Math.pow(1 - (s - 0.05) / 0.37, 2) : 0;
     }
 
+    /** The same for a Siege turret's barrels: back in less than a tenth of a second, home in a second and a half. */
+    static double blow(double s) {
+        return s < 0.08 ? s / 0.08 : s < 1.5 ? Math.pow(1 - (s - 0.08) / 1.42, 2.2) : 0;
+    }
+
     /** Seconds the belt takes to draw one link on after a shot. */
     private static final double LINK = 0.25;
 
     /** A star of light before each muzzle; its gunner sees it small and faint, or it would hide what they fire at. */
     private static void flash(Matrix4f frame, VertexConsumer out, TurretSpec spec, double turn, double up, double kick, boolean heavy, boolean mine, int cell) {
-        boolean rounds = TurretLook.firesRounds(spec);
+        boolean rounds = TurretLook.firesRounds(spec) || TurretLook.lobs(spec);
         int c = rounds ? 0xFFC46A : cell;
         float r = (c >> 16 & 255) / 255f, g = (c >> 8 & 255) / 255f, b = (c & 255) / 255f, size = (heavy ? 1.7f : 1) * (mine ? 0.5f : 1), a = mine ? 0.4f : 0.9f;
         for (Matrix4f at : TurretLook.muzzles(spec, turn, up, kick)) {
@@ -131,11 +136,11 @@ public class TurretBaseRenderer implements BlockEntityRenderer<TurretBaseBlockEn
         stack.translate(0, -0.5 - sunk, 0);
         if (wreck) stack.mulPose(com.mojang.math.Axis.ZP.rotation(LEAN));
         stack.scale(1 / 16f, 1 / 16f, 1 / 16f);
-        boolean mine = GunnerClient.manning(be.getBlockPos()), heavy = spec.part(PartKind.BORE) != null;
+        boolean mine = GunnerClient.manning(be.getBlockPos()), heavy = spec.part(PartKind.BORE) != null || TurretLook.siege(spec);
         TurretAim.Pose pose = live && !mine ? be.gun().drawn(now) : be.gun().shown();
         if (!live) pose = new TurretAim.Pose(pose.turn(), DROOP);
         if (ready < 1) pose = new TurretAim.Pose(0, drawn > 0 && !TurretLook.siege(spec) ? Math.PI / 2 : 0).lerp(pose, ready);
-        double turn = pose.turn(), up = pose.up(), since = be.gun().sinceFired(), kick = kick(heavy ? since / 1.9 : since) * (heavy ? 1.45 : 1) + drawn / TurretLook.thrown(spec) * (1 - ready);
+        double turn = pose.turn(), up = pose.up(), since = be.gun().sinceFired(), kick = (TurretLook.siege(spec) ? TurretLook.lobs(spec) ? blow(since) : 0 : kick(heavy ? since / 1.9 : since) * (heavy ? 1.45 : 1)) + drawn / TurretLook.thrown(spec) * (1 - ready);
         TurretMeshes.Paint paint = new TurretMeshes.Paint(live ? TurretAssemblerRenderer.mix(DARK, shown.glow, 0.8f + 0.2f * Mth.sin(now * 2.2f)) : DARK, live ? TurretShapes.EYE : EYE_OFF,
                 wreck ? 0 : (float) be.gun().heat(), wreck ? SCORCHED : 1);
         TurretMeshes.Stance stance = new TurretMeshes.Stance(turn, up, live ? now * 0.5 : 0, kick, since < LINK ? TurretSweep.ease(since / LINK) : 0);

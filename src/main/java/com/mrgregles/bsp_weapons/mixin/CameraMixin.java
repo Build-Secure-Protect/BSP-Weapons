@@ -32,7 +32,7 @@ public abstract class CameraMixin {
         if (entity != Minecraft.getInstance().player) return;
         Vec3 eye = GunnerClient.eye();
         if (eye == null) return;
-        setRotation(entity.getViewYRot(partial), entity.getViewXRot(partial));
+        setRotation(entity.getViewYRot(partial), GunnerClient.tipped(entity.getViewXRot(partial)));
         setPosition(eye);
         detached = true;
     }

@@ -11,6 +11,7 @@ import com.mrgregles.bsp_weapons.parts.PartType;
 import com.mrgregles.bsp_weapons.parts.Stat;
 import com.mrgregles.bsp_weapons.registry.ModSounds;
 import com.mrgregles.bsp_weapons.weapon.Firing;
+import com.mrgregles.bsp_weapons.weapon.SiegeShellEntity;
 import com.mrgregles.bsp_weapons.weapon.TurretShotEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -37,6 +38,8 @@ import java.util.UUID;
 public final class TurretGun {
     /** How far a gunner's body may be from the gun before they lose hold of it, in blocks: a little over a player's reach. */
     public static final double HOLD = 7;
+    /** The same for a Siege turret, which stands out further all round. */
+    public static final double SIEGE_HOLD = 8.5;
     /** The same for one who stands at a Hub, from the middle of its console. */
     public static final double HUB_HOLD = 8;
     /** Ticks without a shot before it starts to cool. */
@@ -242,7 +245,8 @@ public final class TurretGun {
     @Nullable
     private Component leaves(ServerPlayer p, @Nullable TurretSheet sheet) {
         if (p.isRemoved() || p.hasDisconnected() || !p.isAlive() || p.isSpectator() || p.isShiftKeyDown() || p.level() != base.getLevel() || sheet == null) return Component.empty();
-        if (hub == null && p.getEyePosition().distanceToSqr(pivot()) > HOLD * HOLD) return TurretBaseBlock.says("too_far_off");
+        double hold = TurretLook.siege(TurretItem.specOf(base.turret())) ? SIEGE_HOLD : HOLD;
+        if (hub == null && p.getEyePosition().distanceToSqr(pivot()) > hold * hold) return TurretBaseBlock.says("too_far_off");
         if (hub != null && p.position().distanceToSqr(Vec3.atCenterOf(hub.getBlockPos())) > HUB_HOLD * HUB_HOLD) return TurretHubBlock.says("hub_too_far");
         if (base.stopped()) return TurretBaseBlock.says("emp_holds");
         if (base.energy().getEnergyStored() <= 0) return TurretBaseBlock.says("unpowered");
@@ -287,13 +291,17 @@ public final class TurretGun {
             heat = (double) locked / WeaponsConfig.TURRET_LOCK_TICKS.get();
         } else if (player != null) {
             TurretSpec spec = TurretItem.specOf(base.turret());
-            if (lead.point != null && base.raised()) aim(lead.point, spec, sheet);
+            boolean lobs = TurretLook.lobs(spec);
+            if (lobs && base.raised()) lay(player.getLookAngle(), sheet);
+            else if (lead.point != null && base.raised()) aim(lead.point, spec, sheet);
             if (lead.trigger && base.raised() && loaded(sheet) && (follows ? bears(level, lead.point, spec, sheet) : hub == null || Gunners.rested(player, base))) {
-                firing = true;
+                firing = !lobs; // what slows a shell gun is its reload: it does not heat, and is no faster by hand
                 if (wait <= 0) {
-                    fire(level, player, spec, sheet);
-                    fired = byHand = true;
-                    wait += 20 / Math.max(0.05, sheet.get(Stat.FIRE_RATE) * WeaponsConfig.TURRET_HAND_RATE.get());
+                    if (lobs) lob(level, player, spec, sheet);
+                    else fire(level, player, spec, sheet);
+                    fired = true;
+                    byHand = !lobs;
+                    wait += 20 / Math.max(0.05, sheet.get(Stat.FIRE_RATE) * (lobs ? 1 : WeaponsConfig.TURRET_HAND_RATE.get()));
                     if (hub != null && !follows) Gunners.fired(player, base, wait);
                 }
             } else wait = Math.max(0, wait); // what a wait was rounded up by counts only from one shot of a burst to the next
@@ -368,6 +376,31 @@ public final class TurretGun {
     /** How far its shot flies in a tick. */
     private static double speed(TurretSpec spec) {
         return rounds(spec) ? WeaponsConfig.SLUG_SPEED.get() : WeaponsConfig.BOLT_SPEED.get();
+    }
+
+    /** Turns a Siege turret's barrels the way its gunner looks, no faster than it can and no further up or down than they tip. */
+    private void lay(Vec3 look, TurretSheet sheet) {
+        pose = ShellPath.held(TurretAim.step(pose, ShellPath.held(TurretAim.towards(base.mount(), look, true, pose)), Math.toRadians(sheet.get(Stat.TURN_RATE)) / 20, true));
+    }
+
+    /** A shell from each of its barrels, side by side. */
+    private void lob(ServerLevel level, ServerPlayer player, TurretSpec spec, TurretSheet sheet) {
+        TurretMount mount = base.mount();
+        double speed = ShellPath.speed(sheet.get(Stat.RANGE)), spread = Math.toRadians(sheet.get(Stat.SPREAD));
+        double damage = sheet.get(Stat.DAMAGE) * Firing.damagePower(player) * Firing.weaknessShare(player);
+        for (org.joml.Vector3f m : TurretLook.mouths(spec)) {
+            Vec3 root = TurretAim.place(base.stand(), mount, spec, pose, m.x, m.y, 0), mouth = TurretAim.place(base.stand(), mount, spec, pose, m.x, m.y, m.z), way = TurretAim.way(mount, pose);
+            if (spread > 0) way = way.add((level.random.nextDouble() - 0.5) * spread, (level.random.nextDouble() - 0.5) * spread, (level.random.nextDouble() - 0.5) * spread).normalize();
+            SiegeShellEntity shell = new SiegeShellEntity(level, player, damage, sheet.get(Stat.DAMAGE), sheet.get(Stat.BLAST_RADIUS));
+            var wall = FieldOfFire.first(level, root, mouth, base.getBlockPos(), base.getBlockPos()); // no barrel reaches through a wall
+            Vec3 from = wall == null ? mouth : wall.getLocation().subtract(way.scale(0.1));
+            shell.moveTo(from.x, from.y, from.z);
+            shell.fly(ShellPath.thrown(way, speed));
+            level.addFreshEntity(shell);
+            if (wall != null) shell.burst(from);
+        }
+        base.energy().spend(sheet.energy());
+        base.spendRounds(sheet.rounds());
     }
 
     /** Turns the gun towards what is under its gunner's crosshair, no faster than it can. */

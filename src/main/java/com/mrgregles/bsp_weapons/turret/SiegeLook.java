@@ -183,6 +183,14 @@ final class SiegeLook {
         }
     }
 
+    /** Where each barrel lies beside the gun's middle line, and how far along it its mouth is, in pixels. */
+    static List<Vector3f> mouths(TurretSpec spec) {
+        Design d = of(spec);
+        List<Vector3f> at = new ArrayList<>();
+        if (barrels(spec) > 0) for (float[] b : d.bores[barrels(spec) - 1]) at.add(new Vector3f(b[0], b[1], d.to));
+        return at;
+    }
+
     static List<Matrix4f> muzzles(TurretSpec spec, double turn, double up, double kick) {
         Design d = of(spec);
         List<Matrix4f> at = new ArrayList<>();

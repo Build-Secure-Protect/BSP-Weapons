@@ -56,6 +56,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(ModEntities.TURRET_WRECK.get(), TurretWreckRenderer::new);
             e.registerEntityRenderer(ModEntities.EMP_PULSE.get(), PulseRenderer::new);
             e.registerEntityRenderer(ModEntities.BLAST_ROCKET.get(), RocketRenderer::new);
+            e.registerEntityRenderer(ModEntities.SIEGE_SHELL.get(), SiegeShellRenderer::new);
             e.registerEntityRenderer(ModEntities.TEST_DUMMY.get(), TestDummyRenderer::new);
             e.registerEntityRenderer(ModEntities.ARC_GRENADE.get(), ArcGrenadeRenderer::new);
             e.registerEntityRenderer(ModEntities.PLASMA_GRENADE.get(), PlasmaGrenadeRenderer::new);

@@ -244,6 +244,16 @@ public final class TurretLook {
         return barrel != null && gun(barrel).startsWith("cannon");
     }
 
+    /** Whether it is a Siege turret that throws shells. */
+    public static boolean lobs(@Nullable TurretSpec spec) {
+        return spec != null && siege(spec) && spec.part(PartKind.TURRET_BARREL) != null && !SiegeLook.beams(spec);
+    }
+
+    /** The mouths of a Siege turret's barrels in its gun's own frame, in pixels. */
+    public static List<Vector3f> mouths(TurretSpec spec) {
+        return SiegeLook.mouths(spec);
+    }
+
     /** Where each barrel's shots leave it, with the barrel along z. */
     public static List<Matrix4f> muzzles(TurretSpec spec, double turn, double up, double kick) {
         if (siege(spec)) return SiegeLook.muzzles(spec, turn, up, kick);

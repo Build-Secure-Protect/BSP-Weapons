@@ -24,7 +24,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.ForgeEventFactory;
-import net.minecraftforge.event.level.BlockEvent;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -251,7 +250,7 @@ public final class Blast {
             boolean holds = level.getBlockEntity(pos) != null;
             if (!holds && state.getExplosionResistance(level, pos, explosion) <= BREAKS_UP_TO) {
                 if (BlockDamage.proof(state, level, pos) || !BlockDamage.allowed(level, pos, breaker)) continue;
-                if (MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, breaker))) continue; // another mod protects it
+                if (BlockDamage.kept(level, pos, state, breaker)) continue; // another mod protects it
                 for (ItemStack stack : Block.getDrops(state, level, pos, null, breaker, ItemStack.EMPTY)) merge(drops, dropAt, stack, pos); // as an explosion drops it, nothing lost
                 state.spawnAfterBreak(level, pos, ItemStack.EMPTY, true);
                 level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL); // a waterlogged block leaves its water

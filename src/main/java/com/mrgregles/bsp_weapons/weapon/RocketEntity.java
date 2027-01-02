@@ -58,6 +58,13 @@ public class RocketEntity extends LaserBoltEntity implements net.minecraftforge.
         this.firedBy = shooter;
     }
 
+    /** For a kind of its own that flies and bursts as a rocket does. */
+    protected RocketEntity(EntityType<? extends RocketEntity> type, Level level, LivingEntity shooter, double damage, double range, int colour, double radius) {
+        super(type, level, shooter, damage, 0, range, colour);
+        this.radius = Double.isNaN(radius) ? 0 : Math.max(0, Math.min(Pattern.Blast.MAX_RADIUS, radius));
+        this.firedBy = shooter;
+    }
+
     /** The blocks its blast reaches. */
     public double radius() {
         return radius;
@@ -79,6 +86,21 @@ public class RocketEntity extends LaserBoltEntity implements net.minecraftforge.
     @Nullable
     public Vec3 course() {
         return course;
+    }
+
+    /** Another course from here on. */
+    protected void course(Vec3 way) {
+        course = way;
+    }
+
+    /** Nobody guides it. */
+    protected void letGo() {
+        guided = false;
+        entityData.set(GUIDED, false);
+    }
+
+    /** Its blast has gone off. */
+    protected void burstAt(net.minecraft.server.level.ServerLevel level, Vec3 at, Blast.Result blast) {
     }
 
     /** Whether its shooter still guides it; once let go it flies straight on for good (D520). */
@@ -273,6 +295,7 @@ public class RocketEntity extends LaserBoltEntity implements net.minecraftforge.
         burstAt = at;
         if (level() instanceof net.minecraft.server.level.ServerLevel sl) {
             blast = Blast.detonate(sl, at, radius, this, shooter(), damage(), blockDamage());
+            burstAt(sl, at, blast);
             com.mrgregles.bsp_weapons.network.HitPacket.mark(shooter(), blast.hurt(), colour()); // the shooter's marker (D599)
             // its look a little back along its course, off the face of whatever it met, so the onlookers' ground is found in front of it
             Vec3 seen = course == null || course.lengthSqr() < 1e-9 ? at : at.subtract(course.normalize().scale(0.1));

@@ -234,14 +234,20 @@ public class SiegeTurretBlock extends Block implements EntityBlock, Guarded {
     // ---- using it
 
     /** Siege Shells in the hand of its own side go into its rack; any other click tells how it stands. */
+    /** Whether this is a space of the Siege turret whose main one is {@code base}. */
+    static boolean partOf(BlockPos at, BlockState state, BlockPos base) {
+        return state.getBlock() instanceof SiegeTurretBlock && Math.abs(at.getX() - base.getX()) <= 1 && Math.abs(at.getZ() - base.getZ()) <= 1 && (at.getY() == base.getY() || at.getY() == base.getY() + 1);
+    }
+
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         SiegeTurretBlockEntity be = of(level, pos);
         if (be == null) return InteractionResult.CONSUME;
         ItemStack held = player.getItemInHand(hand);
-        Component said = !be.mayUse(player) ? TurretBaseBlock.says("not_yours", be.ownerName()) : held.is(ModItems.SIEGE_SHELL.get()) ? be.load(held, player) : be.tells();
-        player.displayClientMessage(said, true);
+        Component said = !be.mayUse(player) ? TurretBaseBlock.says("not_yours", be.ownerName()) : held.is(ModItems.SIEGE_SHELL.get()) ? be.load(held, player)
+                : held.isEmpty() && !player.isShiftKeyDown() && player instanceof net.minecraft.server.level.ServerPlayer gunner && be.lobs() ? be.gun().take(gunner) : be.tells();
+        if (said != null) player.displayClientMessage(said, true);
         return InteractionResult.CONSUME;
     }
 

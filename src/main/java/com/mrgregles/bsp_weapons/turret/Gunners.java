@@ -145,7 +145,7 @@ public final class Gunners {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onBreak(BlockEvent.BreakEvent event) {
-        if (event.getPlayer() != null && base(event.getPlayer()) != null) event.setCanceled(true);
+        if (event.getPlayer() != null && !com.mrgregles.bsp_weapons.weapon.BlockDamage.asking() && base(event.getPlayer()) != null) event.setCanceled(true);
     }
 
     /** The base may have no ticks of its own to find out in. */

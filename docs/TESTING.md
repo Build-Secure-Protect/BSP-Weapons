@@ -2181,3 +2181,16 @@ To try in a client:
 - [ ] Shoot one that is unfolding, and one with its front shield up from the front and from behind.
 - [ ] Two players on different sides: the other can neither mine it nor fold it while it works.
 - [ ] A pipe of Siege Shells and a power cable at a corner of it.
+
+## 2027-01-01: the Siege Turret's shells (WP-21b, unreleased)
+
+Headless: 809 required GameTests in all, sixteen of them for this. An empty hand of its owner's side takes the controls of a standing Siege Turret with Siege Barrels, nobody else's does, and they are let go as it folds, without power or under an EMP. Its barrels follow the look at 20 degrees a second, between 5 down and 45 up. A shell's reach at 45 degrees is its sheet's, 96 or 128; one thrown over a wall comes down where the mark said, when it said. One, two and three barrels spend a shell each every 80, 120 and 160 ticks, neither sooner by a tapped trigger nor at all when a shell is short. Shells leave the mouths along the barrels, closer together with a Rangefinder, and pass each other; a blow sets one off. A barrel in a wall bursts its shell at the wall. The blast hurts by the rocket's rules, breaks stone and spares a chest; five shells leave obsidian whole and the sixth breaks it, only right where they burst, only within the time, only where every mod allows it and not under Fortify. A gunner's shells break blocks while they hold the controls; their hands do not. The rules that are the shells' own were each taken out once and a test seen to fail; how far its gunner may stand from it has no test.
+
+Seen in a client, from pictures, in a scratch copy of the mod, without a shader pack: the gunner's view level, at 28 degrees and at 44, with the ring near and far and turning; three shells and two leaving their barrels; one close by; a blast; the turret reloading.
+
+To try in a client:
+- [ ] Fire each of the two shell turrets at a wall 30, 60 and 90 blocks off, and over a wall at what stands behind it.
+- [ ] Break an obsidian wall with six shells.
+- [ ] Listen to it fire, from beside it and from where the shells land.
+- [ ] Two players: one fires, the other stands where the shells come down, and sees no ring.
+- [ ] A server with a short simulation distance: shells burst in the air at its edge.

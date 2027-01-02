@@ -171,6 +171,7 @@ KEYS = {
     f"entity.{MOD}.plasma_pool": "Plasma Pool",
     f"entity.{MOD}.laser_bolt": "Laser Bolt",
     f"entity.{MOD}.turret_shot": "Turret Shot",
+    f"entity.{MOD}.siege_shell": "Siege Shell",
     f"message.{MOD}.dummy_limit": "A chunk holds %s Test Dummies at most",
     # what hit a Test Dummy, when it was neither a held item nor a creature (D303): the game's own ids for kinds of damage
     f"source.{MOD}.inFire": "Fire",
@@ -510,6 +511,9 @@ KEYS = {
     f"entity.{MOD}.turret_wreck": "Turret Wreck",
     f"hud.{MOD}.gunner.overheated": "OVERHEATED",
     f"hud.{MOD}.gunner.no_rounds": "NO ROUNDS",
+    f"hud.{MOD}.gunner.no_shells": "NO SIEGE SHELLS",
+    f"hud.{MOD}.gunner.lands": "LANDS IN %s BLOCKS",
+    f"hud.{MOD}.gunner.lands_nowhere": "LANDS OUT OF SIGHT",
     f"hud.{MOD}.gunner.no_power": "NOT ENOUGH POWER",
     f"hud.{MOD}.gunner.too_far": "TOO FAR",
     f"hud.{MOD}.gunner.end_of_turn": "END OF ITS TURN",

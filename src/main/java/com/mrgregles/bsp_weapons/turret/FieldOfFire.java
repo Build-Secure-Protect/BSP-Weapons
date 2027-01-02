@@ -42,7 +42,7 @@ public record FieldOfFire(BlockPos base, TurretMount mount, Vec3 eye, double ran
         return BlockGetter.traverseBlocks(from, to, level, (l, at) -> {
             if (at.equals(base) || at.equals(body)) return null;
             BlockState state = l.getBlockState(at);
-            if (state.isAir() || HiddenBaseBlock.partOf(l, at, state, base)) return null;
+            if (state.isAir() || HiddenBaseBlock.partOf(l, at, state, base) || SiegeTurretBlock.partOf(at, state, base)) return null;
             VoxelShape shape = state.getCollisionShape(l, at);
             return shape.isEmpty() ? null : shape.clip(from, to, at);
         }, l -> null);

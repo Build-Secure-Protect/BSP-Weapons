@@ -35,7 +35,7 @@ public final class WeaponsConfig {
     public static final ForgeConfigSpec.IntValue TURRET_BASE_CAPACITY, TURRET_BASE_MAX_RECEIVE, TURRET_IDLE_CHARGE, TURRET_HEAT_TICKS, TURRET_COOL_TICKS, TURRET_LOCK_TICKS, TURRET_LINK_RANGE, TURRETS_PER_TOTEM, TURRET_UNSEEN_RANGE, TURRET_FIGHT_TICKS, TURRET_SHIELD_WAIT, TURRET_SHIELD_FILL, TURRET_SHIELD_CHARGE;
     public static final ForgeConfigSpec.DoubleValue TURRET_REPAIR_SHARE, TURRET_OVERHEAT_SHARE, TURRET_OTHER_SHOT;
     public static final ForgeConfigSpec.DoubleValue TURRET_HAND_RATE;
-    public static final ForgeConfigSpec.IntValue SIEGE_CAPACITY, SIEGE_MAX_RECEIVE, SIEGE_UNFOLD_TICKS, SIEGE_FOLD_TICKS;
+    public static final ForgeConfigSpec.IntValue SIEGE_CAPACITY, SIEGE_MAX_RECEIVE, SIEGE_UNFOLD_TICKS, SIEGE_FOLD_TICKS, SIEGE_SHELLS, SIEGE_SHELL_SECONDS;
     public static final ForgeConfigSpec.DoubleValue SIEGE_WALK;
 
     public static final ForgeConfigSpec.IntValue DUMMY_QUIET_SECONDS, DUMMIES_PER_CHUNK;
@@ -145,6 +145,8 @@ public final class WeaponsConfig {
         SIEGE_MAX_RECEIVE = b.comment("Forge Energy a Siege turret takes a tick from cables and chargers.").defineInRange("siegeMaxReceive", 5000, 1, 100000000);
         SIEGE_UNFOLD_TICKS = b.comment("Ticks a Siege turret takes to unfold once it is set down.").defineInRange("siegeUnfoldTicks", 200, 1, 72000);
         SIEGE_FOLD_TICKS = b.comment("Ticks a Siege turret takes to fold up before it can be carried off.").defineInRange("siegeFoldTicks", 60, 1, 72000);
+        SIEGE_SHELLS = b.comment("How many Siege Shells bursting on one spot break a block as hard as obsidian.").defineInRange("siegeShellsToBreak", 6, 1, 1000);
+        SIEGE_SHELL_SECONDS = b.comment("Seconds, from the first of them, within which those shells must burst.").defineInRange("siegeShellSeconds", 60, 1, 3600);
         SIEGE_WALK = b.comment("The share of walking speed kept by whoever carries a Siege turret.").defineInRange("siegeWalk", 0.7, 0.1, 1.0);
         b.pop();
         b.push("turretHub");

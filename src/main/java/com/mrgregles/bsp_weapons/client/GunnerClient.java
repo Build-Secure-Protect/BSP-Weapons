@@ -18,6 +18,9 @@ import com.mrgregles.bsp_weapons.parts.Stat;
 import com.mrgregles.bsp_weapons.registry.ModItems;
 import com.mrgregles.bsp_weapons.registry.ModSounds;
 import com.mrgregles.bsp_weapons.turret.TurretAim;
+import java.util.List;
+import com.mrgregles.bsp_weapons.turret.TurretLook;
+import com.mrgregles.bsp_weapons.turret.ShellPath;
 import com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity;
 import com.mrgregles.bsp_weapons.turret.TurretMount;
 import com.mrgregles.bsp_weapons.turret.TurretSheet;
@@ -75,11 +78,17 @@ public final class GunnerClient {
     @Nullable
     private static float[] before;
     private static int wheel;
+    private static final int RINGS = 40;
+    /** The share of its barrels' rise by which the camera of a gun that throws shells rises. */
+    private static final float RISE = 0.15f;
     @Nullable
     private static TurretSheet sheet;
     private static ItemStack sheetOf = ItemStack.EMPTY;
     private static int sheetKnown;
-    private static ItemStack round = ItemStack.EMPTY;
+    private static ItemStack round = ItemStack.EMPTY, shell = ItemStack.EMPTY;
+    /** Where the shells of the Siege turret they fire would come down a tick ago and by now, or null where no ground is loaded. */
+    @Nullable
+    private static ShellPath.Landing landed, lands;
 
     private GunnerClient() {
     }
@@ -197,20 +206,63 @@ public final class GunnerClient {
     @Nullable
     public static Vec3 eye() {
         TurretBaseBlockEntity base = base();
-        return base == null ? null : TurretAim.eye(base.stand(), base.mount(), TurretItem.specOf(base.turret()), base.gun().shown());
+        if (base == null) return null;
+        TurretSpec spec = TurretItem.specOf(base.turret());
+        TurretAim.Pose pose = base.gun().shown();
+        if (TurretLook.lobs(spec)) return TurretAim.place(base.stand(), base.mount(), spec, new TurretAim.Pose(pose.turn(), 0), 0, 38, -12); // over the muzzles, however far they tip
+        return TurretAim.eye(base.stand(), base.mount(), spec, pose);
+    }
+
+    /** How far down the camera looks when the gunner looks {@code down}, in degrees: over a gun that throws shells it rises only a little as the barrels do, so that the place they come down stays in sight. */
+    public static float tipped(float down) {
+        TurretBaseBlockEntity base = base();
+        return base == null || !TurretLook.lobs(TurretItem.specOf(base.turret())) ? down : down > 0 ? down : down * RISE;
     }
 
     private static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (at == null || mc.player == null) return;
         ticks++;
+        landed = lands;
+        TurretBaseBlockEntity base = base();
+        lands = base == null || sheet == null || !TurretLook.lobs(TurretItem.specOf(base.turret())) ? null : lands(base);
         if (wheel > 0) wheel--;
         if (hub != null && mc.screen == null) while (mc.options.keyJump.consumeClick()) order(hub.volley() ? GunnerOrderPacket.ALONE : GunnerOrderPacket.VOLLEY);
+        if (base != null && TurretLook.lobs(TurretItem.specOf(base.turret()))) // no looking further than its barrels tip
+            mc.player.setXRot(Mth.clamp(mc.player.getXRot(), (float) -Math.toDegrees(ShellPath.HIGHEST), (float) -Math.toDegrees(ShellPath.LOWEST)));
         boolean down = mc.screen == null && (mc.options.keyUse.isDown() || mc.options.keyAttack.isDown());
         if (!down) ready = true; // the click that took the controls does not fire
         boolean pull = down && ready;
         if (pull != pulled && mc.getConnection() != null) WeaponsNetwork.CHANNEL.sendToServer(new TurretTriggerPacket(pull));
         pulled = pull;
+    }
+
+    /** Where a shell from the middle of its barrels comes down as they point now. */
+    @Nullable
+    private static ShellPath.Landing lands(TurretBaseBlockEntity base) {
+        TurretSpec spec = TurretItem.specOf(base.turret());
+        TurretAim.Pose pose = base.gun().pose();
+        List<Vector3f> mouths = TurretLook.mouths(spec);
+        float z = mouths.isEmpty() ? 0 : mouths.get(0).z;
+        return ShellPath.lands(base.getLevel(), TurretAim.place(base.stand(), base.mount(), spec, pose, 0, 0, z), ShellPath.thrown(TurretAim.way(base.mount(), pose), ShellPath.speed(sheet.get(Stat.RANGE))), base.getBlockPos());
+    }
+
+    /** The ring a blast will fill where the shells come down, with a post over its middle; seen through what is in the way. */
+    private static void landing(Fan fan, Camera camera, float partial, double radius, int colour, int width, int height) {
+        if (lands == null) return;
+        Vec3 eye = camera.getPosition(), at = landed == null || landed.at().distanceToSqr(lands.at()) > 400 ? lands.at() : landed.at().lerp(lands.at(), partial);
+        double[] last = null;
+        for (int i = 0; i <= RINGS; i++) {
+            double a = Math.PI * 2 * i / RINGS;
+            double[] p = project(camera, at.add(Math.cos(a) * radius, 0.1, Math.sin(a) * radius).subtract(eye), width, height);
+            if (p != null && last != null) fan.line(last, p, 1.2, colour);
+            last = p;
+        }
+        for (int i = 0; i < 4; i++) { // four short marks inwards, and the post
+            double x = i == 0 ? 1 : i == 1 ? -1 : 0, z = i == 2 ? 1 : i == 3 ? -1 : 0;
+            fan.line(project(camera, at.add(x * radius, 0.1, z * radius).subtract(eye), width, height), project(camera, at.add(x * radius * 0.6, 0.1, z * radius * 0.6).subtract(eye), width, height), 1.2, colour);
+        }
+        fan.line(project(camera, at.subtract(eye), width, height), project(camera, at.add(0, 3, 0).subtract(eye), width, height), 1.2, colour);
     }
 
     /** The body stands still. Sneaking is left alone: the server sees it and lets the gunner go. */
@@ -238,17 +290,19 @@ public final class GunnerClient {
         TurretMount mount = base.mount();
         TurretAim.Pose pose = base.gun().shown();
         double heat = base.gun().heat(), cx = width / 2.0, cy = height / 2.0;
+        boolean lobs = TurretLook.lobs(spec);
+        if (lobs) heat = Mth.clamp(base.gun().sinceFired() * sheet.get(Stat.FIRE_RATE), 0, 1); // it does not heat: the arc fills as it loads
         boolean locked = base.gun().locked(), fired = sheet.rounds() > 0;
         long now = mc.level == null ? 0 : mc.level.getGameTime();
 
-        int heatColour = locked ? LOCKED : heat > 0.75 ? HOT : heat > 0.4 ? WARM : GOLD;
+        int heatColour = lobs ? heat < 1 ? 0xFFC8C4BA : GOLD : locked ? LOCKED : heat > 0.75 ? HOT : heat > 0.4 ? WARM : GOLD;
         Fan fan = new Fan(g.pose().last().pose(), cx, cy);
         for (int i = 0; i < TICKS; i++) {
             double a = 200 + 140.0 * i / (TICKS - 1);
             fan.spoke(a, RING - 4, RING + 4, 2, DARK);
             fan.spoke(a, RING - 3, RING + 3, 1, i < heat * TICKS ? heatColour : OFF);
         }
-        double left = fired ? (double) rounds / (TurretBaseBlockEntity.RACK * ModItems.TURRET_ROUND.get().getMaxStackSize()) : (double) charge / Math.max(1, base.energy().getMaxEnergyStored());
+        double left = fired ? (double) rounds / (TurretBaseBlockEntity.RACK * (lobs ? ModItems.SIEGE_SHELL : ModItems.TURRET_ROUND).get().getMaxStackSize()) : (double) charge / Math.max(1, base.energy().getMaxEnergyStored());
         fan.arc(122, 172, RING - 3, RING + 3, DARK);
         fan.arc(123, 171, RING - 1.5, RING + 1.5, TROUGH);
         fan.arc(123, 123 + 48 * Mth.clamp(left, 0, 1), RING - 1.5, RING + 1.5, fired ? BRASS : 0xFF000000 | TurretItem.glowOf(base.turret()));
@@ -267,10 +321,12 @@ public final class GunnerClient {
         Camera camera = mc.gameRenderer.getMainCamera();
         Vec3 eye = camera.getPosition(), look = player.getViewVector(partial);
         Vec3 pivot = TurretAim.pivot(base.stand(), mount, spec), under = TurretAim.sighted(player.level(), eye, look, at, mount, player), mark = TurretAim.sighted(player.level(), pivot, TurretAim.way(mount, pose), at, mount, player);
-        boolean on = TurretAim.way(mount, pose).dot(under.subtract(pivot).normalize()) > 0.99985, far = mark.distanceTo(pivot) > sheet.get(Stat.RANGE);
+        TurretAim.Pose asked = lobs ? TurretAim.towards(mount, look, true, pose) : pose;
+        boolean on = lobs ? TurretAim.way(mount, pose).dot(TurretAim.way(mount, ShellPath.held(asked))) > 0.99985 : TurretAim.way(mount, pose).dot(under.subtract(pivot).normalize()) > 0.99985, far = lobs ? lands == null : mark.distanceTo(pivot) > sheet.get(Stat.RANGE);
         double[] p = project(camera, mark.subtract(eye), width, height);
-        fan.box(cx - 1, cy - 1, 2, 2, TEXT);
-        if (p != null) corners(fan, Mth.clamp(p[0], 14, width - 14), Mth.clamp(p[1], 14, height - 14), on ? 5 : 8, far ? FAR : GOLD);
+        if (!lobs) fan.box(cx - 1, cy - 1, 2, 2, TEXT);
+        if (lobs) landing(fan, camera, partial, sheet.get(Stat.BLAST_RADIUS), on ? GOLD : SOFT, width, height);
+        else if (p != null) corners(fan, Mth.clamp(p[0], 14, width - 14), Mth.clamp(p[1], 14, height - 14), on ? 5 : 8, far ? FAR : GOLD);
         // in a volley: a mark for each turret that fires along, gold as soon as its barrels are on the point
         if (hub != null && hub.volley()) {
             int n = hub.along().size();
@@ -291,15 +347,19 @@ public final class GunnerClient {
         String count = fired ? String.format(java.util.Locale.ROOT, "%,d", rounds) : charge / 1000 + "k FE";
         int tx = (int) cx - 40, ty = (int) cy + 34;
         if (fired) {
-            if (round.isEmpty()) round = new ItemStack(ModItems.TURRET_ROUND.get());
-            g.renderItem(round, tx - 18, ty - 5);
+            if (round.isEmpty()) {
+                round = new ItemStack(ModItems.TURRET_ROUND.get());
+                shell = new ItemStack(ModItems.SIEGE_SHELL.get());
+            }
+            g.renderItem(lobs ? shell : round, tx - 18, ty - 5);
             g.drawString(font, count, tx, ty, rounds < sheet.rounds() ? HOT : TEXT, true);
         } else g.drawString(font, count, tx - font.width(count) + 10, ty, TEXT, true);
         if (locked) {
             if (now / 4 % 2 == 0) middle(g, words("overheated"), cx, cy - 56, LOCKED);
-        } else if (fired ? rounds < sheet.rounds() : charge < sheet.energy()) middle(g, words(fired ? "no_rounds" : "no_power"), cx, cy - 56, HOT);
-        if (far) middle(g, words("too_far"), cx, cy + 16, FAR);
-        if (!mount.reaches(under.subtract(pivot), sheet.fullCircle())) middle(g, words("end_of_turn"), cx, cy + 50, GOLD);
+        } else if (fired ? rounds < sheet.rounds() : charge < sheet.energy()) middle(g, lobs ? words("no_shells") : words(fired ? "no_rounds" : "no_power"), cx, cy - 56, HOT);
+        if (lobs && lands != null) middle(g, words("lands", (int) Math.round(Math.sqrt(lands.at().subtract(pivot).horizontalDistanceSqr()))), cx, cy + 50, on ? GOLD : SOFT);
+        else if (far) middle(g, lobs ? words("lands_nowhere") : words("too_far"), cx, cy + (lobs ? 50 : 16), FAR);
+        if (!lobs && !mount.reaches(under.subtract(pivot), sheet.fullCircle())) middle(g, words("end_of_turn"), cx, cy + 50, GOLD);
         if (hub != null && ticks < TIP_TICKS * 2 && undrawn(mc, player)) middle(g, words("undrawn"), cx, height - 88, HOT);
         if (ticks < TIP_TICKS && hub != null) middle(g, words("at_hub", mc.options.keyJump.getTranslatedKeyMessage()), cx, height - 76, SOFT);
         if (ticks < TIP_TICKS) middle(g, Component.translatable("hud." + BspWeapons.MODID + ".gunner.let_go", mc.options.keyShift.getTranslatedKeyMessage()), cx, height - 64, SOFT);
@@ -374,6 +434,18 @@ public final class GunnerClient {
             put(x, y + h, c);
             put(x + w, y + h, c);
             put(x + w, y, c);
+        }
+
+        /** A line between two places on the screen; none where either is behind the camera. */
+        void line(@Nullable double[] a, @Nullable double[] b, double wide, int c) {
+            if (a == null || b == null) return;
+            double x = b[0] - a[0], y = b[1] - a[1], n = Math.sqrt(x * x + y * y);
+            if (n < 1e-3 || n > 4000) return;
+            double ox = -y / n * wide / 2, oy = x / n * wide / 2;
+            put(a[0] + ox, a[1] + oy, c);
+            put(a[0] - ox, a[1] - oy, c);
+            put(b[0] - ox, b[1] - oy, c);
+            put(b[0] + ox, b[1] + oy, c);
         }
 
         void spoke(double degrees, double from, double to, double half, int c) {
