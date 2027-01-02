@@ -75,7 +75,7 @@ public class SiegeShellGameTests {
 
     // ---- what the tests are made of
 
-    private static ItemStack turret(String... parts) {
+    static ItemStack turret(String... parts) {
         List<PartSpec> specs = new ArrayList<>();
         for (String p : parts) {
             ResourceLocation id = new ResourceLocation(BspWeapons.MODID, p);
@@ -84,13 +84,13 @@ public class SiegeShellGameTests {
         return ((TurretItem) ModItems.SIEGE_TURRET.get()).of(new TurretSpec(new ResourceLocation(BspWeapons.MODID, "siege_turret"), 1, specs));
     }
 
-    private static ServerPlayer owner(GameTestHelper h) {
+    static ServerPlayer owner(GameTestHelper h) {
         ServerPlayer p = TurretAiGameTests.player(h, 4.5, 2, 9);
         look(p, new Vec3(1, 0, 0)); // towards x, where one they set down will face
         return p;
     }
 
-    private static SiegeTurretBlockEntity folded(GameTestHelper h, ServerPlayer p, String... parts) {
+    static SiegeTurretBlockEntity folded(GameTestHelper h, ServerPlayer p, String... parts) {
         HiddenBaseGameTests.click(h, p, h.absolutePos(AT.below()), Direction.UP, turret(parts), false);
         SiegeTurretBlockEntity be = SiegeTurretBlock.of(h.getLevel(), h.absolutePos(AT));
         h.assertTrue(be != null, "it stands");
@@ -101,23 +101,23 @@ public class SiegeShellGameTests {
     }
 
     /** One that stands unfolded, full of power and shells. */
-    private static SiegeTurretBlockEntity stands(GameTestHelper h, ServerPlayer p, String... parts) {
+    static SiegeTurretBlockEntity stands(GameTestHelper h, ServerPlayer p, String... parts) {
         SiegeTurretBlockEntity be = folded(h, p, parts);
         for (int i = 0; i < 200; i++) be.serverTick();
         return be;
     }
 
-    private static void click(GameTestHelper h, ServerPlayer p) {
+    static void click(GameTestHelper h, ServerPlayer p) {
         BlockPos pos = h.absolutePos(AT.offset(0, 1, 1));
         h.getLevel().getBlockState(pos).use(h.getLevel(), p, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.SOUTH, pos, false));
     }
 
-    private static boolean holds(SiegeTurretBlockEntity be, ServerPlayer p) {
+    static boolean holds(SiegeTurretBlockEntity be, ServerPlayer p) {
         return p.getUUID().equals(be.gun().gunner()) && Gunners.base(p) == be;
     }
 
     /** Ends the grace a player has after they come into the world: a hit counts. */
-    private static ServerPlayer mortal(ServerPlayer p) {
+    static ServerPlayer mortal(ServerPlayer p) {
         try {
             java.lang.reflect.Field safe = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
             safe.setAccessible(true);
@@ -128,7 +128,7 @@ public class SiegeShellGameTests {
         return p;
     }
 
-    private static void look(ServerPlayer p, Vec3 way) {
+    static void look(ServerPlayer p, Vec3 way) {
         p.setYRot((float) -Math.toDegrees(Math.atan2(way.x, way.z)));
         p.setXRot((float) -Math.toDegrees(Math.atan2(way.y, Math.sqrt(way.x * way.x + way.z * way.z))));
     }
@@ -137,7 +137,7 @@ public class SiegeShellGameTests {
         return h.getLevel().getEntitiesOfClass(SiegeShellEntity.class, new AABB(h.absolutePos(BlockPos.ZERO), h.absolutePos(new BlockPos(24, 24, 24))).inflate(2));
     }
 
-    private static Pig pig(GameTestHelper h, double x, double y, double z) {
+    static Pig pig(GameTestHelper h, double x, double y, double z) {
         Pig pig = EntityType.PIG.create(h.getLevel());
         Vec3 at = h.absoluteVec(new Vec3(x, y, z));
         pig.moveTo(at.x, at.y, at.z, 0, 0);
@@ -161,14 +161,14 @@ public class SiegeShellGameTests {
         shell(h, gunner, x, y, z).burst(h.absoluteVec(new Vec3(x, y, z)));
     }
 
-    private static void fill(GameTestHelper h, Block block, int x0, int y0, int z0, int x1, int y1, int z1) {
+    static void fill(GameTestHelper h, Block block, int x0, int y0, int z0, int x1, int y1, int z1) {
         for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) {
             h.setBlock(new BlockPos(x, y, z), block);
             BlockDamage.forget(h.getLevel(), h.absolutePos(new BlockPos(x, y, z)));
         }
     }
 
-    private static void is(GameTestHelper h, double got, double want, double by, String what) {
+    static void is(GameTestHelper h, double got, double want, double by, String what) {
         h.assertTrue(Math.abs(got - want) <= by, what + ": " + got + ", not " + want);
     }
 
@@ -198,13 +198,9 @@ public class SiegeShellGameTests {
     }
 
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
-    public void without_power_or_under_an_emp_nobody_takes_it_and_a_beam_does_not_fire_yet(GameTestHelper h) {
+    public void without_power_or_under_an_emp_nobody_takes_it(GameTestHelper h) {
         TurretAiGameTests.run(h, () -> {
             ServerPlayer p = owner(h);
-            SiegeTurretBlockEntity beam = stands(h, p, D, "beam_barrel");
-            click(h, p);
-            h.assertTrue(!holds(beam, p), "a beam has no controls yet");
-            h.getLevel().removeBlock(beam.getBlockPos(), false);
             SiegeTurretBlockEntity be = stands(h, p, D, SHELLS);
             be.energy().set(0);
             click(h, p);

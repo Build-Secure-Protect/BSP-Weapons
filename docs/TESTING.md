@@ -2194,3 +2194,16 @@ To try in a client:
 - [ ] Listen to it fire, from beside it and from where the shells land.
 - [ ] Two players: one fires, the other stands where the shells come down, and sees no ring.
 - [ ] A server with a short simulation distance: shells burst in the air at its edge.
+
+## 2027-01-02: the Siege Turret's beam (WP-21c, unreleased)
+
+Headless: 827 required GameTests in all, eighteen of them for this. An empty hand takes the controls of a Siege Turret with Beam Barrels; the beam burns while the trigger is held, and an EMP puts it out at once; players near by are told when it starts and when it ends. The Trident's three beams meet on what its gunner looks at, the Dreadnought's lie side by side. It ends where the world stops running, and its gunner looks from below a low ceiling. Each barrel uses 1,000 FE a tick; it goes out with less than that and takes a second's charge to light. It burns 200 ticks, 300 with a Coolant Jacket, cools in 200, 100 for the Trident, and too hot it goes out for 100 and costs health; its heat cools at the same pace meanwhile. Three barrels do 60 damage in two seconds, to the first creature met and nothing behind it, and push nobody. Players are hurt only where the gunner, the turret and they may fight, and never the gunner. It hurts a turret and mines none of it, sets off a rocket, and reaches through no wall its barrel stands in. Stone, a block of iron and obsidian take the ticks they should with no lens and with each of the three, and with three barrels on one block. Stone drops as cobblestone, ore with its experience once, and snow nothing. Chests, furnaces and bedrock stand, and everything does with block damage switched off. A block it leaves is whole again, and so is another put in its place. Another mod's refusal keeps a block and is asked for once; Fortify slows it. The beam's own rules were each taken out once and a test seen to fail, but for these: the leave asked for where the gunner stands, which Region Guard also keeps by itself, and grenades that lie in its way, which have no test.
+
+Seen in a client, from pictures, in a scratch copy of the mod, without a shader pack and with Bliss: the gunner's view; the beam with its turret out of view; the beam from the side and into the sky; three beams meeting on obsidian, and three side by side on iron with cracks and dust; holes mined through iron. Without a pack only: the gunner's display as it heats and too hot.
+
+To try in a client:
+- [ ] Mine through a wall of stone, of iron and of obsidian with each lens, and watch the drops.
+- [ ] Hold the trigger until it is too hot, and until its charge runs out.
+- [ ] Mine something more than 32 blocks off: it breaks as fast, though the game shows no cracks at that distance.
+- [ ] Two players: one fires, the other watches from the side, then steps into the beam.
+- [ ] Listen to it, from beside it and from where it ends.

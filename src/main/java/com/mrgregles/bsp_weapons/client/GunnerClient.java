@@ -100,6 +100,7 @@ public final class GunnerClient {
             if (mc.level != null && mc.level.isLoaded(p.pos()) && mc.level.getBlockEntity(p.pos()) instanceof TurretBaseBlockEntity base) {
                 TurretNoise.told(base, p);
                 base.gun().told(p);
+                SiegeBeamLight.told(base);
             }
         };
         modBus.addListener((RegisterGuiOverlaysEvent e) -> e.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "gunner", GunnerClient::draw));
@@ -209,8 +210,7 @@ public final class GunnerClient {
         if (base == null) return null;
         TurretSpec spec = TurretItem.specOf(base.turret());
         TurretAim.Pose pose = base.gun().shown();
-        if (TurretLook.lobs(spec)) return TurretAim.place(base.stand(), base.mount(), spec, new TurretAim.Pose(pose.turn(), 0), 0, 38, -12); // over the muzzles, however far they tip
-        return TurretAim.eye(base.stand(), base.mount(), spec, pose);
+        return TurretAim.eye(base.getLevel(), base, spec, pose);
     }
 
     /** How far down the camera looks when the gunner looks {@code down}, in degrees: over a gun that throws shells it rises only a little as the barrels do, so that the place they come down stays in sight. */
@@ -290,7 +290,8 @@ public final class GunnerClient {
         TurretMount mount = base.mount();
         TurretAim.Pose pose = base.gun().shown();
         double heat = base.gun().heat(), cx = width / 2.0, cy = height / 2.0;
-        boolean lobs = TurretLook.lobs(spec);
+        boolean lobs = TurretLook.lobs(spec), beams = TurretLook.beams(spec);
+        double sight = beams ? sheet.get(Stat.RANGE) : TurretAim.SIGHT;
         if (lobs) heat = Mth.clamp(base.gun().sinceFired() * sheet.get(Stat.FIRE_RATE), 0, 1); // it does not heat: the arc fills as it loads
         boolean locked = base.gun().locked(), fired = sheet.rounds() > 0;
         long now = mc.level == null ? 0 : mc.level.getGameTime();
@@ -320,7 +321,7 @@ public final class GunnerClient {
         // where the barrels point, seen from where the gunner looks
         Camera camera = mc.gameRenderer.getMainCamera();
         Vec3 eye = camera.getPosition(), look = player.getViewVector(partial);
-        Vec3 pivot = TurretAim.pivot(base.stand(), mount, spec), under = TurretAim.sighted(player.level(), eye, look, at, mount, player), mark = TurretAim.sighted(player.level(), pivot, TurretAim.way(mount, pose), at, mount, player);
+        Vec3 pivot = TurretAim.pivot(base.stand(), mount, spec), under = TurretAim.sighted(player.level(), eye, look, sight, at, mount, player), mark = TurretAim.sighted(player.level(), pivot, TurretAim.way(mount, pose), sight, at, mount, player);
         TurretAim.Pose asked = lobs ? TurretAim.towards(mount, look, true, pose) : pose;
         boolean on = lobs ? TurretAim.way(mount, pose).dot(TurretAim.way(mount, ShellPath.held(asked))) > 0.99985 : TurretAim.way(mount, pose).dot(under.subtract(pivot).normalize()) > 0.99985, far = lobs ? lands == null : mark.distanceTo(pivot) > sheet.get(Stat.RANGE);
         double[] p = project(camera, mark.subtract(eye), width, height);
@@ -356,13 +357,19 @@ public final class GunnerClient {
         } else g.drawString(font, count, tx - font.width(count) + 10, ty, TEXT, true);
         if (locked) {
             if (now / 4 % 2 == 0) middle(g, words("overheated"), cx, cy - 56, LOCKED);
-        } else if (fired ? rounds < sheet.rounds() : charge < sheet.energy()) middle(g, lobs ? words("no_shells") : words(fired ? "no_rounds" : "no_power"), cx, cy - 56, HOT);
+        } else if (fired ? rounds < sheet.rounds() : charge < (beams && !base.gun().burning() ? Math.min(base.energy().getMaxEnergyStored(), sheet.energy() * 20) : sheet.energy())) middle(g, lobs ? words("no_shells") : words(fired ? "no_rounds" : "no_power"), cx, cy - 56, HOT);
         if (lobs && lands != null) middle(g, words("lands", (int) Math.round(Math.sqrt(lands.at().subtract(pivot).horizontalDistanceSqr()))), cx, cy + 50, on ? GOLD : SOFT);
         else if (far) middle(g, lobs ? words("lands_nowhere") : words("too_far"), cx, cy + (lobs ? 50 : 16), FAR);
-        if (!lobs && !mount.reaches(under.subtract(pivot), sheet.fullCircle())) middle(g, words("end_of_turn"), cx, cy + 50, GOLD);
+        if (!lobs && (beams ? tipsNot(mount, under.subtract(pivot), pose) : !mount.reaches(under.subtract(pivot), sheet.fullCircle()))) middle(g, words("end_of_turn"), cx, cy + 50, GOLD);
         if (hub != null && ticks < TIP_TICKS * 2 && undrawn(mc, player)) middle(g, words("undrawn"), cx, height - 88, HOT);
         if (ticks < TIP_TICKS && hub != null) middle(g, words("at_hub", mc.options.keyJump.getTranslatedKeyMessage()), cx, height - 76, SOFT);
         if (ticks < TIP_TICKS) middle(g, Component.translatable("hud." + BspWeapons.MODID + ".gunner.let_go", mc.options.keyShift.getTranslatedKeyMessage()), cx, height - 64, SOFT);
+    }
+
+    /** Whether a Siege turret's barrels cannot tip as far as this way lies. */
+    private static boolean tipsNot(TurretMount mount, Vec3 way, TurretAim.Pose now) {
+        TurretAim.Pose to = TurretAim.towards(mount, way, true, now);
+        return Math.abs(to.up() - ShellPath.held(to).up()) > 0.01;
     }
 
     /** Whether the turret stands where this game draws no ground: it draws only so many chunks round the player's body, wherever they look from. */

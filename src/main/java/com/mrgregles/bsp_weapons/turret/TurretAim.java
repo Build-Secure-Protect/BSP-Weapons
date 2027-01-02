@@ -99,12 +99,30 @@ public final class TurretAim {
 
     public static Vec3 eye(Vec3 stand, TurretMount mount, TurretSpec spec, Pose pose) {
         Vector3f eye = TurretLook.eye(spec);
+        if (TurretLook.siege(spec)) pose = new Pose(pose.turn, 0); // over the muzzles, however far they tip
         return place(stand, mount, spec, pose, eye.x, eye.y, eye.z);
+    }
+
+    /** The same, no higher than there is room for: a big turret may stand under a low ceiling. */
+    public static Vec3 eye(Level level, TurretBaseBlockEntity base, TurretSpec spec, Pose pose) {
+        Vec3 eye = eye(base.stand(), base.mount(), spec, pose);
+        if (!TurretLook.siege(spec)) return eye;
+        Vec3 from = pivot(base.stand(), base.mount(), spec);
+        BlockHitResult wall = FieldOfFire.first(level, from, eye, base.getBlockPos(), base.getBlockPos());
+        return wall == null ? eye : wall.getLocation().add(from.subtract(eye).normalize().scale(0.25));
     }
 
     /** The first thing a line from the turret meets within {@link #SIGHT}: a creature, a block, or the line's end. The turret itself and its gunner are looked through. */
     public static Vec3 sighted(Level level, Vec3 from, Vec3 way, BlockPos base, TurretMount mount, @Nullable Entity gunner) {
-        Vec3 to = from.add(way.scale(SIGHT));
+        return first(level, from, from.add(way.scale(SIGHT)), base, mount, gunner);
+    }
+
+    /** The same as far as {@code far}, and never over ground the server is not running. */
+    public static Vec3 sighted(Level level, Vec3 from, Vec3 way, double far, BlockPos base, TurretMount mount, @Nullable Entity gunner) {
+        return first(level, from, FieldOfFire.running(level, from, from.add(way.scale(far))), base, mount, gunner);
+    }
+
+    private static Vec3 first(Level level, Vec3 from, Vec3 to, BlockPos base, TurretMount mount, @Nullable Entity gunner) {
         BlockHitResult wall = FieldOfFire.first(level, from, to, base, base.relative(mount.facing()));
         Vec3 end = wall == null ? to : wall.getLocation();
         double best = from.distanceToSqr(end);

@@ -235,6 +235,30 @@ public final class BlockDamage {
         return Outcome.DAMAGED;
     }
 
+    private static final net.minecraft.world.item.ItemStack PICK = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE);
+
+    /** The share of its speed at which a held beam mines this block for this player: 0 for one it spares, which is every one that holds things and every one no shot of theirs breaks. */
+    public static double beamShare(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer gunner) {
+        if (!enabled() || state.hasBlockEntity() || proof(state, level, pos) || !allowed(level, pos, gunner)) return 0;
+        return miningShare(level, pos, state, gunner);
+    }
+
+    /** A held beam has mined the block through: it breaks and drops what it would for a pickaxe, unless another mod keeps it, and then this is false. */
+    public static boolean mined(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer gunner) {
+        if (kept(level, pos, state, gunner)) return false;
+        cracksOfBeam(level, pos, -1);
+        gone(level, pos);
+        if (!level.destroyBlock(pos, false, gunner)) return false;
+        if (state.requiresCorrectToolForDrops() && !PICK.isCorrectToolForDrops(state)) return true;
+        Block.dropResources(state, level, pos, null, gunner, PICK); // with its experience
+        return true;
+    }
+
+    /** The cracks of a block under a held beam, -1 for none; they are not those of the shots that hit it. */
+    public static void cracksOfBeam(ServerLevel level, BlockPos pos, int stage) {
+        level.destroyBlockProgress(cracks(pos) - 1_000_000_000, pos, stage);
+    }
+
     /** The breaker's number the cracks on a block are shown under: one no creature has. */
     private static int cracks(BlockPos pos) {
         return -(Math.floorMod(pos.hashCode(), 1_000_000_000)) - 1;

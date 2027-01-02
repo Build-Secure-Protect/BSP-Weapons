@@ -48,6 +48,28 @@ public record FieldOfFire(BlockPos base, TurretMount mount, Vec3 eye, double ran
         }, l -> null);
     }
 
+    /** How far a line gets before it leaves the ground this server is running, which nothing that fires may load; on a client, all the way. */
+    public static Vec3 running(net.minecraft.world.level.Level level, Vec3 from, Vec3 to) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) return to;
+        Vec3 way = to.subtract(from);
+        java.util.TreeSet<Double> steps = new java.util.TreeSet<>(); // where it goes from one chunk into the next
+        edges(steps, from.x, way.x);
+        edges(steps, from.z, way.z);
+        steps.add(1.0);
+        double last = 0;
+        for (double t : steps) {
+            if (!server.isPositionEntityTicking(BlockPos.containing(from.add(way.scale((last + t) / 2))))) return from.add(way.scale(Math.max(0, last - 0.01 / way.length())));
+            last = t;
+        }
+        return to;
+    }
+
+    private static void edges(java.util.Set<Double> out, double from, double way) {
+        if (Math.abs(way) < 1e-9) return;
+        int a = (int) Math.floor(from / 16), b = (int) Math.floor((from + way) / 16);
+        for (int i = Math.min(a, b) + 1; i <= Math.max(a, b); i++) out.add(Math.min(1, Math.max(0, (i * 16 - from) / way)));
+    }
+
     /** The map's square over this column: a player standing there, seen from the height of the gun down. */
     public byte look(BlockGetter level, int x, int z) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, (int) Math.floor(eye.y), z);

@@ -64,6 +64,12 @@ final class TurretNoise {
         }
     }
 
+    /** A beam that burns hums on. */
+    static void burns(TurretBaseBlockEntity base, TurretSpec spec) {
+        Vec3 at = TurretAim.pivot(base.stand(), base.mount(), spec);
+        WAITING.add(new Heard(at, ModSounds.TURRET_LASER, Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(at)));
+    }
+
     static void tick() {
         ticks++;
         if (WAITING.isEmpty()) return;

@@ -56,7 +56,7 @@ public final class TurretLook {
 
     /** Where its gunner looks from, in its gun's frame. */
     static Vector3f eye(@Nullable TurretSpec spec) {
-        if (siege(spec)) return new Vector3f(0, 12, -4);
+        if (siege(spec)) return new Vector3f(0, 38, -12);
         return of(spec).eye;
     }
 
@@ -247,6 +247,11 @@ public final class TurretLook {
     /** Whether it is a Siege turret that throws shells. */
     public static boolean lobs(@Nullable TurretSpec spec) {
         return spec != null && siege(spec) && spec.part(PartKind.TURRET_BARREL) != null && !SiegeLook.beams(spec);
+    }
+
+    /** Whether it is a Siege turret that burns with a held beam. */
+    public static boolean beams(@Nullable TurretSpec spec) {
+        return spec != null && siege(spec) && spec.part(PartKind.TURRET_BARREL) != null && SiegeLook.beams(spec);
     }
 
     /** The mouths of a Siege turret's barrels in its gun's own frame, in pixels. */

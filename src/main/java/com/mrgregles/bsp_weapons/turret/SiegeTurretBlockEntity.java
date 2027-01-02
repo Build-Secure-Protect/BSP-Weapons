@@ -65,11 +65,6 @@ public class SiegeTurretBlockEntity extends TurretBaseBlockEntity {
         return SiegeTurretBlock.says("shells", roundsLeft());
     }
 
-    /** Whether it throws shells: what its gunner can fire. */
-    boolean lobs() {
-        return TurretLook.lobs(com.mrgregles.bsp_weapons.item.TurretItem.specOf(turret()));
-    }
-
     /** Nobody holds its controls before it stands, nor while it folds up. */
     @Nullable
     @Override

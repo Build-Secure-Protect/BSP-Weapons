@@ -53,6 +53,7 @@ public final class HiddenBaseClient {
         HiddenSidePacket.SHOWN = p -> ANSWERS.put(p.main().immutable(), new Answer(p.ours(), now, now));
         MinecraftForge.EVENT_BUS.addListener(HiddenBaseClient::onTick);
         MinecraftForge.EVENT_BUS.addListener(LateLight::stage);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOW, SiegeBeamLight::stage); // over the turrets, which are drawn in the same stage
         MinecraftForge.EVENT_BUS.addListener(HiddenBaseClient::onDebug);
         MinecraftForge.EVENT_BUS.addListener(HiddenBaseScreen::onSaid);
         MinecraftForge.EVENT_BUS.addListener(AlarmScreen::onSaid);

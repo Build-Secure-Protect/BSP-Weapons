@@ -183,6 +183,11 @@ final class SiegeLook {
         }
     }
 
+    /** Whether its beams come together on one point, as the Trident's do. */
+    static boolean meet(TurretSpec spec) {
+        return of(spec) == TRIDENT;
+    }
+
     /** Where each barrel lies beside the gun's middle line, and how far along it its mouth is, in pixels. */
     static List<Vector3f> mouths(TurretSpec spec) {
         Design d = of(spec);

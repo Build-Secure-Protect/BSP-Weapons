@@ -919,6 +919,7 @@ public class TurretAiGameTests {
             var was = TurretPosePacket.SENT;
             ai(h, UNDER, p);
             h.startSequence().thenWaitUntil(() -> h.assertTrue(be.mind().target() == zombie, "it sees it")).thenExecute(() -> TurretPosePacket.SENT = packet -> {
+                if (!packet.pos().equals(be.getBlockPos())) return; // one another test left standing
                 told[0]++;
                 if (packet.fired()) fired[0]++;
             }).thenIdle(60).thenExecute(() -> {

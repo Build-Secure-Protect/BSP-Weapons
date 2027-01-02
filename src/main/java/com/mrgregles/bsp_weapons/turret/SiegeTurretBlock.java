@@ -246,7 +246,7 @@ public class SiegeTurretBlock extends Block implements EntityBlock, Guarded {
         if (be == null) return InteractionResult.CONSUME;
         ItemStack held = player.getItemInHand(hand);
         Component said = !be.mayUse(player) ? TurretBaseBlock.says("not_yours", be.ownerName()) : held.is(ModItems.SIEGE_SHELL.get()) ? be.load(held, player)
-                : held.isEmpty() && !player.isShiftKeyDown() && player instanceof net.minecraft.server.level.ServerPlayer gunner && be.lobs() ? be.gun().take(gunner) : be.tells();
+                : held.isEmpty() && !player.isShiftKeyDown() && player instanceof net.minecraft.server.level.ServerPlayer gunner ? be.gun().take(gunner) : be.tells();
         if (said != null) player.displayClientMessage(said, true);
         return InteractionResult.CONSUME;
     }

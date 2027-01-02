@@ -65,6 +65,9 @@ public final class TurretGun {
     /** The Hub its gunner stands at, or null when they stand at the turret itself. */
     @Nullable
     private TurretHubBlockEntity hub;
+    /** What a Siege turret's held beam does, and whether it burns: on the server this tick, on a client as last heard. */
+    private final SiegeBeam beam;
+    private boolean burning;
     /** Whether its gunner has the turrets marked for a volley fire along, and whether it is itself one of those: it then follows the crosshair and the trigger of the one they look from. */
     private boolean volley, follows;
     /** What was last under its gunner's crosshair. */
@@ -79,13 +82,23 @@ public final class TurretGun {
 
     TurretGun(TurretBaseBlockEntity base) {
         this.base = base;
+        beam = new SiegeBeam(base);
     }
 
     public TurretAim.Pose pose() {
         return pose;
     }
 
-    /** How hot it is, 0 to 1; while it is locked, how much of the lock is left. */
+    /** Whether a Siege turret's beam burns. */
+    public boolean burning() {
+        return burning;
+    }
+
+    public SiegeBeam beam() {
+        return beam;
+    }
+
+    /** How hot it is, 0 to 1; while it is locked, how much of the lock is left, but a beam's heat only falls as it cools. */
     public double heat() {
         return heat;
     }
@@ -228,12 +241,22 @@ public final class TurretGun {
     private boolean leave() {
         ServerPlayer player = gunner;
         boolean along = follows;
+        douse();
         gunner = null;
         hub = null;
         point = null;
         trigger = volley = follows = false;
         if (!along) Gunners.left(player.getUUID(), base);
         return !along;
+    }
+
+    /** Its beam goes out at once, and everyone is told: a machine an EMP stops has no more ticks to do it in. */
+    private void douse() {
+        if (!burning) return;
+        burning = false;
+        if (!(base.getLevel() instanceof ServerLevel level)) return;
+        beam.out(level, gunner, base.sheet());
+        if (!base.isRemoved() && level.isLoaded(base.getBlockPos())) TurretPosePacket.send(level, base, false);
     }
 
     /** The gunner's finger: only the one who holds the controls has one. */
@@ -263,7 +286,12 @@ public final class TurretGun {
     // ---- a tick on the server
 
     boolean idle() {
-        return gunner == null && heat <= 0 && locked <= 0 && wait <= 0 && base.mind().target() == null;
+        return gunner == null && !burning && heat <= 0 && locked <= 0 && wait <= 0 && base.mind().target() == null;
+    }
+
+    /** For a test: one tick of the gun alone, without what its base uses meanwhile. */
+    public void tickForTest(ServerLevel level) {
+        tick(level);
     }
 
     void tick(ServerLevel level) {
@@ -279,24 +307,28 @@ public final class TurretGun {
         }
         if (player != null && !follows) {
             TurretSpec spec = TurretItem.specOf(base.turret());
-            point = TurretAim.sighted(level, TurretAim.eye(base.stand(), base.mount(), spec, pose), player.getLookAngle(), base.getBlockPos(), base.mount(), player);
+            Vec3 eye = TurretAim.eye(level, base, spec, pose);
+            point = TurretLook.beams(spec) ? TurretAim.sighted(level, eye, player.getLookAngle(), sheet.get(Stat.RANGE), base.getBlockPos(), base.mount(), player)
+                    : TurretAim.sighted(level, eye, player.getLookAngle(), base.getBlockPos(), base.mount(), player);
             if (volley && !hub.has(TurretHubBlockEntity.VOLLEY)) volley(player, false);
             if (volley && level.getGameTime() % 10 == 0) gather();
         }
         TurretGun lead = player == null || !follows ? this : lead(player);
-        boolean fired = false, firing = false, alone = false;
+        TurretSheet held = TurretLook.beams(TurretItem.specOf(base.turret())) ? base.sheet() : null; // a beam's, with somebody at it or not
+        boolean fired = false, firing = false, alone = false, burns = false, burnt = burning;
         wait = Math.max(-1, wait - 1); // while it is locked too
         if (locked > 0) {
             locked--;
-            heat = (double) locked / WeaponsConfig.TURRET_LOCK_TICKS.get();
+            heat = held != null ? cooled(held) : (double) locked / WeaponsConfig.TURRET_LOCK_TICKS.get();
         } else if (player != null) {
             TurretSpec spec = TurretItem.specOf(base.turret());
             boolean lobs = TurretLook.lobs(spec);
             if (lobs && base.raised()) lay(player.getLookAngle(), sheet);
             else if (lead.point != null && base.raised()) aim(lead.point, spec, sheet);
-            if (lead.trigger && base.raised() && loaded(sheet) && (follows ? bears(level, lead.point, spec, sheet) : hub == null || Gunners.rested(player, base))) {
+            if (lead.trigger && base.raised() && (held == null ? loaded(sheet) : sustains(sheet)) && (follows ? bears(level, lead.point, spec, sheet) : hub == null || Gunners.rested(player, base))) {
+                burns = held != null;
                 firing = !lobs; // what slows a shell gun is its reload: it does not heat, and is no faster by hand
-                if (wait <= 0) {
+                if (!burns && wait <= 0) {
                     if (lobs) lob(level, player, spec, sheet);
                     else fire(level, player, spec, sheet);
                     fired = true;
@@ -317,7 +349,24 @@ public final class TurretGun {
                 }
             } else wait = Math.max(0, wait);
         }
-        if (locked > 0 || !firing && wait <= 0) byHand = false;
+        if (burns) {
+            burning = true;
+            beam.burn(level, player, TurretItem.specOf(base.turret()), held, pose);
+            base.energy().spend(held.energy());
+            heat += 1 / (20 * Math.max(0.05, held.get(Stat.HEAT_CAP)));
+            if (heat >= 1 - 1e-9) {
+                heat = 1;
+                locked = WeaponsConfig.TURRET_LOCK_TICKS.get();
+                beam.out(level, player, held);
+                burning = false;
+                base.health().overheat(level);
+            }
+        } else if (burning) {
+            beam.out(level, player, held);
+            burning = false;
+        }
+        if (held != null) byHand = false;
+        else if (locked > 0 || !firing && wait <= 0) byHand = false;
         else if (firing || byHand) {
             firing = true;
             heat += 1.0 / WeaponsConfig.TURRET_HEAT_TICKS.get();
@@ -328,9 +377,9 @@ public final class TurretGun {
             }
         }
         rest = firing ? 0 : rest + 1;
-        if (!firing && locked <= 0 && rest > BREATH) heat = Math.max(0, heat - 1.0 / WeaponsConfig.TURRET_COOL_TICKS.get());
+        if (!firing && locked <= 0 && rest > BREATH) heat = held != null ? cooled(held) : Math.max(0, heat - 1.0 / WeaponsConfig.TURRET_COOL_TICKS.get());
         boolean turned = Math.abs(TurretAim.around(pose.turn() - toldPose.turn())) + Math.abs(pose.up() - toldPose.up()) > TURN_STEP;
-        if (fired || turned && (!alone || level.getGameTime() % TOLD_EVERY == 0) || Math.abs(heat - toldHeat) >= HEAT_STEP || heat == 0 && toldHeat != 0 || toldLocked != locked > 0) {
+        if (fired || burnt != burning || turned && (!alone || level.getGameTime() % TOLD_EVERY == 0) || Math.abs(heat - toldHeat) >= HEAT_STEP || heat == 0 && toldHeat != 0 || toldLocked != locked > 0) {
             toldPose = pose;
             toldHeat = heat;
             toldLocked = locked > 0;
@@ -407,6 +456,7 @@ public final class TurretGun {
     private void aim(Vec3 under, TurretSpec spec, TurretSheet sheet) {
         TurretMount mount = base.mount();
         TurretAim.Pose want = TurretAim.towards(mount, under.subtract(TurretAim.pivot(base.stand(), mount, spec)), sheet.fullCircle(), pose);
+        if (TurretLook.siege(spec)) want = ShellPath.held(want);
         pose = TurretAim.step(pose, want, Math.toRadians(sheet.get(Stat.TURN_RATE)) / 20, sheet.fullCircle());
     }
 
@@ -419,6 +469,17 @@ public final class TurretGun {
         if (far > sheet.get(Stat.RANGE) + 0.5 || TurretAim.way(mount, pose).dot(to.normalize()) < Math.cos(Math.atan(0.25 / Math.max(0.5, far)) + Math.toRadians(0.3))) return false;
         var wall = FieldOfFire.first(level, pivot, at, base.getBlockPos(), base.getBlockPos().relative(mount.facing()));
         return wall == null || wall.getLocation().distanceToSqr(at) < 0.75 * 0.75;
+    }
+
+    /** A beam's heat after one more tick of cooling. */
+    private double cooled(TurretSheet sheet) {
+        return Math.max(0, heat - 1 / (20 * Math.max(0.05, sheet.get(Stat.RECHARGE))));
+    }
+
+    /** Whether there is charge for the beam: to go on burning a tick's, to be lit a second's, so that one on too thin a cable does not flicker. */
+    private boolean sustains(TurretSheet sheet) {
+        int charge = base.energy().getEnergyStored();
+        return charge > 0 && charge >= (burning ? sheet.energy() : Math.min(base.energy().getMaxEnergyStored(), sheet.energy() * 20));
     }
 
     /** Whether the base holds enough for every barrel to fire once. */
@@ -472,6 +533,7 @@ public final class TurretGun {
         heat = p.heat();
         locked = p.locked() ? 1 : 0;
         if (p.fired()) firedAt = now;
+        burning = p.burning();
         heard(p.watching(), p.hunting());
     }
 
