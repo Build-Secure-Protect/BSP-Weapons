@@ -108,10 +108,11 @@ public final class ModBlocks {
 
     public static final RegistryObject<com.mrgregles.bsp_weapons.turret.HiddenBaseBlock> SMALL_HIDDEN_BASE = BLOCKS.register("small_hidden_base", () -> new com.mrgregles.bsp_weapons.turret.HiddenBaseBlock.Small(hidden()));
     public static final RegistryObject<com.mrgregles.bsp_weapons.turret.HiddenBaseBlock> LARGE_HIDDEN_BASE = BLOCKS.register("large_hidden_base", () -> new com.mrgregles.bsp_weapons.turret.HiddenBaseBlock.Large(hidden()));
+    public static final RegistryObject<com.mrgregles.bsp_weapons.turret.HiddenBaseBlock> SIEGE_HIDDEN_BASE = BLOCKS.register("siege_hidden_base", () -> new com.mrgregles.bsp_weapons.turret.HiddenBaseBlock.Siege(hidden()));
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity>> HIDDEN_BASE_ENTITY = BLOCK_ENTITIES.register("hidden_base",
-            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity::new, SMALL_HIDDEN_BASE.get(), LARGE_HIDDEN_BASE.get()).build(null));
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity::new, SMALL_HIDDEN_BASE.get(), LARGE_HIDDEN_BASE.get(), SIEGE_HIDDEN_BASE.get()).build(null));
     public static final RegistryObject<BlockEntityType<com.mrgregles.bsp_weapons.turret.HiddenBaseCell>> HIDDEN_BASE_CELL = BLOCK_ENTITIES.register("hidden_base_cell",
-            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.HiddenBaseCell::new, SMALL_HIDDEN_BASE.get(), LARGE_HIDDEN_BASE.get()).build(null));
+            () -> BlockEntityType.Builder.of(com.mrgregles.bsp_weapons.turret.HiddenBaseCell::new, SMALL_HIDDEN_BASE.get(), LARGE_HIDDEN_BASE.get(), SIEGE_HIDDEN_BASE.get()).build(null));
     public static final RegistryObject<MenuType<com.mrgregles.bsp_weapons.turret.TurretBaseMenu>> TURRET_BASE_MENU = MENUS.register("turret_base",
             () -> IForgeMenuType.create((windowId, inventory, data) -> new com.mrgregles.bsp_weapons.turret.TurretBaseMenu(windowId, inventory, data.readBlockPos())));
 

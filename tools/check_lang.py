@@ -135,7 +135,7 @@ def main():
     own = re.sub(r'TurretBaseScreen\.words\("[a-z_]+"', "", screen)
     needed |= {f"gui.{MOD}.alarm.{k}" for k in re.findall(r'"([a-z_]+(?:\.[a-z_]+)?)"', own) if len(k) > 1} | {f"gui.{MOD}.alarm.{k}.like" for k in sirens}
     # the hidden turret bases: their names, their two lines and their refusals says("key")
-    needed |= {f"{t}.{MOD}.{b}_hidden_base{tail}" for b in ("small", "large") for t, tail in (("block", ""), ("tooltip", ".use"), ("tooltip", ".place"))}
+    needed |= {f"{t}.{MOD}.{b}_hidden_base{tail}" for b in ("small", "large", "siege") for t, tail in (("block", ""), ("tooltip", ".use"), ("tooltip", ".place"))}
     needed |= {f"message.{MOD}.hidden_base.{k}" for k in re.findall(r'\bsays\("([a-z_]+)"', (SRC / "turret/HiddenBaseBlock.java").read_text())}
     for kind in ("core", "barrel", "cell", "grip", "optic", "stock", "warhead", "chassis", "turret_barrel", "bore", "feed", "drive", "sensor", "armour", "shield"):
         needed.add(f"part_kind.{MOD}.{kind}")

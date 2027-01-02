@@ -56,9 +56,9 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.Event;
 
 /**
- * A hidden turret base (WP-20), a cube of two or three blocks a side that one item places whole (D863). Every space is this same
- * block: {@code PART} numbers it, 0 being the main one, along the cube's two level ways and then along {@code FACING}, the way its
- * doors look. {@code ACROSS} says which of the two ways the line between its doors runs. Each space wears a disguise on its outer
+ * A hidden turret base (WP-20), a cube of two or three blocks a side, or for Siege turrets five by five and three deep (WP-23), that
+ * one item places whole (D863). Every space is this same block: {@code PART} numbers it, 0 being the main one, along its two level
+ * ways and then along {@code FACING}, the way its doors look. {@code ACROSS} says which of the two ways the line between its doors runs. Each space wears a disguise on its outer
  * faces (D864), and to all but its owner's side it answers as the block it is disguised as (D869).
  */
 public abstract class HiddenBaseBlock extends DirectionalBlock implements EntityBlock, Guarded, Disguising {
@@ -102,13 +102,52 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
         }
     }
 
+    /** Five blocks by five and three deep, in floors and ceilings alone (D927). */
+    public static class Siege extends HiddenBaseBlock {
+        private static final IntegerProperty PART = IntegerProperty.create("part", 0, 74);
+
+        public Siege(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public int size() {
+            return 5;
+        }
+
+        @Override
+        public int deep() {
+            return 3;
+        }
+
+        @Override
+        public boolean lies(Direction facing) {
+            return facing.getAxis().isVertical();
+        }
+
+        @Override
+        public IntegerProperty part() {
+            return PART;
+        }
+    }
+
     protected HiddenBaseBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.UP).setValue(ACROSS, false).setValue(part(), 0));
     }
 
-    /** How many blocks it is along each side. */
+    /** How many blocks it is along each side of its doors' face. */
     public abstract int size();
+
+    /** How many blocks it is from its back to its doors. */
+    public int deep() {
+        return size();
+    }
+
+    /** Whether one can lie with its doors looking this way. */
+    public boolean lies(Direction facing) {
+        return true;
+    }
 
     public abstract IntegerProperty part();
 
@@ -146,7 +185,7 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
     }
 
     public int cells() {
-        return size() * size() * size();
+        return size() * size() * deep();
     }
 
     /** Whether this side of the space is on the outside of the whole. */
@@ -155,7 +194,7 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
         Direction facing = state.getValue(FACING);
         int at = side.getAxis() == facing.getAxis() ? part / (n * n) : side.getAxis() == firstWay(facing).getAxis() ? part % n : part / n % n;
         boolean onward = side == facing || side.getAxis() != facing.getAxis() && side.getAxisDirection() == Direction.AxisDirection.POSITIVE;
-        return at == (onward ? n - 1 : 0);
+        return at == (onward ? (side.getAxis() == facing.getAxis() ? deep() : n) - 1 : 0);
     }
 
     /** What holds the base this space is of, or null where its main space is gone. */
@@ -238,10 +277,10 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
         BlockPos far = cell(main, facing, cells() - 1);
         for (BlockPos at : BlockPos.betweenClosed(main, far)) {
             BlockState there = level.getBlockState(at);
-            if (level.isOutsideBuildHeight(at) || !level.getWorldBorder().isWithinBounds(at) || !(at.equals(ctx.getClickedPos()) ? there.canBeReplaced(ctx) : there.canBeReplaced())) return says("no_room", size());
+            if (level.isOutsideBuildHeight(at) || !level.getWorldBorder().isWithinBounds(at) || !(at.equals(ctx.getClickedPos()) ? there.canBeReplaced(ctx) : there.canBeReplaced())) return says("no_room", size(), deep());
         }
         AABB whole = new AABB(main, far).expandTowards(1, 1, 1);
-        if (!level.isUnobstructed(null, Shapes.create(whole))) return says("no_room", size());
+        if (!level.isUnobstructed(null, Shapes.create(whole))) return says("no_room", size(), deep());
         AABB round = whole.inflate(1);
         for (BlockPos at : BlockPos.betweenClosed((int) round.minX, (int) round.minY, (int) round.minZ, (int) round.maxX - 1, (int) round.maxY - 1, (int) round.maxZ - 1)) {
             if (TurretBaseBlock.holdsTurret(level.getBlockState(at))) return unknown(of(level, at), ctx.getPlayer()) ? says("not_here") : says("too_close");
@@ -267,7 +306,8 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
         List<Integer> parts = new ArrayList<>();
         for (int i = 0; i < n * n; i++) parts.add(i);
         parts.sort(Comparator.comparingDouble(i -> Math.pow(i % n + x - n / 2.0, 2) + Math.pow(i / n + y - n / 2.0, 2)));
-        Component why = null;
+        Component why = lies(facing) ? null : says("no_wall");
+        if (why != null) parts.clear();
         for (int part : parts) {
             BlockState state = defaultBlockState().setValue(FACING, facing).setValue(part(), part)
                     .setValue(ACROSS, TurretMount.placed(facing, ctx.getHorizontalDirection()).front().getAxis() == a.getAxis());
@@ -330,6 +370,7 @@ public abstract class HiddenBaseBlock extends DirectionalBlock implements Entity
         Direction side = hit.getDirection();
         if (!outer(state, side) || !Disguising.ours(level, pos, state, player)) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
+        if (size() == 5 && !(held.getItem() instanceof BlockItem)) return InteractionResult.PASS; // its deck and its screen are still to come (23b, 23d)
         if (held.getItem() instanceof TurretItem || held.is(ModItems.TURRET_ROUND.get())) return level.isClientSide ? InteractionResult.SUCCESS : fill(of(level, pos), held, player);
         if (!(held.getItem() instanceof BlockItem)) {
             HiddenBaseBlockEntity be = of(level, pos);

@@ -112,7 +112,7 @@ public final class HiddenBaseModel implements IUnbakedGeometry<HiddenBaseModel> 
             Vec3 up = way(level ? state.getValue(HiddenBaseBlock.ACROSS) ? a : b : facing), out = way(side), right = up.cross(out);
             TextureAtlasSprite sprite = side == facing ? doors : level ? back : this.side;
             int n = block.size(), part = state.getValue(block.part());
-            Vec3 cell = way(a).scale(part % n).add(way(b).scale(part / n % n)).add(way(facing).scale(part / (n * n))), mid = way(a).add(way(b)).add(way(facing)).scale((n - 1) / 2.0);
+            Vec3 cell = way(a).scale(part % n).add(way(b).scale(part / n % n)).add(way(facing).scale(part / (n * n))), mid = way(a).add(way(b)).scale((n - 1) / 2.0).add(way(facing).scale((block.deep() - 1) / 2.0));
             BakedQuad[] made = new BakedQuad[1];
             QuadBakingVertexConsumer to = new QuadBakingVertexConsumer(q -> made[0] = q);
             to.setSprite(sprite);
@@ -121,7 +121,7 @@ public final class HiddenBaseModel implements IUnbakedGeometry<HiddenBaseModel> 
             to.setHasAmbientOcclusion(true);
             for (int[] c : new int[][]{{-1, 1}, {-1, -1}, {1, -1}, {1, 1}}) { // counter-clockwise from outside, from the upper left
                 Vec3 at = right.scale(c[0] / 2.0).add(up.scale(c[1] / 2.0)).add(out.scale(0.5)), whole = cell.subtract(mid).add(at);
-                double u = whole.dot(right) / n + 0.5, v = 0.5 - whole.dot(up) / n;
+                double u = whole.dot(right) / n + 0.5, v = 0.5 - whole.dot(up) / (level ? n : block.deep());
                 to.vertex(at.x + 0.5, at.y + 0.5, at.z + 0.5).color(255, 255, 255, 255).uv(sprite.getU(u * 16), sprite.getV(v * 16)).uv2(0).normal((float) out.x, (float) out.y, (float) out.z).endVertex();
             }
             return made[0];

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "bsp_weapons:block/siege_hidden_base"
+    }
+  }
+}

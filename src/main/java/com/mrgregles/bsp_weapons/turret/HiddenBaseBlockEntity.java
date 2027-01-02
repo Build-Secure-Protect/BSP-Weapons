@@ -1,5 +1,6 @@
 package com.mrgregles.bsp_weapons.turret;
 
+import com.mrgregles.bsp_weapons.WeaponsConfig;
 import com.mrgregles.bsp_weapons.compat.BspCore;
 import com.mrgregles.bsp_weapons.registry.ModItems;
 import net.minecraft.world.entity.player.Inventory;
@@ -107,7 +108,17 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
     private byte[] seen = {};
 
     public HiddenBaseBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlocks.HIDDEN_BASE_ENTITY.get(), pos, state);
+        super(ModBlocks.HIDDEN_BASE_ENTITY.get(), pos, state, siege(state) ? WeaponsConfig.SIEGE_CAPACITY.get() : WeaponsConfig.TURRET_BASE_CAPACITY.get(), siege(state) ? WeaponsConfig.SIEGE_MAX_RECEIVE.get() : WeaponsConfig.TURRET_BASE_MAX_RECEIVE.get());
+    }
+
+    private static boolean siege(BlockState state) {
+        return state.getBlock() instanceof HiddenBaseBlock.Siege;
+    }
+
+    /** The one for Siege turrets loads nothing while nothing stands on its deck. */
+    @Override
+    boolean loads(ItemStack stack) {
+        return !siege(getBlockState()) && super.loads(stack);
     }
 
     /** Ticks from shut to up with this many Deployment Upgrades. */
@@ -228,6 +239,11 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
         return getBlockState().getBlock() instanceof HiddenBaseBlock block ? block.size() : 2;
     }
 
+    /** How many blocks it is from its back to its doors. */
+    public int deep() {
+        return getBlockState().getBlock() instanceof HiddenBaseBlock block ? block.deep() : 2;
+    }
+
     private Direction facing() {
         return getBlockState().getValue(HiddenBaseBlock.FACING);
     }
@@ -251,21 +267,21 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
 
     /** The middle of the whole. */
     public Vec3 middle() {
-        return along(size() / 2.0);
+        return along(deep() / 2.0);
     }
 
     @Override
     public Vec3 stand() {
-        return along(size() + 0.5);
+        return along(deep() + 0.5);
     }
 
     private AABB walls() {
-        return new AABB(worldPosition).minmax(new AABB(((HiddenBaseBlock) getBlockState().getBlock()).cell(worldPosition, facing(), size() * size() * size() - 1)));
+        return new AABB(worldPosition).minmax(new AABB(((HiddenBaseBlock) getBlockState().getBlock()).cell(worldPosition, facing(), size() * size() * deep() - 1)));
     }
 
     /** The space the raised turret fills. */
     private AABB raisedBox() {
-        Vec3 from = along(size()), to = along(size() + HIGH);
+        Vec3 from = along(deep()), to = along(deep() + HIGH);
         Vec3 wide = new Vec3(facing().getAxis() == Direction.Axis.X ? 0 : HALF, facing().getAxis() == Direction.Axis.Y ? 0 : HALF, facing().getAxis() == Direction.Axis.Z ? 0 : HALF);
         return new AABB(from.subtract(wide), to.add(wide)).minmax(new AABB(from.add(wide), to.subtract(wide)));
     }
@@ -278,7 +294,7 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
     /** The spaces right before the doors: one of them blocked keeps them shut. */
     private List<BlockPos> before() {
         List<BlockPos> all = new ArrayList<>();
-        for (int i = 0; i < size() * size(); i++) all.add(worldPosition.relative(HiddenBaseBlock.firstWay(facing()), i % size()).relative(HiddenBaseBlock.secondWay(facing()), i / size()).relative(facing(), size()));
+        for (int i = 0; i < size() * size(); i++) all.add(worldPosition.relative(HiddenBaseBlock.firstWay(facing()), i % size()).relative(HiddenBaseBlock.secondWay(facing()), i / size()).relative(facing(), deep()));
         return all;
     }
 
@@ -514,6 +530,7 @@ public class HiddenBaseBlockEntity extends TurretBaseBlockEntity implements Disg
     @Nullable
     @Override
     public Component set(ItemStack held, Player player) {
+        if (siege(getBlockState())) return HiddenBaseBlock.says("not_here"); // what its deck carries is still to come (23b)
         Component why = unfit(held, player);
         if (why != null) return why;
         if (size() == 2 && !TurretLook.mantis(com.mrgregles.bsp_weapons.item.TurretItem.specOf(held))) return HiddenBaseBlock.says("too_big");

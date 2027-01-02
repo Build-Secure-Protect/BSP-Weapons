@@ -535,6 +535,8 @@ def recipes():
         ("deployment_upgrade", shaped(["GMG", "RPR", "GMG"], {"G": {"tag": "forge:ingots/gold"}, "R": {"tag": "forge:dusts/redstone"}, "M": {"item": "bsp_weapons:servo_motor"}, "P": {"item": "bsp_weapons:turret_plate"}}, "bsp_weapons:deployment_upgrade")),
         ("detection_upgrade", shaped(["GEG", "ABA", "GEG"], {"G": {"tag": "forge:ingots/gold"}, "A": {"tag": "forge:gems/amethyst"}, "E": {"item": "bsp_weapons:emitter"}, "B": {"item": "bsp_weapons:control_board"}}, "bsp_weapons:detection_upgrade")),
         ("large_hidden_base", shaped(["PBP", "MSM", "PPP"], {"P": {"item": "bsp_weapons:turret_plate"}, "B": {"item": "bsp_weapons:control_board"}, "M": {"item": "bsp_weapons:servo_motor"}, "S": {"item": "bsp_weapons:small_hidden_base"}}, "bsp_weapons:large_hidden_base")),
+        # D935: the one for Siege turrets, round a large one
+        ("siege_hidden_base", shaped(["PBP", "MLM", "PMP"], {"P": {"item": "bsp_weapons:turret_plate"}, "B": {"item": "bsp_weapons:control_board"}, "M": {"item": "bsp_weapons:servo_motor"}, "L": {"item": "bsp_weapons:large_hidden_base"}}, "bsp_weapons:siege_hidden_base")),
         # D772, D822: the AI block, a Tier II Core between an observer and a comparator, two Control Boards beside it and four Turret Plates
         ("turret_ai", shaped(["POP", "BCB", "PRP"], {"P": {"item": "bsp_weapons:turret_plate"}, "B": {"item": "bsp_weapons:control_board"}, "O": {"item": "minecraft:observer"}, "C": {"type": "forge:partial_nbt", "item": "bsp_weapons:weapon_core", "nbt": {"Tier": 2}}, "R": {"item": "minecraft:comparator"}}, "bsp_weapons:turret_ai")),
         # D773: six turret cables from five steel, a lapis lazuli and three redstone
@@ -592,6 +594,7 @@ UNLOCKS = {
     "turret_ai": [{"items": ["bsp_weapons:turret_base"]}],
     "small_hidden_base": [{"items": ["bsp_weapons:turret_base"]}],
     "large_hidden_base": [{"items": ["bsp_weapons:small_hidden_base"]}],
+    "siege_hidden_base": [{"items": ["bsp_weapons:large_hidden_base"]}],
     "deployment_upgrade": [{"items": ["bsp_weapons:small_hidden_base"]}],
     "detection_upgrade": [{"items": ["bsp_weapons:small_hidden_base"]}],
     "turret_cable": [{"items": ["bsp_weapons:turret_ai"]}],
@@ -671,7 +674,7 @@ def fixed_blocks():
     # nothing that moves blocks takes half a turret or half a machine along (Create, spatial storage and others ask this tag)
     tag = Path(__file__).resolve().parent.parent / "src/main/resources/data/forge/tags/blocks/relocation_not_supported.json"
     tag.parent.mkdir(parents=True, exist_ok=True)
-    tag.write_text(json.dumps({"replace": False, "values": [f"bsp_weapons:{b}" for b in ("turret_base", "turret_body", "turret_ai", "turret_assembler", "turret_assembler_part", "component_factory", "component_factory_part", "turret_hub", "turret_hub_part", "small_hidden_base", "large_hidden_base", "alarm_beacon", "fold_out_alarm", "siege_turret")]}, indent=2) + "\n")
+    tag.write_text(json.dumps({"replace": False, "values": [f"bsp_weapons:{b}" for b in ("turret_base", "turret_body", "turret_ai", "turret_assembler", "turret_assembler_part", "component_factory", "component_factory_part", "turret_hub", "turret_hub_part", "small_hidden_base", "large_hidden_base", "siege_hidden_base", "alarm_beacon", "fold_out_alarm", "siege_turret")]}, indent=2) + "\n")
 
 
 def loot_modifiers():
@@ -737,7 +740,7 @@ def main():
             "type": "minecraft:block",
             "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"bsp_weapons:{name}"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}],
         }, indent=2) + "\n")
-    for name in ("small_hidden_base", "large_hidden_base"):  # every space is the same block; the main one alone drops it
+    for name in ("small_hidden_base", "large_hidden_base", "siege_hidden_base"):  # every space is the same block; the main one alone drops it
         (LOOT / f"{name}.json").write_text(json.dumps({
             "type": "minecraft:block",
             "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"bsp_weapons:{name}"}], "conditions": [{"condition": "minecraft:survives_explosion"}, {"condition": "minecraft:block_state_property", "block": f"bsp_weapons:{name}", "properties": {"part": "0"}}]}],
@@ -759,7 +762,7 @@ def main():
     mineable = Path(__file__).resolve().parent.parent / "src/main/resources/data/minecraft/tags/blocks/mineable"
     mineable.mkdir(parents=True, exist_ok=True)
     (mineable / "pickaxe.json").write_text(json.dumps({"replace": False, "values": ["bsp_weapons:range_target", "bsp_weapons:faraday_warden"] + [f"bsp_weapons:{b}" for b in (
-        "weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "turret_assembler", "turret_assembler_part", "component_factory", "component_factory_part", "turret_hub", "turret_hub_part", "turret_base", "turret_body", "turret_ai", "turret_cable", "small_hidden_base", "large_hidden_base", "alarm_beacon", "fold_out_alarm", "siege_turret")]}, indent=2) + "\n")
+        "weapon_assembler", "weapon_assembler_part", "weapon_enhancer", "weapon_enhancer_top", "weapon_fabricator", "weapon_fabricator_console", "turret_assembler", "turret_assembler_part", "component_factory", "component_factory_part", "turret_hub", "turret_hub_part", "turret_base", "turret_body", "turret_ai", "turret_cable", "small_hidden_base", "large_hidden_base", "siege_hidden_base", "alarm_beacon", "fold_out_alarm", "siege_turret")]}, indent=2) + "\n")
     print("loot_tables: 8 (+1 mining tag)")
     dt = OUT.parent / "damage_type"
     dt.mkdir(parents=True, exist_ok=True)

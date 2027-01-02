@@ -84,6 +84,7 @@ public class HiddenBaseRenderer extends TurretBaseRenderer {
     @Override
     public void render(TurretBaseBlockEntity of, float partial, PoseStack stack, MultiBufferSource buffers, int light, int overlay) {
         if (!(of instanceof HiddenBaseBlockEntity be) || be.getLevel() == null || !(be.getBlockState().getBlock() instanceof HiddenBaseBlock)) return;
+        if (be.size() == 5) return; // its leaves are still to come (23b): until then it is the chunk's alone
         double open = be.open(partial);
         boolean shut = be.shut() && open <= 0;
         Vec3 face = be.along(be.size());

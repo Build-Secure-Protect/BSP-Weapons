@@ -2248,3 +2248,14 @@ To try in a client:
 - [ ] A backpack of the pack with a Siege Turret put into it: whether it takes it.
 - [ ] Two players on different sides, one with a Siege Turret before the other's base.
 - [ ] A pipe of another mod on a Siege Turret, for shells and for power.
+
+## 2027-01-02: the Siege Hidden Turret Base stands and hides (WP-23a, unreleased)
+
+Headless: 866 required GameTests in all, two of them for this, and ten of the smaller bases' tests run on it as well. One item places all 75 spaces in a floor or a ceiling, about the space that is clicked and in a hole of its own size; a wall refuses it, and it is not used up. Something or someone in the way, a region closed to its placer in one space, or any other base touching it keeps it out. Broken in any of its 75 spaces it goes whole and drops one item. It is disguised a face or a whole side at a time, 25 faces on top and 15 on a side, and is named as its disguise to another team. It holds 500,000 FE, which a cable fills from any side but its doors'; no pipe, hand or other way puts rounds, shells or a turret in yet. It is crafted round a Large Hidden Turret Base and not round a small one. Twelve of its rules were each taken out once and a test seen to fail.
+
+Seen in a client, from pictures, in a scratch copy of the mod without a shader pack: bare on the ground, in the ground and under a ceiling; disguised in grass, where it could not be told from the ground; the item in the hand, the hotbar and a frame. 64 of them in view, half disguised: 524 fps against 547 on empty ground, one reading each, on mains power.
+
+To try in a client:
+- [ ] Place one in a floor and in a ceiling, and in a hole of its size.
+- [ ] Disguise its top with one sneaking click, and have someone of another team look at it.
+- [ ] With a shader pack.

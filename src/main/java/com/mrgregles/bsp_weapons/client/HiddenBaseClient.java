@@ -93,7 +93,7 @@ public final class HiddenBaseClient {
 
     private static void onColours(RegisterColorHandlersEvent.Block event) {
         BlockColors all = event.getBlockColors();
-        event.register((state, level, pos, tint) -> colour(all, level, pos, tint), ModBlocks.SMALL_HIDDEN_BASE.get(), ModBlocks.LARGE_HIDDEN_BASE.get(), ModBlocks.FOLD_OUT_ALARM.get());
+        event.register((state, level, pos, tint) -> colour(all, level, pos, tint), ModBlocks.SMALL_HIDDEN_BASE.get(), ModBlocks.LARGE_HIDDEN_BASE.get(), ModBlocks.SIEGE_HIDDEN_BASE.get(), ModBlocks.FOLD_OUT_ALARM.get());
     }
 
     private static int colour(BlockColors all, BlockAndTintGetter level, BlockPos pos, int tint) {

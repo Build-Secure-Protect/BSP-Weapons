@@ -60,6 +60,19 @@ public class HiddenBaseGameTests {
         return List.of(small(), large());
     }
 
+    static HiddenBaseBlock siege() {
+        return ModBlocks.SIEGE_HIDDEN_BASE.get();
+    }
+
+    static List<HiddenBaseBlock> all() {
+        return List.of(small(), large(), siege());
+    }
+
+    /** How many blocks of it show on this side of one in a floor. */
+    static int showing(HiddenBaseBlock block, Direction side) {
+        return block.size() * (side.getAxis().isVertical() ? block.size() : block.deep());
+    }
+
     static ServerPlayer player(GameTestHelper h) {
         ServerPlayer p = TestPlayers.mockServerPlayer(h);
         TestPlayers.setMode(p, GameType.SURVIVAL);
@@ -136,7 +149,8 @@ public class HiddenBaseGameTests {
         Level level = h.getLevel();
         ServerPlayer p = player(h);
         BlockPos on = h.absolutePos(new BlockPos(9, 5, 6));
-        for (HiddenBaseBlock block : both()) for (Direction facing : Direction.values()) {
+        for (HiddenBaseBlock block : all()) for (Direction facing : Direction.values()) {
+            if (!block.lies(facing)) continue;
             level.setBlockAndUpdate(on, Blocks.STONE.defaultBlockState());
             ItemStack held = new ItemStack(block, 2);
             click(h, p, on, facing, held, false);
@@ -145,6 +159,7 @@ public class HiddenBaseGameTests {
             BlockPos main = block.main(on.relative(facing), s);
             h.assertTrue(whole(level, block, main, facing) && left(level, on) == block.cells(), block + " on " + facing + ": every space is there, once");
             if (block == large()) h.assertTrue(s.getValue(block.part()) == 4, "clicked in the middle, the large one lies about the middle");
+            if (block == siege()) h.assertTrue(s.getValue(block.part()) == 12 && block.cells() == 75, "and so does the largest, of 75 spaces");
             HiddenBaseBlockEntity be = HiddenBaseBlock.of(level, on.relative(facing));
             h.assertTrue(p.getUUID().equals(be.owner()) && be.mount().facing() == facing, "it knows who placed it and how it lies");
             h.assertTrue(held.getCount() == 1, "one item was used");
@@ -170,11 +185,11 @@ public class HiddenBaseGameTests {
         clear(h);
         Level level = h.getLevel();
         ServerPlayer p = player(h);
-        for (HiddenBaseBlock block : both()) {
-            int n = block.size();
+        for (HiddenBaseBlock block : all()) {
+            int n = block.size(), d = block.deep();
             BlockPos lo = new BlockPos(6, 2, 4);
-            fill(h, lo.offset(-1, 0, -1), lo.offset(n, n - 1, n), Blocks.STONE);
-            fill(h, lo, lo.offset(n - 1, n - 1, n - 1), Blocks.AIR);
+            fill(h, lo.offset(-1, 0, -1), lo.offset(n, d - 1, n), Blocks.STONE);
+            fill(h, lo, lo.offset(n - 1, d - 1, n - 1), Blocks.AIR);
             for (int x = 0; x < n; x++) for (int z = 0; z < n; z++) for (double in : new double[]{0.05, 0.95}) {
                 click(h, p, h.absolutePos(lo.offset(x, -1, z)), Direction.UP, new Vec3(in, 1, 1 - in), new ItemStack(block), false);
                 h.assertTrue(whole(level, block, h.absolutePos(lo), Direction.UP), block + ": clicked at " + x + ", " + z + " it fills the hole");
@@ -186,14 +201,14 @@ public class HiddenBaseGameTests {
             h.assertTrue(whole(level, block, h.absolutePos(lo), Direction.UP), "grass in the hole is no hindrance");
             level.removeBlock(h.absolutePos(lo), false);
             // one block in any corner, or anyone inside, and it does not go in
-            for (BlockPos in : new BlockPos[]{lo.offset(n - 1, n - 1, n - 1), lo.offset(0, n - 1, 0), lo.offset(n - 1, 0, 0)}) {
+            for (BlockPos in : new BlockPos[]{lo.offset(n - 1, d - 1, n - 1), lo.offset(0, d - 1, 0), lo.offset(n - 1, 0, 0)}) {
                 h.setBlock(in, Blocks.GLASS);
                 ItemStack held = new ItemStack(block);
                 click(h, p, h.absolutePos(lo.offset(0, -1, n - 1)), Direction.UP, held, false);
                 h.assertTrue(left(level, h.absolutePos(lo)) == 0 && held.getCount() == 1, block + ": a block at " + in + " keeps it out, and nothing is used up");
                 h.setBlock(in, Blocks.AIR);
             }
-            var pig = h.spawnWithNoFreeWill(EntityType.PIG, lo.offset(n - 1, n - 1, n - 1));
+            var pig = h.spawnWithNoFreeWill(EntityType.PIG, lo.offset(n - 1, d - 1, n - 1));
             click(h, p, h.absolutePos(lo.offset(0, -1, 0)), Direction.UP, new ItemStack(block), false);
             h.assertTrue(left(level, h.absolutePos(lo)) == 0, block + ": nor does it close over a pig");
             pig.discard();
@@ -209,10 +224,10 @@ public class HiddenBaseGameTests {
         Level level = h.getLevel();
         ServerPlayer p = player(h);
         BlockPos at = new BlockPos(8, 2, 6);
-        for (HiddenBaseBlock block : both()) {
+        for (HiddenBaseBlock block : all()) {
             BlockPos main = stand(h, block, at, p);
             int n = block.size();
-            for (Item other : List.of(ModItems.SMALL_HIDDEN_BASE.get(), ModItems.LARGE_HIDDEN_BASE.get(), ModItems.TURRET_BASE.get())) {
+            for (Item other : List.of(ModItems.SMALL_HIDDEN_BASE.get(), ModItems.LARGE_HIDDEN_BASE.get(), ModItems.SIEGE_HIDDEN_BASE.get(), ModItems.TURRET_BASE.get())) {
                 for (BlockPos near : new BlockPos[]{at.offset(n, -1, 0), at.offset(-1, -1, 1), at.offset(n, -1, n), at.offset(-1, -1, -1)}) {
                     ItemStack held = new ItemStack(other);
                     click(h, p, h.absolutePos(near), Direction.UP, held, false);
@@ -228,7 +243,7 @@ public class HiddenBaseGameTests {
         }
         // and the other way round, beside a Turret Base
         h.setBlock(at, ModBlocks.TURRET_BASE.get());
-        for (HiddenBaseBlock block : both()) {
+        for (HiddenBaseBlock block : all()) {
             click(h, p, h.absolutePos(at.offset(1, -1, 1)), Direction.UP, new ItemStack(block), false);
             h.assertTrue(left(level, h.absolutePos(at)) == 0, block + " does not touch a Turret Base, not even by a corner");
         }
@@ -243,27 +258,87 @@ public class HiddenBaseGameTests {
         clear(h);
         ServerPlayer p = player(h);
         BlockPos at = new BlockPos(8, 2, 5);
+        for (HiddenBaseBlock block : List.of(small(), siege())) regioned(h, p, block, at);
+        fill(h, new BlockPos(1, 1, 1), new BlockPos(19, 1, 12), Blocks.AIR);
+        h.succeed();
+    }
+
+    private static void regioned(GameTestHelper h, ServerPlayer p, HiddenBaseBlock block, BlockPos at) {
+        int n = block.size(), d = block.deep();
         String region = "weapons_test_hidden_base";
         boolean guarded = com.mrgregles.bsp_weapons.compat.RegionGuard.installed();
         if (guarded) RegionGuardGameTests.Rg.remove(h.getLevel(), region);
         try {
             // the region takes in one column of the hole, not the floor that is clicked; stone leaves it no other way to lie
-            fill(h, at.offset(-1, 0, -1), at.offset(2, 1, 2), Blocks.STONE);
-            fill(h, at, at.offset(1, 1, 1), Blocks.AIR);
+            fill(h, at.offset(-1, 0, -1), at.offset(n, d - 1, n), Blocks.STONE);
+            fill(h, at, at.offset(n - 1, d - 1, n - 1), Blocks.AIR);
             if (guarded) {
-                String made = RegionGuardGameTests.Rg.protect(h.getLevel(), region, h.absolutePos(at.offset(1, 1, 1)), h.absolutePos(at.offset(1, 1, 1)));
+                String made = RegionGuardGameTests.Rg.protect(h.getLevel(), region, h.absolutePos(at.offset(n - 1, d - 1, n - 1)), h.absolutePos(at.offset(n - 1, d - 1, n - 1)));
                 h.assertTrue(made == null, "the region is drawn: " + made);
             }
-            ItemStack held = new ItemStack(small());
+            ItemStack held = new ItemStack(block);
             BlockPos floor = h.absolutePos(at.below());
             var ctx = new net.minecraft.world.item.context.BlockPlaceContext(p, InteractionHand.MAIN_HAND, held, new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false));
-            h.assertTrue((small().getStateForPlacement(ctx) == null) == guarded, "the base itself asks for every space of it, before Region Guard would undo it");
+            h.assertTrue((block.getStateForPlacement(ctx) == null) == guarded, "the base itself asks for every space of it, before Region Guard would undo it");
             click(h, p, h.absolutePos(at.below()), Direction.UP, held, false);
-            h.assertTrue(left(h.getLevel(), h.absolutePos(at)) == (guarded ? 0 : 8) && held.getCount() == (guarded ? 1 : 0), guarded ? "one space in the region keeps it out" : "it stands");
+            h.assertTrue(left(h.getLevel(), h.absolutePos(at)) == (guarded ? 0 : block.cells()) && held.getCount() == (guarded ? 1 : 0), guarded ? "one space in the region keeps it out" : "it stands");
         } finally {
             if (guarded) RegionGuardGameTests.Rg.remove(h.getLevel(), region);
             clear(h);
         }
+    }
+
+    /** The largest lies in floors and ceilings alone (D927), and says what it needs. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void the_largest_goes_in_a_floor_or_a_ceiling_and_in_no_wall(GameTestHelper h) {
+        clear(h);
+        Level level = h.getLevel();
+        ServerPlayer p = player(h);
+        BlockPos on = h.absolutePos(new BlockPos(9, 5, 6));
+        level.setBlockAndUpdate(on, Blocks.STONE.defaultBlockState());
+        for (Direction facing : Direction.values()) {
+            ItemStack held = new ItemStack(siege());
+            click(h, p, on, facing, held, false);
+            boolean stands = facing.getAxis().isVertical();
+            h.assertTrue(left(level, on) == (stands ? 75 : 0) && held.getCount() == (stands ? 0 : 1), "on the " + facing + " face it " + (stands ? "stands" : "does not stand, and is not used up") + ": " + left(level, on));
+            BlockState s = level.getBlockState(on.relative(facing));
+            if (!stands) continue;
+            BlockPos main = siege().main(on.relative(facing), s), last = siege().cell(main, facing, 74);
+            h.assertTrue(Math.abs(last.getX() - main.getX()) == 4 && Math.abs(last.getZ() - main.getZ()) == 4 && last.getY() - main.getY() == 2 * facing.getStepY(), "five blocks by five and three deep");
+            HiddenBaseBlockEntity be = HiddenBaseBlock.of(level, last);
+            h.assertTrue(be.middle().distanceTo(Vec3.atCenterOf(on.relative(facing, 2))) < 1e-6 && be.stand().distanceTo(Vec3.atCenterOf(on.relative(facing, 4))) < 1e-6, "its middle and the place before its doors are where they should be: " + be.middle() + ", " + be.stand());
+            level.removeBlock(main, false);
+        }
+        clear(h);
+        fill(h, new BlockPos(1, 1, 1), new BlockPos(19, 1, 12), Blocks.AIR);
+        h.succeed();
+    }
+
+    /** Its store is a Siege Turret's; with no turret on its deck it takes power and no ammunition, by pipe or by hand, and no turret the smaller ones take. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void the_largest_takes_power_and_nothing_else_yet(GameTestHelper h) {
+        clear(h);
+        Level level = h.getLevel();
+        ServerPlayer p = player(h);
+        BlockPos main = stand(h, siege(), new BlockPos(8, 2, 5), p);
+        HiddenBaseBlockEntity be = HiddenBaseBlock.of(level, main);
+        h.assertTrue(be.energy().getMaxEnergyStored() == com.mrgregles.bsp_weapons.WeaponsConfig.SIEGE_CAPACITY.get(), "it stores what a Siege Turret does: " + be.energy().getMaxEnergyStored());
+        for (int part : new int[]{0, 37, 74}) for (Direction side : Direction.values()) {
+            BlockEntity cell = level.getBlockEntity(siege().cell(main, Direction.UP, part));
+            var power = cell.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ENERGY, side).resolve();
+            h.assertTrue(power.isPresent() == (part == 0 || side != Direction.UP), "a cable reaches space " + part + " from " + side + (power.isPresent() ? "" : " not"));
+            var items = cell.getCapability(net.minecraftforge.common.capabilities.ForgeCapabilities.ITEM_HANDLER, side).resolve();
+            for (Item what : List.of(ModItems.TURRET_ROUND.get(), ModItems.SIEGE_SHELL.get())) items.ifPresent(in -> h.assertTrue(in.insertItem(0, new ItemStack(what), false).getCount() == 1, "no pipe puts " + what + " in"));
+        }
+        for (ItemStack held : List.of(TurretAiGameTests.yoke(), new ItemStack(ModItems.TURRET_ROUND.get(), 8), ItemStack.EMPTY)) {
+            int had = held.getCount();
+            click(h, p, main, Direction.WEST, held, false);
+            h.assertTrue(held.getCount() == had && be.turret().isEmpty() && be.rounds().getStackInSlot(0).isEmpty() && p.containerMenu == p.inventoryMenu, "a click with " + held + " does nothing");
+        }
+        ItemStack yoke = TurretAiGameTests.yoke();
+        h.assertTrue(be.set(yoke, p) != null && yoke.getCount() == 1 && be.turret().isEmpty(), "nor does a turret go in any other way");
+        level.removeBlock(main, false);
+        clear(h);
         fill(h, new BlockPos(1, 1, 1), new BlockPos(19, 1, 12), Blocks.AIR);
         h.succeed();
     }
@@ -276,7 +351,7 @@ public class HiddenBaseGameTests {
         Level level = h.getLevel();
         ServerPlayer p = player(h);
         BlockPos at = new BlockPos(8, 2, 5);
-        for (HiddenBaseBlock block : both()) {
+        for (HiddenBaseBlock block : all()) {
             for (int part = 0; part < block.cells(); part++) {
                 BlockPos main = stand(h, block, at, p);
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
@@ -314,7 +389,7 @@ public class HiddenBaseGameTests {
         ServerPlayer p = player(h);
         var source = level.getServer().createCommandSourceStack().withLevel(h.getLevel()).withSuppressedOutput();
         var commands = level.getServer().getCommands();
-        for (HiddenBaseBlock block : both()) {
+        for (HiddenBaseBlock block : all()) {
             BlockPos main = stand(h, block, new BlockPos(4, 2, 4), p), far = block.cell(main, Direction.UP, block.cells() - 1), to = h.absolutePos(new BlockPos(11, 2, 4));
             click(h, p, far, Direction.UP, new ItemStack(Blocks.STONE), true);
             h.assertTrue(commands.performPrefixedCommand(source, "clone " + say(main) + " " + say(far) + " " + say(to) + " replace move") > 0, "moved");
@@ -343,7 +418,7 @@ public class HiddenBaseGameTests {
         clear(h);
         Level level = h.getLevel();
         ServerPlayer p = player(h);
-        for (HiddenBaseBlock block : both()) {
+        for (HiddenBaseBlock block : all()) {
             int n = block.size();
             BlockPos main = stand(h, block, new BlockPos(8, 2, 5), p);
             ItemStack stone = new ItemStack(Blocks.STONE, 3);
@@ -361,7 +436,7 @@ public class HiddenBaseGameTests {
                     h.assertTrue((as == Blocks.OAK_PLANKS.defaultBlockState()) == outside && (outside || as == null), "sneaking, every outer face of " + side + " shows planks and no inner one");
                     if (outside) showing++;
                 }
-                h.assertTrue(showing == n * n, "all " + n * n);
+                h.assertTrue(showing == showing(block, side), "all " + showing(block, side));
             }
             // kept through a save, each face its own; and what a client is sent says nothing of whose it is
             click(h, p, main, Direction.NORTH, new ItemStack(Blocks.DIRT), false);
@@ -419,31 +494,35 @@ public class HiddenBaseGameTests {
         ServerPlayer owner = player(h), mate = player(h), other = player(h), admin = player(h);
         TurretBaseGameTests.team(owner, mate);
         TestPlayers.setMode(admin, GameType.CREATIVE);
-        BlockPos main = stand(h, small(), new BlockPos(8, 2, 5), owner);
-        click(h, owner, main, Direction.WEST, new ItemStack(Blocks.GRASS_BLOCK), true);
-        // their block goes against the wall, as it does against grass
-        for (boolean sneak : new boolean[]{false, true}) {
-            ItemStack stone = new ItemStack(Blocks.STONE);
-            click(h, other, main, Direction.WEST, stone, sneak);
-            h.assertTrue(level.getBlockState(main.west()).is(Blocks.STONE) && stone.isEmpty() && face(level, main, Direction.WEST).is(Blocks.GRASS_BLOCK), "a stranger's block is placed and disguises nothing");
-            level.setBlockAndUpdate(main.west(), Blocks.AIR.defaultBlockState());
+        for (HiddenBaseBlock block : List.of(small(), siege())) {
+            BlockPos main = stand(h, block, new BlockPos(8, 2, 5), owner), top = block.cell(main, Direction.UP, block.cells() - 1);
+            click(h, owner, main, Direction.WEST, new ItemStack(Blocks.GRASS_BLOCK), true);
+            // their block goes against the wall, as it does against grass
+            for (boolean sneak : new boolean[]{false, true}) {
+                ItemStack stone = new ItemStack(Blocks.STONE);
+                click(h, other, main, Direction.WEST, stone, sneak);
+                h.assertTrue(level.getBlockState(main.west()).is(Blocks.STONE) && stone.isEmpty() && face(level, main, Direction.WEST).is(Blocks.GRASS_BLOCK), "a stranger's block is placed and disguises nothing");
+                level.setBlockAndUpdate(main.west(), Blocks.AIR.defaultBlockState());
+            }
+            // what a middle click gives, and what others' mods name it by
+            BlockHitResult west = new BlockHitResult(Vec3.atCenterOf(main), Direction.WEST, main, false), up = new BlockHitResult(Vec3.atCenterOf(top), Direction.UP, top, false);
+            BlockState state = level.getBlockState(main);
+            h.assertTrue(state.getCloneItemStack(west, level, main, other).is(Items.GRASS_BLOCK), "a stranger picks grass");
+            h.assertTrue(com.mrgregles.bsp_weapons.turret.Disguising.passesFor(level, main, Direction.WEST, other).is(Blocks.GRASS_BLOCK), "and is told grass");
+            h.assertTrue(com.mrgregles.bsp_weapons.turret.Disguising.passesFor(level, top, Direction.UP, other) == null && level.getBlockState(top).getCloneItemStack(up, level, top, other).is(block.asItem()), "a bare face hides nothing");
+            for (ServerPlayer ours : List.of(owner, mate, admin)) {
+                h.assertTrue(com.mrgregles.bsp_weapons.turret.Disguising.passesFor(level, main, Direction.WEST, ours) == null && state.getCloneItemStack(west, level, main, ours).is(block.asItem()), "its own side, and an admin in creative, see what it is");
+                h.assertTrue(HiddenSideAskPacket.answer(ours, main), "and their games are told so");
+            }
+            h.assertTrue(!HiddenSideAskPacket.answer(other, main) && !HiddenSideAskPacket.answer(owner, main.east()), "a stranger's is not, nor of a block that is no base");
+            owner.setPos(owner.getX(), owner.getY() + 100, owner.getZ());
+            h.assertTrue(!HiddenSideAskPacket.answer(owner, main), "nor is anyone's from far off");
+            // a mate disguises it too
+            click(h, mate, main, Direction.WEST, new ItemStack(Blocks.STONE), false);
+            h.assertTrue(face(level, main, Direction.WEST).is(Blocks.STONE), "its owner's team may disguise it");
+            owner.setPos(owner.getX(), owner.getY() - 100, owner.getZ());
+            level.removeBlock(main, false);
         }
-        // what a middle click gives, and what others' mods name it by
-        BlockHitResult west = new BlockHitResult(Vec3.atCenterOf(main), Direction.WEST, main, false), up = new BlockHitResult(Vec3.atCenterOf(main), Direction.UP, main.above(), false);
-        BlockState state = level.getBlockState(main);
-        h.assertTrue(state.getCloneItemStack(west, level, main, other).is(Items.GRASS_BLOCK), "a stranger picks grass");
-        h.assertTrue(com.mrgregles.bsp_weapons.turret.Disguising.passesFor(level, main, Direction.WEST, other).is(Blocks.GRASS_BLOCK), "and is told grass");
-        h.assertTrue(com.mrgregles.bsp_weapons.turret.Disguising.passesFor(level, main.above(), Direction.UP, other) == null && level.getBlockState(main.above()).getCloneItemStack(up, level, main.above(), other).is(small().asItem()), "a bare face hides nothing");
-        for (ServerPlayer ours : List.of(owner, mate, admin)) {
-            h.assertTrue(com.mrgregles.bsp_weapons.turret.Disguising.passesFor(level, main, Direction.WEST, ours) == null && state.getCloneItemStack(west, level, main, ours).is(small().asItem()), "its own side, and an admin in creative, see what it is");
-            h.assertTrue(HiddenSideAskPacket.answer(ours, main), "and their games are told so");
-        }
-        h.assertTrue(!HiddenSideAskPacket.answer(other, main) && !HiddenSideAskPacket.answer(owner, main.east()), "a stranger's is not, nor of a block that is no base");
-        owner.setPos(owner.getX(), owner.getY() + 100, owner.getZ());
-        h.assertTrue(!HiddenSideAskPacket.answer(owner, main), "nor is anyone's from far off");
-        // a mate disguises it too
-        click(h, mate, main, Direction.WEST, new ItemStack(Blocks.STONE), false);
-        h.assertTrue(face(level, main, Direction.WEST).is(Blocks.STONE), "its owner's team may disguise it");
         clear(h);
         fill(h, new BlockPos(1, 1, 1), new BlockPos(19, 1, 12), Blocks.AIR);
         h.succeed();
@@ -475,6 +554,8 @@ public class HiddenBaseGameTests {
         Item plate = item("turret_plate"), motor = item("servo_motor"), board = item("control_board");
         h.assertTrue(crafted(h, plate, motor, plate, plate, ModItems.TURRET_BASE.get(), plate, plate, motor, plate).is(small().asItem()), "the small one");
         h.assertTrue(crafted(h, plate, board, plate, motor, small().asItem(), motor, plate, plate, plate).is(large().asItem()), "the large one");
+        h.assertTrue(crafted(h, plate, board, plate, motor, large().asItem(), motor, plate, motor, plate).is(siege().asItem()), "and the one for Siege turrets round the large");
+        h.assertTrue(!crafted(h, plate, board, plate, motor, small().asItem(), motor, plate, motor, plate).is(siege().asItem()), "not round the small");
         h.succeed();
     }
 

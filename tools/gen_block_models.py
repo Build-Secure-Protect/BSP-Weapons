@@ -615,16 +615,16 @@ def hidden_bases(models, states, item_models):
     skin, slate, coal, ink, gold = 0x3E4145, 0x3A3F45, 0x24272B, 0x121416, 0xB08A3E
     d = ASSETS / "textures/block"
 
-    def picture(name, side, colour):
+    def picture(name, side, colour, high=None):
         rows = []
-        for y in range(side):
+        for y in range(high or side):
             row = []
             for x in range(side):
                 c, k = colour(x, y)
                 c = dim(c, k * (0.9 + 0.16 * grain(x, y)))
                 row += [c >> 16 & 255, c >> 8 & 255, c & 255, 255]
             rows.append(row)
-        (d / f"{name}.png").write_bytes(png(side, side, rows))
+        (d / f"{name}.png").write_bytes(png(side, high or side, rows))
 
     def raised(x, y, lo, hi, colour, deep=1):
         """A plate standing out of its ground from lo to hi, lit from above, or None beside it."""
@@ -672,6 +672,31 @@ def hidden_bases(models, states, item_models):
             return slate, 1.05
         return colour
 
+    def leaves(side, opening):
+        """Four pointed leaves that meet in the middle, each in three sections (D930), as tools/preview/siege_base_refined.html has them."""
+        rim = doors(side, opening)
+        mid, o = side / 2, opening * 2
+        def colour(x, y):
+            px, py = abs(x + 0.5 - mid), abs(y + 0.5 - mid)
+            far, near = max(px, py), min(px, py)
+            if far > o:
+                return rim(x, y)
+            cut = far - near  # how far from the line where two leaves meet
+            if cut < 1:
+                return ink, 0.7
+            if cut < 2.5 or far > o - 1:
+                return gold, 1.1 if cut < 2.5 else 0.85
+            part = o / 3
+            u = far % part
+            if u < 1 and far > part - 1:  # where one section meets the next
+                return ink, 1.3
+            if part - 3 <= u < part - 1:
+                return gold, 0.9
+            if cut > 7 and 5 <= u < part - 6:
+                return coal, 1.4 if u < 6 else 0.7 if u >= part - 7 else 1.0
+            return slate, 1.05
+        return colour
+
     items = ASSETS / "textures/item"
     rows = []
     for y in range(16):
@@ -681,10 +706,10 @@ def hidden_bases(models, states, item_models):
             row += [c >> 16 & 255, c >> 8 & 255, c & 255, 255]
         rows.append(row)
     (items / "part_turret_skin.png").write_bytes(png(16, 16, rows))
-    for name, blocks, opening in (("small_hidden_base", 2, 12.2), ("large_hidden_base", 3, 18)):
-        picture(f"{name}_side", blocks * 32, panels(blocks * 32, True))
+    for name, blocks, opening, deep in (("small_hidden_base", 2, 12.2, 2), ("large_hidden_base", 3, 18, 3), ("siege_hidden_base", 5, 30, 3)):
+        picture(f"{name}_side", blocks * 32, panels(blocks * 32, True), deep * 32)
         picture(f"{name}_back", blocks * 32, panels(blocks * 32, False))
-        picture(f"{name}_doors", blocks * 32, doors(blocks * 32, opening))
+        picture(f"{name}_doors", blocks * 32, (leaves if blocks == 5 else doors)(blocks * 32, opening))
         (models / f"{name}.json").write_text(json.dumps({"loader": "bsp_weapons:hidden_base", "textures": {
             **{k: f"bsp_weapons:block/{name}_{k}" for k in ("side", "doors", "back")}, "particle": f"bsp_weapons:block/{name}_side"}}, indent=2) + "\n")
         (states / f"{name}.json").write_text(json.dumps({"variants": {"": {"model": f"bsp_weapons:block/{name}"}}}, indent=2) + "\n")
@@ -702,7 +727,7 @@ def hidden_bases(models, states, item_models):
                 "firstperson_righthand": held([0, 45, 0], .22, 2), "firstperson_lefthand": held([0, 225, 0], .22, 2),
             },
         }, indent=2) + "\n")
-    print("hidden bases: blockstates 2, pictures 6; item models 2")
+    print("hidden bases: blockstates 3, pictures 9; item models 3")
 
 
 def siege_turret(models, states):

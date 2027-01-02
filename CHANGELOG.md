@@ -173,6 +173,7 @@ All notable changes to this project are documented in this file. The format is b
 - The information pages in JEI are short and to the point: what a thing does, how it is used, and what to watch for.
 - The Siege Turret Engram is found in chests: in stronghold, bastion and end city chests and YUNG's Better Strongholds, and in ordinary chests too. Of eleven engrams found in the first about one is it, and of four found in ordinary chests about one.
 - A Siege Turret fits in no shulker box or bundle.
+- The Siege Hidden Turret Base, five blocks by five and three deep, for a floor or a ceiling: the largest of the hidden turret bases, made round a Large Hidden Turret Base. One item places the whole base, with at least one block between it and any other base. It is disguised, named to other players, mined and dropped as the two smaller ones are, and stores 500,000 FE. It does not open yet, and takes no turret, ammunition or upgrade.
 - A Siege Turret that fires by itself takes one of the three places at a totem only if it can shoot someone there: by how far it sees, and not when all of the totem's surroundings are nearer than it shoots.
 - A pipe or cable at a chunk border that touches a Siege Turret, a hidden turret base or a Turret Controller Hub no longer loads the chunk beside it.
 

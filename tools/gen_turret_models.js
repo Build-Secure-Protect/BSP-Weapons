@@ -303,8 +303,34 @@ console.log('component_factory faces: ' + parts.join(', '));
   // the upgrades as they sit in the hollows, their fronts alone, lit in the colour the game gives a cell
   { const from = "  function gear(", to = "  function deployItem(", fits = new Function('T', 'INK', 'STEEL', 'GOLD', take(from, to).replaceAll("'B'", "'E'") + ';return [deployFit, detectFit];')(T, INK, STEEL, GOLD);
     ['deploy', 'detect'].forEach((n, i) => { shapes['hidden.fit.' + n] = quads(s => fits[i](s)); }); console.log('upgrades in their hollows: ' + ['deploy', 'detect'].map(n => n + ' ' + shapes['hidden.fit.' + n].length).join(', ')); }
-  const mtl = new Set(), said = ['small', 'large'].map((name, size) => {
-    const root = make(T, V, class extends Shape { put(pts, col) { return super.put(pts, col === 'L' ? 'E' : col); } finish() { } }, drawn, {}, bare, { size, look: 'BARE', inside: 0, place: 0 }, { hollows: [] }, {}, [0, [0, 0]], LOOKS, () => ({ root: new Node() }), null, null, KIT.clamp, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE);
+  /** The faces that show from outside: each is drawn from 74 sides, nearest in front, and those that are nowhere in front are left out. */
+  const inSight = quads => {
+    const N = 420, SPAN = 62, seen = new Set(), depth = new Float32Array(N * N), who = new Int32Array(N * N), C = quads.map(q => [0, 1, 2, 3].map(i => V(q[1 + i * 3] / 50, q[2 + i * 3] / 50 - 24, q[3 + i * 3] / 50)));
+    const sides = [[0, 1], [0, -1]]; for (const up of [-0.6, -0.2, 0.2, 0.5, 0.75, 0.93]) for (let i = 0; i < 12; i++) sides.push([(i + 0.3) * Math.PI / 6, up]);
+    for (const [turn, up] of sides) {
+      const r = Math.sqrt(1 - up * up), to = V(Math.sin(turn) * r, up, Math.cos(turn) * r), right = V(Math.cos(turn), 0, -Math.sin(turn)), top = to.clone().cross(right);
+      depth.fill(-1e9); who.fill(-1);
+      C.forEach((c, n) => { const p = c.map(v => [(v.dot(right) / SPAN + 1) * N / 2, (v.dot(top) / SPAN + 1) * N / 2, v.dot(to)]);
+        for (const [a, b, d] of [[p[0], p[1], p[2]], [p[0], p[2], p[3]]]) { const area = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]); if (area <= 1e-6) continue; // it looks away, or is a line
+          const x1 = Math.min(N - 1, Math.floor(Math.max(a[0], b[0], d[0]))), y1 = Math.min(N - 1, Math.floor(Math.max(a[1], b[1], d[1])));
+          for (let y = Math.max(0, Math.floor(Math.min(a[1], b[1], d[1]))); y <= y1; y++) for (let x = Math.max(0, Math.floor(Math.min(a[0], b[0], d[0]))); x <= x1; x++) {
+            const u = ((b[0] - x - 0.5) * (d[1] - y - 0.5) - (b[1] - y - 0.5) * (d[0] - x - 0.5)) / area, v = ((d[0] - x - 0.5) * (a[1] - y - 0.5) - (d[1] - y - 0.5) * (a[0] - x - 0.5)) / area, w = 1 - u - v; if (u < -1e-9 || v < -1e-9 || w < -1e-9) continue;
+            const z = u * a[2] + v * b[2] + w * d[2], i = y * N + x; if (z > depth[i] + 1e-4) { depth[i] = z; who[i] = n; } } } });
+      who.forEach(n => { if (n >= 0) seen.add(n); });
+    }
+    return quads.filter((_, n) => seen.has(n));
+  };
+  // the one for Siege turrets (D933), as tools/preview/siege_base_refined.html has it: its four leaves a little open, nothing in it
+  const siegeItem = () => {
+    const page = fs.readFileSync(path.join(ROOT, 'tools/preview/siege_base_refined.html'), 'utf8'), part = (from, to) => { const a = page.indexOf(from), b = page.indexOf(to, a); if (a < 0 || b < 0) throw new Error('the large hidden base page has no ' + from); return page.slice(a, b); };
+    const h = new Function('T', 'V', 'Shape', 'meshOf', 'solid', 'bare', 'game', 'pick', 'clamp', 'TAU', 'INK', 'COAL', 'SLATE', 'ASH', 'STEEL', 'GOLD', 'PALE', 'PIPE',
+      part('  const ry = a =>', '\n') + part('  const around = (', '\n') + part('  const ease = x =>', '\n') + part('  const H = 48, R = 40', '\n') + 'const skinOf = () => bare;' + part('  const WAYS = [', '  function fight(') + ';const h = pit(1); open(h, 0.24); return h;')(
+      T, V, class extends Shape { put(pts, col) { return super.put(pts, col === 'L' ? 'E' : col); } finish() { } }, drawn, {}, bare, { holes: [] }, { skin: 'BARE', cut: 0, up: 0, turn: 0, secs: 8 }, KIT.clamp, Math.PI * 2, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE);
+    // the page draws both sides of a face and the game only the front, so each gets a back, and what does not show is left out
+    return inSight(h.root.all(new Matrix4(), []).flatMap(q => [q, [q[0], ...[3, 2, 1, 0].flatMap(i => q.slice(1 + i * 3, 4 + i * 3))]]));
+  };
+  const mtl = new Set(), said = ['small', 'large', 'siege'].map((name, size) => {
+    const root = size === 2 ? { root: { all: (m, out) => { move(siegeItem(), m, out); return out; } } } : make(T, V, class extends Shape { put(pts, col) { return super.put(pts, col === 'L' ? 'E' : col); } finish() { } }, drawn, {}, bare, { size, look: 'BARE', inside: 0, place: 0 }, { hollows: [] }, {}, [0, [0, 0]], LOOKS, () => ({ root: new Node() }), null, null, KIT.clamp, INK, COAL, SLATE, ASH, STEEL, GOLD, PALE, PIPE);
     const list = root.root.all(at(0, size ? -16 : -8, 0), []); // about the middle of a block
     list.forEach(q => mtl.add(q[0] === CELL ? LIT : TEX[q[0]]));
     return name + ' ' + obj(name + '_hidden_base_item', list, { mtl: 'hidden_base_item', ahead: 8, side: 8 }); });

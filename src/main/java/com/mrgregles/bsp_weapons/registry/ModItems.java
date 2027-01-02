@@ -201,6 +201,7 @@ public final class ModItems {
     public static final RegistryObject<BlockItem> TURRET_BASE = ITEMS.register("turret_base", () -> told(ModBlocks.TURRET_BASE.get(), "turret_base"));
     public static final RegistryObject<BlockItem> SMALL_HIDDEN_BASE = ITEMS.register("small_hidden_base", () -> told(ModBlocks.SMALL_HIDDEN_BASE.get(), "small_hidden_base"));
     public static final RegistryObject<BlockItem> LARGE_HIDDEN_BASE = ITEMS.register("large_hidden_base", () -> told(ModBlocks.LARGE_HIDDEN_BASE.get(), "large_hidden_base"));
+    public static final RegistryObject<BlockItem> SIEGE_HIDDEN_BASE = ITEMS.register("siege_hidden_base", () -> told(ModBlocks.SIEGE_HIDDEN_BASE.get(), "siege_hidden_base"));
     public static final RegistryObject<BlockItem> TURRET_AI = ITEMS.register("turret_ai", () -> told(ModBlocks.TURRET_AI.get(), "turret_ai"));
     public static final RegistryObject<BlockItem> ALARM_BEACON = ITEMS.register("alarm_beacon", () -> told(ModBlocks.ALARM_BEACON.get(), "alarm_beacon"));
     public static final RegistryObject<BlockItem> FOLD_OUT_ALARM = ITEMS.register("fold_out_alarm", () -> told(ModBlocks.FOLD_OUT_ALARM.get(), "fold_out_alarm"));
@@ -272,6 +273,7 @@ public final class ModItems {
                     output.accept(TURRET_BASE.get());
                     output.accept(SMALL_HIDDEN_BASE.get());
                     output.accept(LARGE_HIDDEN_BASE.get());
+                    output.accept(SIEGE_HIDDEN_BASE.get());
                     output.accept(DEPLOYMENT_UPGRADE.get());
                     output.accept(DETECTION_UPGRADE.get());
                     output.accept(TURRET_AI.get());

@@ -1,0 +1,9 @@
+{
+  "loader": "bsp_weapons:hidden_base",
+  "textures": {
+    "side": "bsp_weapons:block/siege_hidden_base_side",
+    "doors": "bsp_weapons:block/siege_hidden_base_doors",
+    "back": "bsp_weapons:block/siege_hidden_base_back",
+    "particle": "bsp_weapons:block/siege_hidden_base_side"
+  }
+}
