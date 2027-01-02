@@ -166,6 +166,11 @@ public final class TurretMind {
         return sheet() == null ? 0 : field().range();
     }
 
+    /** Whether by itself it could shoot anyone within {@code round} of a spot this far off: a Siege turret sees less far than it shoots, and shoots nobody close to it. */
+    public boolean covers(double far, double round) {
+        return far <= sight() + round && !(siege() && far + round < nearest());
+    }
+
     private boolean siege() {
         return TurretLook.siege(TurretItem.specOf(base.turret()));
     }

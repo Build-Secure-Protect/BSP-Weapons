@@ -19,7 +19,8 @@
     "bsp_weapons:siege_launcher_engram",
     "bsp_weapons:arc_grenade_engram",
     "bsp_weapons:plasma_grenade_engram",
-    "bsp_weapons:anti_personnel_turret_engram"
+    "bsp_weapons:anti_personnel_turret_engram",
+    "bsp_weapons:siege_turret_engram"
   ],
   "weights": [
     2,
@@ -30,6 +31,7 @@
     0,
     0,
     0,
-    0
+    0,
+    1
   ]
 }

@@ -192,8 +192,8 @@ public class JobCardGameTests {
         try (var in = JobCardGameTests.class.getResourceAsStream("/assets/" + BspWeapons.MODID + "/lang/en_us.json")) {
             lang = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
         }
-        String[][] told = {{"weapon_fabricator", "Job Card", "CARD", "from below", "Leave the cell out of an Applied Energistics 2 pattern", "too little for another batch is taken out from below", "not stamped with Damage"}, {"job_card", "WRITE", "Leave the catalyst out of a pattern", "leave it out of the pattern too", "comes back blank", "by hand", "leave the cell out of the pattern as well", "too low for another batch is taken out from below", "use a cell not stamped with Damage"},
-                {"arc_disruptor", "Applied Energistics 2", "each by itself"}, {"arc_grenade", "Applied Energistics 2"}, {"plasma_grenade", "three seconds", "within those 4 blocks", "server's own PvP setting", "hostile creatures only", "deals 6 damage at its centre", "lies for 8 seconds", "wait 20 seconds", " 8,000 mB", "stamped with Damage"}, {"faraday_warden", "Applied Energistics 2", "put a Warden by your drives", "whatever storage is left"}};
+        String[][] told = {{"weapon_fabricator", "Job Card", "CARD", "from below"}, {"job_card", "WRITE", "Leave catalysts, Engrams and Power Cells out of a pattern", "by hand", "comes back blank", "use a cell not stamped with Damage"},
+                {"arc_disruptor", "Applied Energistics 2"}, {"arc_grenade", "Applied Energistics 2"}, {"plasma_grenade", "three seconds", "within 4 blocks", "6 damage at its centre", "lies for 8 seconds", "wait 20 seconds", " 8,000 mB"}, {"faraday_warden", "Applied Energistics 2"}};
         for (String[] page : told) for (int i = 1; i < page.length; i++)
             h.assertTrue(lang.get("jei." + BspWeapons.MODID + ".info." + page[0]).getAsString().contains(page[i]), page[0] + "'s page tells of: " + page[i]);
         h.succeed();

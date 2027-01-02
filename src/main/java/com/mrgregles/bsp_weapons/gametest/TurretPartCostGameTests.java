@@ -204,14 +204,8 @@ public class TurretPartCostGameTests {
     public void the_information_pages_say_the_figures_the_game_goes_by(GameTestHelper h) {
         var lang = JsonParser.parseReader(new InputStreamReader(Objects.requireNonNull(BspWeapons.class.getResourceAsStream("/assets/" + BspWeapons.MODID + "/lang/en_us.json")), StandardCharsets.UTF_8)).getAsJsonObject();
         String factory = lang.get("jei." + BspWeapons.MODID + ".info.component_factory").getAsString();
-        String[] seconds = {"ten", "seven", "five"};
-        int[] ticks = {200, 140, 100};
-        for (int i = 0; i < 3; i++) {
-            h.assertTrue(ComponentFactoryBlockEntity.jobTicks(i) == ticks[i], seconds[i] + " seconds with " + i + " Speed Upgrades");
-            String fe = String.format(Locale.ROOT, "%,d FE", ComponentFactoryBlockEntity.jobCharge(i));
-            h.assertTrue(factory.contains(seconds[i]) && factory.contains(fe), "it says " + seconds[i] + " and " + fe);
-        }
-        for (String w : List.of("Second Line", "Speed Upgrades", "on its back", "64 finished")) h.assertTrue(factory.contains(w), "it says " + w);
+        h.assertTrue(ComponentFactoryBlockEntity.jobTicks(0) == 200 && ComponentFactoryBlockEntity.jobTicks(1) == 140 && ComponentFactoryBlockEntity.jobTicks(2) == 100, "ten seconds, and two Speed Upgrades halve them");
+        for (String w : List.of("ten seconds", String.format(Locale.ROOT, "%,d FE", ComponentFactoryBlockEntity.jobCharge(0)), "two Speed Upgrades make it twice as fast", "Second Line", "on its back")) h.assertTrue(factory.contains(w), "it says " + w);
         for (TurretComponent c : TurretComponent.values()) {
             String name = lang.get("item." + BspWeapons.MODID + "." + c.id()).getAsString();
             h.assertTrue(factory.contains(name), "it names the " + name);

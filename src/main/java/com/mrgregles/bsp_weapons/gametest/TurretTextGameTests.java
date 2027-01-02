@@ -11,6 +11,9 @@ import com.mrgregles.bsp_weapons.turret.HiddenBaseBlockEntity;
 import com.mrgregles.bsp_weapons.turret.TurretBaseBlockEntity;
 import com.mrgregles.bsp_weapons.turret.TurretHubBlockEntity;
 import com.mrgregles.bsp_weapons.turret.TurretSpec;
+import com.mrgregles.bsp_weapons.parts.Stat;
+import com.mrgregles.bsp_weapons.turret.TurretSheet;
+import com.mrgregles.bsp_weapons.turret.TurretCalculator;
 import com.mrgregles.bsp_weapons.turret.TurretValidation;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -75,29 +78,43 @@ public class TurretTextGameTests {
         h.succeed();
     }
 
+    private static TurretSpec siege(String chassis, String barrel) {
+        return TurretItem.specOf(SiegeShellGameTests.turret(chassis, barrel));
+    }
+
     @GameTest(template = EMPTY, batch = BATCH)
     public void each_page_says_the_figures_the_game_goes_by(GameTestHelper h) {
         JsonObject lang = lang();
-        int rounds = TurretBaseBlockEntity.RACK * new ItemStack(ModItems.TURRET_ROUND.get()).getMaxStackSize();
-        h.assertTrue(WeaponsConfig.TURRET_HEAT_TICKS.getDefault() == 200 && WeaponsConfig.TURRET_FIGHT_TICKS.getDefault() == 200, "ten seconds each");
-        says(h, page(h, lang, "turret_base"), rounds + " Turret Rounds", String.format(Locale.ROOT, "%,d FE", WeaponsConfig.TURRET_BASE_CAPACITY.getDefault()), "Ten seconds of steady fire", "Turret Wrench");
+        h.assertTrue(WeaponsConfig.TURRET_FIGHT_TICKS.getDefault() == 200, "ten seconds after a hit");
+        says(h, page(h, lang, "turret_base"), "Turret Rounds and power", "Turret AI Block", "sneak to let go");
         String[] numbers = {"no", "one", "two", "three", "four"};
-        says(h, page(h, lang, "turret_ai"), "within " + WeaponsConfig.TURRET_LINK_RANGE.getDefault() + " blocks of the base", "come within " + WeaponsConfig.TURRET_UNSEEN_RANGE.getDefault() + " blocks",
-                "At most " + numbers[WeaponsConfig.TURRETS_PER_TOTEM.getDefault()] + " turrets", "SHOOT", "SPARE", "Turret Cable");
+        says(h, page(h, lang, "turret_ai"), "within " + WeaponsConfig.TURRET_LINK_RANGE.getDefault() + " blocks", "At most " + numbers[WeaponsConfig.TURRETS_PER_TOTEM.getDefault()] + " turrets", "SHOOT", "SPARE", "Turret Cable");
         h.assertTrue(WeaponsConfig.TURRET_REPAIR_SHARE.getDefault() == 0.25, "a quarter an ingot");
         says(h, page(h, lang, "turret_wrench"), "TURN", "PICK UP", "REPAIR", "one ingot of the chassis's metal for a quarter", "Wait ten seconds");
-        says(h, page(h, lang, "weapon_fabricator"), "turret parts", "Turret Rounds");
-        h.assertTrue(WeaponsConfig.HUB_TURRETS.getDefault() == 8 && TurretHubBlockEntity.RADII == 2, "eight turrets, two Radius Upgrades");
-        says(h, page(h, lang, "turret_hub"), "up to eight turrets", "up to " + WeaponsConfig.HUB_CABLE_REACH.getDefault() + " blocks away", "reach " + WeaponsConfig.HUB_WIRELESS_REACH.getDefault() + " blocks",
-                "two at most, " + WeaponsConfig.HUB_RADIUS_REACH.getDefault() + " further", WeaponsConfig.HUB_CHARGE.getDefault() + " FE a tick, and " + WeaponsConfig.HUB_WIRELESS_CHARGE.getDefault() + " more",
-                "Volley Upgrade", "At most " + numbers[WeaponsConfig.TURRETS_PER_TOTEM.getDefault()] + " turrets of a volley", "can be hurt", "Turret Cable");
-        h.assertTrue(HiddenBaseBlockEntity.SLOWEST == 100 && HiddenBaseBlockEntity.STAYS == 100 && HiddenBaseBlockEntity.QUICKER == 20, "five seconds to open and to stay, one less an upgrade");
-        says(h, page(h, lang, "hidden_base"), "2 x 2 x 2", "Light Chassis", "3 x 3 x 3", rounds + " Turret Rounds", String.format(Locale.ROOT, "%,d FE", WeaponsConfig.TURRET_BASE_CAPACITY.getDefault()),
-                "within " + HiddenBaseBlockEntity.senses(0) + " blocks", "shuts five seconds after", "opens in five seconds, one less for each Deployment Upgrade, " + numbers[HiddenBaseBlockEntity.MOST_QUICKER] + " at most",
-                "Each Detection Upgrade, " + numbers[HiddenBaseBlockEntity.MOST_FURTHER] + " at most, has it sense " + HiddenBaseBlockEntity.FURTHER + " blocks further", "half its damage", "Turret AI Block", "Turret Cable");
-        h.assertTrue(WeaponsConfig.ALARM_STAYS.getDefault() == 10 && WeaponsConfig.ALARM_SILENCE.getDefault() == 300 && WeaponsConfig.ALARM_TURRETS.getDefault() == 8 && Siren.values().length == 4, "ten seconds, five minutes, eight turrets, four sirens");
-        says(h, page(h, lang, "alarm"), "ten seconds after", "up to " + WeaponsConfig.ALARM_CABLE_REACH.getDefault() + " blocks away", "nearest eight turrets", "within " + Math.round(Siren.HEARD) + " blocks", "for five minutes", "one of four sirens",
-                String.format(Locale.ROOT, "%,d FE", WeaponsConfig.ALARM_CAPACITY.getDefault()), WeaponsConfig.ALARM_CHARGE.getDefault() + " FE a tick, or " + WeaponsConfig.ALARM_SOUND_CHARGE.getDefault() + " while", "Wireless Upgrade", "Turret Cable", "every side but its back", "Anyone can mine it");
+        says(h, page(h, lang, "weapon_fabricator"), "turret parts", "ammunition");
+        h.assertTrue(WeaponsConfig.HUB_TURRETS.getDefault() == 8, "eight turrets");
+        says(h, page(h, lang, "turret_hub"), "up to eight turrets", "up to " + WeaponsConfig.HUB_CABLE_REACH.getDefault() + " blocks away", "within " + WeaponsConfig.HUB_WIRELESS_REACH.getDefault() + ";", "reaches " + WeaponsConfig.HUB_RADIUS_REACH.getDefault() + " further", "Volley Upgrade", "can be hurt", "Turret Cable");
+        says(h, page(h, lang, "hidden_base"), "2 x 2 x 2", "Light Chassis", "3 x 3 x 3", "within " + HiddenBaseBlockEntity.senses(0) + " blocks", "Turret AI Block");
+        h.assertTrue(WeaponsConfig.ALARM_SILENCE.getDefault() == 300 && Siren.values().length == 4, "five minutes, four sirens");
+        says(h, page(h, lang, "alarm"), "for five minutes", "four sirens", "Wireless Upgrade", "Turret Cable", "Fold-out Alarm");
+        TurretSheet dreadnought = TurretCalculator.compute(siege("dreadnought_chassis", "siege_barrel")), breech = TurretCalculator.compute(siege("artillery_chassis", "siege_barrel")), trident = TurretCalculator.compute(siege("beam_chassis", "beam_barrel")),
+                beams = TurretCalculator.compute(siege("dreadnought_chassis", "beam_barrel"));
+        h.assertTrue(WeaponsConfig.SIEGE_UNFOLD_TICKS.getDefault() == 200 && dreadnought.get(Stat.HEALTH) > breech.get(Stat.HEALTH) && dreadnought.get(Stat.HEALTH) > trident.get(Stat.HEALTH) && breech.get(Stat.RANGE) > dreadnought.get(Stat.RANGE) && trident.get(Stat.RECHARGE) < beams.get(Stat.RECHARGE), "each machine is best at what its page says");
+        says(h, page(h, lang, "siege_turret"), "3 x 3 blocks and 2 high", "up to three barrels", "unfolds in ten seconds", "nobody nearer than " + WeaponsConfig.SIEGE_NEAREST.getDefault() + " blocks", "Siege Shells", "Turret AI Block");
+        says(h, page(h, lang, "turret_assembler"), "Siege Turret Engram");
+        h.succeed();
+    }
+
+    /** The owner, 2027-01-02: short and to the point, for the guide book tells the rest. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public void no_page_is_long(GameTestHelper h) {
+        JsonObject lang = lang();
+        int pages = 0;
+        for (String key : lang.keySet()) if (key.startsWith("jei." + BspWeapons.MODID + ".info.")) {
+            pages++;
+            h.assertTrue(lang.get(key).getAsString().length() <= 520, key + " is short: " + lang.get(key).getAsString().length());
+        }
+        h.assertTrue(pages > 20, "every page is looked at: " + pages);
         h.succeed();
     }
 

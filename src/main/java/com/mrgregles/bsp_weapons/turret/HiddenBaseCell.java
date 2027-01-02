@@ -26,7 +26,8 @@ public class HiddenBaseCell extends MachinePartBlockEntity implements Disguised 
     /** Pipes and cables reach the base by any of its spaces, but not through the doors. */
     @Override
     public <T> net.minecraftforge.common.util.LazyOptional<T> getCapability(net.minecraftforge.common.capabilities.Capability<T> cap, @javax.annotation.Nullable net.minecraft.core.Direction side) {
-        HiddenBaseBlockEntity base = level == null || isRemoved() || side == getBlockState().getValue(HiddenBaseBlock.FACING) ? null : HiddenBaseBlock.of(level, worldPosition);
+        HiddenBaseBlockEntity base = level == null || isRemoved() || side == getBlockState().getValue(HiddenBaseBlock.FACING)
+                || !level.isLoaded(((HiddenBaseBlock) getBlockState().getBlock()).main(worldPosition, getBlockState())) ? null : HiddenBaseBlock.of(level, worldPosition);
         return base == null ? super.getCapability(cap, side) : base.getCapability(cap, side);
     }
 

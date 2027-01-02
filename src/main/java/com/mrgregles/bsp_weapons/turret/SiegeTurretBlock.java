@@ -249,12 +249,12 @@ public class SiegeTurretBlock extends Block implements EntityBlock, Guarded {
 
     // ---- using it
 
-    /** Siege Shells in the hand of its own side go into its rack; any other click tells how it stands. */
     /** Whether this is a space of the Siege turret whose main one is {@code base}. */
     static boolean partOf(BlockPos at, BlockState state, BlockPos base) {
         return state.getBlock() instanceof SiegeTurretBlock && Math.abs(at.getX() - base.getX()) <= 1 && Math.abs(at.getZ() - base.getZ()) <= 1 && (at.getY() == base.getY() || at.getY() == base.getY() + 1);
     }
 
+    /** For its own side: Siege Shells in hand go into its rack, an empty hand takes its controls, and sneaking or with anything else in hand its screen opens. */
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
@@ -303,7 +303,8 @@ public class SiegeTurretBlock extends Block implements EntityBlock, Guarded {
 
         @Override
         public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
-            SiegeTurretBlockEntity be = level == null || isRemoved() ? null : of(level, worldPosition);
+            // a pipe that asks here each tick must not keep the next chunk loaded
+            SiegeTurretBlockEntity be = level == null || isRemoved() || !level.isLoaded(main(worldPosition, getBlockState())) ? null : of(level, worldPosition);
             return be == null ? super.getCapability(cap, side) : be.getCapability(cap, side);
         }
     }

@@ -2235,3 +2235,16 @@ To try in a client:
 - [ ] Listen to the beam light, hum, climb and overheat, and to one unfolding and folding up.
 - [ ] Watch the Open Breech's loading wheel from behind as it reloads.
 - [ ] Three or more firing at once: the nearest are heard, and none cuts out.
+
+## 2027-01-02: the Siege Turret's pages, loot and audit (WP-21f, unreleased)
+
+Headless: 864 required GameTests in all, six of them for this. A Siege Turret fits in no shulker box, and a smaller turret does. One so close to a totem that it could shoot nobody there takes none of the three places, and one counts as far as it sees by itself. Asking any space of a Siege Turret, a hidden turret base or a Turret Controller Hub for its store, as a pipe does each tick, loads no chunk beside it. A hit on a Siege Turret sets off an alarm joined to it by cable. No information page in JEI is longer than 520 letters, and what the turrets' pages say is what the game does. Its Engram is drawn from the rare chests, about one in eleven, and from the ordinary ones, about one in four. The rules of the audit were each taken out once and a test seen to fail.
+
+Corrected: `breaking_the_second_block_still_drops_the_machine_and_its_contents` failed in some runs because it looked for the drops before the server ran entities in that chunk, where the game lists none. The five tests of that class wait for their ground.
+
+Seen in a client, from pictures, in a scratch copy of the mod: the Siege Turret's page in JEI.
+
+To try in a client:
+- [ ] A backpack of the pack with a Siege Turret put into it: whether it takes it.
+- [ ] Two players on different sides, one with a Siege Turret before the other's base.
+- [ ] A pipe of another mod on a Siege Turret, for shells and for power.

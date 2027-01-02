@@ -92,7 +92,7 @@ public class TurretHubPartBlock extends HorizontalDirectionalBlock implements En
 
         @Override
         public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction side) {
-            if (cap == ForgeCapabilities.ENERGY && level != null && !isRemoved()) {
+            if (cap == ForgeCapabilities.ENERGY && level != null && !isRemoved() && level.isLoaded(TurretHubBlock.mainPos(worldPosition, getBlockState().getValue(FACING), getBlockState().getValue(PART)))) {
                 BlockPos main = main(level, worldPosition, getBlockState());
                 if (main != null && level.getBlockEntity(main) instanceof TurretHubBlockEntity be) return be.getCapability(cap, side);
             }

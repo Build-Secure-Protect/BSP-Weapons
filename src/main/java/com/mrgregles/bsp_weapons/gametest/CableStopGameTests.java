@@ -199,13 +199,13 @@ public class CableStopGameTests {
         } catch (java.io.IOException e) {
             throw new IllegalStateException("the English texts cannot be read", e);
         }
-        String cables = "Energy cables in the burst stop for ten seconds too, and lose nothing.";
+        String cables = "energy cables and Applied Energistics 2 blocks stop for ten seconds; machines lose their energy too.";
         for (String key : new String[] {"arc_grenade", "arc_disruptor"}) {
             h.assertTrue(lang.has("jei." + BspWeapons.MODID + ".info." + key), "the " + key + " page is there");
             String page = lang.get("jei." + BspWeapons.MODID + ".info." + key).getAsString();
             h.assertTrue(page.contains(cables), "the " + key + " page says cables stop and lose nothing (D492)");
         }
-        h.assertTrue(lang.has("jei." + BspWeapons.MODID + ".info.faraday_warden") && lang.get("jei." + BspWeapons.MODID + ".info.faraday_warden").getAsString().contains("It also shortens the stop of the energy cables it covers, without spending a charge."), "the Warden's page says it shortens cables for free (D492)");
+        h.assertTrue(lang.has("jei." + BspWeapons.MODID + ".info.faraday_warden") && lang.get("jei." + BspWeapons.MODID + ".info.faraday_warden").getAsString().contains("every machine, energy cable and Applied Energistics 2 block within 4 blocks"), "the Warden's page says it shortens the stop of cables (D492)");
         h.assertTrue(EmpMachines.stopTicks() == 200, "the pages' ten seconds are the burst's at the default config");
         h.succeed();
     }

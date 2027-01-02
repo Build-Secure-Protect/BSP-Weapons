@@ -18,6 +18,12 @@ public class SiegeTurretItem extends TurretItem {
         super(pattern, properties);
     }
 
+    /** In a shulker box or a bundle it would weigh its carrier down no more (D906). */
+    @Override
+    public boolean canFitInsideContainerItems() {
+        return false;
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext on) {
         Player player = on.getPlayer();

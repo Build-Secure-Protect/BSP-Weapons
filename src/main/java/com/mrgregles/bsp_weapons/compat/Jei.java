@@ -94,10 +94,13 @@ public final class Jei implements IModPlugin {
         registration.addIngredientInfo(ModItems.WEAPON_ASSEMBLER.get(), info(MACHINES[0]));
         registration.addIngredientInfo(ModItems.WEAPON_ENHANCER.get(), info(MACHINES[1]));
         registration.addIngredientInfo(ModItems.WEAPON_FABRICATOR.get(), info(MACHINES[2]));
-        registration.addIngredientInfo(java.util.List.of(new ItemStack(ModItems.TURRET_ASSEMBLER.get()), new ItemStack(ModItems.ANTI_PERSONNEL_TURRET_ENGRAM.get())),
+        registration.addIngredientInfo(java.util.List.of(new ItemStack(ModItems.TURRET_ASSEMBLER.get()), new ItemStack(ModItems.ANTI_PERSONNEL_TURRET_ENGRAM.get()), new ItemStack(ModItems.SIEGE_TURRET_ENGRAM.get())),
                 mezz.jei.api.constants.VanillaTypes.ITEM_STACK, info("turret_assembler"));
         // the turret's base, its AI block with the cable, and its wrench (WP-18k); the finished turret is told of with its base
         registration.addIngredientInfo(java.util.List.of(new ItemStack(ModItems.TURRET_BASE.get()), ModItems.ANTI_PERSONNEL_TURRET.get().plain()), mezz.jei.api.constants.VanillaTypes.ITEM_STACK, info("turret_base"));
+        // the Siege turret with its Engram and its shell (WP-21f)
+        registration.addIngredientInfo(java.util.List.of(ModItems.SIEGE_TURRET.get().plain(), new ItemStack(ModItems.SIEGE_TURRET_ENGRAM.get()), new ItemStack(ModItems.SIEGE_SHELL.get())),
+                mezz.jei.api.constants.VanillaTypes.ITEM_STACK, info("siege_turret"));
         registration.addIngredientInfo(java.util.List.of(new ItemStack(ModItems.TURRET_AI.get()), new ItemStack(ModItems.TURRET_CABLE.get())), mezz.jei.api.constants.VanillaTypes.ITEM_STACK, info("turret_ai"));
         registration.addIngredientInfo(ModItems.TURRET_WRENCH.get(), info("turret_wrench"));
         // the Turret Controller Hub with its three upgrades (WP-19e)

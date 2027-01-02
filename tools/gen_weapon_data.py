@@ -660,10 +660,11 @@ RARE_ONLY = {"longshot_lance", "mag_driver", "arc_disruptor", "arc_grenade", "pl
 # the Engrams that open a Fabricator job rather than a weapon class (D477), drawn from the same chests
 JOB_ENGRAMS = ["arc_grenade", "plasma_grenade"]
 # and a turret's, which the Turret Assembler builds from (D795)
-TURRET_ENGRAMS = ["anti_personnel_turret"]
+TURRET_ENGRAMS = ["anti_personnel_turret", "siege_turret"]
 LOOT_WEIGHT["arc_grenade"] = 1  # D460: in the rare chests at the Arc Disruptor's chance
 LOOT_WEIGHT["plasma_grenade"] = 1  # D671: at the Arc Grenade's chance
 LOOT_WEIGHT["anti_personnel_turret"] = 1  # D795: at the Lance's chance
+LOOT_WEIGHT["siege_turret"] = 1  # D924: in the ordinary chests too
 
 
 def fixed_blocks():
